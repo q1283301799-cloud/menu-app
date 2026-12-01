@@ -1,4 +1,4 @@
-﻿# 隐私说明
+# 隐私说明
 
 更新日期：2026-12-01  
 适用版本：2.1+
@@ -15,6 +15,7 @@
 | 图片 | App 私有图片目录 `menu-media/images/`，页面只保存 URL | 卸载会删除 |
 | 视频 | App 私有外部目录 `Android/data/com.dsh.menu/files/Movies/menu-media` | 卸载会删除 |
 | 备忘录 | 列表在 localStorage；文件写入 SAF 目录或 `Documents/menu-memos` | 用户可选目录 |
+| 自定义下载 | 用户输入的 URL，保存到 SAF 或 `menu-downloads` | 由用户发起 |
 | 备份/导出文件 | 用户通过系统文件选择器指定的文件夹 | 由用户控制 |
 | 自定义铃声 | App 内部目录 `files/alarm-sound.*` | 卸载会删除 |
 | 守则同意记录 | 本机 `localStorage` | 含版本号 |
@@ -46,6 +47,13 @@
 - 提供内置页面和视频文件，支持 Range
 - 不接收上传，不转发数据到外部
 
+## 4.1 自定义下载
+
+- 只有你输入 http/https 地址并点击下载后，App 才会连接该地址
+- 下载内容直接保存到你选择的文件夹或 App 下载目录
+- 开发者不收集下载地址、文件内容或下载记录
+- 请只下载你有权获取的文件
+
 ## 5. 系统备份
 
 Manifest 中 `android:allowBackup="true"`。部分 Android 设备可能把应用数据纳入系统级 Auto Backup（例如用户自己的云备份）。是否启用取决于设备、系统版本和用户设置，开发者无法读取这些备份。
@@ -76,6 +84,7 @@ Manifest 中 `android:allowBackup="true"`。部分 Android 设备可能把应用
 ## 10. 联系
 
 请通过仓库 Issue 联系维护者。不要在公开 Issue 中粘贴个人隐私数据或签名密钥。
+
 
 
 

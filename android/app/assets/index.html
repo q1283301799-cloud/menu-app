@@ -149,6 +149,12 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 [data-theme="dark"] .memo-preview-box{background:#202020}
 .memo-view h3{margin:0 0 4px}
 .memo-view .memo-rendered{max-height:none;overflow:visible;margin:10px 0 16px}
+.tool-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
+.tool-stat{background:#f7f6f3;border-radius:10px;padding:10px 12px;min-width:0}
+[data-theme="dark"] .tool-stat{background:#252525}
+.tool-stat b{display:block;font-size:17px;font-weight:600;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tool-stat span{font-size:11px;color:var(--faint)}
+.tool-status{font-size:12px;color:var(--muted);margin:8px 0 0;word-break:break-all}
 .result{min-height:110px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:20px}
 .rcard{background:#f5f4f1;border-radius:var(--r);padding:16px 28px;text-align:center;animation:pop .3s ease-out}
 [data-theme="dark"] .rcard{background:#2a2a2a}
@@ -429,6 +435,7 @@ body.terms-blocked{overflow:hidden}
     <button data-view="shop">购物</button>
     <button data-view="timer">计时</button>
     <button data-view="memo">备忘</button>
+    <button data-view="tools">工具</button>
     <button data-view="data">数据</button>
   </nav>
 
@@ -646,6 +653,49 @@ body.terms-blocked{overflow:hidden}
     <div id="memoList"></div>
   </section>
 
+  <section class="view" id="v-tools">
+    <div class="card" style="margin-bottom:12px">
+      <div class="row" style="margin:0 0 4px">
+        <h4 style="margin:0;font-size:16px">内存与缓存</h4>
+        <span class="sp"></span>
+        <button class="mini" id="toolMemRefresh" type="button">刷新</button>
+      </div>
+      <div class="tool-stats">
+        <div class="tool-stat"><b id="toolMemUsed">--</b><span>已用内存</span></div>
+        <div class="tool-stat"><b id="toolMemAvail">--</b><span>可用内存</span></div>
+        <div class="tool-stat"><b id="toolPss">--</b><span>本应用占用</span></div>
+        <div class="tool-stat"><b id="toolCache">--</b><span>缓存 / 临时文件</span></div>
+        <div class="tool-stat"><b id="toolStorage">--</b><span>可用存储</span></div>
+        <div class="tool-stat"><b id="toolHeap">--</b><span>App 堆内存</span></div>
+      </div>
+      <button class="btn primary block" id="toolMemClean" type="button">清理缓存</button>
+      <p class="hint" style="margin:8px 0 0">
+        Android 安全限制：只能清理本 App 缓存和 WebView 缓存，不能像电脑工具那样强制结束其他 App 的内存。
+        清理不会删除菜品、图片原文件、视频原文件、备忘录或备份。
+      </p>
+    </div>
+
+    <div class="card">
+      <h4 style="margin-bottom:10px">自定义下载</h4>
+      <label>下载地址
+        <input type="url" id="dlUrl" placeholder="https://example.com/file.zip" autocomplete="off">
+      </label>
+      <label>文件名
+        <input type="text" id="dlName" maxlength="120" placeholder="留空自动从地址提取">
+      </label>
+      <div class="backup-info" id="dlDirInfo">正在读取下载目录…</div>
+      <div class="row" style="margin:10px 0">
+        <button class="btn" id="dlPickDir" style="flex:1" type="button">选择保存目录</button>
+        <button class="btn" id="dlOpenDir" style="flex:0 0 auto" type="button">打开目录</button>
+      </div>
+      <button class="btn primary block" id="dlStart" type="button">开始下载</button>
+      <div class="tool-status" id="dlStatus"></div>
+      <p class="hint" style="margin:8px 0 0">
+        支持 http/https。未选择目录时保存到 App 的 Downloads/menu-downloads；下载在本机完成，不经过开发者服务器。
+      </p>
+    </div>
+  </section>
+
   <section class="view" id="v-data">
     <div class="card" style="margin-bottom:14px">
       <h4 style="margin-bottom:12px">偏好设置</h4>
@@ -661,6 +711,13 @@ body.terms-blocked{overflow:hidden}
       <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer">
         <input type="checkbox" id="cfgConfirmDanger" checked> 高危操作二次确认
       </label>
+      <label style="margin-top:12px">界面语言
+        <select id="langSelect">
+          <option value="zh-CN">简体中文</option>
+          <option value="en">English (Beta)</option>
+        </select>
+      </label>
+      <p class="hint" style="margin:6px 0 0">English Beta 先覆盖导航、工具、备忘、设置和主要按钮；旧页面文案会继续补齐。</p>
     </div>
 
     <div class="card" style="margin-bottom:14px">
@@ -977,6 +1034,7 @@ const DEFAULT_CFG = {
   debugLog: false,
   logDays: 7,
   confirmDanger: true,
+  lang: 'zh-CN',
   bg: { image: '', opacity: 0.25, blur: 18 }
 };
 
@@ -1656,6 +1714,7 @@ $$('.seg button').forEach(btn=>{
     if(btn.dataset.view==='shop') renderShopping();
     if(btn.dataset.view==='timer') renderTimerList();
     if(btn.dataset.view==='memo'){ updateMemoDirInfo(); renderMemos(); }
+    if(btn.dataset.view==='tools'){ refreshToolInfo(); updateDownloadDirInfo(); }
     if(btn.dataset.view==='data'){ renderLogs(); loadBackupConfigUI(); loadExportConfigUI(); renderStats(); }
     log.debug('切换到页面: ' + btn.dataset.view);
   };
@@ -3403,14 +3462,14 @@ window.addEventListener('pagehide', ()=>{
 const DIR_SUPPORTED = typeof window.showDirectoryPicker === 'function';
 let backupDirHandle = null;
 let exportDirHandle = null;
-const nativeFolders = { backup:'', export:'', video:'', memo:'' };
+const nativeFolders = { backup:'', export:'', video:'', memo:'', download:'' };
 
 function hasNativeFolderApi(){
   return !!(window.AndroidBridge && AndroidBridge.pickFolder);
 }
 function readNativeFolderNames(){
   if(!hasNativeFolderApi()) return;
-  ['backup','export','video','memo'].forEach(kind=>{
+  ['backup','export','video','memo','download'].forEach(kind=>{
     try{ nativeFolders[kind] = AndroidBridge.getFolderName(kind) || ''; }catch(e){}
   });
 }
@@ -3420,6 +3479,7 @@ window.onNativeFolderPicked = function(kind, name){
   updateExportDirInfo();
   updateVideoDirInfo();
   updateMemoDirInfo();
+  updateDownloadDirInfo();
   toast(name ? '已选择文件夹：' + name : '已取消文件夹选择');
   if(kind) log.info('选择文件夹(' + kind + '): ' + (name || '取消'));
 };
@@ -4191,7 +4251,14 @@ function loadPrefsUI(){
   $('#cfgDebugLog').checked = !!appCfg.debugLog;
   $('#cfgLogDays').value = appCfg.logDays || 7;
   $('#cfgConfirmDanger').checked = !!appCfg.confirmDanger;
+  const langEl = $('#langSelect');
+  if(langEl) langEl.value = appCfg.lang === 'en' ? 'en' : 'zh-CN';
 }
+$('#langSelect').onchange = ()=>{
+  appCfg.lang = $('#langSelect').value === 'en' ? 'en' : 'zh-CN';
+  saveCfg();
+  location.reload();
+};
 $('#cfgAnim').onchange = ()=>{
   appCfg.anim = $('#cfgAnim').checked;
   saveCfg();
@@ -4633,10 +4700,329 @@ $('#memoList').addEventListener('click', async e=>{
 });
 
 /* =========================================================
+   工具：内存 / 缓存 / 自定义下载
+   ========================================================= */
+let dlNameTouched = false;
+
+function updateDownloadDirInfo(){
+  const el = $('#dlDirInfo');
+  if(!el) return;
+  let appDir = '';
+  if(window.AndroidBridge && AndroidBridge.getDownloadDir){
+    try{ appDir = AndroidBridge.getDownloadDir() || ''; }catch(e){}
+  }
+  el.textContent = nativeFolders.download
+    ? `保存到：${nativeFolders.download}\n未选择时默认：${appDir || 'App Downloads/menu-downloads'}`
+    : `默认保存到：${appDir || 'App Downloads/menu-downloads'}`;
+}
+
+function refreshToolInfo(){
+  const set = (id, text)=>{ const el=$(id); if(el) el.textContent = text; };
+  if(!window.AndroidBridge || !AndroidBridge.getMemoryInfo){
+    ['#toolMemUsed','#toolMemAvail','#toolPss','#toolCache','#toolStorage','#toolHeap']
+      .forEach(id=>set(id, '--'));
+    return;
+  }
+  try{
+    const info = JSON.parse(AndroidBridge.getMemoryInfo() || '{}');
+    if(info.ok === false){ throw new Error(info.error || '读取失败'); }
+    set('#toolMemUsed', fmtSize(info.used));
+    set('#toolMemAvail', fmtSize(info.avail));
+    set('#toolPss', fmtSize(info.pss));
+    set('#toolCache', fmtSize(info.cache));
+    set('#toolStorage', fmtSize(info.storageFree) + ' 可用');
+    set('#toolHeap', fmtSize(info.heapUsed) + ' / ' + fmtSize(info.heapMax));
+  }catch(e){
+    ['#toolMemUsed','#toolMemAvail','#toolPss','#toolCache','#toolStorage','#toolHeap']
+      .forEach(id=>set(id, '读取失败'));
+    log.warn('读取内存信息失败: ' + (e.message||e));
+  }
+}
+
+window.onNativeCacheCleared = function(beforeJson, afterJson){
+  try{
+    const before = JSON.parse(beforeJson || '{}');
+    const after = JSON.parse(afterJson || '{}');
+    refreshToolInfo();
+    const freed = Math.max(0, (before.cache || 0) - (after.cache || 0));
+    toast(freed > 0 ? '清理完成，释放约 ' + fmtSize(freed) : '清理完成');
+    log.info('缓存清理完成，释放: ' + fmtSize(freed));
+  }catch(e){
+    refreshToolInfo();
+    toast('缓存已清理');
+  }
+};
+
+window.onNativeDownloadDone = function(ok, path, name, error){
+  const btn = $('#dlStart');
+  if(btn) btn.disabled = false;
+  const status = $('#dlStatus');
+  if(ok === '1' || ok === 'true' || ok === true){
+    const text = '下载完成：' + (path || name || '');
+    if(status) status.textContent = text;
+    toast('下载完成：' + (name || ''));
+    log.info('自定义下载完成: ' + text);
+  }else{
+    const text = '下载失败：' + (error || '未知错误');
+    if(status) status.textContent = text;
+    toast(text);
+    log.warn(text);
+  }
+};
+
+function downloadFileNameFromUrl(raw){
+  try{
+    const u = new URL(raw);
+    const name = decodeURIComponent((u.pathname.split('/').pop() || '').trim());
+    return name || ('download_' + Date.now() + '.bin');
+  }catch(e){
+    return 'download_' + Date.now() + '.bin';
+  }
+}
+
+$('#dlUrl').oninput = ()=>{
+  if(!dlNameTouched){
+    const name = downloadFileNameFromUrl($('#dlUrl').value.trim());
+    $('#dlName').value = /^https?:\/\//.test($('#dlUrl').value.trim()) ? name : '';
+  }
+};
+$('#dlName').oninput = ()=>{ dlNameTouched = true; };
+$('#dlPickDir').onclick = ()=>{
+  if(hasNativeFolderApi()){
+    try{ AndroidBridge.pickFolder('download'); }catch(e){ toast('无法打开文件夹选择器'); }
+  }else{
+    toast('当前环境不支持选择文件夹');
+  }
+};
+$('#dlOpenDir').onclick = ()=>{
+  if(window.AndroidBridge && AndroidBridge.openDownloadFolder){
+    try{ AndroidBridge.openDownloadFolder(); }catch(e){ toast('无法打开下载目录'); }
+  }else{
+    toast('当前环境不支持打开目录');
+  }
+};
+$('#dlStart').onclick = ()=>{
+  const url = $('#dlUrl').value.trim();
+  if(!/^https?:\/\//i.test(url)){ toast('请输入有效的 http/https 下载地址'); return; }
+  const name = $('#dlName').value.trim() || downloadFileNameFromUrl(url);
+  const status = $('#dlStatus');
+  if(window.AndroidBridge && AndroidBridge.downloadFile){
+    $('#dlStart').disabled = true;
+    if(status) status.textContent = '下载中…';
+    try{
+      AndroidBridge.downloadFile(url, name);
+    }catch(e){
+      $('#dlStart').disabled = false;
+      if(status) status.textContent = '下载失败：' + (e.message || e);
+      toast('下载失败');
+    }
+  }else{
+    try{
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      if(status) status.textContent = '已交给浏览器下载';
+      toast('已交给浏览器下载');
+    }catch(e){
+      toast('下载失败');
+    }
+  }
+};
+$('#toolMemRefresh').onclick = refreshToolInfo;
+$('#toolMemClean').onclick = async ()=>{
+  const ok = await confirmDanger(
+    '清理确认',
+    '即将清理本 App 缓存、WebView 缓存和临时视频/下载缓存。清理不会删除菜品、图片原文件、视频原文件、备忘录或备份。Android 不允许清理其他 App 的内存。',
+    '确认清理'
+  );
+  if(!ok) return;
+  if(window.AndroidBridge && AndroidBridge.clearCache){
+    toast('清理中…');
+    try{ AndroidBridge.clearCache(); }catch(e){ toast('清理失败'); }
+  }else{
+    toast('当前环境不支持原生缓存清理');
+  }
+};
+
+/* =========================================================
+   English (Beta) language layer
+   ========================================================= */
+const EN = {
+  '菜单':'Menu',
+  'MENU · 使用前必读':'MENU · PLEASE READ',
+  '使用守则与隐私声明':'Terms of Use & Privacy',
+  '当前版本':'Current version',
+  '欢迎使用「菜单」。在开始使用前，请完整阅读并同意以下守则与声明。不同意将无法进入应用。':'Welcome to Menu. Please read and agree to these terms before using the app.',
+  '一、使用守则':'1. Terms of Use',
+  '本应用用于个人菜品、菜单、购物清单和烹饪计时的记录与管理。':'This app manages personal recipes, menus, shopping lists and cooking timers.',
+  '不得利用本应用制作、存储、传播违法、侵权、暴力、色情、诈骗或其他不当内容。':'Do not use this app for illegal, infringing, violent, sexual or fraudulent content.',
+  '你导入的图片、视频、文字和音频必须是你有权使用的素材；因素材侵权产生的责任由你自行承担。':'Only import media you have the right to use. You are responsible for infringement.',
+  '不得对本应用进行逆向工程、破解、恶意篡改，或以自动化方式批量抓取、攻击本应用。':'Do not crack, maliciously modify or attack this app.',
+  '请遵守你所在地区的法律法规以及所在平台的账号与内容规范。':'Follow local laws and platform rules.',
+  '二、数据与隐私':'2. Data & Privacy',
+  '菜品、菜单、图片、视频、计时器设置等数据默认保存在本机，不会主动上传到开发者服务器。':'Data is stored on this device and is not uploaded to the developer server.',
+  '本应用不接入广告 SDK、统计 SDK，不收集通讯录、定位、相机或麦克风权限；图片/视频通过系统文件选择器由你主动授权。':'No ads or analytics SDKs. No contacts, location, camera or microphone access.',
+  '视频保存在 App 的私有外部目录；备份和导出只会写入你手动选择的文件夹。':'Media is stored in the app private folder; backups go only to folders you choose.',
+  '卸载 App、清除应用数据或清除 WebView 存储会删除本地菜品、图片、视频和设置，请自行保留备份。':'Uninstalling or clearing data removes local data. Keep your own backups.',
+  '导出的 JSON 备份可能包含菜品文字和图片 base64；分享备份前请自行检查是否包含敏感信息。':'Exported JSON may contain text and image data. Check before sharing.',
+  '三、免责声明':'3. Disclaimer',
+  '菜品步骤、食材用量、营养信息和计时结果仅供参考，不构成医疗、营养或食品安全建议。':'Recipe information is for reference only, not medical, nutrition or food-safety advice.',
+  '食材新鲜度、过敏原、生熟程度、用火用电安全由你自行判断并负责；烹饪时请勿完全依赖本应用。':'You are responsible for food safety and cooking safety. Do not rely solely on this app.',
+  '计时器依赖系统、WebView 和当前运行环境，可能被省电策略、锁屏或后台限制延迟；重要烹饪请同时使用独立计时器。':'Timers may be delayed by system restrictions. Use a separate timer for important cooking.',
+  '因误删、设备损坏、备份失败、系统升级、卸载或其他不可控原因造成的数据丢失或损失，开发者不承担间接或连带责任。':'The developer is not liable for data loss from deletion, device failure, updates or uninstalling.',
+  '在法律允许的最大范围内，使用本应用产生的一切风险由使用者自行承担。':'To the maximum extent permitted by law, you use this app at your own risk.',
+  '四、更新与同意':'4. Updates & Consent',
+  '本守则可能随版本更新调整。首次安装以及每次版本更新后，应用都会再次展示本页，只有点击「同意并继续」后才能使用。点击「不同意并退出」将关闭应用。':'These terms may change. They are shown on first install and after each update. Agree to continue.',
+  '我已阅读并同意《使用守则与隐私声明》，理解数据保存在本机、计时器可能受系统限制。':'I have read and agree to the Terms & Privacy. I understand data is local and timers may be restricted.',
+  '必须同意本守则才能使用应用。你可以关闭应用后再次打开。':'You must agree to use the app. You can close and reopen it later.',
+  '不同意并退出':'Decline & Exit',
+  '同意并继续':'Agree & Continue',
+  '菜品':'Recipes',
+  '摇菜':'Random',
+  '三餐':'Meals',
+  '周计划':'Week',
+  '购物':'Shopping',
+  '计时':'Timer',
+  '备忘':'Notes',
+  '工具':'Tools',
+  '数据':'Data',
+  '分类（不选＝全部）':'Categories (none = all)',
+  '总餐品数':'Total dishes',
+  '1–20 道':'1–20 dishes',
+  '品类权重':'Category weights',
+  '平均':'Average',
+  '只摇收藏':'Favorites only',
+  '避开最近吃过':'Avoid recent dishes',
+  '生成随机菜单':'Generate random menu',
+  '随机一天':'Random day',
+  '随机三餐':'Random meals',
+  '生成今日':'Generate today',
+  '今日总数':'Today total',
+  '早餐':'Breakfast',
+  '午餐':'Lunch',
+  '晚餐':'Dinner',
+  '随机周计划':'Random week plan',
+  '生成整周':'Generate week',
+  '单日总数':'Daily total',
+  '开始':'Start',
+  '暂停':'Pause',
+  '重置':'Reset',
+  '＋ 新建':'＋ New',
+  '备忘录':'Notes',
+  '选择保存目录':'Choose save folder',
+  '清除':'Clear',
+  '内存与缓存':'Memory & cache',
+  '已用内存':'Used RAM',
+  '可用内存':'Available RAM',
+  '本应用占用':'App memory',
+  '缓存 / 临时文件':'Cache / temp',
+  '可用存储':'Free storage',
+  'App 堆内存':'App heap',
+  '清理缓存':'Clear cache',
+  '自定义下载':'Custom download',
+  '下载地址':'Download URL',
+  '文件名':'File name',
+  '打开目录':'Open folder',
+  '开始下载':'Start download',
+  '偏好设置':'Preferences',
+  '开启动画效果':'Enable animations',
+  '记录调试日志（debug/info）':'Enable debug logs',
+  '日志保留天数':'Log retention (days)',
+  '高危操作二次确认':'Confirm dangerous actions',
+  '界面语言':'Language',
+  '数据概览':'Overview',
+  '自动备份':'Auto backup',
+  '立即备份':'Backup now',
+  '查看版本':'History',
+  '尚未备份':'No backup yet',
+  '菜品库导出':'Export recipes',
+  '导出文件名':'Export filename',
+  '导出目录':'Export folder',
+  '导出菜品库':'Export recipes',
+  '导入':'Import',
+  '视频存储':'Video storage',
+  '报错日志':'Logs',
+  '复制':'Copy',
+  '下载':'Download',
+  '暂无日志':'No logs',
+  '⏰ 计时结束':'⏰ Timer finished',
+  '停止铃声':'Stop alarm',
+  '修改图片':'Edit image',
+  '取消':'Cancel',
+  '保存':'Save',
+  '编辑':'Edit',
+  '删除':'Delete',
+  '保存文件':'Save file',
+  '预览':'Preview',
+  '复制地址':'Copy path',
+  '关闭':'Close',
+  '刷新':'Refresh',
+  '正在读取下载目录…':'Reading download folder…',
+  '正在读取备忘录保存目录…':'Reading notes folder…',
+  '正在读取视频目录…':'Reading video folder…',
+  '未分类':'Uncategorized'
+};
+
+let langObserver = null;
+const translatedTextNodes = new WeakSet();
+
+function shouldSkipI18n(el){
+  if(!el) return true;
+  return !!el.closest('script,style,textarea,input,code,pre,#dishGrid,#result,#weekDetail,#shoppingList,#logList,.memo-rendered,.memo-card h4,.pill,.tag,.picklist,.up-tools');
+}
+
+function translateNodeText(node){
+  if(!node || translatedTextNodes.has(node)) return;
+  const raw = node.nodeValue || '';
+  const key = raw.trim();
+  if(!key || !EN[key]) return;
+  const leading = raw.match(/^\s*/)[0];
+  const trailing = raw.match(/\s*$/)[0];
+  node.nodeValue = leading + EN[key] + trailing;
+  translatedTextNodes.add(node);
+}
+
+function translateSubtree(root){
+  if(!root) return;
+  if(root.nodeType === Node.TEXT_NODE){ translateNodeText(root); return; }
+  if(root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_NODE) return;
+  if(root.nodeType === Node.ELEMENT_NODE && shouldSkipI18n(root)) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let n;
+  while((n = walker.nextNode())) translateNodeText(n);
+  if(root.nodeType === Node.ELEMENT_NODE){
+    root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(el=>{
+      ['placeholder','title','aria-label'].forEach(attr=>{
+        const value = el.getAttribute(attr);
+        if(value && EN[value.trim()]) el.setAttribute(attr, EN[value.trim()]);
+      });
+    });
+  }
+}
+
+function applyLanguage(){
+  if(appCfg.lang !== 'en'){
+    document.documentElement.lang = 'zh-CN';
+    return;
+  }
+  document.documentElement.lang = 'en';
+  translateSubtree(document.body);
+  if(!langObserver){
+    langObserver = new MutationObserver(mutations=>{
+      mutations.forEach(m=>m.addedNodes.forEach(node=>translateSubtree(node)));
+    });
+    langObserver.observe(document.body, { childList:true, subtree:true });
+  }
+}
+
+/* =========================================================
    使用守则 / 首次安装与更新同意
    ========================================================= */
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '2.4';
+const APP_VERSION_FALLBACK = '2.5';
 
 function getAppVersionKey(){
   let version = '';
@@ -4666,7 +5052,9 @@ function ensureTermsConsent(){
   document.body.classList.add('terms-blocked');
   const versionEl = $('#termsVersion');
   if(versionEl){
-    versionEl.textContent = '当前版本：' + getAppVersionKey() + ' · 守则版本：v' + TERMS_VERSION;
+    versionEl.textContent = appCfg.lang === 'en'
+      ? 'Version: ' + getAppVersionKey() + ' · Terms v' + TERMS_VERSION
+      : '当前版本：' + getAppVersionKey() + ' · 守则版本：v' + TERMS_VERSION;
   }
 
   const agree = $('#termsAgree');
@@ -4711,6 +5099,7 @@ function ensureTermsConsent(){
    ========================================================= */
 (function init(){
   try{
+    applyLanguage();
     if(!ensureTermsConsent()) return;
     $('#date').value = TimeUtil.today();
 
@@ -4752,7 +5141,9 @@ function ensureTermsConsent(){
     loadPrefsUI();
     updateVideoDirInfo();
     updateMemoDirInfo();
+    updateDownloadDirInfo();
     renderMemos();
+    refreshToolInfo();
     initRandomSettings();
     bindNumberInput($('#cfgLogDays'), { min:1, max:30, allowEmpty:false, fieldName:'日志保留天数' });
     bindNumberInput($('#backupKeep'), { min:1, max:50, allowEmpty:false, fieldName:'备份保留数' });

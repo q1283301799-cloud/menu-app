@@ -70,6 +70,10 @@
 | `getAlarmSoundName()` / `clearAlarmSound()` | 铃声状态 |
 | `getAppVersion()` | versionName + versionCode |
 | `exitApp()` | 不同意守则时退出 |
+| `getMemoryInfo()` | 内存 / 堆 / 缓存 / 存储 JSON |
+| `clearCache()` | 清理 App 与 WebView 缓存，回调 `onNativeCacheCleared` |
+| `downloadFile(url, name)` | 下载到 SAF/App Downloads，回调 `onNativeDownloadDone` |
+| `getDownloadDir()` / `openDownloadFolder()` | 下载目录信息/打开 |
 
 ### LocalServer
 
@@ -97,6 +101,7 @@
 | 图片 | `menu-media/images/` 磁盘文件，页面只存 URL；旧 base64 启动迁移 |
 | 视频 | `getExternalFilesDir(Movies)/menu-media`，页面只存 URL |
 | 备忘录 | 列表在 localStorage；文件写入 SAF 或 `menu-memos/` |
+| 下载文件 | SAF 目录或 `menu-downloads/` |
 | 备份/导出 | 用户选择的 SAF 目录 |
 | 日志 | localStorage，按保留天数清理 |
 | 铃声文件 | `getFilesDir()/alarm-sound.*` |
@@ -119,6 +124,14 @@
 - 保存时通过 `saveMemo(name, content)` 同步写文件，返回 `{name,path,location,uri}`
 - `fontSize` / `color` 控制卡片与阅读视图的排版；正文保存为 Markdown
 - 删除需两次确认，调用 `deleteMemo(uri,path,name)` 删除磁盘文件；失败则保留备忘
+
+## 内存清理 / 下载 / 语言
+
+- `getMemoryInfo()` 使用 `ActivityManager.MemoryInfo`、`getProcessMemoryInfo`、`StatFs` 和缓存目录大小
+- `clearCache()` 只清 `cacheDir`、`externalCacheDir` 和 WebView 缓存，不碰用户数据
+- Android 不允许安全清理其他 App 的 RAM；UI 明确说明
+- `downloadFile` 在后台线程用 `HttpURLConnection` 下载到临时文件，再复制到 SAF 或 `menu-downloads`
+- 语言：`appCfg.lang` 为 `zh-CN` / `en`；English Beta 用文本字典 + MutationObserver 覆盖页面与新渲染节点
 
 ## 随机菜单算法
 
@@ -165,6 +178,7 @@
 7. `apksigner` 签名
 
 详见 [`BUILD.md`](BUILD.md)。
+
 
 
 

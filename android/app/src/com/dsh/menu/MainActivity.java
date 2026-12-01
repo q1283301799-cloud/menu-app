@@ -1,6 +1,7 @@
 package com.dsh.menu;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.AlertDialog;
 import android.app.ProgressDialog;
 import android.content.ClipData;
@@ -21,9 +22,12 @@ import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Debug;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Process;
+import android.os.StatFs;
 import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
@@ -44,12 +48,15 @@ import android.webkit.WebViewClient;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.net.URLDecoder;
 import java.util.ArrayList;
 import java.util.List;
@@ -621,6 +628,52 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String deleteMemo(String uri, String path, String name) {
             return deleteMemoInternal(uri, path, name);
+        }
+
+        /* ---------- 内存 / 缓存 / 下载 ---------- */
+
+        @JavascriptInterface
+        public String getMemoryInfo() {
+            return memoryInfoJson();
+        }
+
+        @JavascriptInterface
+        public void clearCache() {
+            clearCacheInternal();
+        }
+
+        @JavascriptInterface
+        public String getDownloadDir() {
+            File base = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            if (base == null) base = getFilesDir();
+            return new File(base, "menu-downloads").getAbsolutePath();
+        }
+
+        @JavascriptInterface
+        public void downloadFile(final String url, final String name) {
+            downloadFileInternal(url, name);
+        }
+
+        @JavascriptInterface
+        public void openDownloadFolder() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    String folder = prefs.getString("folder_download", "");
+                    if (!folder.isEmpty()) {
+                        try {
+                            Uri tree = Uri.parse(folder);
+                            Intent intent = new Intent(Intent.ACTION_VIEW);
+                            intent.setDataAndType(tree, "vnd.android.document/root");
+                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                    | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            startActivity(intent);
+                            return;
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    toast("下载目录：" + getDownloadDir());
+                }
+            });
         }
 
         @JavascriptInterface
@@ -1251,6 +1304,186 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             return "{\"ok\":false,\"deleted\":false,\"error\":\"json\"}";
         }
+    }
+
+    private String memoryInfoJson() {
+        try {
+            ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+            ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+            if (am != null) am.getMemoryInfo(mi);
+            int pssKb = 0;
+            if (am != null) {
+                Debug.MemoryInfo[] mems = am.getProcessMemoryInfo(new int[]{Process.myPid()});
+                if (mems != null && mems.length > 0) pssKb = mems[0].getTotalPss();
+            }
+            long cache = dirSize(getCacheDir()) + dirSize(getExternalCacheDir());
+            StatFs stat = new StatFs(Environment.getDataDirectory().getPath());
+            Runtime rt = Runtime.getRuntime();
+            JSONObject o = new JSONObject();
+            o.put("ok", true);
+            o.put("total", mi.totalMem);
+            o.put("avail", mi.availMem);
+            o.put("used", Math.max(0, mi.totalMem - mi.availMem));
+            o.put("threshold", mi.threshold);
+            o.put("low", mi.lowMemory);
+            o.put("pss", pssKb * 1024L);
+            o.put("heapUsed", rt.totalMemory() - rt.freeMemory());
+            o.put("heapMax", rt.maxMemory());
+            o.put("cache", cache);
+            o.put("storageTotal", stat.getTotalBytes());
+            o.put("storageFree", stat.getAvailableBytes());
+            return o.toString();
+        } catch (Exception e) {
+            return "{\"ok\":false,\"error\":\"" + e.getMessage() + "\"}";
+        }
+    }
+
+    private long dirSize(File dir) {
+        if (dir == null || !dir.exists()) return 0;
+        if (dir.isFile()) return dir.length();
+        long size = 0;
+        File[] files = dir.listFiles();
+        if (files != null) {
+            for (File f : files) {
+                if (f.isDirectory()) size += dirSize(f);
+                else size += f.length();
+            }
+        }
+        return size;
+    }
+
+    private void deleteContents(File dir) {
+        if (dir == null || !dir.exists()) return;
+        File[] files = dir.listFiles();
+        if (files == null) return;
+        for (File f : files) {
+            if (f.isDirectory()) {
+                deleteContents(f);
+                f.delete();
+            } else {
+                f.delete();
+            }
+        }
+    }
+
+    private void clearCacheInternal() {
+        final String before = memoryInfoJson();
+        runOnUiThread(new Runnable() {
+            public void run() {
+                try {
+                    web.clearCache(true);
+                    web.clearHistory();
+                    web.clearFormData();
+                } catch (Exception ignored) {
+                }
+            }
+        });
+        new Thread(new Runnable() {
+            public void run() {
+                deleteContents(getCacheDir());
+                deleteContents(getExternalCacheDir());
+                Runtime.getRuntime().gc();
+                System.gc();
+                final String after = memoryInfoJson();
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        notifyJs("onNativeCacheCleared", before, after);
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void downloadFileInternal(final String url, final String name) {
+        if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) {
+            notifyDownload(false, "", "", "只支持 http/https 地址");
+            return;
+        }
+        final String safe = sanitizeFileName(
+                (name == null || name.trim().isEmpty()) ? downloadNameFromUrl(url) : name,
+                ".bin");
+        new Thread(new Runnable() {
+            public void run() {
+                File temp = null;
+                HttpURLConnection conn = null;
+                InputStream in = null;
+                FileOutputStream out = null;
+                try {
+                    conn = (HttpURLConnection) new URL(url).openConnection();
+                    conn.setInstanceFollowRedirects(true);
+                    conn.setConnectTimeout(30000);
+                    conn.setReadTimeout(60000);
+                    conn.setRequestProperty("User-Agent", "MenuApp/2.4");
+                    int code = conn.getResponseCode();
+                    if (code < 200 || code >= 300) throw new IOException("HTTP " + code);
+                    temp = new File(getCacheDir(), "download_" + UUID.randomUUID().toString() + ".tmp");
+                    in = new BufferedInputStream(conn.getInputStream());
+                    out = new FileOutputStream(temp);
+                    byte[] buf = new byte[64 * 1024];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    out.close();
+                    out = null;
+                    in.close();
+                    in = null;
+
+                    String folderUri = prefs.getString("folder_download", "");
+                    String path;
+                    if (!folderUri.isEmpty()) {
+                        copyFileToTree(Uri.parse(folderUri), safe, temp);
+                        path = prefs.getString("folder_name_download", "所选文件夹") + "/" + safe;
+                    } else {
+                        File base = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                        if (base == null) base = getFilesDir();
+                        File dir = new File(base, "menu-downloads");
+                        if (!dir.exists()) dir.mkdirs();
+                        File dest = new File(dir, safe);
+                        if (!temp.renameTo(dest)) {
+                            FileInputStream fin = new FileInputStream(temp);
+                            FileOutputStream fout = new FileOutputStream(dest);
+                            byte[] copy = new byte[64 * 1024];
+                            int m;
+                            while ((m = fin.read(copy)) > 0) fout.write(copy, 0, m);
+                            fin.close();
+                            fout.close();
+                        }
+                        path = dest.getAbsolutePath();
+                    }
+                    temp.delete();
+                    temp = null;
+                    notifyDownload(true, path, safe, "");
+                } catch (Exception e) {
+                    notifyDownload(false, "", safe, e.getMessage());
+                } finally {
+                    try { if (in != null) in.close(); } catch (Exception ignored) { }
+                    try { if (out != null) out.close(); } catch (Exception ignored) { }
+                    if (conn != null) conn.disconnect();
+                    if (temp != null) temp.delete();
+                }
+            }
+        }).start();
+    }
+
+    private String downloadNameFromUrl(String url) {
+        try {
+            String path = new URL(url).getPath();
+            String name = path.substring(path.lastIndexOf('/') + 1);
+            name = URLDecoder.decode(name, "UTF-8");
+            if (name == null || name.trim().isEmpty()) name = "download_" + System.currentTimeMillis() + ".bin";
+            return name;
+        } catch (Exception e) {
+            return "download_" + System.currentTimeMillis() + ".bin";
+        }
+    }
+
+    private void notifyDownload(final boolean ok, final String path, final String name, final String error) {
+        runOnUiThread(new Runnable() {
+            public void run() {
+                notifyJs("onNativeDownloadDone",
+                        ok ? "1" : "0", path == null ? "" : path,
+                        name == null ? "" : name, error == null ? "" : error);
+            }
+        });
     }
 
     private void pickSystemAlarm() {
