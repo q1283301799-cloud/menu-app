@@ -78,8 +78,10 @@ import java.net.URL;
 import java.net.URLDecoder;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -98,6 +100,7 @@ public class MainActivity extends Activity {
     private static final int REQ_TORRENT = 1007;
     private static final int REQ_LOCATION = 1008;
     private static final int REQ_NOTIFY = 1009;
+    private static final int REQ_MUSIC_FOLDER = 1010;
     private static final String PREFS = "menu_prefs";
     private static final String DOWNLOADS_ROOT_URI =
             "content://com.android.providers.downloads.documents/root/downloads";
@@ -501,6 +504,23 @@ public class MainActivity extends Activity {
             }
             return;
         }
+        if (requestCode == REQ_MUSIC_FOLDER) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                final Uri tree = data.getData();
+                try {
+                    getContentResolver().takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } catch (Exception ignored) {
+                }
+                new Thread(new Runnable() {
+                    public void run() {
+                        importMusicFolder(tree);
+                    }
+                }).start();
+            } else {
+                toast("未选择音乐文件夹");
+            }
+            return;
+        }
         if (requestCode == REQ_FILE) {
             if (filePathCallback == null) {
                 super.onActivityResult(requestCode, resultCode, data);
@@ -843,6 +863,111 @@ public class MainActivity extends Activity {
         } catch (Throwable e) {
             return "";
         }
+    }
+
+    private void importMusicFolder(final Uri treeUri) {
+        try {
+            if (mediaDir == null) {
+                File base = getExternalFilesDir(Environment.DIRECTORY_MUSIC);
+                if (base == null) base = getFilesDir();
+                mediaDir = new File(base, "menu-media");
+            }
+            File outDir = new File(mediaDir, "imported-music");
+            if (!outDir.exists() && !outDir.mkdirs()) throw new IOException("无法创建音乐目录");
+            JSONArray result = new JSONArray();
+            String rootId = DocumentsContract.getTreeDocumentId(treeUri);
+            scanMusicChildren(treeUri, rootId, 0, outDir, result, new HashSet<String>());
+            final String json = result.toString();
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    notifyJs("onNativeMusicFolderImported", json);
+                }
+            });
+        } catch (final Throwable e) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    toast("读取音乐文件夹失败：" + (e.getMessage() == null ? "未知错误" : e.getMessage()));
+                }
+            });
+        }
+    }
+
+    private void scanMusicChildren(Uri treeUri, String parentId, int depth, File outDir,
+                                   JSONArray result, Set<String> seen) {
+        if (depth > 2 || result.length() >= 100 || parentId == null || seen.contains(parentId)) return;
+        seen.add(parentId);
+        Cursor cursor = null;
+        try {
+            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId);
+            cursor = getContentResolver().query(children, new String[]{
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    DocumentsContract.Document.COLUMN_MIME_TYPE,
+                    DocumentsContract.Document.COLUMN_SIZE
+            }, null, null, null);
+            if (cursor == null) return;
+            while (cursor.moveToNext() && result.length() < 100) {
+                String docId = cursor.getString(0);
+                String name = cursor.getString(1);
+                String mime = cursor.getString(2);
+                long size = cursor.getLong(3);
+                if (docId == null || name == null) continue;
+                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
+                    scanMusicChildren(treeUri, docId, depth + 1, outDir, result, seen);
+                    continue;
+                }
+                if (!isAudioFile(name, mime)) continue;
+                if (size > 30L * 1024 * 1024) continue;
+                Uri docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId);
+                String ext = importMusicExtensionOf(name);
+                if (ext.isEmpty()) continue;
+                String outName = UUID.randomUUID().toString().replace("-", "") + "." + ext;
+                File target = new File(outDir, outName);
+                InputStream in = getContentResolver().openInputStream(docUri);
+                if (in == null) continue;
+                FileOutputStream out = new FileOutputStream(target);
+                byte[] buf = new byte[32768];
+                int n;
+                long total = 0;
+                while ((n = in.read(buf)) > 0) {
+                    total += n;
+                    if (total > 30L * 1024 * 1024) throw new IOException("单文件超过 30MB");
+                    out.write(buf, 0, n);
+                }
+                in.close();
+                out.close();
+                if (target.length() == 0) {
+                    target.delete();
+                    continue;
+                }
+                JSONObject item = new JSONObject();
+                item.put("name", name);
+                item.put("url", "/media/imported-music/" + outName);
+                item.put("format", ext);
+                item.put("size", target.length());
+                result.put(item);
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (cursor != null) cursor.close();
+        }
+    }
+
+    private boolean isAudioFile(String name, String mime) {
+        String lower = name == null ? "" : name.toLowerCase(Locale.US);
+        if (lower.endsWith(".mp3") || lower.endsWith(".m4a") || lower.endsWith(".aac")
+                || lower.endsWith(".wav") || lower.endsWith(".ogg") || lower.endsWith(".oga")
+                || lower.endsWith(".flac")) return true;
+        String m = mime == null ? "" : mime.toLowerCase(Locale.US);
+        return m.startsWith("audio/");
+    }
+
+    private String importMusicExtensionOf(String name) {
+        if (name == null) return "";
+        int dot = name.lastIndexOf('.');
+        if (dot < 0 || dot == name.length() - 1) return "";
+        String ext = name.substring(dot + 1).toLowerCase(Locale.US).replaceAll("[^a-z0-9]", "");
+        return ext;
     }
 
     private void toast(String msg) {
@@ -1393,6 +1518,35 @@ public class MainActivity extends Activity {
             } catch (Throwable e) {
                 return 0;
             }
+        }
+
+        @JavascriptInterface
+        public void deleteImportedMusic(String url) {
+            try {
+                if (url == null || !url.startsWith("/media/imported-music/")) return;
+                String name = URLDecoder.decode(url.substring("/media/imported-music/".length()), "UTF-8");
+                File dir = new File(mediaDir, "imported-music").getCanonicalFile();
+                File file = new File(dir, name).getCanonicalFile();
+                String root = dir.getCanonicalPath();
+                if (!file.getPath().startsWith(root + File.separator)) return;
+                if (file.isFile()) file.delete();
+            } catch (Throwable ignored) { }
+        }
+
+        @JavascriptInterface
+        public void pickMusicFolder() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                        startActivityForResult(intent, REQ_MUSIC_FOLDER);
+                    } catch (Throwable e) {
+                        toast("无法打开文件夹选择器");
+                    }
+                }
+            });
         }
 
         @JavascriptInterface

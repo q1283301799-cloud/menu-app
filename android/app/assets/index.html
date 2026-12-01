@@ -1057,10 +1057,11 @@ body.terms-blocked{overflow:hidden}
         <button class="btn" id="musicAdd" style="flex:1" type="button">添加音乐</button>
         <button class="btn" id="musicPickDir" style="flex:0 0 auto" type="button">选择保存目录</button>
       </div>
+      <button class="btn block" id="musicFolder" type="button" style="margin:10px 0 0">选择音乐文件夹（自动读取）</button>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
       <div class="backup-info" id="musicDirInfo">正在读取音乐保存目录…</div>
       <p class="hint" style="margin:8px 0 0">
-        内置 10 首为程序生成的五声音阶氛围音，不含《舌尖上的中国》版权音乐；可添加自己的 MP3/M4A/WAV，原文件保存到所选目录，播放数据保存在本机。
+        内置 10 首原创曲目；可选择手机中的音乐文件夹，App 会自动扫描并导入 MP3/M4A/WAV/OGG/FLAC。导入文件保存在 App 私有目录，不上传。
       </p>
     </div>
   </section>
@@ -2204,6 +2205,7 @@ function migrateAndValidate(raw){
         format: sanitizeString(m.format || 'audio', 12),
         size: Number.isFinite(m.size) ? Math.max(0, m.size) : 0,
         path: sanitizeString(m.path || '', 500),
+        url: /^(\/media\/|https?:\/\/)/i.test(String(m.url || '')) ? sanitizeString(m.url, 500) : '',
         addedAt: sanitizeString(m.addedAt || '', 40)
       });
     });
@@ -8177,6 +8179,9 @@ function openMusicActions(track){
     appCfg.musicPinned = (appCfg.musicPinned||[]).filter(k=>k!==track.key);
     if(wasCurrent){ musicMode='builtin'; musicIndex=0; musicLoadedKey=''; }
     else if(musicMode==='custom' && musicIndex > track.index) musicIndex--;
+    if(item.url && window.AndroidBridge && AndroidBridge.deleteImportedMusic){
+      try{ AndroidBridge.deleteImportedMusic(item.url); }catch(e){}
+    }
     await deleteMusicData(item.id);
     saveCfg(); save(); closeModal(); updateMusicUI(); renderMusicList();
     toast('已删除音乐');
@@ -8218,12 +8223,17 @@ async function playMusic(){
     if(musicMode === 'custom'){
       const item = (state.music||[])[musicIndex];
       if(!item) throw new Error('音乐不存在');
-      const rec = await getMusicData(item.id);
-      if(!rec || !rec.data) throw new Error('找不到本地音频数据，请重新添加');
-      const mime = item.format === 'mp3' ? 'audio/mpeg' : item.format === 'wav' ? 'audio/wav' : item.format === 'm4a' ? 'audio/mp4' : 'audio/mpeg';
-      const blob = new Blob([rec.data], { type:mime });
-      musicUrl = URL.createObjectURL(blob);
-      musicAudio = new Audio(musicUrl);
+      if(item.url){
+        musicUrl = new URL(item.url, location.href).href;
+        musicAudio = new Audio(musicUrl);
+      }else{
+        const rec = await getMusicData(item.id);
+        if(!rec || !rec.data) throw new Error('找不到本地音频数据，请重新添加');
+        const mime = item.format === 'mp3' ? 'audio/mpeg' : item.format === 'wav' ? 'audio/wav' : item.format === 'm4a' ? 'audio/mp4' : 'audio/mpeg';
+        const blob = new Blob([rec.data], { type:mime });
+        musicUrl = URL.createObjectURL(blob);
+        musicAudio = new Audio(musicUrl);
+      }
     }else{
       if(!track || !track.file) throw new Error('内置音频不存在');
       try{
@@ -8438,6 +8448,51 @@ async function addMusicFile(file){
   updateMusicUI();
   toast('已添加音乐：' + file.name);
 }
+$('#musicFolder').onclick = ()=>{
+  if(window.AndroidBridge && AndroidBridge.pickMusicFolder){
+    toast('请选择音乐文件夹，正在读取…');
+    try{ AndroidBridge.pickMusicFolder(); }catch(e){ toast('无法打开文件夹选择器'); }
+  }else{
+    toast('当前环境不支持文件夹读取');
+  }
+};
+window.onNativeMusicFolderImported = function(json){
+  try{
+    const files = JSON.parse(json || '[]');
+    if(!Array.isArray(files) || !files.length){
+      toast('文件夹里没有找到音频文件');
+      return;
+    }
+    state.music = Array.isArray(state.music) ? state.music : [];
+    let added = 0;
+    files.forEach(f=>{
+      if(!f || !f.url) return;
+      const name = String(f.name || '导入音乐').slice(0,120);
+      const size = Number(f.size) || 0;
+      if(state.music.some(m=>m.url===f.url || (m.name===name && Number(m.size)===size))) return;
+      if(state.music.length >= 100) return;
+      state.music.push({
+        id:uid(), name, format:String(f.format||'mp3').slice(0,12),
+        size, path:String(f.url), url:String(f.url), addedAt:new Date().toISOString()
+      });
+      added++;
+    });
+    save();
+    if(added){
+      musicMode = 'custom';
+      musicIndex = state.music.length - added;
+      stopMusicSource();
+      updateMusicUI();
+      toast('已导入 ' + added + ' 首音乐');
+      log.info('从文件夹导入音乐: ' + added + ' 首');
+    }else{
+      toast('没有新增音乐（可能已在列表中）');
+    }
+  }catch(e){
+    toast('音乐文件夹导入失败');
+    log.error('音乐文件夹导入失败: ' + (e.message||e));
+  }
+};
 $('#musicAdd').onclick = ()=>$('#musicFile').click();
 $('#musicFile').onchange = async e=>{
   const files = [...(e.target.files || [])];
@@ -9018,7 +9073,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.22';
+const APP_VERSION_FALLBACK = '3.23';
 
 function getAppVersionKey(){
   let version = '';
