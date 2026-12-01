@@ -4,8 +4,8 @@ param(
     [string]$JdkHome = $env:JAVA_HOME,
     [string]$BuildTools = "",
     [string]$Platform = "",
-    [int]$VersionCode = 26,
-    [string]$VersionName = "3.5",
+    [int]$VersionCode = 27,
+    [string]$VersionName = "3.6",
     [string]$Keystore = "",
     [string]$KeyAlias = "menu",
     [string]$StorePass = $env:MENU_STORE_PASS,
@@ -166,6 +166,29 @@ Check $LASTEXITCODE "apksigner sign"
 Write-Host ""
 Write-Host "APK: $apk" -ForegroundColor Green
 Get-Item $apk | Select-Object Length, LastWriteTime | Format-List
+
+function Build-AbiApk([string]$abi, [string]$otherAbi, [string]$fileName) {
+    $tmp = Join-Path $out "abi-$abi.apk"
+    Copy-Item (Join-Path $out "unsigned.apk") $tmp -Force
+    $zip = [System.IO.Compression.ZipFile]::Open($tmp, "Update")
+    try {
+        $entry = $zip.GetEntry("lib/$otherAbi/libtorrent4j.so")
+        if ($entry) { $entry.Delete() }
+    } finally {
+        $zip.Dispose()
+    }
+    & (Join-Path $btRoot "zipalign.exe") -f -p 4 $tmp (Join-Path $out "abi-$abi-aligned.apk")
+    Check $LASTEXITCODE "zipalign abi"
+    & (Join-Path $btRoot "apksigner.bat") sign `
+        --ks $Keystore --ks-pass "pass:$StorePass" --key-pass "pass:$KeyPass" `
+        --ks-key-alias $KeyAlias `
+        --out (Join-Path $root $fileName) (Join-Path $out "abi-$abi-aligned.apk")
+    Check $LASTEXITCODE "apksigner abi"
+    Get-Item (Join-Path $root $fileName) | Select-Object Name, Length | Format-Table -AutoSize
+}
+Build-AbiApk "arm64-v8a" "armeabi-v7a" "menu-arm64.apk"
+Build-AbiApk "armeabi-v7a" "arm64-v8a" "menu-armv7.apk"
+
 
 
 

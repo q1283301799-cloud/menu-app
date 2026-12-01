@@ -5,6 +5,7 @@ import android.net.Uri;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 
 import org.libtorrent4j.ErrorCode;
 import org.libtorrent4j.SessionManager;
@@ -48,6 +49,7 @@ public class P2PManager {
     private volatile boolean running;
     private Thread worker;
     private File saveDir;
+    private PowerManager.WakeLock wakeLock;
 
     public P2PManager(Context context, Callback callback) {
         this.context = context.getApplicationContext();
@@ -84,6 +86,7 @@ public class P2PManager {
             }
             running = true;
             cancelled = false;
+            acquireWakeLock();
         }
         worker = new Thread(new Runnable() {
             public void run() {
@@ -101,6 +104,7 @@ public class P2PManager {
             try { handle.pause(); } catch (Throwable ignored) { }
         }
         if (worker != null) worker.interrupt();
+        releaseWakeLock();
         postState("已取消");
     }
 
@@ -108,6 +112,7 @@ public class P2PManager {
         cancelled = true;
         running = false;
         if (worker != null) worker.interrupt();
+        releaseWakeLock();
         final Thread cleanup = new Thread(new Runnable() {
             public void run() {
                 synchronized (lock) {
@@ -193,6 +198,7 @@ public class P2PManager {
             }
         } finally {
             running = false;
+            releaseWakeLock();
             if (!finished && cancelled) postState("已停止");
             synchronized (lock) {
                 stopSession();
@@ -228,6 +234,27 @@ public class P2PManager {
         if (session != null) {
             try { session.stop(); } catch (Throwable ignored) { }
             session = null;
+        }
+        releaseWakeLock();
+    }
+
+    private void acquireWakeLock() {
+        try {
+            PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+            if (pm == null) return;
+            if (wakeLock == null) {
+                wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MenuApp:P2P");
+                wakeLock.setReferenceCounted(false);
+            }
+            if (!wakeLock.isHeld()) wakeLock.acquire(6 * 60 * 60 * 1000L);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void releaseWakeLock() {
+        try {
+            if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
+        } catch (Throwable ignored) {
         }
     }
 
