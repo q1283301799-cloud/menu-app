@@ -94,3 +94,10 @@ Manifest 中 `android:allowBackup="true"`。部分 Android 设备可能把应用
 
 
 
+
+
+## 4.2 BT / 磁力
+
+- 磁力和 .torrent 只交给用户选择的系统 BT 下载器处理
+- 开发者不接收磁力、种子或下载内容
+- App 不内置 P2P 引擎，不主动连接 BT 网络

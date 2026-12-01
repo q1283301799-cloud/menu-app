@@ -58,8 +58,8 @@
 
 ## GitHub Release
 
-- [ ] Tag 形如 `v3.1`
-- [ ] 上传 `menu-v3.1.apk`
+- [ ] Tag 形如 `v3.2`
+- [ ] 上传 `menu-v3.2.apk`
 - [ ] Release Notes 来自 `CHANGELOG.md`
 - [ ] 附 SHA-256
 - [ ] 说明签名与升级限制
@@ -75,3 +75,7 @@
 
 
 
+
+- [ ] 无效磁力被拒绝，不触发 Intent
+- [ ] 有效磁力调用系统下载器
+- [ ] .torrent 选择器可打开

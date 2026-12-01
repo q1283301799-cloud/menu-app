@@ -80,6 +80,7 @@ public class MainActivity extends Activity {
     private static final int REQ_RINGTONE = 1004;
     private static final int REQ_ALARM_FILE = 1005;
     private static final int REQ_IMAGE = 1006;
+    private static final int REQ_TORRENT = 1007;
     private static final String PREFS = "menu_prefs";
     private static final String DOWNLOADS_ROOT_URI =
             "content://com.android.providers.downloads.documents/root/downloads";
@@ -398,6 +399,17 @@ public class MainActivity extends Activity {
             }
             return;
         }
+        if (requestCode == REQ_TORRENT) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                Uri uri = data.getData();
+                try {
+                    getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } catch (Exception ignored) {
+                }
+                openTorrentUri(uri);
+            }
+            return;
+        }
         if (requestCode == REQ_FILE) {
             if (filePathCallback == null) {
                 super.onActivityResult(requestCode, resultCode, data);
@@ -420,6 +432,42 @@ public class MainActivity extends Activity {
             return;
         }
         super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    private void openMagnetInternal(String magnet) {
+        String value = magnet == null ? "" : magnet.trim();
+        String lower = value.toLowerCase(Locale.ROOT);
+        if (value.length() < 20 || !lower.startsWith("magnet:?") || !lower.contains("xt=urn:btih:")) {
+            toast("请输入有效的磁力链接");
+            return;
+        }
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(value));
+            intent.addCategory(Intent.CATEGORY_BROWSABLE);
+            startActivity(Intent.createChooser(intent, "选择 BT 下载器"));
+        } catch (Exception e) {
+            copyToClipboard("磁力链接", value);
+            toast("没有可用的 BT 下载器，磁力链接已复制");
+        }
+    }
+
+    private void openTorrentUri(Uri uri) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(uri, "application/x-bittorrent");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(intent, "选择 BT 下载器"));
+        } catch (Exception e) {
+            toast("没有可打开 .torrent 的 BT 下载器");
+        }
+    }
+
+    private void copyToClipboard(String label, String text) {
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText(label, text));
+        } catch (Exception ignored) {
+        }
     }
 
     @Override
@@ -783,6 +831,34 @@ public class MainActivity extends Activity {
                 }
                 activeDownloads.clear();
             }
+        }
+
+        @JavascriptInterface
+        public void openMagnet(final String magnet) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    openMagnetInternal(magnet);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void pickTorrentFile() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        intent.addCategory(Intent.CATEGORY_OPENABLE);
+                        intent.setType("*/*");
+                        intent.putExtra(Intent.EXTRA_MIME_TYPES,
+                                new String[]{"application/x-bittorrent", "application/octet-stream"});
+                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivityForResult(intent, REQ_TORRENT);
+                    } catch (Exception e) {
+                        toast("无法打开文件选择器");
+                    }
+                }
+            });
         }
 
         @JavascriptInterface

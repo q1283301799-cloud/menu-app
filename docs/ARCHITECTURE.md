@@ -212,3 +212,11 @@
 
 
 
+
+
+## BT / 磁力
+
+- openMagnet(magnet) 校验 magnet:?xt=urn:btih: 后通过 ACTION_VIEW 交给系统已安装的 BT 下载器
+- pickTorrentFile() 使用 ACTION_OPEN_DOCUMENT 选择 .torrent，再以 pplication/x-bittorrent 打开
+- 没有可用下载器时复制磁力到剪贴板并提示
+- App 不内置 BT 协议引擎，不解析种子、不建立 P2P 连接

@@ -727,6 +727,21 @@ body.terms-blocked{overflow:hidden}
         支持 http/https。未选择目录时保存到 App 的 Downloads/menu-downloads；下载在本机完成，不经过开发者服务器。
       </p>
     </div>
+
+    <div class="card">
+      <h4 style="margin-bottom:10px">BT 种子 / 磁力</h4>
+      <label>磁力链接
+        <input type="text" id="btMagnet" placeholder="magnet:?xt=urn:btih:..." autocomplete="off">
+      </label>
+      <div class="row" style="margin:10px 0">
+        <button class="btn primary" id="btOpen" style="flex:1" type="button">打开磁力</button>
+        <button class="btn" id="btPick" style="flex:0 0 auto" type="button">选择 .torrent</button>
+      </div>
+      <div class="tool-status" id="btStatus"></div>
+      <p class="hint" style="margin:8px 0 0">
+        Android 版不内置 BT 协议引擎，会调用手机上已安装的 BT 下载器打开磁力或种子；没有可用下载器时会复制磁力链接。
+      </p>
+    </div>
   </section>
 
   <section class="view" id="v-appearance">
@@ -5869,6 +5884,52 @@ $('#dlCancel').onclick = ()=>{
     }
   }
 };
+
+function looksLikeMagnet(value){
+  const v = String(value || '').trim();
+  return /^magnet:\?/i.test(v) && /xt=urn:btih:[a-z0-9]{32,40}/i.test(v);
+}
+$('#btOpen').onclick = ()=>{
+  const magnet = $('#btMagnet').value.trim();
+  const status = $('#btStatus');
+  if(!looksLikeMagnet(magnet)){
+    toast('请输入有效的磁力链接');
+    if(status) status.textContent = '磁力链接格式不正确';
+    return;
+  }
+  if(window.AndroidBridge && AndroidBridge.openMagnet){
+    try{
+      AndroidBridge.openMagnet(magnet);
+      if(status) status.textContent = '已请求系统 BT 下载器打开';
+    }catch(e){
+      if(status) status.textContent = '打开失败：' + (e.message||e);
+      toast('打开磁力失败');
+    }
+  }else{
+    try{
+      navigator.clipboard.writeText(magnet);
+      toast('已复制磁力链接');
+      if(status) status.textContent = '已复制磁力链接';
+    }catch(e){
+      toast('当前环境不支持打开磁力');
+    }
+  }
+};
+$('#btPick').onclick = ()=>{
+  if(window.AndroidBridge && AndroidBridge.pickTorrentFile){
+    try{
+      AndroidBridge.pickTorrentFile();
+      $('#btStatus').textContent = '请选择 .torrent 文件';
+    }catch(e){
+      toast('无法打开种子选择器');
+    }
+  }else{
+    toast('当前环境不支持选择 .torrent');
+  }
+};
+$('#btMagnet').addEventListener('keydown', e=>{
+  if(e.key === 'Enter'){ e.preventDefault(); $('#btOpen').click(); }
+});
 $('#toolMemRefresh').onclick = refreshToolInfo;
 $('#toolMemClean').onclick = async ()=>{
   const ok = await confirmDanger(
@@ -6081,7 +6142,7 @@ function applyLanguage(){
    使用守则 / 首次安装与更新同意
    ========================================================= */
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.1';
+const APP_VERSION_FALLBACK = '3.2';
 
 function getAppVersionKey(){
   let version = '';
