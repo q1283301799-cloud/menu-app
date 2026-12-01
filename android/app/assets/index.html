@@ -241,6 +241,8 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .tools-tab.on{background:var(--text);color:var(--card);border-color:var(--text)}
 .tools-gear{flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:1px solid var(--line2);background:var(--card);color:var(--text);font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .tools-card[hidden]{display:none!important}
+.filter-row{display:flex;gap:6px;margin:-8px 0 12px;overflow:auto}
+.filter-row select{flex:1;min-width:0;padding:6px 8px;font-size:12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text)}
 .hw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .hw-item{border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-width:0}
 .hw-item span{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
@@ -249,6 +251,8 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .github-link{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font-size:15px;font-weight:600}
 .github-link svg{flex:0 0 auto}
 .settings-github-url{font-size:11px;color:var(--muted);word-break:break-all;margin-top:8px}
+.detail-servings{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin:4px 0 12px;flex-wrap:wrap}
+.detail-servings b{color:var(--text);min-width:52px;text-align:center}
 .music-now{font-size:20px;font-weight:600;margin-top:4px}
 .music-controls{display:flex;gap:8px;margin-bottom:10px}
 .music-controls .btn{flex:1}
@@ -412,6 +416,9 @@ body.terms-blocked{overflow:hidden}
 [data-theme="dark"] .pantry-badge.expired{background:#4a1f1f;color:#ff9c9c}
 [data-theme="dark"] .pantry-badge.soon{background:#3a2c16;color:#e2b464}
 .pantry-have{display:inline-block;margin-left:5px;padding:0 5px;border-radius:4px;background:var(--line);color:var(--muted);font-size:10px}
+.shop-group{margin-top:12px}
+.shop-group-title{font-size:12px;font-weight:600;color:var(--muted);margin:4px 0 6px}
+.si-price{width:64px;flex:0 0 64px;padding:4px 6px;font-size:12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text);text-align:right}
 .diet-warn{display:inline-block;margin-top:4px;padding:2px 7px;border-radius:999px;background:#fff2d8;color:#a46000;font-size:10px;line-height:1.5}
 [data-theme="dark"] .diet-warn{background:#3a2c16;color:#e2b464}
 .safety-card{border-color:#e0b36a;background:#fff8e8}
@@ -591,6 +598,27 @@ body.terms-blocked{overflow:hidden}
     <div class="chips" style="margin-top:-8px">
       <button class="chip fav-chip" id="favChip">★ 只看收藏</button>
     </div>
+    <div class="filter-row">
+      <select id="filterTime" aria-label="按耗时筛选">
+        <option value="">全部耗时</option>
+        <option value="15">≤ 15 分钟</option>
+        <option value="30">≤ 30 分钟</option>
+        <option value="60">≤ 60 分钟</option>
+        <option value="120">≤ 120 分钟</option>
+      </select>
+      <select id="filterDifficulty" aria-label="按难度筛选">
+        <option value="">全部难度</option>
+        <option value="easy">简单</option>
+        <option value="medium">中等</option>
+        <option value="hard">较难</option>
+      </select>
+      <select id="filterRating" aria-label="按评分筛选">
+        <option value="">全部评分</option>
+        <option value="5">5 星</option>
+        <option value="4">4 星以上</option>
+        <option value="3">3 星以上</option>
+      </select>
+    </div>
     <div class="grid" id="dishGrid"></div>
   </section>
 
@@ -709,6 +737,12 @@ body.terms-blocked{overflow:hidden}
         </select>
         <button class="btn primary" id="shopRefresh" style="flex:0 0 auto">刷新</button>
       </div>
+      <div class="row" style="margin-top:10px">
+        <label style="flex:1;margin:0">预算 ¥
+          <input type="number" id="shopBudget" min="0" step="1" placeholder="0 = 不设预算">
+        </label>
+        <span class="tool-status" id="shopTotal" style="margin:0;white-space:nowrap"></span>
+      </div>
     </div>
     <div class="card" style="margin-bottom:14px">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
@@ -729,6 +763,7 @@ body.terms-blocked{overflow:hidden}
     <div id="shoppingList"></div>
     <div class="row" style="margin-top:16px;justify-content:center">
       <button class="btn" id="shopCopy">复制购物清单</button>
+      <button class="btn" id="shopShare">分享文本</button>
       <button class="btn" id="shopClearChecked">清除已勾选</button>
     </div>
   </section>
@@ -1073,6 +1108,16 @@ body.terms-blocked{overflow:hidden}
     </div>
 
     <div class="card" style="margin-bottom:14px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <h4 style="margin:0">家庭档案</h4>
+        <span class="sp"></span>
+        <button class="btn sm" id="profileAdd" type="button">添加成员</button>
+      </div>
+      <p class="hint" style="margin:0 0 8px">每个成员可单独设置过敏原和忌口；做菜和购物时会分别提醒。</p>
+      <div id="profileList"></div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
       <h4 style="margin-bottom:12px">数据概览</h4>
       <div class="stat-grid" id="statGrid"></div>
     </div>
@@ -1128,6 +1173,26 @@ body.terms-blocked{overflow:hidden}
       </div>
       <input type="file" id="fullRestoreFile" accept=".json,application/json" style="display:none">
       <div class="backup-info" id="fullBackupInfo">完整备份会包含书库正文和自定义音乐，文件可能较大。</div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <h4 style="margin-bottom:6px">WebDAV 加密备份</h4>
+      <p class="hint" style="margin:0 0 10px">上传到你自己填写的 WebDAV 网盘；备份在本地用密码加密后再上传，不经过第三方服务器。密码不会保存，忘记无法恢复。</p>
+      <label>WebDAV 目录地址
+        <input type="url" id="webdavUrl" placeholder="https://example.com/dav/menu/">
+      </label>
+      <div class="row" style="margin:0 0 10px">
+        <input type="text" id="webdavUser" placeholder="用户名" style="flex:1" autocomplete="username">
+        <input type="password" id="webdavPass" placeholder="密码" style="flex:1" autocomplete="current-password">
+      </div>
+      <label>远端文件名
+        <input type="text" id="webdavRemote" value="menu-backup.enc.json" maxlength="120">
+      </label>
+      <div class="row" style="margin:10px 0">
+        <button class="btn primary" id="webdavUploadBtn" style="flex:1" type="button">上传加密备份</button>
+        <button class="btn" id="webdavDownloadBtn" style="flex:0 0 auto" type="button">从 WebDAV 恢复</button>
+      </div>
+      <div class="backup-info" id="webdavInfo">未配置 WebDAV。</div>
     </div>
 
     <div class="card" style="margin-bottom:14px">
@@ -1221,6 +1286,7 @@ body.terms-blocked{overflow:hidden}
       <b id="cookServingText">2 人份</b>
       <button class="btn sm" id="cookServingPlus" type="button">+</button>
     </div>
+    <div class="diet-warn" id="cookFamilyWarn" style="display:none;margin-bottom:10px"></div>
     <div class="cook-step-text" id="cookStepText"></div>
     <div class="cook-step-image" id="cookStepImageWrap" style="display:none"><img id="cookStepImage" alt=""></div>
     <div class="cook-timer">
@@ -1498,6 +1564,8 @@ const DEFAULT_CFG = {
   musicFloatPos: null,
   musicShuffle: false,
   toolsTab: 'all',
+  webdavUrl: '',
+  webdavUser: '',
   bg: { image: '', opacity: 0.25, blur: 18 }
 };
 
@@ -1823,6 +1891,8 @@ function sanitizeDishInput(d){
     rating: Number.isFinite(d.rating) ? Math.max(0, Math.min(5, Math.round(d.rating))) : 0,
     favorite: !!d.favorite,
     servings: Number.isFinite(d.servings) ? Math.max(1, Math.min(20, Math.round(d.servings))) : 2,
+    cookMinutes: Number.isFinite(d.cookMinutes) ? Math.max(0, Math.min(600, Math.round(d.cookMinutes))) : 0,
+    difficulty: ['easy','medium','hard'].includes(d.difficulty) ? d.difficulty : 'easy',
     cookCount: Number.isFinite(d.cookCount) ? Math.max(0, Math.round(d.cookCount)) : 0,
     lastCookedAt: sanitizeString(d.lastCookedAt || '', 40),
     ingredients: Array.isArray(d.ingredients)
@@ -1876,7 +1946,9 @@ const DEF = {
   diet:{ allergens:[], avoid:[] },
   music:[],
   pantry:[],
-  cookHistory:[]
+  cookHistory:[],
+  profiles:[],
+  shop:{ budget:0, prices:{} }
 };
 
 function safeParseJSON(raw, fallback){
@@ -1918,6 +1990,8 @@ function validateDish(d){
     rating: Number.isFinite(d.rating) ? Math.max(0, Math.min(5, Math.round(d.rating))) : 0,
     favorite: !!d.favorite,
     servings: Number.isFinite(d.servings) ? Math.max(1, Math.min(20, Math.round(d.servings))) : 2,
+    cookMinutes: Number.isFinite(d.cookMinutes) ? Math.max(0, Math.min(600, Math.round(d.cookMinutes))) : 0,
+    difficulty: ['easy','medium','hard'].includes(d.difficulty) ? d.difficulty : 'easy',
     cookCount: Number.isFinite(d.cookCount) ? Math.max(0, Math.round(d.cookCount)) : 0,
     lastCookedAt: sanitizeString(d.lastCookedAt || '', 40),
     ingredients: Array.isArray(d.ingredients)
@@ -2002,7 +2076,9 @@ function migrateAndValidate(raw){
     diet: { allergens: [], avoid: [] },
     music: [],
     pantry: [],
-    cookHistory: []
+    cookHistory: [],
+    profiles: [],
+    shop: { budget:0, prices:{} }
   };
 
   if(Array.isArray(data.dishes)){
@@ -2127,6 +2203,37 @@ function migrateAndValidate(raw){
       });
     });
     out.cookHistory = out.cookHistory.slice(-300);
+  }
+
+  if(Array.isArray(data.profiles)){
+    const seen = new Set();
+    data.profiles.forEach(p=>{
+      if(!p || typeof p !== 'object') return;
+      const name = sanitizeString(p.name || '', 30).trim();
+      if(!name || seen.has(name)) return;
+      seen.add(name);
+      const clean = list=>Array.isArray(list)
+        ? [...new Set(list.map(x=>sanitizeString(x,20).trim()).filter(Boolean))].slice(0,20)
+        : [];
+      out.profiles.push({
+        id: sanitizeString(p.id || '', 50) || uid(),
+        name,
+        allergens: clean(p.allergens),
+        avoid: clean(p.avoid)
+      });
+    });
+    out.profiles = out.profiles.slice(0, 20);
+  }
+
+  if(data.shop && typeof data.shop === 'object'){
+    out.shop.budget = Number.isFinite(data.shop.budget) ? Math.max(0, Math.min(1000000, data.shop.budget)) : 0;
+    if(data.shop.prices && typeof data.shop.prices === 'object'){
+      Object.keys(data.shop.prices).slice(0,500).forEach(name=>{
+        const n = sanitizeString(name, 50).trim();
+        const v = data.shop.prices[name];
+        if(n && Number.isFinite(v) && v >= 0 && v <= 1000000) out.shop.prices[n] = Math.round(v*100)/100;
+      });
+    }
   }
 
   log.info(`数据加载完成：${out.dishes.length} 道菜，${Object.keys(out.plans).length} 天菜单，${out.memos.length} 条备忘`);
@@ -2514,7 +2621,7 @@ $$('.seg button').forEach(btn=>{
     if(btn.dataset.view==='timer') renderTimerList();
     if(btn.dataset.view==='memo'){ updateMemoDirInfo(); renderMemos(); }
     if(btn.dataset.view==='tools'){ refreshToolInfo(); updateDownloadDirInfo(); }
-    if(btn.dataset.view==='data'){ renderLogs(); loadBackupConfigUI(); loadExportConfigUI(); renderStats(); loadDietUI(); renderCookHistory(); }
+    if(btn.dataset.view==='data'){ renderLogs(); loadBackupConfigUI(); loadExportConfigUI(); renderStats(); loadDietUI(); renderCookHistory(); renderProfiles(); loadWebdavUI(); }
     log.debug('切换到页面: ' + btn.dataset.view);
   };
 });
@@ -2543,9 +2650,15 @@ function hasVideo(d){ return !!(d.video && (d.video.data || d.video.url)); }
 function renderDishes(){
   try{
     const kw = $('#search').value.trim().toLowerCase();
+    const maxTime = Number($('#filterTime')?.value) || 0;
+    const wantDiff = $('#filterDifficulty')?.value || '';
+    const minRating = Number($('#filterRating')?.value) || 0;
     const list = state.dishes.filter(d=>{
       if(filterCat && d.cat!==filterCat) return false;
       if(filterFavOnly && !d.favorite) return false;
+      if(maxTime && (!d.cookMinutes || d.cookMinutes > maxTime)) return false;
+      if(wantDiff && (d.difficulty || 'easy') !== wantDiff) return false;
+      if(minRating && (d.rating || 0) < minRating) return false;
       if(!kw) return true;
       return (d.name||'').toLowerCase().includes(kw) ||
              (d.tags||[]).some(t=>t.toLowerCase().includes(kw)) ||
@@ -2574,6 +2687,8 @@ function renderDishes(){
         <p>
           <span>${esc(d.cat || '未分类')}</span>
           ${ d.rating ? `<span class="stars">${'★'.repeat(d.rating)}</span>` : '' }
+          ${ d.cookMinutes ? `<span>${d.cookMinutes} 分钟</span>` : '' }
+          <span>${d.difficulty==='medium'?'中等':d.difficulty==='hard'?'较难':'简单'}</span>
         </p>
       </div>`).join('');
     $$('.dish', grid).forEach(el=>{
@@ -2588,6 +2703,9 @@ function renderDishes(){
   }
 }
 $('#search').addEventListener('input', debounce(renderDishes, 200));
+$('#filterTime').onchange = renderDishes;
+$('#filterDifficulty').onchange = renderDishes;
+$('#filterRating').onchange = renderDishes;
 $('#addBtn').onclick = ()=>openForm(null);
 $('#favChip').onclick = ()=>{
   filterFavOnly = !filterFavOnly;
@@ -2604,17 +2722,29 @@ function openDetail(id){
   const url = /^https?:\/\//i.test(d.url||'') ? d.url : '';
   const videoSrc = hasVideo(d) ? (d.video.url || d.video.data) : '';
   const dietHits = dishDietHits(d);
+  const baseServings = Math.max(1, Number(d.servings) || 2);
+  let targetServings = baseServings;
+  const detailIngHtml = ()=>{
+    if(!(d.ingredients||[]).length) return '';
+    const factor = targetServings / baseServings;
+    return `<div style="margin-bottom:14px">
+      <span class="lbl">食材</span>
+      <div class="tags" id="dIngTags">
+        ${d.ingredients.map(i=>`<span class="tag">${esc(i.name)}${i.amount?' · '+esc(normalizeAmount(i.amount, factor)):''}</span>`).join('')}
+      </div>
+    </div>`;
+  };
+  const metaHtml = `<div class="detail-servings">
+    <span>份量</span>
+    <button class="btn sm" id="dServingMinus" type="button">−</button>
+    <b id="dServingText">${baseServings} 人份</b>
+    <button class="btn sm" id="dServingPlus" type="button">+</button>
+    <span class="sp"></span>
+    <span class="hint">${d.cookMinutes ? '约 ' + d.cookMinutes + ' 分钟' : ''}${d.difficulty ? ' · ' + (d.difficulty==='easy'?'简单':d.difficulty==='medium'?'中等':'较难') : ''}</span>
+  </div>`;
   const videoHtml = videoSrc ? `
     <div class="video-box">
       <video controls playsinline preload="metadata" src="${esc(videoSrc)}"></video>
-    </div>
-  ` : '';
-  const ingHtml = (d.ingredients||[]).length ? `
-    <div style="margin-bottom:14px">
-      <span class="lbl">食材</span>
-      <div class="tags">
-        ${d.ingredients.map(i=>`<span class="tag">${esc(i.name)}${i.amount?' · '+esc(i.amount):''}</span>`).join('')}
-      </div>
     </div>
   ` : '';
   openModal(`
@@ -2629,8 +2759,10 @@ function openDetail(id){
       <span class="tag">${d.servings||2} 人份</span>
     </div>
     ${dietHits.length ? `<p class="diet-warn" style="font-size:12px;margin:8px 0">⚠ 含你设置的忌口/过敏原：${esc(dietHits.join('、'))}</p>` : ''}
+    ${familyHits(d).length ? `<p class="diet-warn" style="font-size:12px;margin:8px 0">⚠ ${familyHits(d).map(x=>esc(x.profile.name)+'：'+esc(x.hits.join('、'))).join('；')}</p>` : ''}
     ${d.cookCount ? `<p class="hint" style="margin:0 0 10px">做过 ${d.cookCount} 次${d.lastCookedAt ? ' · 最近 ' + esc(String(d.lastCookedAt).slice(0,10)) : ''}</p>` : ''}
-    ${ingHtml}
+    ${metaHtml}
+    ${detailIngHtml()}
     ${videoHtml}
     ${d.images && d.images.length>1
       ? `<span class="lbl" style="margin-top:8px">图文教程</span><div class="thumbs">${d.images.slice(1).map(u=>`<img src="${esc(u)}">`).join('')}</div>`
@@ -2647,6 +2779,18 @@ function openDetail(id){
     </div>
   `);
   $('#dCook').onclick = ()=>openCookMode(id);
+  const updateDetailServings = ()=>{
+    targetServings = Math.max(1, Math.min(20, targetServings));
+    const text = $('#dServingText');
+    if(text) text.textContent = targetServings + ' 人份';
+    const tags = $('#dIngTags');
+    if(tags){
+      const factor = targetServings / baseServings;
+      tags.innerHTML = d.ingredients.map(i=>`<span class="tag">${esc(i.name)}${i.amount?' · '+esc(normalizeAmount(i.amount, factor)):''}</span>`).join('');
+    }
+  };
+  $('#dServingMinus').onclick = ()=>{ targetServings--; updateDetailServings(); };
+  $('#dServingPlus').onclick = ()=>{ targetServings++; updateDetailServings(); };
   $('#dFav').onclick = ()=>{
     d.favorite = !d.favorite;
     save(); closeModal(); renderDishes();
@@ -2706,14 +2850,37 @@ function parseCookSteps(d){
   return steps.map((text,i)=>({ text, image: tutorial[i] || '' }));
 }
 
-function scaleAmount(amount, factor){
+function normalizeAmount(amount, factor=1){
   const s = String(amount || '').trim();
   if(!s) return '';
-  const m = s.match(/^(\d+(?:\.\d+)?)(\s*[-~～]\s*(\d+(?:\.\d+)?))?/);
+  const m = s.match(/^(\d+(?:\.\d+)?)(?:\s*[-~～]\s*(\d+(?:\.\d+)?))?\s*([a-zA-Z\u4e00-\u9fa5]+)?$/);
   if(!m) return s;
-  const fmt = n => String(Number((Number(n) * factor).toFixed(2)));
-  if(m[3]) return s.replace(m[1], fmt(m[1])).replace(m[3], fmt(m[3]));
-  return s.replace(m[1], fmt(m[1]));
+  const f = n => Number((Number(n) * factor).toFixed(2));
+  const unitRaw = (m[3] || '').trim();
+  const unit = unitRaw.toLowerCase();
+  const grams = ['g','克','gram','grams'];
+  const kilos = ['kg','千克','公斤'];
+  const mills = ['ml','毫升'];
+  const liters = ['l','升','公升'];
+  let value = f(m[1]);
+  const range = m[2] ? f(m[2]) : null;
+  const fmt = n => String(Number(n.toFixed(2)));
+  if(grams.includes(unit) || kilos.includes(unit)){
+    if(kilos.includes(unit)) value *= 1000;
+    if(range != null && kilos.includes(unit)) return s;
+    if(value >= 1000) return fmt(value/1000) + 'kg' + (range ? '（原 ' + s + '）' : '');
+    return fmt(value) + 'g';
+  }
+  if(mills.includes(unit) || liters.includes(unit)){
+    if(liters.includes(unit)) value *= 1000;
+    if(value >= 1000) return fmt(value/1000) + 'L';
+    return fmt(value) + 'ml';
+  }
+  if(range != null) return fmt(value) + '-' + fmt(range) + (unitRaw ? unitRaw : '');
+  return fmt(value) + (unitRaw ? unitRaw : '');
+}
+function scaleAmount(amount, factor){
+  return normalizeAmount(amount, factor);
 }
 
 function cookFormatTime(sec){
@@ -2901,6 +3068,17 @@ async function openCookMode(id){
   const st = $('#cookServingText');
   if(st) st.textContent = cookState.targetServings + ' 人份';
   if(overlay) overlay.classList.add('open');
+  const familyWarn = $('#cookFamilyWarn');
+  if(familyWarn){
+    const hits = familyHits(d);
+    if(hits.length){
+      familyWarn.style.display = 'block';
+      familyWarn.textContent = '⚠ ' + hits.map(x=>x.profile.name + '：' + x.hits.join('、')).join('；');
+    }else{
+      familyWarn.style.display = 'none';
+      familyWarn.textContent = '';
+    }
+  }
   cookRenderStep();
   cookRenderIngredients();
   cookRenderTimer();
@@ -3054,6 +3232,16 @@ function openForm(id){
     </label>
     <label>基准份量<span class="hint">人份，做饭模式可换算</span>
       <input type="number" id="fServings" min="1" max="20" step="1" value="${d.servings||2}">
+    </label>
+    <label>耗时<span class="hint">分钟</span>
+      <input type="number" id="fCookMinutes" min="0" max="600" step="1" value="${d.cookMinutes||0}">
+    </label>
+    <label>难度
+      <select id="fDifficulty">
+        <option value="easy" ${(!d.difficulty||d.difficulty==='easy')?'selected':''}>简单</option>
+        <option value="medium" ${d.difficulty==='medium'?'selected':''}>中等</option>
+        <option value="hard" ${d.difficulty==='hard'?'selected':''}>较难</option>
+      </select>
     </label>
     <span class="lbl" style="margin-top:16px">食材<span class="hint">用于购物清单汇总</span></span>
     <div id="ingBox"></div>
@@ -3412,6 +3600,8 @@ function saveDish(){
     rating: tempRating,
     favorite: $('#fFav').checked,
     servings: Math.max(1, Math.min(20, parseInt($('#fServings').value,10) || 2)),
+    cookMinutes: Math.max(0, Math.min(600, parseInt($('#fCookMinutes').value,10) || 0)),
+    difficulty: ['easy','medium','hard'].includes($('#fDifficulty').value) ? $('#fDifficulty').value : 'easy',
     ingredients: clone(tempIngredients).slice(0, 50)
   };
   if(editId){
@@ -4156,25 +4346,35 @@ function renderShoppingSafety(dates){
   const box = $('#shopSafety');
   if(!box) return;
   const keywords = dietKeywords();
-  if(!keywords.length){
+  const hasProfiles = (state.profiles||[]).length > 0;
+  if(!keywords.length && !hasProfiles){
     box.innerHTML = '';
     return;
   }
   const hits = [];
+  const family = [];
   plannedDishes(dates).forEach(d=>{
     const matched = dishDietHits(d);
     if(matched.length) hits.push({ dish:d.name, matched });
+    familyHits(d).forEach(x=>family.push({ dish:d.name, profile:x.profile.name, matched:x.hits }));
   });
-  if(!hits.length){
+  const settingText = [
+    keywords.length ? '我的忌口：' + keywords.join('、') : '',
+    hasProfiles ? '家庭档案：' + (state.profiles||[]).map(p=>p.name).join('、') : ''
+  ].filter(Boolean).join('；');
+  if(!hits.length && !family.length){
     box.innerHTML = `<div class="card safety-card" style="margin-bottom:12px">
       <b style="font-size:13px">✓ 本次菜单未命中已设置的忌口/过敏原</b>
-      <p class="hint" style="margin:6px 0 0">已设置：${esc(keywords.join('、'))}。仅按食材名称匹配，仍请自行核对配料表。</p>
+      <p class="hint" style="margin:6px 0 0">${esc(settingText)}。仅按食材名称匹配，仍请自行核对配料表。</p>
     </div>`;
     return;
   }
+  const lines = [];
+  hits.forEach(h=>lines.push(esc(h.dish) + '：含 <b>' + esc(h.matched.join('、')) + '</b>'));
+  family.forEach(h=>lines.push(esc(h.dish) + ' → ' + esc(h.profile) + '：含 <b>' + esc(h.matched.join('、')) + '</b>'));
   box.innerHTML = `<div class="card safety-card" style="margin-bottom:12px">
     <b style="font-size:13px">⚠ 忌口 / 过敏原提醒</b>
-    <div class="safety-list">${hits.map(h=>`${esc(h.dish)}：含 <b>${esc(h.matched.join('、'))}</b>`).join('<br>')}</div>
+    <div class="safety-list">${lines.join('<br>')}</div>
     <p class="hint" style="margin:6px 0 0">只按食材名称匹配，不能替代配料表/医生建议。</p>
   </div>`;
 }
@@ -4287,6 +4487,102 @@ function addPantryItem(){
 $('#pantryAdd').onclick = addPantryItem;
 $('#pantryName').addEventListener('keydown', e=>{ if(e.key==='Enter') addPantryItem(); });
 
+
+/* 家庭档案：每个成员独立的过敏原/忌口 */
+function profileKeywords(profile){
+  return [...new Set([...(profile.allergens||[]), ...(profile.avoid||[])].map(x=>String(x||'').trim()).filter(Boolean))];
+}
+function profileHits(profile, dish){
+  if(!profile || !dish || !Array.isArray(dish.ingredients)) return [];
+  const text = dish.ingredients.map(i=>String(i.name||'')).join(' ');
+  return profileKeywords(profile).filter(k=>text.includes(k));
+}
+function familyHits(dish){
+  return (state.profiles||[]).map(p=>({ profile:p, hits:profileHits(p,dish) })).filter(x=>x.hits.length);
+}
+function renderProfiles(){
+  const box = $('#profileList');
+  if(!box) return;
+  const list = state.profiles||[];
+  if(!list.length){
+    box.innerHTML = '<p class="hint">还没有家庭档案成员。</p>';
+    return;
+  }
+  box.innerHTML = list.map(p=>`<div class="shopping-item" style="cursor:default">
+    <span class="si-name">${esc(p.name)}</span>
+    <span class="si-amount">${esc([...(p.allergens||[]),...(p.avoid||[])].join('、') || '未设置')}</span>
+    <button class="btn sm" data-profile-edit="${esc(p.id)}" type="button">编辑</button>
+    <button class="btn sm danger" data-profile-del="${esc(p.id)}" type="button">删除</button>
+  </div>`).join('');
+  $$('#profileList [data-profile-edit]').forEach(btn=>btn.onclick=()=>openProfileEditor(btn.dataset.profileEdit));
+  $$('#profileList [data-profile-del]').forEach(btn=>btn.onclick=async()=>{
+    const p = (state.profiles||[]).find(x=>x.id===btn.dataset.profileDel);
+    if(!p) return;
+    const ok = await confirmDanger('删除家庭档案', '确定删除成员「' + p.name + '」？', '删除');
+    if(!ok) return;
+    state.profiles = (state.profiles||[]).filter(x=>x.id!==p.id);
+    save(); renderProfiles(); renderDishes(); renderShopping();
+    toast('已删除成员');
+  });
+}
+function parseProfileList(value){
+  return [...new Set(String(value||'').split(/[,，、\s]+/).map(x=>x.trim()).filter(Boolean))].slice(0,20);
+}
+function openProfileEditor(id){
+  const p = (state.profiles||[]).find(x=>x.id===id) || null;
+  openModal(`<h3>${p?'编辑成员':'添加家庭成员'}</h3>
+    <label>称呼<input type="text" id="profName" maxlength="30" value="${esc(p?p.name:'')}" placeholder="爸爸 / 妈妈 / 孩子"></label>
+    <label>过敏原<span class="hint">逗号分隔</span><input type="text" id="profAllergens" maxlength="300" value="${esc(p?(p.allergens||[]).join(', '):'')}" placeholder="花生, 海鲜"></label>
+    <label>忌口 / 不吃<span class="hint">逗号分隔</span><input type="text" id="profAvoid" maxlength="300" value="${esc(p?(p.avoid||[]).join(', '):'')}" placeholder="香菜, 辣"></label>
+    <p class="hint">仅按食材名称匹配，不替代医生建议。</p>
+    <div class="actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn primary" id="profSave">保存</button></div>`);
+  $('#profSave').onclick = ()=>{
+    const name = $('#profName').value.trim();
+    if(!name){ toast('请输入称呼'); return; }
+    const data = {
+      name: name.slice(0,30),
+      allergens: parseProfileList($('#profAllergens').value),
+      avoid: parseProfileList($('#profAvoid').value)
+    };
+    if(p) Object.assign(p, data);
+    else state.profiles.push({ id:uid(), ...data });
+    state.profiles = state.profiles.slice(0,20);
+    save(); closeModal(); renderProfiles(); renderDishes(); renderShopping();
+    toast('家庭档案已保存');
+  };
+}
+$('#profileAdd').onclick = ()=>openProfileEditor(null);
+
+const SHOP_GROUPS = [
+  { key:'vegetable', name:'蔬菜 / 水果', words:['菜','葱','姜','蒜','椒','瓜','茄','豆','菇','萝卜','番茄','土豆','洋葱','芹','韭','菠菜','生菜','白菜','水果','苹果','香蕉','柠檬','橙','梨','莓','菇'] },
+  { key:'meat', name:'肉类 / 海鲜', words:['鸡肉','鸭肉','牛','羊','猪','肉','鱼','虾','蟹','贝','排骨','培根','香肠','火腿','鱿鱼'] },
+  { key:'seasoning', name:'调料 / 干货', words:['盐','糖','酱','醋','油','料酒','生抽','老抽','蚝油','胡椒','花椒','八角','桂皮','香叶','味精','鸡精','淀粉','面粉','香料','干'] },
+  { key:'staple', name:'主食 / 蛋奶', words:['米','面','馒头','面包','粉','蛋','鸡','奶','芝士','黄油','酸奶'] }
+];
+function shopCategory(name){
+  const n = String(name||'');
+  for(const g of SHOP_GROUPS){ if(g.words.some(w=>n.includes(w))) return g.key; }
+  return 'other';
+}
+function shopGroupName(key){
+  const g = SHOP_GROUPS.find(x=>x.key===key);
+  return g ? g.name : '其他';
+}
+function shopPrice(name){
+  const prices = (state.shop && state.shop.prices) || {};
+  const v = Number(prices[name]);
+  return isFinite(v) && v > 0 ? v : 0;
+}
+function shopSumPrices(names){
+  return (names||[]).reduce((sum,n)=>sum+shopPrice(n),0);
+}
+function updateShopTotal(total, budget){
+  const el = $('#shopTotal');
+  if(!el) return;
+  const b = Number(budget) || 0;
+  el.textContent = '合计 ¥' + total.toFixed(2) + (b ? ' / 预算 ¥' + b.toFixed(2) : '');
+  el.style.color = b && total > b ? 'var(--danger)' : '';
+}
 function renderShopping(){
   try{
     const dates = getShoppingRange();
@@ -4295,66 +4591,142 @@ function renderShopping(){
     renderShoppingSafety(dates);
     const box = $('#shoppingList');
     const names = Object.keys(map).sort((a,b)=>a.localeCompare(b,'zh'));
+    const budget = Number(state.shop && state.shop.budget) || 0;
+    const budgetInput = $('#shopBudget');
+    if(budgetInput) budgetInput.value = budget || '';
     if(!names.length){
-      box.innerHTML = `<div class="card" style="text-align:center;padding:40px 20px">
+      if(box) box.innerHTML = `<div class="card" style="text-align:center;padding:40px 20px">
         <p class="empty">所选范围内还没有菜品食材</p>
         <p class="hint" style="margin-top:8px">先在菜品编辑里添加「食材」，再往菜单里加入菜品</p>
       </div>`;
+      updateShopTotal(0, budget);
       return;
     }
-    box.innerHTML = `<div class="card">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+    const groups = {};
+    names.forEach(name=>{
+      const cat = shopCategory(name);
+      if(!groups[cat]) groups[cat] = [];
+      groups[cat].push(name);
+    });
+    const order = ['vegetable','meat','seasoning','staple','other'];
+    const total = shopSumPrices(names);
+    let html = `<div class="card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
         <b style="font-size:15px">共 ${names.length} 种食材</b>
         <span class="sp"></span>
         <span style="font-size:12px;color:var(--muted)">${dates.length} 天范围</span>
-      </div>
-      ${names.map(name=>{
+      </div>`;
+    order.forEach(cat=>{
+      const list = groups[cat];
+      if(!list || !list.length) return;
+      html += `<div class="shop-group"><div class="shop-group-title">${shopGroupName(cat)}</div>`;
+      html += list.map(name=>{
         const info = map[name];
         const checked = !!shopChecked[name];
-        const amountStr = [...info.amounts].join(' + ');
+        const amountStr = [...info.amounts].map(a=>normalizeAmount(a,1)).join(' + ');
+        const price = shopPrice(name);
         return `<div class="shopping-item ${checked?'checked':''}" data-name="${esc(name)}">
           <input type="checkbox" ${checked?'checked':''} data-check="${esc(name)}">
           <span class="si-name">${esc(name)}${pantryMatch(name) ? '<span class="pantry-have">家中已有</span>' : ''}</span>
           <span class="si-amount">${amountStr ? esc(amountStr) : ''}</span>
+          <input class="si-price" type="number" min="0" step="0.01" inputmode="decimal" data-price="${esc(name)}" value="${price || ''}" placeholder="价格">
         </div>`;
-      }).join('')}
-    </div>`;
+      }).join('');
+      html += '</div>';
+    });
+    html += '</div>';
+    box.innerHTML = html;
     $$('#shoppingList .shopping-item').forEach(el=>{
       const name = el.dataset.name;
       const cb = el.querySelector('input[type=checkbox]');
-      cb.onchange = ()=>{
-        shopChecked[name] = cb.checked;
-        saveShopChecked();
-        el.classList.toggle('checked', cb.checked);
-      };
+      if(cb){
+        cb.onchange = ()=>{
+          shopChecked[name] = cb.checked;
+          saveShopChecked();
+          el.classList.toggle('checked', cb.checked);
+        };
+      }
       el.onclick = (e)=>{
-        if(e.target === cb) return;
+        if(e.target === cb || (e.target && e.target.matches('input'))) return;
+        if(!cb) return;
         cb.checked = !cb.checked;
         cb.onchange();
       };
     });
+    $$('#shoppingList .si-price').forEach(input=>{
+      input.onclick = e=>e.stopPropagation();
+      input.oninput = ()=>{
+        const name = input.dataset.price;
+        if(!state.shop) state.shop = { budget:0, prices:{} };
+        if(!state.shop.prices) state.shop.prices = {};
+        const v = Number(input.value);
+        if(input.value === '' || !isFinite(v) || v <= 0) delete state.shop.prices[name];
+        else state.shop.prices[name] = Math.round(v * 100) / 100;
+        save();
+        updateShopTotal(shopSumPrices(names), Number(state.shop.budget) || 0);
+      };
+    });
+    updateShopTotal(total, budget);
   }catch(e){
     log.error('渲染购物清单失败: ' + (e.message||e));
-    $('#shoppingList').innerHTML = '<p class="empty">加载失败，请查看日志</p>';
+    const box = $('#shoppingList');
+    if(box) box.innerHTML = '<p class="empty">加载失败，请查看日志</p>';
   }
 }
 $('#shopRefresh').onclick = renderShopping;
 $('#shopRange').onchange = renderShopping;
+function shoppingShareText(){
+  const dates = getShoppingRange();
+  const map = collectIngredients(dates);
+  const names = Object.keys(map).sort((a,b)=>a.localeCompare(b,'zh'));
+  if(!names.length) return '';
+  const groups = {};
+  names.forEach(name=>{
+    const cat = shopCategory(name);
+    (groups[cat] = groups[cat] || []).push(name);
+  });
+  const lines = [`【购物清单】${dates[0]}${dates.length>1?' ~ '+dates[dates.length-1]:''}`];
+  ['vegetable','meat','seasoning','staple','other'].forEach(cat=>{
+    const list = groups[cat];
+    if(!list || !list.length) return;
+    lines.push('', '【' + shopGroupName(cat) + '】');
+    list.forEach(name=>{
+      const info = map[name];
+      const amountStr = [...info.amounts].map(a=>normalizeAmount(a,1)).join(' + ');
+      const price = shopPrice(name);
+      lines.push('- ' + name + (amountStr?'：'+amountStr:'') + (price?'  ¥'+price.toFixed(2):''));
+    });
+  });
+  const total = shopSumPrices(names);
+  const budget = Number(state.shop && state.shop.budget) || 0;
+  if(total > 0) lines.push('', '合计：¥' + total.toFixed(2) + (budget?' / 预算：¥'+budget.toFixed(2):''));
+  return lines.join('\n');
+}
+async function shareShoppingText(){
+  const text = shoppingShareText();
+  if(!text){ toast('购物清单是空的'); return; }
+  if(navigator.share){
+    try{ await navigator.share({ title:'购物清单', text }); return; }catch(e){ if(e && e.name === 'AbortError') return; }
+  }
+  const ok = await copyText(text);
+  toast(ok ? '购物清单已复制，可粘贴分享' : '分享失败');
+}
 $('#shopCopy').onclick = async ()=>{
   await safeRun('复制购物清单', async ()=>{
-    const dates = getShoppingRange();
-    const map = collectIngredients(dates);
-    const names = Object.keys(map).sort((a,b)=>a.localeCompare(b,'zh'));
-    if(!names.length){ toast('购物清单是空的'); return; }
-    const lines = [`【购物清单】${dates[0]}${dates.length>1?' ~ '+dates[dates.length-1]:''}`];
-    names.forEach(name=>{
-      const info = map[name];
-      const amountStr = [...info.amounts].join(' + ');
-      lines.push(`- ${name}${amountStr?'：'+amountStr:''}`);
-    });
-    const ok = await copyText(lines.join('\n'));
+    const text = shoppingShareText();
+    if(!text){ toast('购物清单是空的'); return; }
+    const ok = await copyText(text);
     toast(ok ? '购物清单已复制' : '复制失败');
   });
+};
+$('#shopShare').onclick = ()=>safeRun('分享购物清单', shareShoppingText);
+$('#shopBudget').oninput = ()=>{
+  if(!state.shop) state.shop = { budget:0, prices:{} };
+  state.shop.budget = Math.max(0, Number($('#shopBudget').value) || 0);
+  save();
+  const dates = getShoppingRange();
+  const map = collectIngredients(dates);
+  updateShopTotal(shopSumPrices(Object.keys(map)), state.shop.budget);
 };
 $('#shopClearChecked').onclick = ()=>{
   const dates = getShoppingRange();
@@ -4980,6 +5352,8 @@ async function buildFullBackupData(){
   data.music = clone(state.music || []);
   data.pantry = clone(state.pantry || []);
   data.cookHistory = clone(state.cookHistory || []);
+  data.profiles = clone(state.profiles || []);
+  data.shop = clone(state.shop || { budget:0, prices:{} });
   data.booksContent = [];
   for(const b of (state.books||[])){
     try{
@@ -5000,6 +5374,107 @@ async function buildFullBackupData(){
   }
   return data;
 }
+function loadWebdavUI(){
+  const url = $('#webdavUrl');
+  const user = $('#webdavUser');
+  if(url) url.value = appCfg.webdavUrl || '';
+  if(user) user.value = appCfg.webdavUser || '';
+  const info = $('#webdavInfo');
+  if(info) info.textContent = (appCfg.webdavUrl ? '已配置：' + appCfg.webdavUrl : '未配置 WebDAV。') + ' 密码只用于本次上传/恢复，不会保存。';
+}
+async function deriveWebdavKey(password, salt){
+  const enc = new TextEncoder();
+  const material = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name:'PBKDF2', salt, iterations:120000, hash:'SHA-256' },
+    material, { name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']
+  );
+}
+async function encryptTextWithPassword(text, password){
+  const enc = new TextEncoder();
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveWebdavKey(password, salt);
+  const cipher = await crypto.subtle.encrypt({ name:'AES-GCM', iv }, key, enc.encode(text));
+  return {
+    magic:'MENU_WEBDAV_ENC_V1',
+    salt:arrayBufferToBase64(salt.buffer),
+    iv:arrayBufferToBase64(iv.buffer),
+    data:arrayBufferToBase64(cipher)
+  };
+}
+async function decryptTextWithPassword(pkg, password){
+  if(!pkg || pkg.magic !== 'MENU_WEBDAV_ENC_V1') throw new Error('不是有效的加密备份');
+  const salt = new Uint8Array(base64ToArrayBuffer(pkg.salt));
+  const iv = new Uint8Array(base64ToArrayBuffer(pkg.iv));
+  const key = await deriveWebdavKey(password, salt);
+  const plain = await crypto.subtle.decrypt({ name:'AES-GCM', iv }, key, base64ToArrayBuffer(pkg.data));
+  return new TextDecoder().decode(plain);
+}
+function webdavTargetUrl(){
+  const base = ($('#webdavUrl').value || '').trim();
+  const name = ($('#webdavRemote').value || 'menu-backup.enc.json').trim().replace(/[\\/:*?"<>|]/g,'_');
+  if(!/^https?:\/\//i.test(base)) throw new Error('请输入 http/https WebDAV 地址');
+  return base.replace(/\/?$/,'/') + encodeURIComponent(name);
+}
+function webdavParams(){
+  const url = ($('#webdavUrl').value || '').trim();
+  const user = ($('#webdavUser').value || '').trim();
+  const pass = $('#webdavPass').value || '';
+  if(!/^https?:\/\//i.test(url)) throw new Error('请输入 http/https WebDAV 地址');
+  if(!user) throw new Error('请输入 WebDAV 用户名');
+  if(!pass) throw new Error('请输入 WebDAV 密码');
+  appCfg.webdavUrl = url;
+  appCfg.webdavUser = user;
+  saveCfg();
+  loadWebdavUI();
+  return { url:webdavTargetUrl(), user, pass };
+}
+$('#webdavUploadBtn').onclick = async ()=>{
+  await withLoading('正在加密并上传 WebDAV…', async ()=>{
+    try{
+      const pass = $('#webdavPass').value || '';
+      if(pass.length < 6) throw new Error('备份密码至少 6 位');
+      const { url, user, pass: authPass } = webdavParams();
+      if(!window.AndroidBridge || !AndroidBridge.webdavUpload) throw new Error('当前环境不支持 WebDAV 上传');
+      const data = await buildFullBackupData();
+      const pkg = await encryptTextWithPassword(JSON.stringify(data), pass);
+      const bytes = new TextEncoder().encode(JSON.stringify(pkg));
+      const b64 = arrayBufferToBase64(bytes.buffer);
+      const res = JSON.parse(AndroidBridge.webdavUpload(url, user, authPass, b64) || '{}');
+      if(!res.ok) throw new Error(res.message || '上传失败');
+      const info = $('#webdavInfo');
+      if(info) info.textContent = '已上传加密备份：' + url + ' · ' + fmtSize(bytes.length);
+      toast('WebDAV 加密备份已上传');
+      log.info('WebDAV 加密备份上传成功');
+    }catch(e){
+      toast('WebDAV 上传失败：' + (e.message || e));
+      const info = $('#webdavInfo');
+      if(info) info.textContent = '上传失败：' + (e.message || e);
+      log.error('WebDAV 上传失败: ' + (e.message || e));
+    }
+  });
+};
+$('#webdavDownloadBtn').onclick = async ()=>{
+  try{
+    const pass = $('#webdavPass').value || '';
+    if(pass.length < 6) throw new Error('请输入备份密码（至少 6 位）');
+    const { url, user, pass: authPass } = webdavParams();
+    if(!window.AndroidBridge || !AndroidBridge.webdavDownload) throw new Error('当前环境不支持 WebDAV 下载');
+    const res = JSON.parse(AndroidBridge.webdavDownload(url, user, authPass) || '{}');
+    if(!res.ok || !res.data) throw new Error(res.message || '下载失败');
+    const text = new TextDecoder().decode(base64ToArrayBuffer(res.data));
+    const data = JSON.parse(await decryptTextWithPassword(JSON.parse(text), pass));
+    if(!data || data.type !== 'menu-full-backup') throw new Error('不是完整备份');
+    const ok = await confirmDanger('从 WebDAV 恢复', '将用网盘中的加密备份替换当前数据，确定继续？', '确认恢复');
+    if(!ok) return;
+    await withLoading('正在恢复 WebDAV 备份…', async ()=>{ await applyFullBackup(data); });
+  }catch(e){
+    toast('WebDAV 恢复失败：' + (e.message || e));
+    log.error('WebDAV 恢复失败: ' + (e.message || e));
+  }
+};
+
 $('#fullBackup').onclick = async ()=>{
   await withLoading('正在打包完整备份…', async ()=>{
     await safeRun('完整备份', async ()=>{
@@ -5016,6 +5491,30 @@ $('#fullBackup').onclick = async ()=>{
   });
 };
 $('#fullRestore').onclick = ()=>$('#fullRestoreFile').click();
+async function applyFullBackup(data){
+  for(const b of (data.booksContent||[])){
+    await putBookContent(b.id, b.content, b.name);
+  }
+  for(const m of (data.musicContent||[])){
+    await putMusicData(m.id, base64ToArrayBuffer(m.data), m.name);
+  }
+  if(Array.isArray(data.cats)) state.cats = data.cats;
+  if(Array.isArray(data.dishes)) state.dishes = data.dishes;
+  if(data.plans && typeof data.plans === 'object') state.plans = data.plans;
+  if(Array.isArray(data.memos)) state.memos = data.memos;
+  if(Array.isArray(data.books)) state.books = data.books;
+  if(data.diet && typeof data.diet === 'object') state.diet = data.diet;
+  if(Array.isArray(data.music)) state.music = data.music;
+  if(Array.isArray(data.pantry)) state.pantry = data.pantry;
+  if(Array.isArray(data.cookHistory)) state.cookHistory = data.cookHistory;
+  if(Array.isArray(data.profiles)) state.profiles = data.profiles;
+  if(data.shop && typeof data.shop === 'object') state.shop = data.shop;
+  if(data.appCfg && typeof data.appCfg === 'object') appCfg = Object.assign({}, appCfg, data.appCfg);
+  saveCfg();
+  save();
+  toast('恢复完成，正在重新加载…');
+  setTimeout(()=>location.reload(), 600);
+}
 $('#fullRestoreFile').onchange = async e=>{
   const file = e.target.files && e.target.files[0];
   e.target.value = '';
@@ -5033,28 +5532,7 @@ $('#fullRestoreFile').onchange = async e=>{
       '确认恢复'
     );
     if(!ok) return;
-    await withLoading('正在恢复完整备份…', async ()=>{
-      for(const b of (data.booksContent||[])){
-        await putBookContent(b.id, b.content, b.name);
-      }
-      for(const m of (data.musicContent||[])){
-        await putMusicData(m.id, base64ToArrayBuffer(m.data), m.name);
-      }
-      if(Array.isArray(data.cats)) state.cats = data.cats;
-      if(Array.isArray(data.dishes)) state.dishes = data.dishes;
-      if(data.plans && typeof data.plans === 'object') state.plans = data.plans;
-      if(Array.isArray(data.memos)) state.memos = data.memos;
-      if(Array.isArray(data.books)) state.books = data.books;
-      if(data.diet && typeof data.diet === 'object') state.diet = data.diet;
-      if(Array.isArray(data.music)) state.music = data.music;
-      if(Array.isArray(data.pantry)) state.pantry = data.pantry;
-      if(Array.isArray(data.cookHistory)) state.cookHistory = data.cookHistory;
-      if(data.appCfg && typeof data.appCfg === 'object') appCfg = Object.assign({}, appCfg, data.appCfg);
-      saveCfg();
-      save();
-      toast('恢复完成，正在重新加载…');
-      setTimeout(()=>location.reload(), 600);
-    });
+    await withLoading('正在恢复完整备份…', async ()=>{ await applyFullBackup(data); });
   }catch(err){
     toast('恢复失败：' + (err.message || err));
     log.error('恢复完整备份失败: ' + (err.message || err));
@@ -8330,7 +8808,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.14';
+const APP_VERSION_FALLBACK = '3.15';
 
 function getAppVersionKey(){
   let version = '';
@@ -8451,11 +8929,13 @@ function ensureTermsConsent(){
     renderWeek();
     loadDietUI();
     renderCookHistory();
+    renderProfiles();
     renderShopping();
     renderTimerList();
     updateAlarmSoundName();
     applyBg();
     loadBackupConfigUI();
+    loadWebdavUI();
     loadExportConfigUI();
     loadPrefsUI();
     updateVideoDirInfo();

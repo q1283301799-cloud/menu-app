@@ -63,6 +63,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -809,6 +810,22 @@ public class MainActivity extends Activity {
         return sb.toString();
     }
 
+    private String basicAuth(String user, String password) {
+        String raw = (user == null ? "" : user) + ":" + (password == null ? "" : password);
+        return "Basic " + Base64.encodeToString(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
+    }
+
+    private void drain(HttpURLConnection conn, int code) {
+        try {
+            InputStream is = code >= 200 && code < 300 ? conn.getInputStream() : conn.getErrorStream();
+            if (is != null) {
+                byte[] buf = new byte[4096];
+                while (is.read(buf) > 0) { }
+                is.close();
+            }
+        } catch (Throwable ignored) { }
+    }
+
     private String getAppVersionName() {
         try {
             return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
@@ -1201,6 +1218,85 @@ public class MainActivity extends Activity {
                     if (p2pBinder != null) p2pBinder.cancel();
                 }
             });
+        }
+
+        @JavascriptInterface
+        public String webdavUpload(String url, String user, String password, String base64Data) {
+            JSONObject result = new JSONObject();
+            HttpURLConnection conn = null;
+            try {
+                if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) {
+                    result.put("ok", false); result.put("message", "只支持 http/https WebDAV 地址"); return result.toString();
+                }
+                byte[] data = Base64.decode(base64Data == null ? "" : base64Data, Base64.DEFAULT);
+                if (data.length > 100 * 1024 * 1024) {
+                    result.put("ok", false); result.put("message", "备份超过 100MB"); return result.toString();
+                }
+                conn = (HttpURLConnection) new URL(url).openConnection();
+                conn.setRequestMethod("PUT");
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(60000);
+                conn.setDoOutput(true);
+                conn.setFixedLengthStreamingMode(data.length);
+                conn.setRequestProperty("Content-Type", "application/octet-stream");
+                conn.setRequestProperty("Authorization", basicAuth(user, password));
+                OutputStream os = conn.getOutputStream();
+                os.write(data);
+                os.flush();
+                os.close();
+                int code = conn.getResponseCode();
+                drain(conn, code);
+                result.put("ok", code >= 200 && code < 300);
+                result.put("status", code);
+                result.put("message", code >= 200 && code < 300 ? "上传成功" : "HTTP " + code);
+                return result.toString();
+            } catch (Throwable e) {
+                try { result.put("ok", false); result.put("message", String.valueOf(e.getMessage())); } catch (Throwable ignored) { }
+                return result.toString();
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }
+
+        @JavascriptInterface
+        public String webdavDownload(String url, String user, String password) {
+            JSONObject result = new JSONObject();
+            HttpURLConnection conn = null;
+            try {
+                if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) {
+                    result.put("ok", false); result.put("message", "只支持 http/https WebDAV 地址"); return result.toString();
+                }
+                conn = (HttpURLConnection) new URL(url).openConnection();
+                conn.setRequestMethod("GET");
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(60000);
+                conn.setRequestProperty("Authorization", basicAuth(user, password));
+                int code = conn.getResponseCode();
+                if (code < 200 || code >= 300) {
+                    drain(conn, code);
+                    result.put("ok", false); result.put("status", code); result.put("message", "HTTP " + code);
+                    return result.toString();
+                }
+                InputStream is = conn.getInputStream();
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                byte[] buf = new byte[32768];
+                int n, total = 0;
+                while ((n = is.read(buf)) > 0) {
+                    total += n;
+                    if (total > 100 * 1024 * 1024) throw new IOException("文件超过 100MB");
+                    bos.write(buf, 0, n);
+                }
+                is.close();
+                result.put("ok", true);
+                result.put("status", code);
+                result.put("data", Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP));
+                return result.toString();
+            } catch (Throwable e) {
+                try { result.put("ok", false); result.put("message", String.valueOf(e.getMessage())); } catch (Throwable ignored) { }
+                return result.toString();
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
         }
 
         @JavascriptInterface
