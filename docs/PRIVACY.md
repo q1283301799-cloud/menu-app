@@ -14,6 +14,7 @@
 | 菜品、菜单、购物清单、设置、日志 | 本机 WebView `localStorage` | 卸载或清除应用数据会删除 |
 | 图片 | App 私有图片目录 `menu-media/images/`，页面只保存 URL | 卸载会删除 |
 | 视频 | App 私有外部目录 `Android/data/com.dsh.menu/files/Movies/menu-media` | 卸载会删除 |
+| 备忘录 | 列表在 localStorage；文件写入 SAF 目录或 `Documents/menu-memos` | 用户可选目录 |
 | 备份/导出文件 | 用户通过系统文件选择器指定的文件夹 | 由用户控制 |
 | 自定义铃声 | App 内部目录 `files/alarm-sound.*` | 卸载会删除 |
 | 守则同意记录 | 本机 `localStorage` | 含版本号 |
@@ -37,7 +38,7 @@
 - 麦克风
 - 读取全部照片/视频/文件的存储权限
 
-图片、视频、音频均通过系统文件选择器（SAF）由用户主动选择并授权。
+图片、视频、音频、备忘录保存目录均通过系统文件选择器（SAF）由用户主动选择并授权。
 
 ## 4. 本地 HTTP 服务
 
@@ -75,4 +76,5 @@ Manifest 中 `android:allowBackup="true"`。部分 Android 设备可能把应用
 ## 10. 联系
 
 请通过仓库 Issue 联系维护者。不要在公开 Issue 中粘贴个人隐私数据或签名密钥。
+
 

@@ -1,4 +1,4 @@
-# Android 源码
+﻿# Android 源码
 
 这里是 App 的 Android 外壳和前端资源。
 
@@ -15,7 +15,7 @@
 ```powershell
 $env:ANDROID_HOME = "C:\Users\you\AppData\Local\Android\Sdk"
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -VersionCode 13 -VersionName "2.2"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -VersionCode 14 -VersionName "2.3"
 ```
 
 产物：`menu.apk`。
@@ -25,3 +25,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -VersionCode 13 
 - 不要提交 `keystore/`、`build/`、`menu.apk`
 - Release APK 使用维护者签名，源码构建需要自己的 keystore
 - 版本号变化后，应用会重新弹出使用守则
+

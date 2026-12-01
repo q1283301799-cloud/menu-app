@@ -63,6 +63,8 @@
 | `deleteImage(url)` | 删除图片文件 |
 | `importImageData(dishId, index, dataUrl)` | 旧 base64 图片迁移 |
 | `getImageDir()` | 图片目录 |
+| `saveMemo(name, content)` | 保存备忘文本到 SAF/App 备忘录目录 |
+| `getMemoDir()` | App 默认备忘录目录 |
 | `pickAlarmSound()` / `pickAlarmFile()` | 选择系统铃声/音频文件 |
 | `playAlarmSound()` / `stopAlarmSound()` | 循环响铃/停止 |
 | `getAlarmSoundName()` / `clearAlarmSound()` | 铃声状态 |
@@ -94,6 +96,7 @@
 | 旧版本数据 | 启动时从 v3/v4/v5 迁移 |
 | 图片 | `menu-media/images/` 磁盘文件，页面只存 URL；旧 base64 启动迁移 |
 | 视频 | `getExternalFilesDir(Movies)/menu-media`，页面只存 URL |
+| 备忘录 | 列表在 localStorage；文件写入 SAF 或 `menu-memos/` |
 | 备份/导出 | 用户选择的 SAF 目录 |
 | 日志 | localStorage，按保留天数清理 |
 | 铃声文件 | `getFilesDir()/alarm-sound.*` |
@@ -107,6 +110,14 @@
 - 周计划对当前周 7 天逐日生成，生成前二次确认
 - 总数与三餐数量不一致时拒绝生成
 - 菜品不足时按实际数量生成并提示
+
+## 备忘录
+
+- 备忘保存在 `state.memos`，随应用数据存 localStorage
+- 每条备忘有独立 `fileName`，默认 `.txt`，也支持 `.md`
+- 全局可选 SAF 目录 `folder_memo`；未选时写入 `getExternalFilesDir(Documents)/menu-memos`
+- 保存时通过 `saveMemo(name, content)` 同步写文件，返回 `{name,path,location}`
+- 删除备忘只删列表，不删除已写入磁盘的文件
 
 ## 随机菜单算法
 
@@ -153,4 +164,5 @@
 7. `apksigner` 签名
 
 详见 [`BUILD.md`](BUILD.md)。
+
 

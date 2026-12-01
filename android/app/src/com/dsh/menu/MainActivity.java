@@ -77,6 +77,7 @@ public class MainActivity extends Activity {
     private Bridge bridge;
     private File mediaDir;
     private File imagesDir;
+    private File memoDir;
     private String pendingFolderKind;
     private ProgressDialog importDialog;
     private volatile MediaPlayer alarmPlayer;
@@ -179,6 +180,10 @@ public class MainActivity extends Activity {
             if (!mediaDir.exists()) mediaDir.mkdirs();
             imagesDir = new File(mediaDir, "images");
             if (!imagesDir.exists()) imagesDir.mkdirs();
+            File memoBase = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
+            if (memoBase == null) memoBase = getFilesDir();
+            memoDir = new File(memoBase, "menu-memos");
+            if (!memoDir.exists()) memoDir.mkdirs();
             server = new LocalServer(getAssets(), "index.html", mediaDir);
             server.start();
             web.loadUrl("http://127.0.0.1:" + server.getPort() + "/index.html");
@@ -599,6 +604,18 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String getImageDir() {
             return imagesDir == null ? "" : imagesDir.getAbsolutePath();
+        }
+
+        /* ---------- 备忘录 ---------- */
+
+        @JavascriptInterface
+        public String getMemoDir() {
+            return memoDir == null ? "" : memoDir.getAbsolutePath();
+        }
+
+        @JavascriptInterface
+        public String saveMemo(String name, String content) {
+            return saveMemoInternal(name, content);
         }
 
         @JavascriptInterface
@@ -1118,6 +1135,47 @@ public class MainActivity extends Activity {
         }
     }
 
+    private String saveMemoInternal(String name, String content) {
+        try {
+            String safe = sanitizeMemoName(name);
+            byte[] bytes = (content == null ? "" : content).getBytes("UTF-8");
+            String folderUri = prefs.getString("folder_memo", "");
+            if (!folderUri.isEmpty()) {
+                writeToTree(Uri.parse(folderUri), safe, bytes);
+                String location = prefs.getString("folder_name_memo", "所选文件夹");
+                return memoResult(true, safe, location + "/" + safe, location, "");
+            }
+            File out = new File(memoDir, safe);
+            FileOutputStream fos = new FileOutputStream(out);
+            fos.write(bytes);
+            fos.close();
+            return memoResult(true, safe, out.getAbsolutePath(), "App 备忘录目录", "");
+        } catch (Exception e) {
+            return memoResult(false, "", "", "", e.getMessage());
+        }
+    }
+
+    private String sanitizeMemoName(String name) {
+        String safe = sanitizeFileName(name, ".txt");
+        String lower = safe.toLowerCase(Locale.US);
+        if (!lower.endsWith(".txt") && !lower.endsWith(".md")) safe += ".txt";
+        return safe;
+    }
+
+    private String memoResult(boolean ok, String name, String path, String location, String error) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("ok", ok);
+            o.put("name", name == null ? "" : name);
+            o.put("path", path == null ? "" : path);
+            o.put("location", location == null ? "" : location);
+            o.put("error", error == null ? "" : error);
+            return o.toString();
+        } catch (Exception e) {
+            return "{\"ok\":false,\"error\":\"json\"}";
+        }
+    }
+
     private void pickSystemAlarm() {
         Intent intent = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);
         intent.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM);
@@ -1468,6 +1526,8 @@ public class MainActivity extends Activity {
     private String mimeFor(String name) {
         String s = name.toLowerCase(Locale.US);
         if (s.endsWith(".json")) return "application/json";
+        if (s.endsWith(".txt")) return "text/plain";
+        if (s.endsWith(".md")) return "text/markdown";
         if (s.endsWith(".mp4") || s.endsWith(".m4v")) return "video/mp4";
         if (s.endsWith(".webm")) return "video/webm";
         if (s.endsWith(".mov")) return "video/quicktime";

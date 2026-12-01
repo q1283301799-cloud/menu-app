@@ -1,4 +1,4 @@
-﻿# Menu · 菜单
+# Menu · 菜单
 
 一个**本地优先**的 Android 菜品、菜单、采购和烹饪计时应用。界面是一个单文件 WebView 应用，外层使用原生 `WebView + LocalServer`，视频播放、SAF 文件夹选择、自定义铃声等能力通过 `AndroidBridge` 调用原生实现。
 
@@ -8,11 +8,11 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**2.2**（versionCode 13）
+> 当前版本：**2.3**（versionCode 14）
 >
-> Release APK：[`release/menu-v2.2.apk`](release/menu-v2.2.apk)
+> Release APK：[`release/menu-v2.3.apk`](release/menu-v2.3.apk)
 >
-> SHA-256：`4fcf854b920c2803b953548d20fd454772709b8bd4c95b1787fe00d1ffc612e`
+> SHA-256：`7539ed969475c1d4c068ad0b87439ad0dc41f32440fb33393ebdf33f11c5afef`
 
 ## 截图
 
@@ -24,8 +24,11 @@
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/timer.png" width="220" alt="多计时器"><br><sub>计时 / 多计时器</sub></td>
+    <td align="center"><img src="docs/screenshots/memo.png" width="220" alt="备忘录"><br><sub>备忘录</sub></td>
     <td align="center"><img src="docs/screenshots/data.png" width="220" alt="数据与备份"><br><sub>数据 / 备份</sub></td>
-    <td align="center"><img src="docs/screenshots/terms.png" width="220" alt="使用守则"><br><sub>首次安装 / 更新同意</sub></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="3"><img src="docs/screenshots/terms.png" width="220" alt="使用守则"><br><sub>首次安装 / 更新同意</sub></td>
   </tr>
 </table>
 
@@ -57,6 +60,13 @@
 - 缩略图上的「目录」可修改图片保存文件夹（图片地址随 URL 更新）
 - 旧版 base64 图片启动时自动迁移到磁盘
 
+### 备忘录
+- 新建/编辑/删除备忘，列表按更新时间排序
+- 每条备忘可自定义**文件名**（默认 `.txt`，支持 `.md`）
+- 可选择系统 SAF 文件夹作为**保存地址**，保存结果路径显示在卡片上
+- 保存内容同时写入本机磁盘与 App 数据，删除备忘默认不删除磁盘文件
+- 支持复制已保存地址
+
 ### 多计时器 + 循环响铃
 - 主计时器之外可添加多个额外计时器，同时运行
 - 每个计时器可单独暂停、继续、删除
@@ -78,7 +88,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v2.2.apk`](release/menu-v2.2.apk)
+1. 下载 [`release/menu-v2.3.apk`](release/menu-v2.3.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -100,8 +110,8 @@ $env:ANDROID_HOME = "C:\Users\you\AppData\Local\Android\Sdk"
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 
 powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
-  -VersionCode 13 `
-  -VersionName "2.2"
+  -VersionCode 14 `
+  -VersionName "2.3"
 ```
 
 或双击 `android\build.cmd`。
@@ -119,8 +129,8 @@ $env:MENU_KEY_PASS = "your-key-pass"
 powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
   -Keystore "D:\keys\menu-release.jks" `
   -KeyAlias "menu" `
-  -VersionCode 13 `
-  -VersionName "2.2"
+  -VersionCode 14 `
+  -VersionName "2.3"
 ```
 
 更多参数、签名和排错见 [`docs/BUILD.md`](docs/BUILD.md)。
@@ -150,7 +160,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v2.2.apk
+│  ├─ menu-v2.3.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -204,6 +214,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
 
 
 

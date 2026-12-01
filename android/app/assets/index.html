@@ -99,6 +99,13 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .rand-field input{width:58px;flex:0 0 auto;padding:6px 7px;text-align:center}
 .rsettings-sum{font-size:12px;color:var(--muted);margin:0 0 8px}
 .rsettings-sum.err{color:var(--danger)}
+.memo-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:15px 16px;margin-bottom:10px;position:relative;z-index:2}
+.memo-card h4{margin:0 0 6px;font-size:15px;display:flex;align-items:center;gap:8px}
+.memo-card h4 .sp{flex:1}
+.memo-card .memo-preview{font-size:13px;color:var(--muted);line-height:1.65;white-space:pre-wrap;max-height:74px;overflow:hidden;margin:0 0 8px}
+.memo-card .memo-meta{font-size:11px;color:var(--faint);margin-bottom:9px;word-break:break-all}
+.memo-card .memo-actions{display:flex;gap:7px;flex-wrap:wrap}
+.memo-empty{padding:26px 0;text-align:center;color:var(--faint);font-size:13px}
 .result{min-height:110px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:20px}
 .rcard{background:#f5f4f1;border-radius:var(--r);padding:16px 28px;text-align:center;animation:pop .3s ease-out}
 [data-theme="dark"] .rcard{background:#2a2a2a}
@@ -378,6 +385,7 @@ body.terms-blocked{overflow:hidden}
     <button data-view="week">周计划</button>
     <button data-view="shop">购物</button>
     <button data-view="timer">计时</button>
+    <button data-view="memo">备忘</button>
     <button data-view="data">数据</button>
   </nav>
 
@@ -574,6 +582,25 @@ body.terms-blocked{overflow:hidden}
     </div>
     <div class="lbl" style="margin:16px 0 8px">同时运行的计时器</div>
     <div class="timer-list" id="timerList"></div>
+  </section>
+
+  <section class="view" id="v-memo">
+    <div class="card" style="margin-bottom:12px">
+      <div class="row" style="margin:0 0 10px">
+        <h4 style="margin:0;font-size:16px">备忘录</h4>
+        <span class="sp"></span>
+        <button class="btn sm primary" id="memoNew" type="button">＋ 新建</button>
+      </div>
+      <div class="backup-info" id="memoDirInfo">正在读取备忘录保存目录…</div>
+      <div class="row" style="margin:10px 0 0">
+        <button class="btn" id="memoPickDir" style="flex:1" type="button">选择保存目录</button>
+        <button class="btn danger" id="memoClearDir" style="flex:0 0 auto" type="button">清除</button>
+      </div>
+      <p class="hint" style="margin:10px 0 0">
+        备忘录保存在本机；可选系统文件夹作为保存地址。每条备忘可自定义文件名，默认 .txt，也支持 .md。
+      </p>
+    </div>
+    <div id="memoList"></div>
   </section>
 
   <section class="view" id="v-data">
@@ -1265,7 +1292,8 @@ const DEF = {
   version: DATA_VERSION,
   cats:['汤类','主食类','菜类'],
   dishes:[],
-  plans:{}
+  plans:{},
+  memos:[]
 };
 
 function safeParseJSON(raw, fallback){
@@ -1315,6 +1343,28 @@ function validateDish(d){
   return fixed;
 }
 
+function validateMemo(n){
+  if(!n || typeof n !== 'object') return null;
+  const title = sanitizeString(n.title || '无标题', 80).trim() || '无标题';
+  const content = sanitizeString(n.content || '', 20000);
+  const fileName = sanitizeString(n.fileName || '', 120)
+    .replace(/[\\/:*?"<>|]/g, '_').trim();
+  const path = sanitizeString(n.path || '', 500);
+  const location = sanitizeString(n.location || '', 200);
+  const now = Date.now();
+  return {
+    id: typeof n.id === 'string' && n.id.replace(/[^a-zA-Z0-9_-]/g,'')
+      ? n.id.replace(/[^a-zA-Z0-9_-]/g,'').slice(0,50) : uid(),
+    title,
+    content,
+    fileName,
+    path,
+    location,
+    createdAt: Number.isFinite(Number(n.createdAt)) ? Number(n.createdAt) : now,
+    updatedAt: Number.isFinite(Number(n.updatedAt)) ? Number(n.updatedAt) : now
+  };
+}
+
 function migrateAndValidate(raw){
   let data;
   if(typeof raw === 'string'){
@@ -1336,7 +1386,8 @@ function migrateAndValidate(raw){
       ? data.cats.filter(c=>typeof c === 'string' && c.trim()).map(c=>c.trim())
       : clone(DEF.cats),
     dishes: [],
-    plans: {}
+    plans: {},
+    memos: []
   };
 
   if(Array.isArray(data.dishes)){
@@ -1366,7 +1417,15 @@ function migrateAndValidate(raw){
     });
   });
 
-  log.info(`数据加载完成：${out.dishes.length} 道菜，${Object.keys(out.plans).length} 天菜单`);
+  if(Array.isArray(data.memos)){
+    data.memos.forEach(n=>{
+      const memo = validateMemo(n);
+      if(memo) out.memos.push(memo);
+    });
+    out.memos = out.memos.slice(0, 200);
+  }
+
+  log.info(`数据加载完成：${out.dishes.length} 道菜，${Object.keys(out.plans).length} 天菜单，${out.memos.length} 条备忘`);
   return out;
 }
 
@@ -1547,6 +1606,7 @@ $$('.seg button').forEach(btn=>{
     if(btn.dataset.view==='week') renderWeek();
     if(btn.dataset.view==='shop') renderShopping();
     if(btn.dataset.view==='timer') renderTimerList();
+    if(btn.dataset.view==='memo'){ updateMemoDirInfo(); renderMemos(); }
     if(btn.dataset.view==='data'){ renderLogs(); loadBackupConfigUI(); loadExportConfigUI(); renderStats(); }
     log.debug('切换到页面: ' + btn.dataset.view);
   };
@@ -3294,14 +3354,14 @@ window.addEventListener('pagehide', ()=>{
 const DIR_SUPPORTED = typeof window.showDirectoryPicker === 'function';
 let backupDirHandle = null;
 let exportDirHandle = null;
-const nativeFolders = { backup:'', export:'', video:'' };
+const nativeFolders = { backup:'', export:'', video:'', memo:'' };
 
 function hasNativeFolderApi(){
   return !!(window.AndroidBridge && AndroidBridge.pickFolder);
 }
 function readNativeFolderNames(){
   if(!hasNativeFolderApi()) return;
-  ['backup','export','video'].forEach(kind=>{
+  ['backup','export','video','memo'].forEach(kind=>{
     try{ nativeFolders[kind] = AndroidBridge.getFolderName(kind) || ''; }catch(e){}
   });
 }
@@ -3310,6 +3370,7 @@ window.onNativeFolderPicked = function(kind, name){
   updateBackupDirInfo();
   updateExportDirInfo();
   updateVideoDirInfo();
+  updateMemoDirInfo();
   toast(name ? '已选择文件夹：' + name : '已取消文件夹选择');
   if(kind) log.info('选择文件夹(' + kind + '): ' + (name || '取消'));
 };
@@ -3533,7 +3594,8 @@ function buildBackupData(){
     version: DATA_VERSION,
     exportedAt: new Date().toISOString(),
     cats: clone(state.cats),
-    dishes: clone(state.dishes)
+    dishes: clone(state.dishes),
+    memos: clone(state.memos || [])
   };
   if(backupCfg.includeMenu) data.plans = clone(state.plans);
   return data;
@@ -4128,10 +4190,231 @@ function renderStats(){
 }
 
 /* =========================================================
+   备忘录
+   ========================================================= */
+let memoDraft = null;
+let memoEditingId = null;
+
+function ensureMemos(){
+  if(!Array.isArray(state.memos)) state.memos = [];
+}
+
+function defaultMemoFileName(title){
+  const safe = String(title || '备忘').replace(/[\\/:*?"<>|]/g, '_').trim().slice(0, 50) || '备忘';
+  return safe + '.txt';
+}
+
+function memoDirInfoText(){
+  let appDir = '';
+  if(window.AndroidBridge && AndroidBridge.getMemoDir){
+    try{ appDir = AndroidBridge.getMemoDir() || ''; }catch(e){}
+  }
+  if(nativeFolders.memo){
+    return `已选择：${nativeFolders.memo}\n默认目录：${appDir || 'App 备忘录目录'}`;
+  }
+  return `默认保存到：${appDir || 'App 备忘录目录（未连接原生时下载）'}`;
+}
+
+function updateMemoDirInfo(){
+  const text = memoDirInfoText();
+  ['#memoDirInfo','#memoFormDir'].forEach(sel=>{
+    const el = $(sel);
+    if(el) el.textContent = text;
+  });
+}
+
+function memoTimeText(ts){
+  try{ return new Date(ts).toLocaleString('zh-CN', { hour12:false }); }
+  catch(e){ return ''; }
+}
+
+function renderMemos(){
+  ensureMemos();
+  const box = $('#memoList');
+  if(!box) return;
+  const list = [...state.memos].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  if(!list.length){
+    box.innerHTML = '<p class="memo-empty">还没有备忘<br>点上方「新建」记录一条</p>';
+    return;
+  }
+  box.innerHTML = list.map(m=>`
+    <div class="memo-card" data-memo-id="${esc(m.id)}">
+      <h4><span>${esc(m.title)}</span><span class="sp"></span><span class="memo-meta">${esc(memoTimeText(m.updatedAt))}</span></h4>
+      <p class="memo-preview">${esc((m.content || '').slice(0, 220)) || '<span class="empty">空白备忘</span>'}</p>
+      <div class="memo-meta">${esc(m.fileName || defaultMemoFileName(m.title))}${m.path ? ' · ' + esc(m.path) : ' · 尚未写入文件'}</div>
+      <div class="memo-actions">
+        <button class="mini" data-memo-edit="${esc(m.id)}">编辑</button>
+        <button class="mini" data-memo-save="${esc(m.id)}">保存文件</button>
+        ${m.path ? `<button class="mini" data-memo-copy="${esc(m.id)}">复制地址</button>` : ''}
+        <button class="mini danger" data-memo-del="${esc(m.id)}">删除</button>
+      </div>
+    </div>`).join('');
+}
+
+function openMemoForm(id){
+  ensureMemos();
+  const existing = id ? state.memos.find(m=>m.id===id) : null;
+  memoEditingId = existing ? existing.id : null;
+  memoDraft = existing ? { ...existing } : {
+    id: uid(), title:'', content:'', fileName:'', path:'', location:'',
+    createdAt: Date.now(), updatedAt: Date.now()
+  };
+  const fileName = memoDraft.fileName || defaultMemoFileName(memoDraft.title);
+  openModal(`
+    <h3>${existing ? '编辑备忘' : '新建备忘'}</h3>
+    <label>标题
+      <input type="text" id="memoTitle" maxlength="80" value="${esc(memoDraft.title)}" placeholder="例如：周末采购清单">
+    </label>
+    <label>保存文件名
+      <input type="text" id="memoFileName" maxlength="120" value="${esc(fileName)}" placeholder="例如：周末采购.txt">
+    </label>
+    <label>内容
+      <textarea id="memoContent" rows="10" maxlength="20000" placeholder="写点什么…">${esc(memoDraft.content)}</textarea>
+    </label>
+    <div class="backup-info" id="memoFormDir">${esc(memoDirInfoText())}</div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="memoFormDirBtn" type="button" style="flex:1">选择保存目录</button>
+    </div>
+    <p class="hint" style="margin:8px 0 0">文件名不写扩展名时默认保存为 .txt；也支持 .md。保存会写入所选目录或 App 备忘录目录。</p>
+    <div class="actions">
+      <button class="btn" id="memoCancel" type="button">取消</button>
+      <button class="btn primary" id="memoSave" type="button">保存备忘</button>
+    </div>
+  `);
+  const titleEl = $('#memoTitle');
+  const fileEl = $('#memoFileName');
+  let fileNameTouched = !!memoDraft.fileName;
+  titleEl.oninput = ()=>{
+    if(!fileNameTouched) fileEl.value = defaultMemoFileName(titleEl.value);
+  };
+  fileEl.oninput = ()=>{ fileNameTouched = true; };
+  $('#memoCancel').onclick = closeModal;
+  $('#memoFormDirBtn').onclick = ()=>{
+    if(hasNativeFolderApi()){
+      try{ AndroidBridge.pickFolder('memo'); }catch(e){ toast('无法打开文件夹选择器'); }
+    }else{
+      toast('当前环境不支持选择文件夹');
+    }
+  };
+  $('#memoSave').onclick = ()=>{
+    const title = titleEl.value.trim() || '无标题';
+    const content = $('#memoContent').value;
+    let fileName = fileEl.value.trim() || defaultMemoFileName(title);
+    if(!title && !content){ toast('请填写标题或内容'); return; }
+    const memo = {
+      ...memoDraft,
+      title,
+      content,
+      fileName,
+      updatedAt: Date.now()
+    };
+    if(memoEditingId){
+      const idx = state.memos.findIndex(m=>m.id===memoEditingId);
+      if(idx >= 0) state.memos[idx] = memo;
+      else state.memos.push(memo);
+    }else{
+      state.memos.push(memo);
+    }
+    save();
+    const result = saveMemoToDisk(memo);
+    save();
+    closeModal();
+    renderMemos();
+    if(result && result.ok){
+      toast('已保存：' + (result.path || result.name));
+      log.info('备忘录已保存: ' + (result.path || result.name));
+    }else{
+      toast('备忘已存本机，但写入文件失败：' + ((result && result.error) || '未知'));
+      log.warn('备忘录写文件失败: ' + ((result && result.error) || ''));
+    }
+  };
+}
+
+function saveMemoToDisk(memo){
+  const content = `# ${memo.title}\n\n${memo.content || ''}\n`;
+  const name = memo.fileName || defaultMemoFileName(memo.title);
+  if(window.AndroidBridge && AndroidBridge.saveMemo){
+    const result = bridgeImageCall('saveMemo', name, content);
+    if(result.ok){
+      memo.fileName = result.name || name;
+      memo.path = result.path || '';
+      memo.location = result.location || '';
+      memo.savedAt = Date.now();
+    }
+    return result;
+  }
+  try{
+    const blob = new Blob([content], { type: /\.md$/i.test(name) ? 'text/markdown' : 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+    memo.fileName = name;
+    memo.path = '浏览器下载';
+    memo.location = '下载';
+    memo.savedAt = Date.now();
+    return { ok:true, name, path:'浏览器下载', location:'下载' };
+  }catch(e){
+    return { ok:false, error:e.message || String(e) };
+  }
+}
+
+function saveMemoRecordById(id){
+  const memo = state.memos.find(m=>m.id===id);
+  if(!memo) return;
+  const result = saveMemoToDisk(memo);
+  save(); renderMemos();
+  if(result && result.ok){ toast('已保存：' + (result.path || result.name)); log.info('备忘录已保存: ' + (result.path || result.name)); }
+  else { toast('保存失败：' + ((result && result.error) || '未知')); }
+}
+
+$('#memoNew').onclick = ()=>openMemoForm(null);
+$('#memoPickDir').onclick = ()=>{
+  if(hasNativeFolderApi()){
+    try{ AndroidBridge.pickFolder('memo'); }catch(e){ toast('无法打开文件夹选择器'); }
+  }else{
+    toast('当前环境不支持选择文件夹');
+  }
+};
+$('#memoClearDir').onclick = ()=>{
+  if(hasNativeFolderApi()){ try{ AndroidBridge.clearFolder('memo'); }catch(e){} }
+  nativeFolders.memo = '';
+  updateMemoDirInfo();
+  toast('已清除备忘录保存目录');
+};
+$('#memoList').addEventListener('click', async e=>{
+  const edit = e.target.closest('[data-memo-edit]');
+  if(edit){ openMemoForm(edit.dataset.memoEdit); return; }
+  const saveBtn = e.target.closest('[data-memo-save]');
+  if(saveBtn){ saveMemoRecordById(saveBtn.dataset.memoSave); return; }
+  const copy = e.target.closest('[data-memo-copy]');
+  if(copy){
+    const memo = state.memos.find(m=>m.id===copy.dataset.memoCopy);
+    if(!memo) return;
+    const ok = await copyText(memo.path || '');
+    toast(ok ? '地址已复制' : '复制失败');
+    return;
+  }
+  const del = e.target.closest('[data-memo-del]');
+  if(del){
+    const memo = state.memos.find(m=>m.id===del.dataset.memoDel);
+    if(!memo) return;
+    const ok = await confirmDanger('删除备忘', `确定删除「${memo.title}」？只会删除本机列表，不会删除已写入磁盘的文件。`, '删除');
+    if(!ok) return;
+    state.memos = state.memos.filter(m=>m.id!==del.dataset.memoDel);
+    save(); renderMemos();
+    toast('备忘已删除');
+  }
+});
+
+/* =========================================================
    使用守则 / 首次安装与更新同意
    ========================================================= */
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '2.2';
+const APP_VERSION_FALLBACK = '2.3';
 
 function getAppVersionKey(){
   let version = '';
@@ -4246,6 +4529,8 @@ function ensureTermsConsent(){
     loadExportConfigUI();
     loadPrefsUI();
     updateVideoDirInfo();
+    updateMemoDirInfo();
+    renderMemos();
     initRandomSettings();
     bindNumberInput($('#cfgLogDays'), { min:1, max:30, allowEmpty:false, fieldName:'日志保留天数' });
     bindNumberInput($('#backupKeep'), { min:1, max:50, allowEmpty:false, fieldName:'备份保留数' });
