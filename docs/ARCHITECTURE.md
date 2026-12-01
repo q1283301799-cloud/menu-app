@@ -1,4 +1,4 @@
-# 架构说明
+﻿# 架构说明
 
 ## 总览
 
@@ -227,3 +227,13 @@
 - 原生库加载失败会通过 `onError` 回传，不影响 App 其他功能
 
 
+
+
+
+## 顶部导航与工具
+
+- 导航支持收起、图钉 sticky 固定、长按拖动排序；顺序/状态存 appCfg
+- 指南针：SensorManager 加速度计 + 磁力计，getRotationMatrix/getOrientation
+- 高度仪：LocationManager GPS/Network，运行时定位权限，海拔/垂直精度回调
+- 计算器：递归下降解析器，不使用 eval；限制表达式长度
+- 离开工具页停止传感器和定位

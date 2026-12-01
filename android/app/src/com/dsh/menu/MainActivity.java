@@ -15,6 +15,13 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.database.Cursor;
 import android.graphics.Color;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.media.Ringtone;
@@ -81,6 +88,7 @@ public class MainActivity extends Activity {
     private static final int REQ_ALARM_FILE = 1005;
     private static final int REQ_IMAGE = 1006;
     private static final int REQ_TORRENT = 1007;
+    private static final int REQ_LOCATION = 1008;
     private static final String PREFS = "menu_prefs";
     private static final String DOWNLOADS_ROOT_URI =
             "content://com.android.providers.downloads.documents/root/downloads";
@@ -91,6 +99,16 @@ public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private Bridge bridge;
     private P2PManager p2pManager;
+    private SensorManager sensorManager;
+    private Sensor accelerometer;
+    private Sensor magnetometer;
+    private final float[] gravityValues = new float[3];
+    private final float[] magneticValues = new float[3];
+    private boolean compassRunning = false;
+    private long lastCompassNotify = 0;
+    private LocationManager locationManager;
+    private LocationListener locationListener;
+    private boolean altimeterRunning = false;
     private File mediaDir;
     private File imagesDir;
     private File memoDir;
@@ -530,6 +548,153 @@ public class MainActivity extends Activity {
         }
     }
 
+    private final SensorEventListener compassListener = new SensorEventListener() {
+        private final float[] rotation = new float[9];
+        private final float[] orientation = new float[3];
+
+        public void onSensorChanged(SensorEvent event) {
+            if (event.sensor.getType() == Sensor.TYPE_ACCELEROMETER) {
+                for (int i = 0; i < 3; i++) gravityValues[i] = 0.8f * gravityValues[i] + 0.2f * event.values[i];
+            } else if (event.sensor.getType() == Sensor.TYPE_MAGNETIC_FIELD) {
+                for (int i = 0; i < 3; i++) magneticValues[i] = 0.8f * magneticValues[i] + 0.2f * event.values[i];
+            }
+            if (!SensorManager.getRotationMatrix(rotation, null, gravityValues, magneticValues)) return;
+            SensorManager.getOrientation(rotation, orientation);
+            float azimuth = (float) ((Math.toDegrees(orientation[0]) + 360) % 360);
+            float pitch = (float) Math.toDegrees(orientation[1]);
+            float roll = (float) Math.toDegrees(orientation[2]);
+            long now = System.currentTimeMillis();
+            if (now - lastCompassNotify < 120) return;
+            lastCompassNotify = now;
+            notifyJs("onNativeCompass", String.format(Locale.US, "%.1f", azimuth),
+                    String.format(Locale.US, "%.1f", pitch),
+                    String.format(Locale.US, "%.1f", roll));
+        }
+
+        public void onAccuracyChanged(Sensor sensor, int accuracy) { }
+    };
+
+    private void startCompassInternal() {
+        try {
+            if (sensorManager == null) sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
+            if (accelerometer == null) accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+            if (magnetometer == null) magnetometer = sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD);
+            if (accelerometer == null || magnetometer == null) {
+                notifyJs("onNativeCompassError", "设备没有加速度计或磁力计");
+                return;
+            }
+            stopCompassInternal();
+            sensorManager.registerListener(compassListener, accelerometer, SensorManager.SENSOR_DELAY_UI);
+            sensorManager.registerListener(compassListener, magnetometer, SensorManager.SENSOR_DELAY_UI);
+            compassRunning = true;
+        } catch (Throwable e) {
+            notifyJs("onNativeCompassError", "指南针启动失败：" + (e.getMessage() == null ? "传感器不可用" : e.getMessage()));
+        }
+    }
+
+    private void stopCompassInternal() {
+        compassRunning = false;
+        try {
+            if (sensorManager != null) sensorManager.unregisterListener(compassListener);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private final LocationListener altitudeListener = new LocationListener() {
+        public void onLocationChanged(Location location) {
+            sendAltitude(location);
+        }
+        public void onStatusChanged(String provider, int status, Bundle extras) { }
+        public void onProviderEnabled(String provider) { }
+        public void onProviderDisabled(String provider) { }
+    };
+
+    private void startAltimeterInternal() {
+        try {
+            if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+            if (locationManager == null) locationManager = (LocationManager) getSystemService(LOCATION_SERVICE);
+            if (locationManager == null) throw new IllegalStateException("定位服务不可用");
+            String provider = null;
+            if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) provider = LocationManager.GPS_PROVIDER;
+            else if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) provider = LocationManager.NETWORK_PROVIDER;
+            if (provider == null) {
+                notifyJs("onNativeAltitudeError", "请开启 GPS 或网络定位");
+                return;
+            }
+            stopAltimeterInternal();
+            Location last = locationManager.getLastKnownLocation(provider);
+            if (last != null && last.hasAltitude()) sendAltitude(last);
+            locationManager.requestLocationUpdates(provider, 1000, 0, altitudeListener, Looper.getMainLooper());
+            altimeterRunning = true;
+        } catch (SecurityException e) {
+            notifyJs("onNativeAltitudeError", "没有定位权限");
+        } catch (Throwable e) {
+            notifyJs("onNativeAltitudeError", "高度仪启动失败：" + (e.getMessage() == null ? "定位不可用" : e.getMessage()));
+        }
+    }
+
+    private void refreshAltitudeInternal() {
+        try {
+            if (locationManager == null) locationManager = (LocationManager) getSystemService(LOCATION_SERVICE);
+            if (locationManager == null) return;
+            Location last = null;
+            if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                last = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+                if (last == null) last = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+            }
+            if (last != null) sendAltitude(last);
+            else notifyJs("onNativeAltitudeError", "还没有定位数据，请到室外等待");
+        } catch (Throwable e) {
+            notifyJs("onNativeAltitudeError", "刷新海拔失败");
+        }
+    }
+
+    private void sendAltitude(Location location) {
+        if (location == null || !location.hasAltitude()) {
+            notifyJs("onNativeAltitude", "NaN", "", location == null ? "" : location.getProvider());
+            return;
+        }
+        float accuracy = -1;
+        if (Build.VERSION.SDK_INT >= 26) {
+            if (location.hasVerticalAccuracy()) accuracy = location.getVerticalAccuracyMeters();
+        } else {
+            accuracy = location.getAccuracy();
+        }
+        notifyJs("onNativeAltitude",
+                String.valueOf(location.getAltitude()),
+                accuracy >= 0 ? String.valueOf(accuracy) : "",
+                location.getProvider() == null ? "GPS" : location.getProvider());
+    }
+
+    private void stopAltimeterInternal() {
+        altimeterRunning = false;
+        try {
+            if (locationManager != null) locationManager.removeUpdates(altitudeListener);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        if (requestCode == REQ_LOCATION) {
+            boolean granted = false;
+            if (grantResults != null) {
+                for (int result : grantResults) {
+                    if (result == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        granted = true;
+                        break;
+                    }
+                }
+            }
+            if (granted) startAltimeterInternal();
+            else notifyJs("onNativeAltitudeError", "定位权限被拒绝");
+            return;
+        }
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+    }
+
     @Override
     public void onBackPressed() {
         if (web != null && web.canGoBack()) {
@@ -543,6 +708,8 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         dismissImportDialog();
         stopAlarmInternal();
+        stopCompassInternal();
+        stopAltimeterInternal();
         if (p2pManager != null) {
             p2pManager.shutdown();
             p2pManager = null;
@@ -947,6 +1114,51 @@ public class MainActivity extends Activity {
             } catch (Throwable e) {
                 return "";
             }
+        }
+
+        @JavascriptInterface
+        public void startCompass() {
+            runOnUiThread(new Runnable() {
+                public void run() { startCompassInternal(); }
+            });
+        }
+
+        @JavascriptInterface
+        public void stopCompass() {
+            runOnUiThread(new Runnable() {
+                public void run() { stopCompassInternal(); }
+            });
+        }
+
+        @JavascriptInterface
+        public void startAltimeter() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                            != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(new String[]{
+                                android.Manifest.permission.ACCESS_FINE_LOCATION,
+                                android.Manifest.permission.ACCESS_COARSE_LOCATION
+                        }, REQ_LOCATION);
+                        return;
+                    }
+                    startAltimeterInternal();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void stopAltimeter() {
+            runOnUiThread(new Runnable() {
+                public void run() { stopAltimeterInternal(); }
+            });
+        }
+
+        @JavascriptInterface
+        public void refreshAltitude() {
+            runOnUiThread(new Runnable() {
+                public void run() { refreshAltitudeInternal(); }
+            });
         }
 
         @JavascriptInterface

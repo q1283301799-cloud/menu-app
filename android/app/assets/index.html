@@ -40,6 +40,12 @@ h1{font-size:26px;font-weight:600;letter-spacing:-.02em}
 .seg button{min-width:0;border:0;background:none;padding:9px 4px;border-radius:9px;font-size:12.5px;font-weight:500;color:var(--muted);cursor:pointer;font-family:inherit;transition:.15s;position:relative;z-index:3;white-space:nowrap}
 .seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.07)}
 .seg.nav-collapsed{display:none}
+.seg.pinned{position:sticky;top:0;z-index:35;background:rgba(240,239,236,.96);box-shadow:0 6px 18px rgba(0,0,0,.08);backdrop-filter:blur(8px)}
+[data-theme="dark"] .seg.pinned{background:rgba(42,42,42,.96)}
+.theme-toggle.on{background:var(--text);color:var(--card);border-color:var(--text)}
+.back-top{position:fixed;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:45;width:46px;height:46px;border-radius:50%;border:1px solid var(--line2);background:var(--card);color:var(--text);box-shadow:0 6px 18px rgba(0,0,0,.14);font-size:20px;cursor:pointer;opacity:0;pointer-events:none;transform:translateY(8px);transition:.18s}
+.back-top.show{opacity:1;pointer-events:auto;transform:translateY(0)}
+body.reader-open .back-top{display:none}
 .seg button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .seg.dragging-nav,.seg.dragging-nav button{touch-action:none}
 .seg button.dragging{opacity:.25}
@@ -174,6 +180,26 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .book-preview-list{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:10px 0;font-size:13px;line-height:1.7}
 .book-preview-list div{padding:2px 0;border-bottom:1px dashed var(--line)}
 .book-preview-list div:last-child{border-bottom:0}
+.compass-wrap{display:flex;justify-content:center;margin:14px 0 8px}
+.compass-dial{position:relative;width:180px;height:180px;border-radius:50%;border:2px solid var(--line2);background:radial-gradient(circle at 50% 45%,var(--card),#eee9df);box-shadow:inset 0 0 0 7px rgba(128,128,128,.06)}
+[data-theme="dark"] .compass-dial{background:radial-gradient(circle at 50% 45%,#2c2c2e,#1c1c1e)}
+.compass-dial span{position:absolute;font-size:12px;font-weight:600;color:var(--muted)}
+.compass-n{top:8px;left:50%;transform:translateX(-50%);color:var(--danger)!important}
+.compass-e{right:10px;top:50%;transform:translateY(-50%)}
+.compass-s{bottom:8px;left:50%;transform:translateX(-50%)}
+.compass-w{left:10px;top:50%;transform:translateY(-50%)}
+.compass-needle{position:absolute;left:50%;top:50%;width:4px;height:68px;border-radius:3px;background:linear-gradient(to bottom,var(--danger) 0 50%,var(--text) 50% 100%);transform-origin:50% 100%;transform:translate(-50%,-100%) rotate(0deg);transition:transform .12s linear}
+.compass-center{position:absolute;left:50%;top:50%;width:12px;height:12px;border-radius:50%;background:var(--text);transform:translate(-50%,-50%);box-shadow:0 0 0 4px var(--card)}
+.altitude-value{font-size:42px;font-weight:600;line-height:1.1;margin:8px 0 2px}
+.altitude-value small{font-size:14px;color:var(--muted);font-weight:400}
+.calc-display{min-height:52px;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--bg);font-size:26px;text-align:right;overflow-x:auto;white-space:nowrap;margin-bottom:10px;font-variant-numeric:tabular-nums}
+.calc-keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.calc-key{height:46px;border:1px solid var(--line2);border-radius:10px;background:var(--card);color:var(--text);font-size:17px;cursor:pointer;font-family:inherit}
+.calc-key:active{transform:scale(.97)}
+.calc-key.fn{background:var(--line);color:var(--muted)}
+.calc-key.op{background:#f2ede4;color:#7a5a2e}
+[data-theme="dark"] .calc-key.op{background:#3a3020;color:#e0b878}
+.calc-key.equal{background:var(--text);color:var(--card);border-color:var(--text)}
 .reader{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;background:var(--reader-bg);color:var(--reader-fg);--reader-bg:#fbfaf7;--reader-fg:#2a2824}
 .reader.show{display:flex}
 .reader.theme-sepia{--reader-bg:#f4ecd8;--reader-fg:#3d3427}
@@ -464,6 +490,7 @@ body.terms-blocked{overflow:hidden}
       <h1>菜单</h1>
       <p class="sub">菜品 · 摇菜 · 三餐 · 周计划 · 购物 · 计时 · 备忘 · 工具 · 外观</p>
     </div>
+    <button class="theme-toggle" id="navPin" title="固定选项卡" aria-label="固定选项卡">📌</button>
     <button class="theme-toggle" id="navToggle" title="收起选项卡" aria-label="收起选项卡">▴</button>
     <button class="theme-toggle" id="themeToggle" title="切换深色模式">🌙</button>
   </header>
@@ -753,6 +780,66 @@ body.terms-blocked{overflow:hidden}
         内置 libtorrent4j，通过 Tracker / DHT 下载磁力或种子。文件保存到 App 的 Downloads/menu-p2p；P2P 需要保持 App 在前台，下载完成前不要锁屏或清理后台。
       </p>
     </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="row" style="margin:0 0 6px">
+        <h4 style="margin:0;font-size:16px">指南针</h4>
+        <span class="sp"></span>
+        <span class="tool-status" id="compassDeg" style="margin:0">--</span>
+      </div>
+      <div class="compass-wrap">
+        <div class="compass-dial">
+          <span class="compass-n">N</span>
+          <span class="compass-e">E</span>
+          <span class="compass-s">S</span>
+          <span class="compass-w">W</span>
+          <div class="compass-needle" id="compassNeedle"></div>
+          <div class="compass-center"></div>
+        </div>
+      </div>
+      <div class="tool-status" id="compassDir" style="text-align:center">磁力计未启动</div>
+      <button class="btn primary block" id="compassToggle" type="button">开启指南针</button>
+      <p class="hint" style="margin:8px 0 0">使用手机磁力计和加速度计；远离磁铁和金属，必要时画 8 字校准。</p>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h4 style="margin-bottom:8px">高度仪</h4>
+      <div class="altitude-value" id="altitudeValue">--</div>
+      <div class="tool-status" id="altitudeMeta">GPS 海拔未启动</div>
+      <div class="row" style="margin:10px 0 0">
+        <button class="btn primary" id="altitudeToggle" style="flex:1" type="button">开启定位</button>
+        <button class="btn" id="altitudeRefresh" style="flex:0 0 auto" type="button">刷新</button>
+      </div>
+      <p class="hint" style="margin:8px 0 0">使用 GPS 海拔，室内或没有定位信号时可能没有数据；首次使用会请求定位权限。</p>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h4 style="margin-bottom:8px">计算器</h4>
+      <div class="calc-display" id="calcDisplay">0</div>
+      <div class="calc-keys" id="calcKeys">
+        <button class="calc-key fn" data-calc="C" type="button">C</button>
+        <button class="calc-key fn" data-calc="(" type="button">(</button>
+        <button class="calc-key fn" data-calc=")" type="button">)</button>
+        <button class="calc-key op" data-calc="/" type="button">÷</button>
+        <button class="calc-key" data-calc="7" type="button">7</button>
+        <button class="calc-key" data-calc="8" type="button">8</button>
+        <button class="calc-key" data-calc="9" type="button">9</button>
+        <button class="calc-key op" data-calc="*" type="button">×</button>
+        <button class="calc-key" data-calc="4" type="button">4</button>
+        <button class="calc-key" data-calc="5" type="button">5</button>
+        <button class="calc-key" data-calc="6" type="button">6</button>
+        <button class="calc-key op" data-calc="-" type="button">−</button>
+        <button class="calc-key" data-calc="1" type="button">1</button>
+        <button class="calc-key" data-calc="2" type="button">2</button>
+        <button class="calc-key" data-calc="3" type="button">3</button>
+        <button class="calc-key op" data-calc="+" type="button">+</button>
+        <button class="calc-key fn" data-calc="back" type="button">⌫</button>
+        <button class="calc-key" data-calc="0" type="button">0</button>
+        <button class="calc-key" data-calc="." type="button">.</button>
+        <button class="calc-key equal" data-calc="=" type="button">=</button>
+      </div>
+      <p class="hint" style="margin:8px 0 0">支持加减乘除和括号；不使用 eval，输入过长或除零会提示。</p>
+    </div>
   </section>
 
   <section class="view" id="v-appearance">
@@ -929,6 +1016,8 @@ body.terms-blocked{overflow:hidden}
     </div>
   </div>
 </div>
+<button class="back-top" id="backTop" type="button" title="返回顶部" aria-label="返回顶部">↑</button>
+
 <div class="reader theme-light" id="reader">
   <div class="reader-top">
     <button id="readerBack" type="button">‹ 返回</button>
@@ -1175,6 +1264,9 @@ const DEFAULT_CFG = {
   readerFont: 18,
   readerTheme: 'light',
   readerMode: 'page',
+  navCollapsed: false,
+  navPinned: false,
+  navOrder: [],
   bg: { image: '', opacity: 0.25, blur: 18 }
 };
 
@@ -1866,6 +1958,176 @@ $('#themeToggle').onclick = ()=>{
 };
 $('#appearanceTheme').onclick = ()=>$('#themeToggle').click();
 
+/* 顶部选项卡：收起 / 展开 / 长按拖动排序 */
+function navButtonList(){
+  return Array.from(document.querySelectorAll('.seg button[data-view]'));
+}
+function applyNavOrder(){
+  const nav = document.querySelector('.seg');
+  if(!nav) return;
+  const buttons = navButtonList();
+  const known = new Set(buttons.map(b=>b.dataset.view));
+  const saved = Array.isArray(appCfg.navOrder) ? appCfg.navOrder : [];
+  const order = saved.filter(id=>known.has(id));
+  buttons.forEach(b=>{ if(!order.includes(b.dataset.view)) order.push(b.dataset.view); });
+  order.forEach(id=>{
+    const btn = buttons.find(b=>b.dataset.view===id);
+    if(btn) nav.appendChild(btn);
+  });
+}
+function applyNavCollapsed(){
+  const nav = document.querySelector('.seg');
+  const toggle = $('#navToggle');
+  if(!nav) return;
+  nav.classList.toggle('nav-collapsed', !!appCfg.navCollapsed);
+  if(toggle){
+    toggle.textContent = appCfg.navCollapsed ? '☰' : '▴';
+    toggle.title = appCfg.navCollapsed ? '展开选项卡' : '收起选项卡';
+    toggle.setAttribute('aria-label', toggle.title);
+  }
+}
+function applyNavPinned(){
+  const nav = document.querySelector('.seg');
+  const pin = $('#navPin');
+  if(!nav) return;
+  nav.classList.toggle('pinned', !!appCfg.navPinned);
+  if(pin){
+    pin.classList.toggle('on', !!appCfg.navPinned);
+    pin.title = appCfg.navPinned ? '取消固定选项卡' : '固定选项卡';
+    pin.setAttribute('aria-label', pin.title);
+  }
+}
+$('#navToggle').onclick = ()=>{
+  appCfg.navCollapsed = !appCfg.navCollapsed;
+  saveCfg();
+  applyNavCollapsed();
+};
+$('#navPin').onclick = ()=>{
+  appCfg.navPinned = !appCfg.navPinned;
+  saveCfg();
+  applyNavPinned();
+};
+
+(function initNavDrag(){
+  const nav = document.querySelector('.seg');
+  if(!nav) return;
+  let pressTimer = null;
+  let pressEl = null;
+  let startX = 0, startY = 0;
+  let active = false;
+  let dragEl = null;
+  let ghost = null;
+  let suppressClick = false;
+
+  function cleanup(){
+    if(pressTimer){ clearTimeout(pressTimer); pressTimer = null; }
+    document.removeEventListener('pointermove', onMove, true);
+    document.removeEventListener('pointerup', onUp, true);
+    document.removeEventListener('pointercancel', onCancel, true);
+    if(ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
+    ghost = null;
+    if(dragEl) dragEl.classList.remove('dragging');
+    dragEl = null;
+    nav.classList.remove('dragging-nav');
+    active = false;
+    pressEl = null;
+  }
+
+  function positionGhost(x, y){
+    if(!ghost) return;
+    ghost.style.left = (x - 24) + 'px';
+    ghost.style.top = (y - 18) + 'px';
+  }
+
+  function beginDrag(btn, x, y){
+    if(!btn || !nav.contains(btn)) return;
+    active = true;
+    dragEl = btn;
+    nav.classList.add('dragging-nav');
+    btn.classList.add('dragging');
+    const rect = btn.getBoundingClientRect();
+    ghost = btn.cloneNode(true);
+    ghost.className = 'nav-ghost';
+    ghost.style.width = rect.width + 'px';
+    ghost.style.height = rect.height + 'px';
+    document.body.appendChild(ghost);
+    positionGhost(x, y);
+    if(navigator.vibrate) { try { navigator.vibrate(12); } catch(e) {} }
+  }
+
+  function onMove(e){
+    if(!pressEl && !active) return;
+    if(!active){
+      if(Math.abs(e.clientX - startX) > 8 || Math.abs(e.clientY - startY) > 8){
+        if(pressTimer){ clearTimeout(pressTimer); pressTimer = null; }
+      }
+      return;
+    }
+    if(e.cancelable) e.preventDefault();
+    positionGhost(e.clientX, e.clientY);
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    const target = hit && hit.closest ? hit.closest('.seg button[data-view]') : null;
+    if(target && target !== dragEl && nav.contains(target)){
+      const r = target.getBoundingClientRect();
+      nav.insertBefore(dragEl, e.clientX < r.left + r.width / 2 ? target : target.nextSibling);
+    }
+  }
+
+  function onUp(){
+    if(active){
+      appCfg.navOrder = navButtonList().map(b=>b.dataset.view);
+      saveCfg();
+      suppressClick = true;
+      setTimeout(()=>{ suppressClick = false; }, 400);
+      cleanup();
+    }else{
+      cleanup();
+    }
+  }
+
+  function onCancel(){ cleanup(); }
+
+  nav.addEventListener('pointerdown', e=>{
+    if(e.button !== undefined && e.button !== 0) return;
+    if(nav.classList.contains('nav-collapsed')) return;
+    const btn = e.target && e.target.closest ? e.target.closest('button[data-view]') : null;
+    if(!btn) return;
+    cleanup();
+    pressEl = btn;
+    startX = e.clientX;
+    startY = e.clientY;
+    pressTimer = setTimeout(()=>{
+      if(pressEl === btn) beginDrag(btn, startX, startY);
+    }, 470);
+    document.addEventListener('pointermove', onMove, true);
+    document.addEventListener('pointerup', onUp, true);
+    document.addEventListener('pointercancel', onCancel, true);
+  });
+
+  nav.addEventListener('click', e=>{
+    if(suppressClick){
+      e.preventDefault();
+      e.stopPropagation();
+      suppressClick = false;
+    }
+  }, true);
+})();
+
+(function initBackTop(){
+  const btn = $('#backTop');
+  if(!btn) return;
+  let queued = false;
+  function update(){
+    queued = false;
+    btn.classList.toggle('show', window.scrollY > 360);
+  }
+  window.addEventListener('scroll', ()=>{
+    if(!queued){ queued = true; requestAnimationFrame(update); }
+  }, { passive:true });
+  btn.onclick = ()=>window.scrollTo({ top:0, behavior:'smooth' });
+  update();
+})();
+
 /* 背景操作（使用配置持久化） */
 $('#bgUploadBtn').onclick = ()=>$('#bgFile').click();
 $('#bgFile').onchange = async e=>{
@@ -1909,6 +2171,10 @@ $('#blurSlider').oninput = throttle(()=>{
    ========================================================= */
 $$('.seg button').forEach(btn=>{
   btn.onclick=()=>{
+    if(currentPage === 'tools' && btn.dataset.view !== 'tools'){
+      stopCompass();
+      stopAltimeter();
+    }
     currentPage = btn.dataset.view;
     $$('.seg button').forEach(b=>b.classList.toggle('on', b===btn));
     $$('.view').forEach(v=>v.classList.toggle('on', v.id==='v-'+btn.dataset.view));
@@ -6006,6 +6272,289 @@ $('#btCancel').onclick = ()=>{
 $('#btMagnet').addEventListener('keydown', e=>{
   if(e.key === 'Enter'){ e.preventDefault(); $('#btOpen').click(); }
 });
+/* =========================================================
+   工具：指南针 / 高度仪 / 计算器
+   ========================================================= */
+let compassOn = false;
+let compassHasData = false;
+let compassFallback = null;
+let compassTimeout = null;
+
+function compassDirection(deg){
+  const dirs = ['北','东北','东','东南','南','西南','西','西北'];
+  return dirs[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
+}
+function setCompass(deg){
+  const value = ((Number(deg) % 360) + 360) % 360;
+  if(!isFinite(value)) return;
+  compassHasData = true;
+  const needle = $('#compassNeedle');
+  const degEl = $('#compassDeg');
+  const dirEl = $('#compassDir');
+  if(needle) needle.style.transform = `translate(-50%,-100%) rotate(${-value}deg)`;
+  if(degEl) degEl.textContent = Math.round(value) + '°';
+  if(dirEl) dirEl.textContent = compassDirection(value) + ' · 手机朝向 ' + Math.round(value) + '°';
+}
+window.onNativeCompass = function(deg, pitch, roll){
+  setCompass(deg);
+};
+window.onNativeCompassError = function(message){
+  toast(message || '指南针不可用');
+  stopCompass();
+};
+function stopCompass(){
+  const toggle = $('#compassToggle');
+  if(compassFallback){
+    window.removeEventListener('deviceorientationabsolute', compassFallback, true);
+    window.removeEventListener('deviceorientation', compassFallback, true);
+    compassFallback = null;
+  }
+  if(compassTimeout){ clearTimeout(compassTimeout); compassTimeout = null; }
+  if(compassOn && window.AndroidBridge && AndroidBridge.stopCompass){
+    try{ AndroidBridge.stopCompass(); }catch(e){}
+  }
+  compassOn = false;
+  compassHasData = false;
+  if(toggle) toggle.textContent = '开启指南针';
+  const degEl = $('#compassDeg'); if(degEl) degEl.textContent = '--';
+  const dirEl = $('#compassDir'); if(dirEl) dirEl.textContent = '磁力计已关闭';
+  const needle = $('#compassNeedle'); if(needle) needle.style.transform = 'translate(-50%,-100%) rotate(0deg)';
+}
+function startCompass(){
+  const toggle = $('#compassToggle');
+  if(compassOn){ stopCompass(); return; }
+  compassOn = true;
+  compassHasData = false;
+  if(toggle) toggle.textContent = '关闭指南针';
+  const dirEl = $('#compassDir'); if(dirEl) dirEl.textContent = '正在读取磁力计…';
+  if(window.AndroidBridge && AndroidBridge.startCompass){
+    try{
+      AndroidBridge.startCompass();
+    }catch(e){
+      toast('指南针启动失败');
+      stopCompass();
+    }
+    return;
+  }
+  if(window.DeviceOrientationEvent){
+    compassFallback = function(e){
+      let deg = (typeof e.webkitCompassHeading === 'number') ? e.webkitCompassHeading : e.alpha;
+      if(deg == null) return;
+      setCompass(deg);
+    };
+    window.addEventListener('deviceorientationabsolute', compassFallback, true);
+    window.addEventListener('deviceorientation', compassFallback, true);
+    compassTimeout = setTimeout(()=>{
+      if(!compassHasData){
+        toast('设备没有可用的方向传感器');
+        stopCompass();
+      }
+    }, 2200);
+  }else{
+    toast('当前环境不支持指南针');
+    stopCompass();
+  }
+}
+$('#compassToggle').onclick = startCompass;
+
+let altimeterOn = false;
+let altimeterWatch = null;
+
+function setAltitude(value, accuracy, provider){
+  const val = Number(value);
+  const valueEl = $('#altitudeValue');
+  const metaEl = $('#altitudeMeta');
+  if(value == null || !isFinite(val)){
+    if(valueEl) valueEl.textContent = '--';
+    if(metaEl) metaEl.textContent = '没有海拔数据，请到室外等待 GPS';
+    return;
+  }
+  if(valueEl) valueEl.innerHTML = Math.round(val) + ' <small>m</small>';
+  if(metaEl){
+    let text = (provider || 'GPS') + ' 海拔';
+    if(accuracy !== '' && accuracy != null && isFinite(Number(accuracy))) text += ' · 精度 ±' + Math.round(Number(accuracy)) + ' m';
+    metaEl.textContent = text;
+  }
+}
+window.onNativeAltitude = function(value, accuracy, provider){
+  setAltitude(value, accuracy, provider);
+};
+window.onNativeAltitudeError = function(message){
+  toast(message || '定位失败');
+  stopAltimeter();
+};
+function stopAltimeter(){
+  const toggle = $('#altitudeToggle');
+  if(altimeterWatch != null && navigator.geolocation){
+    try{ navigator.geolocation.clearWatch(altimeterWatch); }catch(e){}
+    altimeterWatch = null;
+  }
+  if(altimeterOn && window.AndroidBridge && AndroidBridge.stopAltimeter){
+    try{ AndroidBridge.stopAltimeter(); }catch(e){}
+  }
+  altimeterOn = false;
+  if(toggle) toggle.textContent = '开启定位';
+  const metaEl = $('#altitudeMeta'); if(metaEl) metaEl.textContent = 'GPS 海拔已关闭';
+}
+function startAltimeter(){
+  const toggle = $('#altitudeToggle');
+  if(altimeterOn){ stopAltimeter(); return; }
+  altimeterOn = true;
+  if(toggle) toggle.textContent = '关闭定位';
+  const metaEl = $('#altitudeMeta'); if(metaEl) metaEl.textContent = '正在获取 GPS 海拔…';
+  if(window.AndroidBridge && AndroidBridge.startAltimeter){
+    try{
+      AndroidBridge.startAltimeter();
+    }catch(e){
+      toast('高度仪启动失败');
+      stopAltimeter();
+    }
+    return;
+  }
+  if(navigator.geolocation){
+    altimeterWatch = navigator.geolocation.watchPosition(pos=>{
+      const c = pos.coords;
+      setAltitude(c.altitude, c.altitudeAccuracy, 'GPS');
+    }, err=>{
+      toast('定位失败：' + (err.message || '权限或信号不可用'));
+      stopAltimeter();
+    }, { enableHighAccuracy:true, maximumAge:1000, timeout:15000 });
+  }else{
+    toast('当前环境不支持定位');
+    stopAltimeter();
+  }
+}
+$('#altitudeToggle').onclick = startAltimeter;
+$('#altitudeRefresh').onclick = ()=>{
+  if(!altimeterOn){ startAltimeter(); return; }
+  if(window.AndroidBridge && AndroidBridge.refreshAltitude){
+    try{ AndroidBridge.refreshAltitude(); toast('正在刷新海拔'); }catch(e){}
+  }else if(altimeterWatch != null){
+    toast('正在使用当前定位');
+  }else{
+    startAltimeter();
+  }
+};
+
+let calcExpr = '';
+let calcJustEvaluated = false;
+
+function calcFormat(value){
+  if(!isFinite(value)) throw new Error('结果无效');
+  let out = Number.isInteger(value) ? String(value) : String(Number(value.toFixed(10)));
+  if(out.length > 14) out = value.toExponential(8);
+  return out;
+}
+function calcTokens(expr){
+  const tokens = [];
+  let i = 0;
+  while(i < expr.length){
+    const ch = expr[i];
+    if(/\s/.test(ch)){ i++; continue; }
+    if(/[0-9.]/.test(ch)){
+      let j = i;
+      while(j < expr.length && /[0-9.]/.test(expr[j])) j++;
+      const text = expr.slice(i, j);
+      if((text.match(/\./g) || []).length > 1) throw new Error('小数点格式错误');
+      const num = Number(text);
+      if(!isFinite(num)) throw new Error('数字无效');
+      tokens.push({ type:'num', value:num });
+      i = j;
+    }else if('+-*/()'.includes(ch)){
+      tokens.push({ type:ch });
+      i++;
+    }else{
+      throw new Error('不支持的字符');
+    }
+  }
+  return tokens;
+}
+function calcEvaluate(expr){
+  const tokens = calcTokens(expr);
+  let pos = 0;
+  const peek = ()=>tokens[pos];
+  function primary(){
+    const tok = peek();
+    if(!tok) throw new Error('表达式不完整');
+    if(tok.type === 'num'){ pos++; return tok.value; }
+    if(tok.type === '('){
+      pos++;
+      const v = expression();
+      if(!peek() || peek().type !== ')') throw new Error('括号未闭合');
+      pos++;
+      return v;
+    }
+    if(tok.type === '-'){ pos++; return -primary(); }
+    if(tok.type === '+'){ pos++; return primary(); }
+    throw new Error('表达式错误');
+  }
+  function term(){
+    let v = primary();
+    while(peek() && (peek().type === '*' || peek().type === '/')){
+      const op = peek().type; pos++;
+      const r = primary();
+      if(op === '/' && r === 0) throw new Error('不能除以 0');
+      v = op === '*' ? v * r : v / r;
+    }
+    return v;
+  }
+  function expression(){
+    let v = term();
+    while(peek() && (peek().type === '+' || peek().type === '-')){
+      const op = peek().type; pos++;
+      const r = term();
+      v = op === '+' ? v + r : v - r;
+    }
+    return v;
+  }
+  const result = expression();
+  if(pos !== tokens.length) throw new Error('表达式错误');
+  return result;
+}
+function calcRender(){
+  const display = $('#calcDisplay');
+  if(display) display.textContent = calcExpr || '0';
+}
+function calcPress(key){
+  if(key === 'C'){
+    calcExpr = '';
+    calcJustEvaluated = false;
+    calcRender();
+    return;
+  }
+  if(key === 'back'){
+    calcExpr = calcExpr.slice(0, -1);
+    calcJustEvaluated = false;
+    calcRender();
+    return;
+  }
+  if(key === '='){
+    if(!calcExpr.trim()) return;
+    try{
+      const result = calcFormat(calcEvaluate(calcExpr));
+      calcExpr = result;
+      calcJustEvaluated = true;
+      calcRender();
+    }catch(e){
+      toast('计算失败：' + (e.message || e));
+    }
+    return;
+  }
+  if(calcJustEvaluated && /^[0-9.]$/.test(key)){
+    calcExpr = '';
+  }
+  calcJustEvaluated = false;
+  if(calcExpr.length >= 60){
+    toast('表达式太长');
+    return;
+  }
+  calcExpr += key;
+  calcRender();
+}
+$$('#calcKeys [data-calc]').forEach(btn=>{
+  btn.onclick = ()=>calcPress(btn.dataset.calc);
+});
+
 $('#toolMemRefresh').onclick = refreshToolInfo;
 $('#toolMemClean').onclick = async ()=>{
   const ok = await confirmDanger(
@@ -6218,7 +6767,7 @@ function applyLanguage(){
    使用守则 / 首次安装与更新同意
    ========================================================= */
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.3';
+const APP_VERSION_FALLBACK = '3.5';
 
 function getAppVersionKey(){
   let version = '';
@@ -6297,6 +6846,15 @@ function ensureTermsConsent(){
   try{
     applyLanguage();
     if(!ensureTermsConsent()) return;
+    applyNavOrder();
+    applyNavCollapsed();
+    applyNavPinned();
+    if(!appCfg.navCollapsed && !safeLS.get('nav-drag-hint')){
+      setTimeout(()=>{
+        toast('长按顶部选项卡可拖动排序');
+        safeLS.set('nav-drag-hint','1');
+      }, 1800);
+    }
     $('#date').value = TimeUtil.today();
 
     if(!dataLoaded){
