@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.16**（versionCode 37）
+> 当前版本：**3.17**（versionCode 38）
 >
-> Release APK：[`release/menu-v3.16-arm64.apk`](release/menu-v3.16-arm64.apk)
+> Release APK：[`release/menu-v3.17-arm64.apk`](release/menu-v3.17-arm64.apk)
 >
-> SHA-256：`2677c207aa68dea3d7eb90d2d4e29eedc37ae719a073057d36e3e8f4e815051c`
+> SHA-256：`cb659fbbbb85412ebf1667912ece8a6a9a71c22075834bcbd340274308cfcba7`
 >
-> 主包 arm64 约 7.98MB；32 位老设备用 `menu-v3.16-armv7.apk`；不确定架构用 `menu-v3.16-universal.apk`。内置 5 首原创音乐约 1.26MB。
+> 主包 arm64 约 7.72MB；32 位老设备用 `menu-v3.17-armv7.apk`；不确定架构用 `menu-v3.17-universal.apk`。内置 5 首原创音乐约 1.0MB。
 
 ## 截图
 
@@ -161,9 +161,11 @@
 
 ### 背景音乐播放器
 - 工具页内置 5 首原创编曲：晨光、炊烟、山雨、归途、星夜
-- 42 秒、48kbps MP3，5 首合计约 1.26MB
+- 40 秒、40kbps MP3，5 首合计约 1.0MB
 - 音频为项目原创合成，不使用《舌尖上的中国》或任何第三方版权音乐
 - 支持上一首/下一首、播放/暂停、音量
+- 左划曲目可置顶或删除；内置曲目不可删除，本地曲目会同时删除音频数据
+- 置顶顺序持久化，顺序/随机播放都遵循列表顺序
 - 支持顺序播放 / 随机播放；随机模式避免连续重复
 - 修复内置音乐播放状态被旧音频暂停事件覆盖的问题
 - Android WebView 允许媒体播放，并为内置资源增加 Range 支持
@@ -242,7 +244,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v3.16-arm64.apk`](release/menu-v3.16-arm64.apk)
+1. 下载 [`release/menu-v3.17-arm64.apk`](release/menu-v3.17-arm64.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -314,7 +316,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v3.16-arm64.apk
+│  ├─ menu-v3.17-arm64.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -368,6 +370,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
 
 
 

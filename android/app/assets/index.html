@@ -256,7 +256,7 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .music-controls{display:flex;gap:8px;margin-bottom:10px}
 .music-controls .btn{flex:1}
 .music-list{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto;margin-top:8px}
-.music-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;font-size:13px;cursor:pointer}
+.music-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;font-size:13px;cursor:pointer;transition:transform .15s ease;touch-action:pan-y;user-select:none}
 .music-item.on{border-color:var(--text);background:var(--line)}
 .music-item b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 .music-item span{font-size:11px;color:var(--faint)}
@@ -1562,6 +1562,7 @@ const DEFAULT_CFG = {
   musicFloatVisible: true,
   musicFloatPos: null,
   musicShuffle: false,
+  musicPinned: [],
   toolsTab: 'all',
   webdavUrl: '',
   webdavUser: '',
@@ -7991,6 +7992,17 @@ async function getMusicData(id){
     req.onerror = ()=>reject(req.error || new Error('读取音乐失败'));
   });
 }
+async function deleteMusicData(id){
+  try{
+    const db = await openMusicDB();
+    const tx = db.transaction('tracks', 'readwrite');
+    tx.objectStore('tracks').delete(id);
+    await new Promise((resolve, reject)=>{
+      tx.oncomplete = resolve;
+      tx.onerror = ()=>reject(tx.error || new Error('删除音乐失败'));
+    });
+  }catch(e){ log.warn('删除本地音乐数据失败: ' + (e.message||e)); }
+}
 function stopMusicSource(){
   musicPlaying = false;
   if(musicAudio){
@@ -8031,22 +8043,89 @@ function updateMusicUI(){
 function renderMusicList(){
   const box = $('#musicList');
   if(!box) return;
-  const items = BUILTIN_MUSIC.map((t,i)=>`
-    <div class="music-item ${musicMode==='builtin'&&musicIndex===i?'on':''}" data-music-mode="builtin" data-music-index="${i}">
-      <b>${i+1}. ${esc(t.name)}</b><span>内置</span>
-    </div>`).join('');
-  const custom = (state.music||[]).map((m,i)=>`
-    <div class="music-item ${musicMode==='custom'&&musicIndex===i?'on':''}" data-music-mode="custom" data-music-index="${i}">
-      <b>${esc(m.name)}</b><span>本地</span>
-    </div>`).join('');
-  box.innerHTML = items + custom;
-  $$('#musicList [data-music-mode]').forEach(el=>{
+  const order = musicOrder();
+  box.innerHTML = order.map((t,i)=>{
+    const pinned = (appCfg.musicPinned||[]).includes(t.key);
+    return `<div class="music-item ${musicMode===t.mode&&musicIndex===t.index?'on':''}" data-music-mode="${esc(t.mode)}" data-music-index="${t.index}" data-music-key="${esc(t.key)}">
+      <b>${pinned?'📌 ':''}${i+1}. ${esc(t.name)}</b><span>${t.mode==='builtin'?'内置':'本地'}</span>
+    </div>`;
+  }).join('');
+  order.forEach((t,idx)=>{
+    const el = box.children[idx];
+    if(!el) return;
     el.onclick = ()=>{
-      const mode = el.dataset.musicMode;
-      const index = Number(el.dataset.musicIndex) || 0;
-      selectMusic(mode, index, true);
+      if(el._swipeMoved){ el._swipeMoved = false; return; }
+      selectMusic(t.mode, t.index, true);
     };
+    initMusicSwipe(el, t);
   });
+}
+let musicSwipeMoved = false;
+function initMusicSwipe(el, track){
+  let startX = 0, startY = 0, dx = 0, active = false;
+  el.addEventListener('pointerdown', e=>{
+    if(e.target.closest('button')) return;
+    active = true; startX = e.clientX; startY = e.clientY; dx = 0;
+    el.style.transition = 'none';
+    try{ el.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  el.addEventListener('pointermove', e=>{
+    if(!active) return;
+    dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if(Math.abs(dy) > Math.abs(dx) + 8){ active = false; el.style.transform = ''; el.style.transition = ''; return; }
+    if(dx < 0) el.style.transform = 'translateX(' + Math.max(-64, dx) + 'px)';
+  });
+  const finish = ()=>{
+    if(!active) return;
+    active = false;
+    el.style.transition = '';
+    el.style.transform = '';
+    if(dx < -45){
+      el._swipeMoved = true;
+      if(typeof navigator.vibrate === 'function') try{ navigator.vibrate(10); }catch(e){}
+      openMusicActions(track);
+      setTimeout(()=>{ el._swipeMoved = false; }, 400);
+    }
+    dx = 0;
+  };
+  el.addEventListener('pointerup', finish);
+  el.addEventListener('pointercancel', finish);
+}
+function openMusicActions(track){
+  const pinned = (appCfg.musicPinned||[]).includes(track.key);
+  const isBuiltin = track.mode === 'builtin';
+  openModal(`<h3>${esc(track.name)}</h3>
+    <p class="hint" style="margin:0 0 12px">${isBuiltin?'内置曲目不能删除。':'本地曲目可删除。'}左划列表可再次打开此菜单。</p>
+    <div class="actions" style="flex-wrap:wrap">
+      <button class="btn" id="musicPinAction">${pinned?'取消置顶':'置顶'}</button>
+      <button class="btn danger" id="musicDelAction" ${isBuiltin?'disabled':''}>删除</button>
+      <button class="btn" onclick="closeModal()">取消</button>
+    </div>`);
+  $('#musicPinAction').onclick = ()=>{
+    let list = Array.isArray(appCfg.musicPinned) ? appCfg.musicPinned.slice() : [];
+    if(list.includes(track.key)) list = list.filter(k=>k!==track.key);
+    else list = [track.key, ...list].slice(0,100);
+    appCfg.musicPinned = list;
+    saveCfg(); closeModal(); renderMusicList();
+    toast(list.includes(track.key) ? '已置顶' : '已取消置顶');
+  };
+  $('#musicDelAction').onclick = async ()=>{
+    if(isBuiltin){ toast('内置曲目不能删除'); return; }
+    const item = (state.music||[])[track.index];
+    if(!item){ toast('曲目不存在'); return; }
+    const ok = await confirmDanger('删除音乐', '确定删除「' + item.name + '」？本地音频数据也会删除。', '删除');
+    if(!ok) return;
+    const wasCurrent = musicMode === 'custom' && currentMusicId() === item.id;
+    if(wasCurrent) stopMusicSource();
+    state.music.splice(track.index, 1);
+    appCfg.musicPinned = (appCfg.musicPinned||[]).filter(k=>k!==track.key);
+    if(wasCurrent){ musicMode='builtin'; musicIndex=0; musicLoadedKey=''; }
+    else if(musicMode==='custom' && musicIndex > track.index) musicIndex--;
+    await deleteMusicData(item.id);
+    saveCfg(); save(); closeModal(); updateMusicUI(); renderMusicList();
+    toast('已删除音乐');
+  };
 }
 async function playMusic(){
   const key = currentMusicKey();
@@ -8133,9 +8212,21 @@ $('#musicPlay').onclick = ()=>{
 let musicShuffleHistory = [];
 function musicKeyOf(mode, index){ return mode + ':' + index; }
 function allMusicTracks(){
-  const list = BUILTIN_MUSIC.map((t,i)=>({ mode:'builtin', index:i, name:t.name }));
-  (state.music||[]).forEach((m,i)=>list.push({ mode:'custom', index:i, name:m.name }));
+  const list = BUILTIN_MUSIC.map((t,i)=>({ mode:'builtin', index:i, name:t.name, key:'builtin:'+i }));
+  (state.music||[]).forEach((m,i)=>list.push({ mode:'custom', index:i, name:m.name, key:'custom:'+m.id }));
   return list;
+}
+function musicOrder(){
+  const all = allMusicTracks();
+  const pinned = Array.isArray(appCfg.musicPinned) ? appCfg.musicPinned : [];
+  const pinPos = new Map(pinned.map((k,i)=>[k,i]));
+  const basePos = new Map(all.map((t,i)=>[t.key,i]));
+  return all.slice().sort((a,b)=>{
+    const pa = pinPos.has(a.key) ? pinPos.get(a.key) : 99999;
+    const pb = pinPos.has(b.key) ? pinPos.get(b.key) : 99999;
+    if(pa !== pb) return pa - pb;
+    return basePos.get(a.key) - basePos.get(b.key);
+  });
 }
 function updateMusicShuffleUI(){
   const btn = $('#musicShuffle');
@@ -8152,28 +8243,12 @@ function randomMusicTrack(){
 }
 function stepMusic(direction){
   if(!appCfg.musicShuffle){
-    if(direction < 0){
-      if(musicMode === 'builtin'){
-        musicIndex = (musicIndex - 1 + BUILTIN_MUSIC.length) % BUILTIN_MUSIC.length;
-      }else if(musicIndex > 0){
-        musicIndex--;
-      }else{
-        musicMode = 'builtin';
-        musicIndex = BUILTIN_MUSIC.length - 1;
-      }
-    }else{
-      if(musicMode === 'builtin'){
-        if(musicIndex < BUILTIN_MUSIC.length - 1) musicIndex++;
-        else if((state.music||[]).length){ musicMode='custom'; musicIndex=0; }
-        else musicIndex = 0;
-      }else if(musicIndex < (state.music||[]).length - 1){
-        musicIndex++;
-      }else{
-        musicMode = 'builtin';
-        musicIndex = 0;
-      }
-    }
-    selectMusic(musicMode, musicIndex, musicPlaying);
+    const order = musicOrder();
+    if(!order.length) return;
+    let pos = order.findIndex(t=>t.mode===musicMode && t.index===musicIndex);
+    if(pos < 0) pos = 0;
+    pos = (pos + direction + order.length) % order.length;
+    selectMusic(order[pos].mode, order[pos].index, musicPlaying);
     return;
   }
   let pick = null;
@@ -8808,7 +8883,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.16';
+const APP_VERSION_FALLBACK = '3.17';
 
 function getAppVersionKey(){
   let version = '';

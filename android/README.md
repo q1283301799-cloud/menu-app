@@ -15,7 +15,7 @@
 ```powershell
 $env:ANDROID_HOME = "C:\Users\you\AppData\Local\Android\Sdk"
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -VersionCode 37 -VersionName "3.16"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -VersionCode 38 -VersionName "3.17"
 ```
 
 产物：`menu.apk`。
@@ -25,6 +25,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -VersionCode 37 
 - 不要提交 `keystore/`、`build/`、`menu.apk`
 - Release APK 使用维护者签名，源码构建需要自己的 keystore
 - 版本号变化后，应用会重新弹出使用守则
+
 
 
 
