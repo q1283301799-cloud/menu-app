@@ -2666,7 +2666,6 @@ $$('.seg button').forEach(btn=>{
     if(btn.dataset.view==='timer') renderTimerList();
     if(btn.dataset.view==='memo'){ updateMemoDirInfo(); renderMemos(); }
     if(btn.dataset.view==='tools'){ refreshToolInfo(); updateDownloadDirInfo(); }
-    if(btn.dataset.view==='data'){ renderLogs(); loadBackupConfigUI(); loadExportConfigUI(); renderStats(); loadDietUI(); renderCookHistory(); renderProfiles(); loadWebdavUI(); }
     log.debug('切换到页面: ' + btn.dataset.view);
   };
 });
@@ -9073,7 +9072,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.23';
+const APP_VERSION_FALLBACK = '3.24';
 
 function getAppVersionKey(){
   let version = '';
