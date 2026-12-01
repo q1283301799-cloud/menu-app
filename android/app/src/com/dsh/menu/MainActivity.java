@@ -40,6 +40,7 @@ import android.util.Base64;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -56,6 +57,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.RandomAccessFile;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLDecoder;
@@ -94,6 +97,8 @@ public class MainActivity extends Activity {
     private volatile MediaPlayer alarmPlayer;
     private volatile boolean downloadCancelled = false;
     private volatile long lastDownloadNotify = 0;
+    private static boolean crashHandlerInstalled = false;
+    private static File lastCrashFile = null;
     private final List<HttpURLConnection> activeDownloads =
             Collections.synchronizedList(new ArrayList<HttpURLConnection>());
     private volatile int alarmToken = 0;
@@ -104,9 +109,70 @@ public class MainActivity extends Activity {
         }
     };
 
+    private void installCrashHandler() {
+        if (crashHandlerInstalled) return;
+        crashHandlerInstalled = true;
+        final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            public void uncaughtException(Thread thread, Throwable error) {
+                try {
+                    if (lastCrashFile != null) {
+                        StringWriter sw = new StringWriter();
+                        PrintWriter pw = new PrintWriter(sw);
+                        pw.println("time=" + new java.util.Date().toString());
+                        pw.println("thread=" + (thread == null ? "?" : thread.getName()));
+                        if (error != null) error.printStackTrace(pw);
+                        pw.flush();
+                        String text = sw.toString();
+                        if (text.length() > 16000) text = text.substring(0, 16000);
+                        FileOutputStream fos = new FileOutputStream(lastCrashFile);
+                        fos.write(text.getBytes("UTF-8"));
+                        fos.close();
+                    }
+                } catch (Throwable ignored) {
+                }
+                if (previous != null) previous.uncaughtException(thread, error);
+                else System.exit(2);
+            }
+        });
+    }
+
+    private void showLastCrashIfAny() {
+        try {
+            File file = new File(getFilesDir(), "last-crash.txt");
+            if (!file.isFile()) return;
+            byte[] data = new byte[(int) Math.min(file.length(), 40000)];
+            FileInputStream in = new FileInputStream(file);
+            int read = in.read(data);
+            in.close();
+            file.delete();
+            if (read <= 0) return;
+            final String text = new String(data, 0, read, "UTF-8");
+            String preview = text.length() > 3500 ? text.substring(0, 3500) + "\n…" : text;
+            new AlertDialog.Builder(this)
+                    .setTitle("上次异常退出")
+                    .setMessage(preview)
+                    .setPositiveButton("复制日志", new DialogInterface.OnClickListener() {
+                        public void onClick(DialogInterface dialog, int which) {
+                            try {
+                                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("崩溃日志", text));
+                                toast("日志已复制");
+                            } catch (Exception ignored) {
+                            }
+                        }
+                    })
+                    .setNegativeButton("关闭", null)
+                    .show();
+        } catch (Throwable ignored) {
+        }
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        lastCrashFile = new File(getFilesDir(), "last-crash.txt");
+        installCrashHandler();
 
         web = new WebView(this);
         web.setLayoutParams(new ViewGroup.LayoutParams(
@@ -149,6 +215,47 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 // 下载钩子已经移到页面内联脚本中（同源，错误可追踪），
                 // 不再通过 evaluateJavascript 注入，避免 Android WebView 报无来源的 Script error。
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                try {
+                    long now = System.currentTimeMillis();
+                    long last = prefs.getLong("renderer_crash_time", 0);
+                    int count = prefs.getInt("renderer_crash_count", 0);
+                    count = (now - last > 60000) ? 1 : count + 1;
+                    prefs.edit()
+                            .putLong("renderer_crash_time", now)
+                            .putInt("renderer_crash_count", count)
+                            .apply();
+                    if (count <= 2) {
+                        toast("页面渲染异常，正在自动恢复…");
+                        view.postDelayed(new Runnable() {
+                            public void run() {
+                                recreate();
+                            }
+                        }, 400);
+                    } else {
+                        new AlertDialog.Builder(MainActivity.this)
+                                .setTitle("页面连续异常")
+                                .setMessage("WebView 渲染进程多次异常。可以重启应用，或先清理缓存后再试。")
+                                .setPositiveButton("重启应用", new DialogInterface.OnClickListener() {
+                                    public void onClick(DialogInterface dialog, int which) {
+                                        prefs.edit().putInt("renderer_crash_count", 0).apply();
+                                        recreate();
+                                    }
+                                })
+                                .setNegativeButton("退出", new DialogInterface.OnClickListener() {
+                                    public void onClick(DialogInterface dialog, int which) {
+                                        finish();
+                                    }
+                                })
+                                .show();
+                    }
+                } catch (Throwable ignored) {
+                    try { recreate(); } catch (Throwable ignored2) { }
+                }
+                return true;
             }
         });
 
@@ -205,6 +312,11 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             web.loadUrl("file:///android_asset/index.html");
         }
+        web.postDelayed(new Runnable() {
+            public void run() {
+                showLastCrashIfAny();
+            }
+        }, 1200);
     }
 
     /** blob: downloads never reach DownloadListener inside a WebView, so hand them to Java. */

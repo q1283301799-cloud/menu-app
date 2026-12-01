@@ -4,8 +4,8 @@ param(
     [string]$JdkHome = $env:JAVA_HOME,
     [string]$BuildTools = "",
     [string]$Platform = "",
-    [int]$VersionCode = 18,
-    [string]$VersionName = "2.7",
+    [int]$VersionCode = 19,
+    [string]$VersionName = "2.8",
     [string]$Keystore = "",
     [string]$KeyAlias = "menu",
     [string]$StorePass = $env:MENU_STORE_PASS,
@@ -86,7 +86,9 @@ Check $LASTEXITCODE "javac"
 Step "4/8 d8 -> classes.dex"
 New-Item -ItemType Directory -Path (Join-Path $out "dex") | Out-Null
 $classFiles = Get-ChildItem (Join-Path $out "classes") -Recurse -Filter *.class | ForEach-Object { $_.FullName }
-& (Join-Path $btRoot "d8.bat") --lib $jar --min-api 24 --output (Join-Path $out "dex") $classFiles
+$d8args = Join-Path $out "d8args.txt"
+$classFiles | Set-Content -Path $d8args -Encoding ASCII
+& (Join-Path $btRoot "d8.bat") --lib $jar --min-api 24 --output (Join-Path $out "dex") "@$d8args"
 Check $LASTEXITCODE "d8"
 if (-not (Test-Path (Join-Path $out "dex\classes.dex"))) { throw "classes.dex not produced" }
 
@@ -135,6 +137,7 @@ Check $LASTEXITCODE "apksigner sign"
 Write-Host ""
 Write-Host "APK: $apk" -ForegroundColor Green
 Get-Item $apk | Select-Object Length, LastWriteTime | Format-List
+
 
 
 

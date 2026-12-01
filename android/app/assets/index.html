@@ -844,6 +844,8 @@ body.terms-blocked{overflow:hidden}
     <p>已自动保存错误日志，您可以继续使用。如问题反复出现，请在「数据」页导出日志反馈。</p>
     <div class="actions">
       <button class="btn" id="crashViewLog">查看日志</button>
+      <button class="btn" id="crashSafe">清理缓存重启</button>
+      <button class="btn" id="crashReload">重新加载</button>
       <button class="btn primary" id="crashDismiss">知道了</button>
     </div>
   </div>
@@ -1136,6 +1138,13 @@ function showCrashFallback(err){
   setTimeout(()=>{ crashShown = false; }, 3000);
 }
 $('#crashDismiss').onclick = ()=>$('#crashFallback').classList.remove('show');
+$('#crashReload').onclick = ()=>location.reload();
+$('#crashSafe').onclick = ()=>{
+  try{
+    if(window.AndroidBridge && AndroidBridge.clearCache) AndroidBridge.clearCache();
+  }catch(e){}
+  setTimeout(()=>location.reload(), 700);
+};
 $('#crashViewLog').onclick = ()=>{
   $('#crashFallback').classList.remove('show');
   const btn = $$('.seg button').find(b=>b.dataset.view==='data');
@@ -1403,6 +1412,8 @@ function sanitizeDishInput(d){
    状态 + 数据校验 + 版本迁移
    ========================================================= */
 const KEY = 'menu-app-v6';
+const KEY_BACKUP = KEY + '.bak';
+const KEY_CORRUPT = KEY + '.corrupt';
 const BG_KEY = 'menu-app-bg'; // 兼容旧版
 const THEME_KEY = 'menu-app-theme'; // 兼容旧版
 const BACKUP_KEY = 'menu-app-backup-config';
@@ -1501,6 +1512,22 @@ function migrateAndValidate(raw){
     data = raw;
   }
   if(!data || typeof data !== 'object'){
+    if(typeof raw === 'string' && raw.trim()){
+      try{
+        const backupRaw = safeLS.get(KEY_BACKUP);
+        const backup = safeParseJSON(backupRaw, null);
+        if(backup && typeof backup === 'object'){
+          safeLS.set(KEY_CORRUPT, raw);
+          safeLS.set(KEY, backupRaw);
+          log.warn('主数据损坏，已从本地滚备恢复');
+          return migrateAndValidate(backupRaw);
+        }
+        safeLS.set(KEY_CORRUPT, raw);
+        log.warn('主数据损坏，原始内容已保留在 ' + KEY_CORRUPT);
+      }catch(e){
+        log.warn('损坏数据备份失败: ' + (e.message||e));
+      }
+    }
     log.warn('数据为空或格式错误，使用默认数据');
     return clone(DEF);
   }
@@ -1614,6 +1641,10 @@ let saveTimer = null;
 const saveDebounced = debounce(()=>{
   try{
     prunePlans();
+    const previous = safeLS.get(KEY);
+    if(previous && previous.length < 2 * 1024 * 1024 && safeParseJSON(previous, null)){
+      safeLS.set(KEY_BACKUP, previous);
+    }
     const ok = safeLS.set(KEY, JSON.stringify(state));
     if(!ok && safeLS.available){
       log.error('存储空间不足，保存失败');
@@ -5109,7 +5140,7 @@ function applyLanguage(){
    使用守则 / 首次安装与更新同意
    ========================================================= */
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '2.7';
+const APP_VERSION_FALLBACK = '2.8';
 
 function getAppVersionKey(){
   let version = '';

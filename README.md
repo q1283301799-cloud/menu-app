@@ -8,11 +8,11 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**2.7**（versionCode 18）
+> 当前版本：**2.8**（versionCode 19）
 >
-> Release APK：[`release/menu-v2.7.apk`](release/menu-v2.7.apk)
+> Release APK：[`release/menu-v2.8.apk`](release/menu-v2.8.apk)
 >
-> SHA-256：`86cb37c5817dc5a7c930574030f058369e1458a046d65b1e203bb8c7d47f08a9`
+> SHA-256：`d10d8a66fdaf32e5d1d9d7ae47232bda0abc8d82f8a2b74f6dcf8c9888b21e36`
 
 ## 截图
 
@@ -89,6 +89,15 @@
 - English Beta 覆盖导航、工具、备忘、设置、使用守则和主要按钮
 - 旧页面的其余文案仍在逐步补齐；数据内容（菜名、备忘正文）不会被翻译
 
+### 稳定性与崩溃防护
+- 前端全局 `error` / `unhandledrejection` 兜底，异常时显示恢复面板
+- 恢复面板支持重新加载、清理缓存重启、查看日志
+- localStorage 滚动备份 `menu-app-v6.bak`，主数据损坏时自动恢复
+- 损坏的原始数据保留在 `menu-app-v6.corrupt`，不会被静默覆盖
+- 原生未捕获异常写入 `last-crash.txt`，下次启动显示崩溃日志并可复制
+- WebView 渲染进程崩溃自动重建；连续异常时提示重启或退出
+- 下载分段失败自动回退单线程，取消时主动断开连接
+
 ### 多计时器 + 循环响铃
 - 主计时器之外可添加多个额外计时器，同时运行
 - 每个计时器可单独暂停、继续、删除
@@ -110,7 +119,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v2.7.apk`](release/menu-v2.7.apk)
+1. 下载 [`release/menu-v2.8.apk`](release/menu-v2.8.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -132,8 +141,8 @@ $env:ANDROID_HOME = "C:\Users\you\AppData\Local\Android\Sdk"
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 
 powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
-  -VersionCode 18 `
-  -VersionName "2.7"
+  -VersionCode 19 `
+  -VersionName "2.8"
 ```
 
 或双击 `android\build.cmd`。
@@ -151,8 +160,8 @@ $env:MENU_KEY_PASS = "your-key-pass"
 powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
   -Keystore "D:\keys\menu-release.jks" `
   -KeyAlias "menu" `
-  -VersionCode 18 `
-  -VersionName "2.7"
+  -VersionCode 19 `
+  -VersionName "2.8"
 ```
 
 更多参数、签名和排错见 [`docs/BUILD.md`](docs/BUILD.md)。
@@ -182,7 +191,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v2.7.apk
+│  ├─ menu-v2.8.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -236,6 +245,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
 
 
 

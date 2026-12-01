@@ -1,4 +1,4 @@
-﻿# 架构说明
+# 架构说明
 
 ## 总览
 
@@ -130,8 +130,18 @@
 - `getMemoryInfo()` 使用 `ActivityManager.MemoryInfo`、`getProcessMemoryInfo`、`StatFs` 和缓存目录大小
 - `clearCache()` 只清 `cacheDir`、`externalCacheDir` 和 WebView 缓存，不碰用户数据
 - Android 不允许安全清理其他 App 的 RAM；UI 明确说明
-- `downloadFile(url,name,threads)` 先探测 Content-Length / Content-Range，再按 1–8 段并发 Range 写入临时文件；失败回退单线程\n- 下载完成后复制到 SAF 或 `menu-downloads`，进度/速度/取消通过回调通知页面
+- `downloadFile(url,name,threads)` 先探测 Content-Length / Content-Range，再按 1–8 段并发 Range 写入临时文件；失败回退单线程
+- 下载完成后复制到 SAF 或 `menu-downloads`，进度/速度/取消通过回调通知页面
 - 语言：`appCfg.lang` 为 `zh-CN` / `en`；English Beta 用文本字典 + MutationObserver 覆盖页面与新渲染节点
+
+## 稳定性与恢复
+
+- 前端 `window.error` / `unhandledrejection` 捕获后显示恢复面板，支持重新加载或清缓存重启
+- 每次保存前把当前有效 JSON 写入 `menu-app-v6.bak`（小于 2MB）
+- 主数据 JSON 损坏时自动读取 `.bak` 恢复；损坏原文写入 `.corrupt`
+- 原生 `Thread.setDefaultUncaughtExceptionHandler` 写入 `files/last-crash.txt`，下次启动弹窗查看/复制
+- `WebViewClient.onRenderProcessGone` 自动 `recreate()`；60 秒内连续 3 次则提示重启/退出
+- `d8` 使用 argfile，避免类增多后命令行超长
 
 ## 随机菜单算法
 
@@ -178,6 +188,7 @@
 7. `apksigner` 签名
 
 详见 [`BUILD.md`](BUILD.md)。
+
 
 
 
