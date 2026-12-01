@@ -1,4 +1,4 @@
-# Menu · 菜单
+﻿# Menu · 菜单
 
 一个**本地优先**的 Android 菜品、菜单、采购和烹饪计时应用。界面是一个单文件 WebView 应用，外层使用原生 `WebView + LocalServer`，视频播放、SAF 文件夹选择、自定义铃声等能力通过 `AndroidBridge` 调用原生实现。
 
@@ -8,11 +8,11 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**2.3**（versionCode 14）
+> 当前版本：**2.4**（versionCode 15）
 >
-> Release APK：[`release/menu-v2.3.apk`](release/menu-v2.3.apk)
+> Release APK：[`release/menu-v2.4.apk`](release/menu-v2.4.apk)
 >
-> SHA-256：`7539ed969475c1d4c068ad0b87439ad0dc41f32440fb33393ebdf33f11c5afef`
+> SHA-256：`800c8325ae891de44439a7d8d7df80f25687217fc42ee572b734a67140ad391b`
 
 ## 截图
 
@@ -61,10 +61,14 @@
 - 旧版 base64 图片启动时自动迁移到磁盘
 
 ### 备忘录
-- 新建/编辑/删除备忘，列表按更新时间排序
-- 每条备忘可自定义**文件名**（默认 `.txt`，支持 `.md`）
+- 新建/编辑/预览/删除备忘，列表按更新时间排序
+- 每条备忘可自定义**文件名**（默认 `.md`，也支持 `.txt`）
 - 可选择系统 SAF 文件夹作为**保存地址**，保存结果路径显示在卡片上
-- 保存内容同时写入本机磁盘与 App 数据，删除备忘默认不删除磁盘文件
+- 工具栏：加粗、斜体、H1/H2、列表、待办、引用、分割线
+- 文字大小：小字 / 标准 / 大字 / 特大；六种文字颜色
+- 支持 Markdown 快捷语法，编辑时实时预览
+- 短按备忘内容可打开完整阅读视图
+- **删除需要两次确认**，同时删除已写入磁盘的文件；磁盘删除失败时不会移除备忘
 - 支持复制已保存地址
 
 ### 多计时器 + 循环响铃
@@ -88,7 +92,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v2.3.apk`](release/menu-v2.3.apk)
+1. 下载 [`release/menu-v2.4.apk`](release/menu-v2.4.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -110,8 +114,8 @@ $env:ANDROID_HOME = "C:\Users\you\AppData\Local\Android\Sdk"
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 
 powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
-  -VersionCode 14 `
-  -VersionName "2.3"
+  -VersionCode 15 `
+  -VersionName "2.4"
 ```
 
 或双击 `android\build.cmd`。
@@ -129,8 +133,8 @@ $env:MENU_KEY_PASS = "your-key-pass"
 powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
   -Keystore "D:\keys\menu-release.jks" `
   -KeyAlias "menu" `
-  -VersionCode 14 `
-  -VersionName "2.3"
+  -VersionCode 15 `
+  -VersionName "2.4"
 ```
 
 更多参数、签名和排错见 [`docs/BUILD.md`](docs/BUILD.md)。
@@ -160,7 +164,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v2.3.apk
+│  ├─ menu-v2.4.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -214,6 +218,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
+
 
 
 

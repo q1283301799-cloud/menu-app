@@ -619,6 +619,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String deleteMemo(String uri, String path, String name) {
+            return deleteMemoInternal(uri, path, name);
+        }
+
+        @JavascriptInterface
         public String renameImage(String url, String newName) {
             try {
                 File old = resolveImage(url);
@@ -1141,17 +1146,17 @@ public class MainActivity extends Activity {
             byte[] bytes = (content == null ? "" : content).getBytes("UTF-8");
             String folderUri = prefs.getString("folder_memo", "");
             if (!folderUri.isEmpty()) {
-                writeToTree(Uri.parse(folderUri), safe, bytes);
+                Uri savedUri = writeToTree(Uri.parse(folderUri), safe, bytes);
                 String location = prefs.getString("folder_name_memo", "所选文件夹");
-                return memoResult(true, safe, location + "/" + safe, location, "");
+                return memoResult(true, safe, location + "/" + safe, location, savedUri.toString(), "");
             }
             File out = new File(memoDir, safe);
             FileOutputStream fos = new FileOutputStream(out);
             fos.write(bytes);
             fos.close();
-            return memoResult(true, safe, out.getAbsolutePath(), "App 备忘录目录", "");
+            return memoResult(true, safe, out.getAbsolutePath(), "App 备忘录目录", "", "");
         } catch (Exception e) {
-            return memoResult(false, "", "", "", e.getMessage());
+            return memoResult(false, "", "", "", "", e.getMessage());
         }
     }
 
@@ -1162,17 +1167,89 @@ public class MainActivity extends Activity {
         return safe;
     }
 
-    private String memoResult(boolean ok, String name, String path, String location, String error) {
+    private String memoResult(boolean ok, String name, String path, String location, String uri, String error) {
         try {
             JSONObject o = new JSONObject();
             o.put("ok", ok);
             o.put("name", name == null ? "" : name);
             o.put("path", path == null ? "" : path);
             o.put("location", location == null ? "" : location);
+            o.put("uri", uri == null ? "" : uri);
             o.put("error", error == null ? "" : error);
             return o.toString();
         } catch (Exception e) {
             return "{\"ok\":false,\"error\":\"json\"}";
+        }
+    }
+
+    private String deleteMemoInternal(String uri, String path, String name) {
+        try {
+            String safeName = name == null ? "" : name;
+            if (safeName.isEmpty() && path != null && path.contains("/")) {
+                safeName = path.substring(path.lastIndexOf('/') + 1);
+            }
+            if (uri != null && uri.startsWith("content://")) {
+                try {
+                    if (DocumentsContract.deleteDocument(getContentResolver(), Uri.parse(uri))) {
+                        return memoDeleteResult(true, true, "");
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+            if (path != null && path.startsWith("/")) {
+                File file = new File(path).getCanonicalFile();
+                String root = memoDir.getCanonicalPath();
+                if (!file.getPath().equals(root) && !file.getPath().startsWith(root + File.separator)) {
+                    return memoDeleteResult(false, false, "文件路径不合法");
+                }
+                if (!file.exists()) return memoDeleteResult(true, false, "");
+                return memoDeleteResult(file.delete(), true, file.exists() ? "删除文件失败" : "");
+            }
+            String folderUri = prefs.getString("folder_memo", "");
+            if (!folderUri.isEmpty() && !safeName.isEmpty()) {
+                if (deleteChildByName(Uri.parse(folderUri), safeName)) {
+                    return memoDeleteResult(true, true, "");
+                }
+            }
+            return memoDeleteResult(true, false, "");
+        } catch (Exception e) {
+            return memoDeleteResult(false, false, e.getMessage());
+        }
+    }
+
+    private boolean deleteChildByName(Uri tree, String name) {
+        Cursor c = null;
+        try {
+            String docId = DocumentsContract.getTreeDocumentId(tree);
+            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
+            c = getContentResolver().query(children,
+                    new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                            DocumentsContract.Document.COLUMN_DISPLAY_NAME},
+                    null, null, null);
+            if (c != null) {
+                while (c.moveToNext()) {
+                    if (name.equals(c.getString(1))) {
+                        Uri doc = DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0));
+                        return DocumentsContract.deleteDocument(getContentResolver(), doc);
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) c.close();
+        }
+        return false;
+    }
+
+    private String memoDeleteResult(boolean ok, boolean deleted, String error) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("ok", ok);
+            o.put("deleted", deleted);
+            o.put("error", error == null ? "" : error);
+            return o.toString();
+        } catch (Exception e) {
+            return "{\"ok\":false,\"deleted\":false,\"error\":\"json\"}";
         }
     }
 
@@ -1384,7 +1461,7 @@ public class MainActivity extends Activity {
         return "已选择文件夹";
     }
 
-    private void writeToTree(Uri tree, String name, byte[] bytes) throws IOException {
+    private Uri writeToTree(Uri tree, String name, byte[] bytes) throws IOException {
         String docId = DocumentsContract.getTreeDocumentId(tree);
         Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, docId);
         Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
@@ -1426,6 +1503,7 @@ public class MainActivity extends Activity {
         } finally {
             os.close();
         }
+        return doc;
     }
 
     private void copyFileToTree(Uri tree, String name, File src) throws IOException {
@@ -1591,3 +1669,4 @@ public class MainActivity extends Activity {
         }
     }
 }
+

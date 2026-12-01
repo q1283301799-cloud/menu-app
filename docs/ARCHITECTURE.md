@@ -114,10 +114,11 @@
 ## 备忘录
 
 - 备忘保存在 `state.memos`，随应用数据存 localStorage
-- 每条备忘有独立 `fileName`，默认 `.txt`，也支持 `.md`
+- 每条备忘有独立 `fileName`，默认 `.md`，也支持 `.txt`
 - 全局可选 SAF 目录 `folder_memo`；未选时写入 `getExternalFilesDir(Documents)/menu-memos`
-- 保存时通过 `saveMemo(name, content)` 同步写文件，返回 `{name,path,location}`
-- 删除备忘只删列表，不删除已写入磁盘的文件
+- 保存时通过 `saveMemo(name, content)` 同步写文件，返回 `{name,path,location,uri}`
+- `fontSize` / `color` 控制卡片与阅读视图的排版；正文保存为 Markdown
+- 删除需两次确认，调用 `deleteMemo(uri,path,name)` 删除磁盘文件；失败则保留备忘
 
 ## 随机菜单算法
 
@@ -164,5 +165,6 @@
 7. `apksigner` 签名
 
 详见 [`BUILD.md`](BUILD.md)。
+
 
 

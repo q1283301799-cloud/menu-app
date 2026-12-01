@@ -106,6 +106,49 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .memo-card .memo-meta{font-size:11px;color:var(--faint);margin-bottom:9px;word-break:break-all}
 .memo-card .memo-actions{display:flex;gap:7px;flex-wrap:wrap}
 .memo-empty{padding:26px 0;text-align:center;color:var(--faint);font-size:13px}
+.memo-card .memo-rendered{max-height:160px;overflow:hidden;margin:0 0 8px}
+.memo-rendered{font-size:16px;line-height:1.75;color:var(--text);word-break:break-word}
+.memo-rendered h1,.memo-rendered h2,.memo-rendered h3{margin:10px 0 6px;line-height:1.35}
+.memo-rendered h1{font-size:1.35em}
+.memo-rendered h2{font-size:1.18em}
+.memo-rendered h3{font-size:1.06em}
+.memo-rendered p{margin:0 0 8px}
+.memo-rendered ul,.memo-rendered ol{margin:4px 0 8px;padding-left:20px}
+.memo-rendered li{margin:2px 0}
+.memo-rendered blockquote{margin:6px 0;padding:6px 10px;border-left:3px solid var(--line2);color:var(--muted);background:#f7f6f3;border-radius:0 8px 8px 0}
+[data-theme="dark"] .memo-rendered blockquote{background:#252525}
+.memo-rendered code{background:#f1f0ed;padding:1px 5px;border-radius:5px;font-size:.92em}
+[data-theme="dark"] .memo-rendered code{background:#2f2f2f}
+.memo-rendered hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+.memo-size-small{font-size:13px}
+.memo-size-large{font-size:19px}
+.memo-size-xlarge{font-size:22px}
+.memo-size-small .memo-rendered{font-size:13px}
+.memo-size-large .memo-rendered{font-size:19px}
+.memo-size-xlarge .memo-rendered{font-size:22px}
+.memo-color-red{color:#c0392b}
+.memo-color-orange{color:#c77a00}
+.memo-color-green{color:#1e8449}
+.memo-color-blue{color:#2471a3}
+.memo-color-purple{color:#7d3c98}
+.memo-color-red .memo-rendered{color:#c0392b}
+.memo-color-orange .memo-rendered{color:#c77a00}
+.memo-color-green .memo-rendered{color:#1e8449}
+.memo-color-blue .memo-rendered{color:#2471a3}
+.memo-color-purple .memo-rendered{color:#7d3c98}
+.memo-toolbar{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:8px 0 6px}
+.memo-toolbar button{width:32px;height:30px;border:1px solid var(--line);background:var(--card);border-radius:7px;color:var(--text);font-family:inherit;font-size:13px;cursor:pointer;padding:0}
+.memo-toolbar button:active{background:#f1f0ed}
+.memo-toolbar select{width:auto;min-width:76px;padding:5px 7px;font-size:12px}
+.memo-toolbar .sp{flex:1}
+.memo-color-row{display:flex;align-items:center;gap:8px;margin:6px 0 8px;flex-wrap:wrap}
+.memo-swatch{width:24px;height:24px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.memo-swatch.on{border-color:var(--text);box-shadow:0 0 0 2px var(--card) inset}
+.memo-preview-label{font-size:11px;color:var(--faint);margin:8px 0 4px}
+.memo-preview-box{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;min-height:46px;max-height:180px;overflow:auto;background:#fbfaf8}
+[data-theme="dark"] .memo-preview-box{background:#202020}
+.memo-view h3{margin:0 0 4px}
+.memo-view .memo-rendered{max-height:none;overflow:visible;margin:10px 0 16px}
 .result{min-height:110px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:20px}
 .rcard{background:#f5f4f1;border-radius:var(--r);padding:16px 28px;text-align:center;animation:pop .3s ease-out}
 [data-theme="dark"] .rcard{background:#2a2a2a}
@@ -597,7 +640,7 @@ body.terms-blocked{overflow:hidden}
         <button class="btn danger" id="memoClearDir" style="flex:0 0 auto" type="button">清除</button>
       </div>
       <p class="hint" style="margin:10px 0 0">
-        备忘录保存在本机；可选系统文件夹作为保存地址。每条备忘可自定义文件名，默认 .txt，也支持 .md。
+        备忘录保存在本机；可选系统文件夹作为保存地址。每条备忘可自定义文件名，默认 .md，也支持 .txt。
       </p>
     </div>
     <div id="memoList"></div>
@@ -1351,6 +1394,9 @@ function validateMemo(n){
     .replace(/[\\/:*?"<>|]/g, '_').trim();
   const path = sanitizeString(n.path || '', 500);
   const location = sanitizeString(n.location || '', 200);
+  const uri = sanitizeString(n.uri || '', 500);
+  const fontSize = ['small','normal','large','xlarge'].includes(n.fontSize) ? n.fontSize : 'normal';
+  const color = ['default','red','orange','green','blue','purple'].includes(n.color) ? n.color : 'default';
   const now = Date.now();
   return {
     id: typeof n.id === 'string' && n.id.replace(/[^a-zA-Z0-9_-]/g,'')
@@ -1360,6 +1406,9 @@ function validateMemo(n){
     fileName,
     path,
     location,
+    uri,
+    fontSize,
+    color,
     createdAt: Number.isFinite(Number(n.createdAt)) ? Number(n.createdAt) : now,
     updatedAt: Number.isFinite(Number(n.updatedAt)) ? Number(n.updatedAt) : now
   };
@@ -4201,7 +4250,61 @@ function ensureMemos(){
 
 function defaultMemoFileName(title){
   const safe = String(title || '备忘').replace(/[\\/:*?"<>|]/g, '_').trim().slice(0, 50) || '备忘';
-  return safe + '.txt';
+  return safe + '.md';
+}
+
+function memoInline(raw){
+  let s = esc(String(raw || ''));
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>');
+  s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+  s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+  return s;
+}
+
+function renderMemoMarkdown(src){
+  const lines = String(src || '').split(/\r?\n/);
+  let html = '';
+  let listType = null;
+  const closeList = ()=>{
+    if(listType){ html += `</${listType}>`; listType = null; }
+  };
+  lines.forEach(line=>{
+    const text = line || '';
+    if(!text.trim()){ closeList(); return; }
+    const heading = text.match(/^(#{1,3})\s+(.*)$/);
+    if(heading){
+      closeList();
+      const level = heading[1].length;
+      html += `<h${level}>${memoInline(heading[2])}</h${level}>`;
+      return;
+    }
+    if(/^---+$/.test(text.trim())){ closeList(); html += '<hr>'; return; }
+    const quote = text.match(/^>\s?(.*)$/);
+    if(quote){ closeList(); html += `<blockquote>${memoInline(quote[1])}</blockquote>`; return; }
+    const check = text.match(/^[-*]\s+\[([ xX])\]\s+(.*)$/);
+    if(check){
+      if(listType !== 'ul'){ closeList(); html += '<ul>'; listType = 'ul'; }
+      html += `<li>${check[1].toLowerCase() === 'x' ? '☑' : '☐'} ${memoInline(check[2])}</li>`;
+      return;
+    }
+    const bullet = text.match(/^[-*]\s+(.*)$/);
+    if(bullet){
+      if(listType !== 'ul'){ closeList(); html += '<ul>'; listType = 'ul'; }
+      html += `<li>${memoInline(bullet[1])}</li>`;
+      return;
+    }
+    const ordered = text.match(/^\d+\.\s+(.*)$/);
+    if(ordered){
+      if(listType !== 'ol'){ closeList(); html += '<ol>'; listType = 'ol'; }
+      html += `<li>${memoInline(ordered[1])}</li>`;
+      return;
+    }
+    closeList();
+    html += `<p>${memoInline(text)}</p>`;
+  });
+  closeList();
+  return html || '<p class="empty">空白备忘</p>';
 }
 
 function memoDirInfoText(){
@@ -4238,11 +4341,12 @@ function renderMemos(){
     return;
   }
   box.innerHTML = list.map(m=>`
-    <div class="memo-card" data-memo-id="${esc(m.id)}">
+    <div class="memo-card memo-size-${esc(m.fontSize || 'normal')} memo-color-${esc(m.color || 'default')}" data-memo-id="${esc(m.id)}">
       <h4><span>${esc(m.title)}</span><span class="sp"></span><span class="memo-meta">${esc(memoTimeText(m.updatedAt))}</span></h4>
-      <p class="memo-preview">${esc((m.content || '').slice(0, 220)) || '<span class="empty">空白备忘</span>'}</p>
+      <div class="memo-rendered" data-memo-open="${esc(m.id)}">${renderMemoMarkdown(m.content)}</div>
       <div class="memo-meta">${esc(m.fileName || defaultMemoFileName(m.title))}${m.path ? ' · ' + esc(m.path) : ' · 尚未写入文件'}</div>
       <div class="memo-actions">
+        <button class="mini" data-memo-view="${esc(m.id)}">预览</button>
         <button class="mini" data-memo-edit="${esc(m.id)}">编辑</button>
         <button class="mini" data-memo-save="${esc(m.id)}">保存文件</button>
         ${m.path ? `<button class="mini" data-memo-copy="${esc(m.id)}">复制地址</button>` : ''}
@@ -4251,31 +4355,78 @@ function renderMemos(){
     </div>`).join('');
 }
 
+function openMemoView(id){
+  const m = state.memos.find(x=>x.id===id);
+  if(!m) return;
+  openModal(`
+    <div class="memo-view memo-size-${esc(m.fontSize || 'normal')} memo-color-${esc(m.color || 'default')}">
+      <h3>${esc(m.title)}</h3>
+      <div class="memo-meta">${esc(memoTimeText(m.updatedAt))}${m.path ? ' · ' + esc(m.path) : ''}</div>
+      <div class="memo-rendered">${renderMemoMarkdown(m.content)}</div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="memoViewEdit" type="button">编辑</button>
+      <button class="btn primary" onclick="closeModal()" type="button">关闭</button>
+    </div>
+  `);
+  $('#memoViewEdit').onclick = ()=>{ closeModal(); openMemoForm(id); };
+}
+
 function openMemoForm(id){
   ensureMemos();
   const existing = id ? state.memos.find(m=>m.id===id) : null;
   memoEditingId = existing ? existing.id : null;
   memoDraft = existing ? { ...existing } : {
-    id: uid(), title:'', content:'', fileName:'', path:'', location:'',
+    id: uid(), title:'', content:'', fileName:'', path:'', location:'', uri:'',
+    fontSize:'normal', color:'default',
     createdAt: Date.now(), updatedAt: Date.now()
   };
   const fileName = memoDraft.fileName || defaultMemoFileName(memoDraft.title);
+  const fontSize = memoDraft.fontSize || 'normal';
+  const color = memoDraft.color || 'default';
   openModal(`
     <h3>${existing ? '编辑备忘' : '新建备忘'}</h3>
     <label>标题
       <input type="text" id="memoTitle" maxlength="80" value="${esc(memoDraft.title)}" placeholder="例如：周末采购清单">
     </label>
     <label>保存文件名
-      <input type="text" id="memoFileName" maxlength="120" value="${esc(fileName)}" placeholder="例如：周末采购.txt">
+      <input type="text" id="memoFileName" maxlength="120" value="${esc(fileName)}" placeholder="例如：周末采购.md">
     </label>
-    <label>内容
-      <textarea id="memoContent" rows="10" maxlength="20000" placeholder="写点什么…">${esc(memoDraft.content)}</textarea>
-    </label>
+    <span class="lbl">正文 <span class="hint">支持 Markdown 快捷语法</span></span>
+    <div class="memo-toolbar">
+      <button type="button" data-md="bold" title="加粗 Ctrl+B"><b>B</b></button>
+      <button type="button" data-md="italic" title="斜体 Ctrl+I"><i>I</i></button>
+      <button type="button" data-md="h1" title="一级标题">H1</button>
+      <button type="button" data-md="h2" title="二级标题">H2</button>
+      <button type="button" data-md="bullet" title="无序列表">•</button>
+      <button type="button" data-md="check" title="待办">☑</button>
+      <button type="button" data-md="quote" title="引用">❝</button>
+      <button type="button" data-md="hr" title="分割线">─</button>
+      <span class="sp"></span>
+      <select id="memoFontSize" title="文字大小">
+        <option value="small" ${fontSize==='small'?'selected':''}>小字</option>
+        <option value="normal" ${fontSize==='normal'?'selected':''}>标准</option>
+        <option value="large" ${fontSize==='large'?'selected':''}>大字</option>
+        <option value="xlarge" ${fontSize==='xlarge'?'selected':''}>特大</option>
+      </select>
+    </div>
+    <div class="memo-color-row">
+      <span class="hint">文字颜色</span>
+      ${[['default','默认'],['red','红'],['orange','橙'],['green','绿'],['blue','蓝'],['purple','紫']].map(([key,label])=>
+        `<button type="button" class="memo-swatch ${color===key?'on':''}" data-color="${key}" title="${label}"
+          style="background:${key==='default'?'var(--text)':key==='red'?'#c0392b':key==='orange'?'#c77a00':key==='green'?'#1e8449':key==='blue'?'#2471a3':'#7d3c98'}"></button>`
+      ).join('')}
+    </div>
+    <textarea id="memoContent" rows="9" maxlength="20000" placeholder="写点什么…&#10;&#10;试试：**加粗**、# 标题、- 列表、- [ ] 待办">${esc(memoDraft.content)}</textarea>
+    <div class="memo-preview-label">预览</div>
+    <div class="memo-preview-box">
+      <div id="memoPreview" class="memo-rendered memo-size-${fontSize} memo-color-${color}">${renderMemoMarkdown(memoDraft.content)}</div>
+    </div>
     <div class="backup-info" id="memoFormDir">${esc(memoDirInfoText())}</div>
     <div class="row" style="margin-top:10px">
       <button class="btn" id="memoFormDirBtn" type="button" style="flex:1">选择保存目录</button>
     </div>
-    <p class="hint" style="margin:8px 0 0">文件名不写扩展名时默认保存为 .txt；也支持 .md。保存会写入所选目录或 App 备忘录目录。</p>
+    <p class="hint" style="margin:8px 0 0">文件名不写扩展名时默认保存为 .md；也支持 .txt。保存会写入所选目录或 App 备忘录目录。</p>
     <div class="actions">
       <button class="btn" id="memoCancel" type="button">取消</button>
       <button class="btn primary" id="memoSave" type="button">保存备忘</button>
@@ -4283,11 +4434,60 @@ function openMemoForm(id){
   `);
   const titleEl = $('#memoTitle');
   const fileEl = $('#memoFileName');
+  const contentEl = $('#memoContent');
+  const previewEl = $('#memoPreview');
+  const fontEl = $('#memoFontSize');
   let fileNameTouched = !!memoDraft.fileName;
+
+  const updatePreview = ()=>{
+    previewEl.className = `memo-rendered memo-size-${memoDraft.fontSize || 'normal'} memo-color-${memoDraft.color || 'default'}`;
+    previewEl.innerHTML = renderMemoMarkdown(contentEl.value);
+  };
+  const insertMarkdown = (before, after, placeholder)=>{
+    const start = contentEl.selectionStart;
+    const end = contentEl.selectionEnd;
+    const selected = contentEl.value.slice(start, end) || placeholder || '';
+    const text = before + selected + after;
+    contentEl.setRangeText(text, start, end, 'end');
+    contentEl.focus();
+    if(!selected) contentEl.setSelectionRange(start + before.length, start + before.length + (placeholder || '').length);
+    updatePreview();
+  };
+
   titleEl.oninput = ()=>{
     if(!fileNameTouched) fileEl.value = defaultMemoFileName(titleEl.value);
   };
   fileEl.oninput = ()=>{ fileNameTouched = true; };
+  contentEl.oninput = updatePreview;
+  contentEl.addEventListener('keydown', e=>{
+    if(!(e.ctrlKey || e.metaKey)) return;
+    if(e.key.toLowerCase() === 'b'){ e.preventDefault(); insertMarkdown('**','**','加粗文字'); }
+    if(e.key.toLowerCase() === 'i'){ e.preventDefault(); insertMarkdown('*','*','斜体文字'); }
+  });
+  $$('.memo-toolbar [data-md]').forEach(btn=>{
+    btn.onclick = ()=>{
+      const kind = btn.dataset.md;
+      if(kind === 'bold') insertMarkdown('**','**','加粗文字');
+      else if(kind === 'italic') insertMarkdown('*','*','斜体文字');
+      else if(kind === 'h1') insertMarkdown('# ','','标题');
+      else if(kind === 'h2') insertMarkdown('## ','','小标题');
+      else if(kind === 'bullet') insertMarkdown('- ','','列表项');
+      else if(kind === 'check') insertMarkdown('- [ ] ','','待办');
+      else if(kind === 'quote') insertMarkdown('> ','','引用');
+      else if(kind === 'hr') insertMarkdown('\n---\n','','');
+    };
+  });
+  fontEl.onchange = ()=>{
+    memoDraft.fontSize = fontEl.value;
+    updatePreview();
+  };
+  $$('.memo-swatch').forEach(btn=>{
+    btn.onclick = ()=>{
+      memoDraft.color = btn.dataset.color;
+      $$('.memo-swatch').forEach(x=>x.classList.toggle('on', x===btn));
+      updatePreview();
+    };
+  });
   $('#memoCancel').onclick = closeModal;
   $('#memoFormDirBtn').onclick = ()=>{
     if(hasNativeFolderApi()){
@@ -4298,14 +4498,15 @@ function openMemoForm(id){
   };
   $('#memoSave').onclick = ()=>{
     const title = titleEl.value.trim() || '无标题';
-    const content = $('#memoContent').value;
+    const content = contentEl.value;
     let fileName = fileEl.value.trim() || defaultMemoFileName(title);
-    if(!title && !content){ toast('请填写标题或内容'); return; }
     const memo = {
       ...memoDraft,
       title,
       content,
       fileName,
+      fontSize: memoDraft.fontSize || 'normal',
+      color: memoDraft.color || 'default',
       updatedAt: Date.now()
     };
     if(memoEditingId){
@@ -4339,6 +4540,7 @@ function saveMemoToDisk(memo){
       memo.fileName = result.name || name;
       memo.path = result.path || '';
       memo.location = result.location || '';
+      memo.uri = result.uri || '';
       memo.savedAt = Date.now();
     }
     return result;
@@ -4386,6 +4588,8 @@ $('#memoClearDir').onclick = ()=>{
   toast('已清除备忘录保存目录');
 };
 $('#memoList').addEventListener('click', async e=>{
+  const view = e.target.closest('[data-memo-view]') || e.target.closest('[data-memo-open]');
+  if(view){ openMemoView(view.dataset.memoView || view.dataset.memoOpen); return; }
   const edit = e.target.closest('[data-memo-edit]');
   if(edit){ openMemoForm(edit.dataset.memoEdit); return; }
   const saveBtn = e.target.closest('[data-memo-save]');
@@ -4402,11 +4606,29 @@ $('#memoList').addEventListener('click', async e=>{
   if(del){
     const memo = state.memos.find(m=>m.id===del.dataset.memoDel);
     if(!memo) return;
-    const ok = await confirmDanger('删除备忘', `确定删除「${memo.title}」？只会删除本机列表，不会删除已写入磁盘的文件。`, '删除');
-    if(!ok) return;
+    const first = await confirmDanger('删除备忘',
+      `确定删除「${memo.title}」？保存到磁盘的文件也会一起删除。`, '继续');
+    if(!first) return;
+    const second = await confirmDanger('再次确认删除',
+      '磁盘文件删除后不可恢复。请再次确认：同时删除备忘和磁盘文件。', '确认删除');
+    if(!second) return;
+    let disk = { ok:true, deleted:false };
+    if(memo.path || memo.uri){
+      if(window.AndroidBridge && AndroidBridge.deleteMemo){
+        disk = bridgeImageCall('deleteMemo', memo.uri || '', memo.path || '', memo.fileName || '');
+      }else if(/浏览器下载|^下载$/.test(memo.path || '')){
+        disk = { ok:true, deleted:false };
+      }else{
+        disk = { ok:false, error:'当前环境不支持删除磁盘文件' };
+      }
+    }
+    if(!disk.ok){
+      toast('磁盘文件删除失败，备忘未删除：' + (disk.error || '未知错误'));
+      return;
+    }
     state.memos = state.memos.filter(m=>m.id!==del.dataset.memoDel);
     save(); renderMemos();
-    toast('备忘已删除');
+    toast(disk.deleted ? '备忘和磁盘文件已删除' : '备忘已删除（磁盘文件未找到）');
   }
 });
 
@@ -4414,7 +4636,7 @@ $('#memoList').addEventListener('click', async e=>{
    使用守则 / 首次安装与更新同意
    ========================================================= */
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '2.3';
+const APP_VERSION_FALLBACK = '2.4';
 
 function getAppVersionKey(){
   let version = '';
