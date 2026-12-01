@@ -8,17 +8,21 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**2.1**（versionCode 12）
+> 当前版本：**2.2**（versionCode 13）
 >
-> Release APK：[`release/menu-v2.1.apk`](release/menu-v2.1.apk)
+> Release APK：[`release/menu-v2.2.apk`](release/menu-v2.2.apk)
 >
-> SHA-256：`f23b746d893a559f67b0be922a1513abdbb64cec41e3b793763949b240ff7e36`
+> SHA-256：`4fcf854b920c2803b953548d20fd454772709b8bd4c95b1787fe00d1ffc612e`
 
 ## 截图
 
 <table>
   <tr>
     <td align="center"><img src="docs/screenshots/home.png" width="220" alt="菜品首页"><br><sub>菜品</sub></td>
+    <td align="center"><img src="docs/screenshots/meals.png" width="220" alt="随机三餐"><br><sub>随机三餐</sub></td>
+    <td align="center"><img src="docs/screenshots/week.png" width="220" alt="随机周计划"><br><sub>周计划</sub></td>
+  </tr>
+  <tr>
     <td align="center"><img src="docs/screenshots/timer.png" width="220" alt="多计时器"><br><sub>计时 / 多计时器</sub></td>
     <td align="center"><img src="docs/screenshots/data.png" width="220" alt="数据与备份"><br><sub>数据 / 备份</sub></td>
     <td align="center"><img src="docs/screenshots/terms.png" width="220" alt="使用守则"><br><sub>首次安装 / 更新同意</sub></td>
@@ -39,6 +43,20 @@
 - 分类菜品不足时自动补到其他分类，最后从全池补足总道数
 - 生成结果可一键加入早餐/午餐/晚餐，加入时自动去重
 
+### 随机三餐与周计划
+- 三餐页可设置**今日总数**，以及早餐/午餐/晚餐各自数量
+- 周计划页可设置**单日总数**，以及每天三餐各自数量
+- 两处都可以调整分类权重；总数必须等于三餐数量之和
+- 生成时同一顿饭内不重复，三餐之间也尽量避免重复
+- 周计划按当前周（周一至周日）生成，覆盖前会确认
+
+### 图片磁盘存储
+- 图片通过系统选择器上传，直接保存到 App 私有图片目录
+- 页面只保存图片 URL，不把大图 base64 塞进 localStorage
+- 缩略图上的「改名」可修改文件名
+- 缩略图上的「目录」可修改图片保存文件夹（图片地址随 URL 更新）
+- 旧版 base64 图片启动时自动迁移到磁盘
+
 ### 多计时器 + 循环响铃
 - 主计时器之外可添加多个额外计时器，同时运行
 - 每个计时器可单独暂停、继续、删除
@@ -46,9 +64,10 @@
 - 多个计时器先后结束会合并显示
 - 支持系统闹钟铃声或自定义音频文件（MP3 / OGG / WAV / M4A 等）
 
-### 视频与备份
-- 视频通过系统选择器导入，以文件形式保存在 App 私有外部目录，不占 localStorage
-- 页面只保存视频 URL；本地 HTTP 服务支持 Range，可拖动进度
+### 视频、图片与备份
+- 视频/图片通过系统选择器导入，以文件形式保存在 App 私有外部目录，不占 localStorage
+- 页面只保存媒体 URL；本地 HTTP 服务支持 Range，可拖动视频进度
+- 图片可改文件名、改保存子目录
 - 导出/备份可选择 SAF 文件夹，结果持久化
 - 可额外选择视频备份文件夹，导入视频时复制一份
 
@@ -59,7 +78,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v2.1.apk`](release/menu-v2.1.apk)
+1. 下载 [`release/menu-v2.2.apk`](release/menu-v2.2.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -81,8 +100,8 @@ $env:ANDROID_HOME = "C:\Users\you\AppData\Local\Android\Sdk"
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 
 powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
-  -VersionCode 12 `
-  -VersionName "2.1"
+  -VersionCode 13 `
+  -VersionName "2.2"
 ```
 
 或双击 `android\build.cmd`。
@@ -100,8 +119,8 @@ $env:MENU_KEY_PASS = "your-key-pass"
 powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
   -Keystore "D:\keys\menu-release.jks" `
   -KeyAlias "menu" `
-  -VersionCode 12 `
-  -VersionName "2.1"
+  -VersionCode 13 `
+  -VersionName "2.2"
 ```
 
 更多参数、签名和排错见 [`docs/BUILD.md`](docs/BUILD.md)。
@@ -131,7 +150,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v2.1.apk
+│  ├─ menu-v2.2.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -167,10 +186,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 ## 已知限制
 
 - 多计时器是页面级计时，App 被系统杀掉后不会继续；锁屏/深度休眠时 WebView 定时器可能被节流
-- 图片仍以压缩 base64 存在 localStorage（约 5MB 配额）；视频已经是磁盘文件，不占该配额
-- 导出的菜品库 JSON 包含视频 URL，不包含视频文件本身；换设备需同时迁移视频目录
-- 当前仓库主要在无真机环境下完成编译、浏览器和桥接流程验证；真机安装、SAF、铃声听感欢迎通过 Issue 反馈
-- 不包含视频压缩、通知进度、Media3/ExoPlayer、原生 AlarmManager
+- App 内图片和视频默认保存到磁盘，localStorage 只保存 URL；浏览器环境仍可能使用 base64 图片
+- 旧版 base64 图片/视频会在启动时迁移到 App 私有目录
+- 导出的菜品库 JSON 包含图片/视频 URL，不包含媒体文件本身；换设备需同时迁移媒体目录
+- 随机三餐/周计划使用同一套分类权重，分类菜品不足时会少于设定总数并提示
+- 当前仓库主要在无真机环境下完成编译、浏览器和桥接流程验证；真机安装、SAF、图片/铃声听感欢迎通过 Issue 反馈
+- 不包含图片压缩、视频压缩、通知进度、Media3/ExoPlayer、原生 AlarmManager
 
 ## 版本记录
 
@@ -183,4 +204,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
+
+
+
 

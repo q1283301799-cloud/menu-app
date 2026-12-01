@@ -50,6 +50,9 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.URLDecoder;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -62,6 +65,7 @@ public class MainActivity extends Activity {
     private static final int REQ_VIDEO = 1003;
     private static final int REQ_RINGTONE = 1004;
     private static final int REQ_ALARM_FILE = 1005;
+    private static final int REQ_IMAGE = 1006;
     private static final String PREFS = "menu_prefs";
     private static final String DOWNLOADS_ROOT_URI =
             "content://com.android.providers.downloads.documents/root/downloads";
@@ -72,6 +76,7 @@ public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private Bridge bridge;
     private File mediaDir;
+    private File imagesDir;
     private String pendingFolderKind;
     private ProgressDialog importDialog;
     private volatile MediaPlayer alarmPlayer;
@@ -172,6 +177,8 @@ public class MainActivity extends Activity {
             if (base == null) base = getFilesDir();
             mediaDir = new File(base, "menu-media");
             if (!mediaDir.exists()) mediaDir.mkdirs();
+            imagesDir = new File(mediaDir, "images");
+            if (!imagesDir.exists()) imagesDir.mkdirs();
             server = new LocalServer(getAssets(), "index.html", mediaDir);
             server.start();
             web.loadUrl("http://127.0.0.1:" + server.getPort() + "/index.html");
@@ -226,6 +233,12 @@ public class MainActivity extends Activity {
         if (requestCode == REQ_VIDEO) {
             if (resultCode == RESULT_OK && data != null && data.getData() != null) {
                 importPickedVideo(data.getData());
+            }
+            return;
+        }
+        if (requestCode == REQ_IMAGE) {
+            if (resultCode == RESULT_OK && data != null) {
+                importPickedImages(data);
             }
             return;
         }
@@ -572,6 +585,118 @@ public class MainActivity extends Activity {
             return mediaDir == null ? "" : mediaDir.getAbsolutePath();
         }
 
+        /* ---------- 图片磁盘存储 ---------- */
+
+        @JavascriptInterface
+        public void pickImage() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    pickImageInternal();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String getImageDir() {
+            return imagesDir == null ? "" : imagesDir.getAbsolutePath();
+        }
+
+        @JavascriptInterface
+        public String renameImage(String url, String newName) {
+            try {
+                File old = resolveImage(url);
+                if (old == null || !old.isFile()) return imageResult(false, "", "", "", "图片不存在");
+                String ext = extensionOf(old.getName());
+                String safe = sanitizeFileName(newName, ext);
+                if (!safe.toLowerCase(Locale.US).matches(".*\\.(jpg|jpeg|png|webp|gif|bmp)$")) {
+                    safe = safe + ext;
+                }
+                File target = new File(old.getParentFile(), safe);
+                if (target.exists() && !target.getCanonicalPath().equals(old.getCanonicalPath())) {
+                    return imageResult(false, "", "", "", "同名文件已存在");
+                }
+                if (!old.renameTo(target)) return imageResult(false, "", "", "", "重命名失败");
+                return imageResult(true, mediaUrl(relativeToMedia(target)), target.getName(),
+                        target.getAbsolutePath(), "");
+            } catch (Exception e) {
+                return imageResult(false, "", "", "", e.getMessage());
+            }
+        }
+
+        @JavascriptInterface
+        public String moveImage(String url, String folder) {
+            try {
+                File old = resolveImage(url);
+                if (old == null || !old.isFile()) return imageResult(false, "", "", "", "图片不存在");
+                String safeFolder = sanitizeFolder(folder);
+                File dir = safeFolder.isEmpty() ? imagesDir : new File(imagesDir, safeFolder);
+                String root = imagesDir.getCanonicalPath();
+                if (!dir.getCanonicalPath().equals(root)
+                        && !dir.getCanonicalPath().startsWith(root + File.separator)) {
+                    return imageResult(false, "", "", "", "目录不合法");
+                }
+                if (!dir.exists() && !dir.mkdirs()) return imageResult(false, "", "", "", "无法创建目录");
+                File target = new File(dir, old.getName());
+                if (target.exists() && !target.getCanonicalPath().equals(old.getCanonicalPath())) {
+                    return imageResult(false, "", "", "", "目标目录已有同名文件");
+                }
+                if (!old.renameTo(target)) return imageResult(false, "", "", "", "移动失败");
+                return imageResult(true, mediaUrl(relativeToMedia(target)), target.getName(),
+                        target.getAbsolutePath(), "");
+            } catch (Exception e) {
+                return imageResult(false, "", "", "", e.getMessage());
+            }
+        }
+
+        @JavascriptInterface
+        public void deleteImage(String url) {
+            try {
+                File file = resolveImage(url);
+                if (file != null && file.isFile()) file.delete();
+            } catch (Exception ignored) {
+            }
+        }
+
+        /**
+         * 旧版 base64 图片迁移：写入磁盘后回调 JS 替换成 URL。
+         */
+        @JavascriptInterface
+        public void importImageData(final String dishId, final int index, final String dataUrl) {
+            new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        int comma = dataUrl.indexOf(',');
+                        if (comma < 0) throw new IllegalArgumentException("无效图片");
+                        String meta = dataUrl.substring(5, comma).toLowerCase(Locale.US);
+                        String ext = meta.contains("png") ? ".png"
+                                : meta.contains("webp") ? ".webp"
+                                : meta.contains("gif") ? ".gif" : ".jpg";
+                        byte[] bytes = Base64.decode(dataUrl.substring(comma + 1), Base64.DEFAULT);
+                        String stored = "img_" + System.currentTimeMillis() + "_" +
+                                UUID.randomUUID().toString().substring(0, 6) + ext;
+                        File out = new File(imagesDir, stored);
+                        FileOutputStream fos = new FileOutputStream(out);
+                        fos.write(bytes);
+                        fos.close();
+                        final String url = mediaUrl("images/" + stored);
+                        final String name = stored;
+                        final String size = String.valueOf(bytes.length);
+                        runOnUiThread(new Runnable() {
+                            public void run() {
+                                notifyJs("onNativeImageMigrated", dishId, String.valueOf(index), url, name, size);
+                            }
+                        });
+                    } catch (final Exception e) {
+                        runOnUiThread(new Runnable() {
+                            public void run() {
+                                toast("旧图片迁移失败：" + e.getMessage());
+                            }
+                        });
+                    }
+                }
+            }).start();
+        }
+
         @JavascriptInterface
         public void clearFolder(String kind) {
             prefs.edit()
@@ -860,6 +985,138 @@ public class MainActivity extends Activity {
     /* ---------------------------------------------------------------
        计时器铃声
        --------------------------------------------------------------- */
+
+    private void pickImageInternal() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivityForResult(intent, REQ_IMAGE);
+        } catch (Exception e) {
+            toast("无法打开图片选择器：" + e.getMessage());
+        }
+    }
+
+    private void importPickedImages(Intent data) {
+        final List<Uri> uris = new ArrayList<>();
+        if (data.getClipData() != null) {
+            ClipData clip = data.getClipData();
+            for (int i = 0; i < clip.getItemCount(); i++) {
+                Uri uri = clip.getItemAt(i).getUri();
+                if (uri != null) uris.add(uri);
+            }
+        } else if (data.getData() != null) {
+            uris.add(data.getData());
+        }
+        if (uris.isEmpty()) return;
+        new Thread(new Runnable() {
+            public void run() {
+                for (Uri uri : uris) {
+                    InputStream in = null;
+                    FileOutputStream out = null;
+                    try {
+                        String display = queryDisplayName(uri);
+                        String mime = getContentResolver().getType(uri);
+                        String ext = imageExtension(display, mime);
+                        String stored = "img_" + System.currentTimeMillis() + "_" +
+                                UUID.randomUUID().toString().substring(0, 6) + ext;
+                        File file = new File(imagesDir, stored);
+                        in = getContentResolver().openInputStream(uri);
+                        if (in == null) continue;
+                        out = new FileOutputStream(file);
+                        byte[] buf = new byte[64 * 1024];
+                        int n;
+                        long total = 0;
+                        while ((n = in.read(buf)) > 0) {
+                            out.write(buf, 0, n);
+                            total += n;
+                        }
+                        out.close();
+                        out = null;
+                        in.close();
+                        in = null;
+                        final String vName = display == null || display.isEmpty() ? stored : display;
+                        final String vUrl = mediaUrl("images/" + stored);
+                        final String vSize = String.valueOf(total);
+                        runOnUiThread(new Runnable() {
+                            public void run() {
+                                notifyJs("onNativeImagePicked", vName, vUrl, vSize);
+                            }
+                        });
+                    } catch (Exception ignored) {
+                    } finally {
+                        try { if (in != null) in.close(); } catch (Exception ignored) { }
+                        try { if (out != null) out.close(); } catch (Exception ignored) { }
+                    }
+                }
+            }
+        }).start();
+    }
+
+    private String imageExtension(String name, String mime) {
+        if (name != null) {
+            String lower = name.toLowerCase(Locale.US);
+            for (String ext : new String[]{".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp"}) {
+                if (lower.endsWith(ext)) return ext.equals(".jpeg") ? ".jpg" : ext;
+            }
+        }
+        if (mime != null) {
+            if (mime.contains("png")) return ".png";
+            if (mime.contains("webp")) return ".webp";
+            if (mime.contains("gif")) return ".gif";
+            if (mime.contains("bmp")) return ".bmp";
+        }
+        return ".jpg";
+    }
+
+    private String extensionOf(String name) {
+        if (name == null) return ".jpg";
+        int dot = name.lastIndexOf('.');
+        return dot >= 0 ? name.substring(dot).toLowerCase(Locale.US) : ".jpg";
+    }
+
+    private String sanitizeFolder(String folder) {
+        String safe = folder == null ? "" : folder.trim()
+                .replaceAll("[\\\\/:*?\"<>|]", "_")
+                .replace("..", "_");
+        if (safe.length() > 60) safe = safe.substring(0, 60);
+        return safe;
+    }
+
+    private File resolveImage(String url) throws IOException {
+        if (url == null || mediaDir == null || imagesDir == null) return null;
+        int idx = url.indexOf("/media/");
+        if (idx < 0) return null;
+        String rel = URLDecoder.decode(url.substring(idx + "/media/".length()), "UTF-8");
+        if (!rel.startsWith("images/")) return null;
+        File file = new File(mediaDir, rel).getCanonicalFile();
+        String root = imagesDir.getCanonicalPath();
+        if (!file.getPath().equals(root) && !file.getPath().startsWith(root + File.separator)) return null;
+        return file;
+    }
+
+    private String relativeToMedia(File file) throws IOException {
+        String root = mediaDir.getCanonicalPath();
+        String path = file.getCanonicalPath();
+        if (!path.startsWith(root + File.separator)) return "";
+        return path.substring(root.length() + 1).replace(File.separatorChar, '/');
+    }
+
+    private String imageResult(boolean ok, String url, String name, String path, String error) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("ok", ok);
+            o.put("url", url == null ? "" : url);
+            o.put("name", name == null ? "" : name);
+            o.put("path", path == null ? "" : path);
+            o.put("error", error == null ? "" : error);
+            return o.toString();
+        } catch (Exception e) {
+            return "{\"ok\":false,\"error\":\"json\"}";
+        }
+    }
 
     private void pickSystemAlarm() {
         Intent intent = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);
@@ -1221,7 +1478,7 @@ public class MainActivity extends Activity {
 
     private String mediaUrl(String stored) {
         int port = server == null ? 18765 : server.getPort();
-        return "http://127.0.0.1:" + port + "/media/" + stored;
+        return "http://127.0.0.1:" + port + "/media/" + Uri.encode(stored, "/");
     }
 
     private void notifyJs(String function, String... args) {

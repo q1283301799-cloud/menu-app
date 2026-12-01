@@ -135,11 +135,16 @@ final class LocalServer implements Runnable {
     }
 
     private void serveMedia(OutputStream out, String name, String range, String method) throws IOException {
-        if (mediaDir == null || !name.matches("[A-Za-z0-9._-]+")) {
+        if (mediaDir == null || name == null || name.isEmpty()) {
             writeNotFound(out);
             return;
         }
-        File file = new File(mediaDir, name);
+        File file = new File(mediaDir, name).getCanonicalFile();
+        String root = mediaDir.getCanonicalPath();
+        if (!file.getPath().equals(root) && !file.getPath().startsWith(root + File.separator)) {
+            writeNotFound(out);
+            return;
+        }
         if (!file.isFile()) {
             writeNotFound(out);
             return;
@@ -255,6 +260,8 @@ final class LocalServer implements Runnable {
         if (s.endsWith(".png")) return "image/png";
         if (s.endsWith(".jpg") || s.endsWith(".jpeg")) return "image/jpeg";
         if (s.endsWith(".webp")) return "image/webp";
+        if (s.endsWith(".gif")) return "image/gif";
+        if (s.endsWith(".bmp")) return "image/bmp";
         if (s.endsWith(".svg")) return "image/svg+xml";
         if (s.endsWith(".ico")) return "image/x-icon";
         if (s.endsWith(".mp4") || s.endsWith(".m4v")) return "video/mp4";

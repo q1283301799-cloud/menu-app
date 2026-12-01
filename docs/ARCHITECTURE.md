@@ -58,6 +58,11 @@
 | `deleteVideo(url)` | 删除视频文件 |
 | `getVideoDir()` / `openVideoDir()` | 视频目录信息 |
 | `openVideo(name, source)` | 交给原生播放器 |
+| `pickImage()` | 系统图片选择器（支持多选） |
+| `renameImage(url, newName)` / `moveImage(url, folder)` | 修改图片文件名/子目录，返回新 URL |
+| `deleteImage(url)` | 删除图片文件 |
+| `importImageData(dishId, index, dataUrl)` | 旧 base64 图片迁移 |
+| `getImageDir()` | 图片目录 |
 | `pickAlarmSound()` / `pickAlarmFile()` | 选择系统铃声/音频文件 |
 | `playAlarmSound()` / `stopAlarmSound()` | 循环响铃/停止 |
 | `getAlarmSoundName()` / `clearAlarmSound()` | 铃声状态 |
@@ -68,7 +73,7 @@
 
 - 固定端口、`setReuseAddress(true)`
 - 从 `assets` 读取页面和静态资源
-- `/media/<name>` 只允许 `A-Za-z0-9._-` 文件名，防止路径穿越
+- `/media/<name>` 支持子目录（如 `images/foo.jpg`），用 canonical path 防止路径穿越
 - 支持 `Range`：返回 `206`、`Content-Range`、`Accept-Ranges`
 - 支持 `HEAD`
 - 单线程顺序处理请求，足够页面和单路视频使用
@@ -87,12 +92,21 @@
 |---|---|
 | 菜品/菜单/设置 | WebView `localStorage`（`menu-app-v6`、`menu-app-config` 等） |
 | 旧版本数据 | 启动时从 v3/v4/v5 迁移 |
-| 图片 | 压缩后 base64，存 localStorage |
+| 图片 | `menu-media/images/` 磁盘文件，页面只存 URL；旧 base64 启动迁移 |
 | 视频 | `getExternalFilesDir(Movies)/menu-media`，页面只存 URL |
 | 备份/导出 | 用户选择的 SAF 目录 |
 | 日志 | localStorage，按保留天数清理 |
 | 铃声文件 | `getFilesDir()/alarm-sound.*` |
 | 同意记录 | localStorage，key 含版本号和守则版本 |
+
+## 随机三餐 / 周计划
+
+- 设置保存在 `menu-app-config.mealRandom` / `weekRandom`：总数 + 早餐/午餐/晚餐数量
+- 权重共用 `catWeights`
+- 每一餐用 `pickWeightedMenu` 按权重取菜，已用菜品从池中移除，避免三餐重复
+- 周计划对当前周 7 天逐日生成，生成前二次确认
+- 总数与三餐数量不一致时拒绝生成
+- 菜品不足时按实际数量生成并提示
 
 ## 随机菜单算法
 
@@ -139,3 +153,4 @@
 7. `apksigner` 签名
 
 详见 [`BUILD.md`](BUILD.md)。
+

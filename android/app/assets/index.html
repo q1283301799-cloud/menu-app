@@ -94,6 +94,11 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .weight-row .wname{flex:1;min-width:0;font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .weight-row input{width:82px;flex:0 0 auto;padding:7px 9px;text-align:right}
 .weight-head{display:flex;align-items:center;gap:8px;margin:12px 0 4px}
+.rand-settings .rand-fields{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 6px}
+.rand-field{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+.rand-field input{width:58px;flex:0 0 auto;padding:6px 7px;text-align:center}
+.rsettings-sum{font-size:12px;color:var(--muted);margin:0 0 8px}
+.rsettings-sum.err{color:var(--danger)}
 .result{min-height:110px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:20px}
 .rcard{background:#f5f4f1;border-radius:var(--r);padding:16px 28px;text-align:center;animation:pop .3s ease-out}
 [data-theme="dark"] .rcard{background:#2a2a2a}
@@ -155,6 +160,8 @@ body.terms-blocked{overflow:hidden}
 .up-item img{width:100%;height:100%;object-fit:cover}
 .up-item.setcover{cursor:pointer}
 .up-del{position:absolute;top:4px;right:4px;width:21px;height:21px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:13px;line-height:21px;cursor:pointer;padding:0;font-family:inherit;z-index:4}
+.up-tools{position:absolute;left:4px;right:4px;bottom:4px;display:flex;gap:4px;z-index:3}
+.up-tools button{flex:1;min-width:0;border:0;border-radius:6px;background:rgba(0,0,0,.58);color:#fff;font-size:10px;line-height:1.4;padding:3px 2px;cursor:pointer}
 .up-flag{position:absolute;left:5px;bottom:5px;background:rgba(0,0,0,.72);color:#fff;font-size:10px;padding:1px 6px;border-radius:5px;letter-spacing:.02em}
 .up-add{aspect-ratio:1;border:1px dashed var(--line2);border-radius:11px;display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:22px;cursor:pointer;background:var(--card);position:relative;z-index:3}
 .up-add:active{background:#f5f4f1}
@@ -237,6 +244,12 @@ body.terms-blocked{overflow:hidden}
   overflow:hidden;text-overflow:ellipsis;
 }
 .ring-banner .btn{flex:0 0 auto;background:var(--bg);color:var(--text);border-color:transparent;min-height:34px;padding:7px 12px;font-size:13px}
+.img-edit-overlay{position:fixed;inset:0;z-index:150;background:rgba(20,18,15,.4);display:flex;align-items:center;justify-content:center;padding:20px}
+.img-edit-overlay[hidden]{display:none}
+.img-edit-card{width:min(420px,100%);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 18px 60px rgba(0,0,0,.3)}
+.img-edit-card h3{margin:0 0 14px;font-size:17px}
+.img-edit-card label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.img-edit-card input{width:100%;margin-top:6px}
 .timer-running .timer-display{color:var(--warn)}
 .timer-done .timer-display{color:var(--ok);animation:pop .4s}
 .timer-list{position:relative;z-index:3}
@@ -444,6 +457,27 @@ body.terms-blocked{overflow:hidden}
       <button class="btn" id="exportBtn" style="flex:1">↗ 导出菜单</button>
       <button class="btn" id="importBtn" style="flex:1">↙ 导入菜单</button>
     </div>
+    <div class="card rand-settings" style="margin-bottom:12px">
+      <div class="row" style="margin:0 0 10px">
+        <b style="font-size:14px">随机三餐</b>
+        <span class="sp"></span>
+        <button class="mini" id="mealRandomBtn" type="button">生成今日</button>
+      </div>
+      <div class="rand-fields">
+        <label class="rand-field">今日总数 <input type="number" id="mealTotal" min="1" max="20" step="1" value="5"></label>
+        <label class="rand-field">早餐 <input type="number" id="mealB" min="0" max="20" step="1" value="1"></label>
+        <label class="rand-field">午餐 <input type="number" id="mealL" min="0" max="20" step="1" value="2"></label>
+        <label class="rand-field">晚餐 <input type="number" id="mealD" min="0" max="20" step="1" value="2"></label>
+      </div>
+      <div class="rsettings-sum" id="mealSumHint">三餐合计 5 道 / 总数 5 道</div>
+      <div class="weight-head">
+        <span class="lbl" style="margin:0">品类权重</span>
+        <span class="sp"></span>
+        <button class="mini" id="mealWeightsReset" type="button">平均</button>
+      </div>
+      <div class="weight-box" id="mealWeightBox"></div>
+      <p class="hint" style="margin:0">按分类权重分配；同一顿饭内不重复，三餐之间也尽量不重复。</p>
+    </div>
     <div id="meals"></div>
   </section>
 
@@ -456,6 +490,27 @@ body.terms-blocked{overflow:hidden}
     <div class="bar" style="margin-top:-6px">
       <button class="btn primary" id="weekRandom" style="flex:1">🎲 整周随机生成</button>
       <button class="btn danger" id="weekClear" style="flex:0 0 auto">清空本周</button>
+    </div>
+    <div class="card rand-settings" style="margin-bottom:12px">
+      <div class="row" style="margin:0 0 10px">
+        <b style="font-size:14px">随机周计划</b>
+        <span class="sp"></span>
+        <button class="mini" id="weekRandomPanel" type="button">生成整周</button>
+      </div>
+      <div class="rand-fields">
+        <label class="rand-field">单日总数 <input type="number" id="weekTotal" min="1" max="20" step="1" value="5"></label>
+        <label class="rand-field">早餐 <input type="number" id="weekB" min="0" max="20" step="1" value="1"></label>
+        <label class="rand-field">午餐 <input type="number" id="weekL" min="0" max="20" step="1" value="2"></label>
+        <label class="rand-field">晚餐 <input type="number" id="weekD" min="0" max="20" step="1" value="2"></label>
+      </div>
+      <div class="rsettings-sum" id="weekSumHint">三餐合计 5 道 / 单日总数 5 道</div>
+      <div class="weight-head">
+        <span class="lbl" style="margin:0">品类权重</span>
+        <span class="sp"></span>
+        <button class="mini" id="weekWeightsReset" type="button">平均</button>
+      </div>
+      <div class="weight-box" id="weekWeightBox"></div>
+      <p class="hint" style="margin:0">每天按同样的单日总数、三餐数量和分类权重生成，互不覆盖其他周。</p>
     </div>
     <div class="week-grid" id="weekGrid"></div>
     <div id="weekDetail"></div>
@@ -623,6 +678,19 @@ body.terms-blocked{overflow:hidden}
 <div class="ring-banner" id="ringBanner">
   <span class="ring-text" id="ringText">⏰ 计时结束</span>
   <button class="btn" id="stopRing" type="button">停止铃声</button>
+</div>
+<div class="img-edit-overlay" id="imgEditOverlay" hidden>
+  <div class="img-edit-card">
+    <h3 id="imgEditTitle">修改图片</h3>
+    <label><span id="imgEditLabel">文件名</span>
+      <input type="text" id="imgFieldInput" maxlength="120">
+    </label>
+    <p class="hint" id="imgEditHint" style="margin:8px 0 16px"></p>
+    <div class="actions">
+      <button class="btn" id="imgFieldCancel" type="button">取消</button>
+      <button class="btn primary" id="imgFieldSave" type="button">保存</button>
+    </div>
+  </div>
 </div>
 <div class="crash-fallback" id="crashFallback">
   <div class="crash-box">
@@ -1144,7 +1212,7 @@ function sanitizeDishInput(d){
     name: sanitizeString(d.name, 100).trim(),
     cat: sanitizeString(d.cat, 20).trim() || '未分类',
     tags: Array.isArray(d.tags) ? d.tags.map(t=>sanitizeString(t, 20)).filter(Boolean).slice(0,20) : [],
-    images: Array.isArray(d.images) ? d.images.filter(x=>typeof x === 'string' && /^data:image\//.test(x)).slice(0,20) : [],
+    images: Array.isArray(d.images) ? d.images.filter(x=>typeof x === 'string' && /^(data:image\/|https?:\/\/)/i.test(x)).slice(0,20) : [],
     url: typeof d.url === 'string' && /^https?:\/\//i.test(d.url) ? d.url.slice(0, 2000) : '',
     steps: sanitizeString(d.steps, 10000),
     video: d.video && typeof d.video === 'object' && typeof d.video.data === 'string' && /^data:video\//.test(d.video.data) ? {
@@ -1705,6 +1773,7 @@ function openForm(id){
     <span class="lbl">菜品图片<span class="hint">第一张作为封面</span></span>
     <div class="uploader" id="upBox"></div>
     <input type="file" id="fileInput" accept="image/*" multiple hidden>
+    <p class="hint" style="margin:-12px 0 16px">上传的图片保存到手机磁盘；点缩略图上的「改名 / 目录」可修改文件名和保存文件夹。</p>
     <span class="lbl">教程视频</span>
     <div class="video-edit">
       <div class="vname" id="vName"></div>
@@ -1891,27 +1960,177 @@ function renderVideoBox(){
     clearBtn.style.display = 'none';
   }
 }
+function isNativeImageUrl(src){
+  return typeof src === 'string' && /^http:\/\/127\.0\.0\.1:\d+\/media\/images\//.test(src);
+}
+function imageNameFromUrl(src){
+  try{ return decodeURIComponent(src.split('/').pop() || '图片'); }catch(e){ return '图片'; }
+}
+function imageFolderFromUrl(src){
+  try{
+    const parts = src.split('/media/images/')[1] || '';
+    const bits = parts.split('/');
+    bits.pop();
+    return decodeURIComponent(bits.join('/'));
+  }catch(e){ return ''; }
+}
+function bridgeImageCall(method, ...args){
+  if(!window.AndroidBridge || typeof AndroidBridge[method] !== 'function'){
+    return { ok:false, error:'当前环境不支持文件操作' };
+  }
+  try{
+    const raw = AndroidBridge[method](...args);
+    return raw ? JSON.parse(raw) : { ok:false, error:'空响应' };
+  }catch(e){
+    return { ok:false, error:e.message || String(e) };
+  }
+}
+function replaceImageUrl(oldUrl, newUrl){
+  if(!oldUrl || !newUrl) return;
+  tempImages = tempImages.map(x=>x===oldUrl ? newUrl : x);
+  state.dishes.forEach(d=>{
+    if(Array.isArray(d.images)) d.images = d.images.map(x=>x===oldUrl ? newUrl : x);
+  });
+  save();
+  renderDishes();
+  renderUploader();
+}
+function renameTempImage(index){
+  const oldUrl = tempImages[index];
+  if(!isNativeImageUrl(oldUrl)) return;
+  openImageEditModal(index, 'rename');
+}
+function moveTempImage(index){
+  const oldUrl = tempImages[index];
+  if(!isNativeImageUrl(oldUrl)) return;
+  openImageEditModal(index, 'move');
+}
+function openImageEditModal(index, mode){
+  const oldUrl = tempImages[index];
+  if(!isNativeImageUrl(oldUrl)) return;
+  const isRename = mode === 'rename';
+  const overlay = $('#imgEditOverlay');
+  overlay.dataset.index = String(index);
+  overlay.dataset.mode = mode;
+  $('#imgEditTitle').textContent = isRename ? '修改图片文件名' : '修改图片保存目录';
+  $('#imgEditLabel').textContent = isRename ? '文件名（可含扩展名）' : '子目录（留空表示 images 根目录）';
+  $('#imgFieldInput').value = isRename ? imageNameFromUrl(oldUrl) : imageFolderFromUrl(oldUrl);
+  $('#imgFieldInput').placeholder = isRename ? '例如 红烧肉.jpg' : '例如 2026-12';
+  $('#imgEditHint').textContent = isRename
+    ? '如果只写文件名，会自动保留原扩展名；所有菜品对这张图片的引用会同步更新。'
+    : '目录是 App 图片目录下的子文件夹；移动后图片 URL 会自动更新。';
+  overlay.hidden = false;
+  setTimeout(()=>{ try{ $('#imgFieldInput').focus(); }catch(e){} }, 50);
+}
+$('#imgFieldCancel').onclick = ()=>{ $('#imgEditOverlay').hidden = true; };
+$('#imgFieldSave').onclick = ()=>{
+  const overlay = $('#imgEditOverlay');
+  const index = Number(overlay.dataset.index);
+  const mode = overlay.dataset.mode;
+  const isRename = mode === 'rename';
+  const oldUrl = tempImages[index];
+  if(!isNativeImageUrl(oldUrl)){ overlay.hidden = true; return; }
+  const next = $('#imgFieldInput').value.trim();
+  if(isRename && !next){ toast('文件名不能为空'); return; }
+  overlay.hidden = true;
+  const result = isRename
+    ? bridgeImageCall('renameImage', oldUrl, next)
+    : bridgeImageCall('moveImage', oldUrl, next);
+  if(!result.ok){ toast((isRename ? '重命名' : '移动') + '失败：' + (result.error || '')); return; }
+  replaceImageUrl(oldUrl, result.url);
+  toast(isRename ? '已重命名为：' + result.name : '已移动图片：' + result.path);
+  log.info((isRename ? '图片重命名: ' : '图片移动: ') + result.path);
+};
+window.onNativeImagePicked = function(name, url, size){
+  if(!$('#upBox')){
+    if(window.AndroidBridge && AndroidBridge.deleteImage){
+      try{ AndroidBridge.deleteImage(url); }catch(e){}
+    }
+    return;
+  }
+  tempImages.push(url);
+  renderUploader();
+  toast('图片已保存到手机：' + (name || ''));
+  log.info('图片已存入手机: ' + (name || url) + ' · ' + size + ' bytes');
+};
+window.onNativeImageMigrated = function(dishId, index, url, name, size){
+  const d = state.dishes.find(x=>x.id===dishId);
+  const i = Number(index);
+  if(!d || !Array.isArray(d.images) || typeof d.images[i] !== 'string') return;
+  if(!/^data:image\//i.test(d.images[i])) return;
+  d.images[i] = url;
+  save();
+  renderDishes();
+  log.info('旧图片已迁移到手机文件: ' + (name || url));
+};
+function migrateImagesToNative(){
+  if(!window.AndroidBridge || !AndroidBridge.importImageData) return;
+  const pending = [];
+  state.dishes.forEach(d=>{
+    (d.images || []).forEach((src, i)=>{
+      if(typeof src === 'string' && /^data:image\//i.test(src)){
+        pending.push({ dishId:d.id, index:i, data:src });
+      }
+    });
+  });
+  if(!pending.length) return;
+  let cursor = 0;
+  const next = ()=>{
+    if(cursor >= pending.length) return;
+    const item = pending[cursor++];
+    try{
+      AndroidBridge.importImageData(item.dishId, item.index, item.data);
+    }catch(e){
+      log.warn('旧图片迁移调用失败: ' + (e.message || e));
+    }
+    setTimeout(next, 200);
+  };
+  next();
+}
+
 function renderUploader(){
   const box = $('#upBox');
   if(!box) return;
   box.innerHTML = tempImages.map((src,i)=>`
     <div class="up-item ${i===0?'':'setcover'}" data-idx="${i}">
-      <img src="${src}" alt="">
+      <img src="${esc(src)}" alt="">
       ${i===0 ? '<span class="up-flag">封面</span>' : ''}
       <button class="up-del" data-del="${i}">×</button>
+      ${isNativeImageUrl(src) ? `<div class="up-tools">
+        <button type="button" data-rename="${i}">改名</button>
+        <button type="button" data-move="${i}">目录</button>
+      </div>` : ''}
     </div>`).join('')
     + `<div class="up-add" id="upAdd">＋</div>`;
-  $('#upAdd').onclick = ()=>$('#fileInput').click();
+  $('#upAdd').onclick = ()=>{
+    if(window.AndroidBridge && AndroidBridge.pickImage){
+      try{ AndroidBridge.pickImage(); }catch(e){ toast('无法打开图片选择器'); }
+      return;
+    }
+    $('#fileInput').click();
+  };
   $$('#upBox [data-del]').forEach(btn=>{
     btn.onclick = e=>{
       e.stopPropagation();
-      tempImages.splice(+btn.dataset.del, 1);
+      const idx = +btn.dataset.del;
+      const url = tempImages[idx];
+      tempImages.splice(idx, 1);
+      if(isNativeImageUrl(url) && window.AndroidBridge && AndroidBridge.deleteImage){
+        const referenced = state.dishes.some(d=>(d.images||[]).includes(url));
+        if(!referenced){ try{ AndroidBridge.deleteImage(url); }catch(err){} }
+      }
       renderUploader();
     };
   });
+  $$('#upBox [data-rename]').forEach(btn=>{
+    btn.onclick = e=>{ e.stopPropagation(); renameTempImage(+btn.dataset.rename); };
+  });
+  $$('#upBox [data-move]').forEach(btn=>{
+    btn.onclick = e=>{ e.stopPropagation(); moveTempImage(+btn.dataset.move); };
+  });
   $$('#upBox .setcover').forEach(el=>{
     el.onclick = e=>{
-      if(e.target.closest('[data-del]')) return;
+      if(e.target.closest('[data-del]') || e.target.closest('[data-rename]') || e.target.closest('[data-move]')) return;
       const i = +el.dataset.idx;
       const [img] = tempImages.splice(i,1);
       tempImages.unshift(img);
@@ -2008,15 +2227,73 @@ function renderWeights(){
       }
       appCfg.catWeights[input.dataset.weight] = result.value;
       saveCfg();
+      syncWeightInputs();
     };
   });
 }
 
-$('#resetWeights').onclick = ()=>{
+function renderCatWeightBox(boxId){
+  const selector = boxId.startsWith('#') ? boxId : '#' + boxId;
+  const box = $(selector);
+  if(!box) return;
+  if(!appCfg.catWeights || typeof appCfg.catWeights !== 'object') appCfg.catWeights = {};
+  if(!state.cats.length){
+    box.innerHTML = '<span class="empty">暂无分类</span>';
+    return;
+  }
+  box.innerHTML = state.cats.map(cat=>{
+    if(!Number.isFinite(Number(appCfg.catWeights[cat]))) appCfg.catWeights[cat] = 1;
+    return `<div class="weight-row">
+      <span class="wname">${esc(cat)}</span>
+      <input type="number" min="0" max="100" step="1" data-cat-weight="${esc(cat)}" value="${Number(appCfg.catWeights[cat])}">
+    </div>`;
+  }).join('');
+  $$(`${selector} input[data-cat-weight]`).forEach(input=>{
+    input.onchange = ()=>{
+      const result = validateNumberInput(input.value, {
+        min: 0, max: 100, allowEmpty: false, fieldName: '权重'
+      });
+      if(!result.ok){
+        toast(result.msg);
+        input.value = appCfg.catWeights[input.dataset.catWeight] ?? 1;
+        return;
+      }
+      appCfg.catWeights[input.dataset.catWeight] = result.value;
+      saveCfg();
+      syncWeightInputs();
+    };
+  });
+}
+
+function syncWeightInputs(){
+  if(!appCfg.catWeights) return;
+  $$('input[data-weight],input[data-cat-weight]').forEach(input=>{
+    const cat = input.dataset.catWeight || input.dataset.weight;
+    const value = appCfg.catWeights[cat] ?? 1;
+    if(String(input.value) !== String(value)) input.value = value;
+  });
+}
+
+function resetAllWeights(){
   appCfg.catWeights = {};
   state.cats.forEach(cat=>{ appCfg.catWeights[cat] = 1; });
   saveCfg();
+  syncWeightInputs();
   renderWeights();
+  renderCatWeightBox('mealWeightBox');
+  renderCatWeightBox('weekWeightBox');
+}
+
+$('#resetWeights').onclick = ()=>{
+  resetAllWeights();
+  toast('已恢复平均权重');
+};
+$('#mealWeightsReset').onclick = ()=>{
+  resetAllWeights();
+  toast('已恢复平均权重');
+};
+$('#weekWeightsReset').onclick = ()=>{
+  resetAllWeights();
   toast('已恢复平均权重');
 };
 
@@ -2030,7 +2307,9 @@ $('#plus').onclick  = ()=>{ randNum=Math.min(20,randNum+1); $('#randNum').textCo
  * 3. 仍有缺口则从全池补足，保证总道数。
  */
 function pickWeightedMenu(pool, total, weights){
-  const target = Math.min(Math.max(1, Math.floor(total) || 1), pool.length);
+  const wanted = Math.floor(Number(total) || 0);
+  if(wanted <= 0) return [];
+  const target = Math.min(wanted, pool.length);
   if(!target) return [];
   const groups = {};
   pool.forEach(d=>{
@@ -2191,8 +2470,167 @@ function getPlan(date){
   p.dinner    = [...new Set(p.dinner    || [])];
   return p;
 }
+const RANDOM_MEAL_DEFAULTS = { total: 5, breakfast: 1, lunch: 2, dinner: 2 };
+
+function ensureRandomSettings(){
+  ['mealRandom', 'weekRandom'].forEach(key=>{
+    if(!appCfg[key] || typeof appCfg[key] !== 'object') appCfg[key] = { ...RANDOM_MEAL_DEFAULTS };
+    ['total', 'breakfast', 'lunch', 'dinner'].forEach(field=>{
+      if(!Number.isFinite(Number(appCfg[key][field]))) appCfg[key][field] = RANDOM_MEAL_DEFAULTS[field];
+    });
+  });
+}
+
+function readRandomSettings(prefix){
+  ensureRandomSettings();
+  const raw = appCfg[prefix];
+  return {
+    total: Math.max(1, Math.min(20, Math.round(Number(raw.total) || 5))),
+    breakfast: Math.max(0, Math.min(20, Math.round(Number(raw.breakfast) || 0))),
+    lunch: Math.max(0, Math.min(20, Math.round(Number(raw.lunch) || 0))),
+    dinner: Math.max(0, Math.min(20, Math.round(Number(raw.dinner) || 0)))
+  };
+}
+
+function validRandomSettings(prefix){
+  const s = readRandomSettings(prefix);
+  if(s.breakfast + s.lunch + s.dinner !== s.total){
+    toast('早餐 + 午餐 + 晚餐必须等于总数');
+    return null;
+  }
+  return s;
+}
+
+function updateRandomSum(prefix, ids){
+  const total = Number($(ids.total).value) || 0;
+  const b = Number($(ids.breakfast).value) || 0;
+  const l = Number($(ids.lunch).value) || 0;
+  const d = Number($(ids.dinner).value) || 0;
+  const sum = b + l + d;
+  const hint = $(ids.hint);
+  if(hint){
+    const label = prefix === 'mealRandom' ? '总数' : '单日总数';
+    hint.textContent = `三餐合计 ${sum} 道 / ${label} ${total} 道`;
+    hint.classList.toggle('err', sum !== total);
+  }
+}
+
+function bindRandomSettings(prefix, ids){
+  ensureRandomSettings();
+  const cfg = appCfg[prefix];
+  const fields = [
+    ['total', ids.total],
+    ['breakfast', ids.breakfast],
+    ['lunch', ids.lunch],
+    ['dinner', ids.dinner]
+  ];
+  fields.forEach(([key, id])=>{
+    const input = $(id);
+    if(input) input.value = cfg[key];
+  });
+  const save = ()=>{
+    fields.forEach(([key, id])=>{
+      const input = $(id);
+      if(!input) return;
+      const value = Math.round(Number(input.value));
+      if(!Number.isFinite(value)) return;
+      const min = key === 'total' ? 1 : 0;
+      cfg[key] = Math.max(min, Math.min(20, value));
+      input.value = cfg[key];
+    });
+    saveCfg();
+    updateRandomSum(prefix, ids);
+  };
+  fields.forEach(([key, id])=>{
+    const input = $(id);
+    if(!input) return;
+    input.oninput = ()=>updateRandomSum(prefix, ids);
+    input.onchange = save;
+  });
+  updateRandomSum(prefix, ids);
+}
+
+function initRandomSettings(){
+  bindRandomSettings('mealRandom', {
+    total: '#mealTotal', breakfast: '#mealB', lunch: '#mealL', dinner: '#mealD',
+    hint: '#mealSumHint'
+  });
+  bindRandomSettings('weekRandom', {
+    total: '#weekTotal', breakfast: '#weekB', lunch: '#weekL', dinner: '#weekD',
+    hint: '#weekSumHint'
+  });
+}
+
+function renderMealSettings(){
+  renderCatWeightBox('mealWeightBox');
+}
+
+function renderWeekSettings(){
+  renderCatWeightBox('weekWeightBox');
+}
+
+function generateDayPlan(date, settings){
+  const plan = { breakfast: [], lunch: [], dinner: [] };
+  const used = new Set();
+  let actual = 0;
+  [['breakfast', settings.breakfast], ['lunch', settings.lunch], ['dinner', settings.dinner]]
+    .forEach(([key, count])=>{
+      if(count <= 0) return;
+      const pool = state.dishes.filter(d=>!used.has(d.id));
+      if(!pool.length) return;
+      const chosen = pickWeightedMenu(pool, count, appCfg.catWeights || {});
+      plan[key] = chosen.map(d=>d.id);
+      chosen.forEach(d=>used.add(d.id));
+      actual += chosen.length;
+    });
+  return { plan, actual };
+}
+
+function applyDayPlan(date, plan){
+  const p = getPlan(date);
+  p.breakfast = plan.breakfast;
+  p.lunch = plan.lunch;
+  p.dinner = plan.dinner;
+}
+
+function randomToday(){
+  currentAction = '随机三餐';
+  if(!state.dishes.length){ toast('菜品库是空的'); return; }
+  const settings = validRandomSettings('mealRandom');
+  if(!settings) return;
+  const date = $('#date').value || TimeUtil.today();
+  const { plan, actual } = generateDayPlan(date, settings);
+  applyDayPlan(date, plan);
+  save(); renderMeals(); renderWeek();
+  if(actual < settings.total) toast(`菜品不足，已生成 ${actual} 道`);
+  else toast(`已生成当日 ${actual} 道菜单`);
+  log.info(`随机三餐: ${date} · ${actual} 道`);
+}
+
+async function randomWeek(){
+  currentAction = '整周随机生成';
+  if(!state.dishes.length){ toast('菜品库是空的'); return; }
+  const settings = validRandomSettings('weekRandom');
+  if(!settings) return;
+  const ok = await confirmDanger('整周随机生成', '会覆盖本周已有的菜单安排，确定继续？', '生成');
+  if(!ok) return;
+  const start = weekStart;
+  let total = 0;
+  for(let i=0;i<7;i++){
+    const date = TimeUtil.addDays(start, i);
+    const { plan, actual } = generateDayPlan(date, settings);
+    applyDayPlan(date, plan);
+    total += actual;
+  }
+  save(); renderWeek(); renderMeals();
+  if(total < settings.total * 7) toast(`部分日期菜品不足，共生成 ${total} 道`);
+  else toast('已生成整周菜单');
+  log.info(`整周随机生成: ${start} 起 · ${total} 道`);
+}
+
 function renderMeals(){
   try{
+    renderMealSettings();
     const date = $('#date').value || TimeUtil.today();
     $('#date').value = date;
     const p = getPlan(date);
@@ -2290,18 +2728,8 @@ function openPicker(mealKey){
     };
   });
 }
-$('#autoBtn').onclick = ()=>{
-  currentAction = '随机一天';
-  if(!state.dishes.length){ toast('菜品库是空的'); return; }
-  const date = $('#date').value || TimeUtil.today();
-  const p = getPlan(date);
-  p.breakfast = pickDishes(1);
-  p.lunch     = pickDishes(2);
-  p.dinner    = pickDishes(2);
-  save(); renderMeals(); renderWeek();
-  toast('已生成全天菜单');
-  log.info('随机全天菜单: ' + date);
-};
+$('#autoBtn').onclick = randomToday;
+$('#mealRandomBtn').onclick = randomToday;
 function pickDishes(n){
   const pool = shuffle(state.dishes);
   const out = [], used = new Set();
@@ -2323,6 +2751,7 @@ function pickDishes(n){
 let weekStart = TimeUtil.mondayOf(TimeUtil.today());
 function renderWeek(){
   try{
+    renderWeekSettings();
     const start = weekStart;
     const days = [];
     for(let i=0;i<7;i++){
@@ -2382,23 +2811,8 @@ function renderWeek(){
 $('#weekPrev').onclick = ()=>{ weekStart = TimeUtil.addDays(weekStart, -7); renderWeek(); };
 $('#weekNext').onclick = ()=>{ weekStart = TimeUtil.addDays(weekStart, 7); renderWeek(); };
 $('#weekToday').onclick = ()=>{ weekStart = TimeUtil.mondayOf(TimeUtil.today()); renderWeek(); };
-$('#weekRandom').onclick = async ()=>{
-  currentAction = '整周随机生成';
-  if(!state.dishes.length){ toast('菜品库是空的'); return; }
-  const ok = await confirmDanger('整周随机生成', '会覆盖本周已有的菜单安排，确定继续？', '生成');
-  if(!ok) return;
-  const start = weekStart;
-  for(let i=0;i<7;i++){
-    const date = TimeUtil.addDays(start, i);
-    const p = getPlan(date);
-    p.breakfast = pickDishes(1);
-    p.lunch     = pickDishes(2);
-    p.dinner    = pickDishes(2);
-  }
-  save(); renderWeek(); renderMeals();
-  toast('已生成整周菜单');
-  log.info('整周随机生成: ' + start + ' 起');
-};
+$('#weekRandom').onclick = randomWeek;
+$('#weekRandomPanel').onclick = randomWeek;
 $('#weekClear').onclick = async ()=>{
   currentAction = '清空本周';
   const ok = await confirmDanger('清空本周菜单', '会清空本周所有三餐安排，确定继续？', '清空');
@@ -3717,7 +4131,7 @@ function renderStats(){
    使用守则 / 首次安装与更新同意
    ========================================================= */
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '2.1';
+const APP_VERSION_FALLBACK = '2.2';
 
 function getAppVersionKey(){
   let version = '';
@@ -3832,16 +4246,26 @@ function ensureTermsConsent(){
     loadExportConfigUI();
     loadPrefsUI();
     updateVideoDirInfo();
+    initRandomSettings();
     bindNumberInput($('#cfgLogDays'), { min:1, max:30, allowEmpty:false, fieldName:'日志保留天数' });
     bindNumberInput($('#backupKeep'), { min:1, max:50, allowEmpty:false, fieldName:'备份保留数' });
     bindNumberInput($('#timerCustomMin'), { min:0, max:1440, allowEmpty:true, fieldName:'计时分钟' });
     bindNumberInput($('#multiMin'), { min:0, max:1440, allowEmpty:true, fieldName:'多计时器分钟' });
+    bindNumberInput($('#mealTotal'), { min:1, max:20, allowEmpty:false, fieldName:'今日总数' });
+    bindNumberInput($('#mealB'), { min:0, max:20, allowEmpty:false, fieldName:'早餐数量' });
+    bindNumberInput($('#mealL'), { min:0, max:20, allowEmpty:false, fieldName:'午餐数量' });
+    bindNumberInput($('#mealD'), { min:0, max:20, allowEmpty:false, fieldName:'晚餐数量' });
+    bindNumberInput($('#weekTotal'), { min:1, max:20, allowEmpty:false, fieldName:'单日总数' });
+    bindNumberInput($('#weekB'), { min:0, max:20, allowEmpty:false, fieldName:'周早餐数量' });
+    bindNumberInput($('#weekL'), { min:0, max:20, allowEmpty:false, fieldName:'周午餐数量' });
+    bindNumberInput($('#weekD'), { min:0, max:20, allowEmpty:false, fieldName:'周晚餐数量' });
     updateBackupInfo();
     renderStats();
     renderLogs();
 
     log.info('应用启动完成');
     migrateVideosToNative();
+    migrateImagesToNative();
   }catch(e){
     log.error('初始化失败: ' + (e.message||e), { stack: e.stack ? e.stack.split('\n').slice(0,5).join('\n') : '' });
     showCrashFallback(e);
