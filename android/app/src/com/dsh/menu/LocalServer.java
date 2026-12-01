@@ -295,6 +295,10 @@ final class LocalServer implements Runnable {
         if (s.endsWith(".html") || s.endsWith(".htm")) return "text/html; charset=utf-8";
         if (s.endsWith(".js")) return "application/javascript; charset=utf-8";
         if (s.endsWith(".css")) return "text/css; charset=utf-8";
+        if (s.endsWith(".woff2")) return "font/woff2";
+        if (s.endsWith(".woff")) return "font/woff";
+        if (s.endsWith(".ttf")) return "font/ttf";
+        if (s.endsWith(".otf")) return "font/otf";
         if (s.endsWith(".json")) return "application/json; charset=utf-8";
         if (s.endsWith(".png")) return "image/png";
         if (s.endsWith(".jpg") || s.endsWith(".jpeg")) return "image/jpeg";

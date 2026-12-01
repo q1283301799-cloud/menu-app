@@ -77,7 +77,9 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLDecoder;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -101,7 +103,9 @@ public class MainActivity extends Activity {
     private static final int REQ_LOCATION = 1008;
     private static final int REQ_NOTIFY = 1009;
     private static final int REQ_MUSIC_FOLDER = 1010;
+    private static final int REQ_FONT_FOLDER = 1011;
     private volatile boolean musicImportCancelled = false;
+    private volatile boolean fontScanning = false;
     private static final String PREFS = "menu_prefs";
     private static final String DOWNLOADS_ROOT_URI =
             "content://com.android.providers.downloads.documents/root/downloads";
@@ -520,6 +524,29 @@ public class MainActivity extends Activity {
                 }).start();
             } else {
                 toast("未选择音乐文件夹");
+            }
+            return;
+        }
+        if (requestCode == REQ_FONT_FOLDER) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                final Uri tree = data.getData();
+                try {
+                    getContentResolver().takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } catch (Exception ignored) {
+                }
+                new Thread(new Runnable() {
+                    public void run() {
+                        if (fontScanning) return;
+                        fontScanning = true;
+                        try {
+                            importFontFolder(tree, true);
+                        } finally {
+                            fontScanning = false;
+                        }
+                    }
+                }).start();
+            } else {
+                toast("未选择字体文件夹");
             }
             return;
         }
@@ -961,6 +988,123 @@ public class MainActivity extends Activity {
         } finally {
             if (cursor != null) cursor.close();
         }
+    }
+
+    /* ---------------- 字体文件夹 ---------------- */
+
+    private void importFontFolder(Uri treeUri, boolean fromPicker) {
+        try {
+            File outDir = new File(mediaDir, "fonts");
+            if (!outDir.exists() && !outDir.mkdirs()) throw new IOException("无法创建字体目录");
+            String folderName = queryTreeName(treeUri);
+            if (fromPicker) {
+                prefs.edit()
+                        .putString("folder_font", treeUri.toString())
+                        .putString("folder_name_font", folderName == null ? "字体文件夹" : folderName)
+                        .apply();
+            }
+            JSONArray result = new JSONArray();
+            String rootId = DocumentsContract.getTreeDocumentId(treeUri);
+            scanFontChildren(treeUri, rootId, 0, outDir, result, new HashSet<String>());
+            JSONObject out = new JSONObject();
+            out.put("fonts", result);
+            out.put("folder", folderName == null ? prefs.getString("folder_name_font", "") : folderName);
+            notifyJsOnUi("onNativeFontsImported", out.toString());
+        } catch (Throwable e) {
+            notifyJsOnUi("onNativeFontsImported", listFontsJson(prefs.getString("folder_name_font", "")));
+        }
+    }
+
+    private void scanFontChildren(Uri treeUri, String parentId, int depth, File outDir,
+                                  JSONArray result, Set<String> seen) {
+        if (depth > 2 || result.length() >= 100 || parentId == null || seen.contains(parentId)) return;
+        seen.add(parentId);
+        Cursor cursor = null;
+        try {
+            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId);
+            cursor = getContentResolver().query(children, new String[]{
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    DocumentsContract.Document.COLUMN_MIME_TYPE,
+                    DocumentsContract.Document.COLUMN_SIZE
+            }, null, null, null);
+            if (cursor == null) return;
+            while (cursor.moveToNext() && result.length() < 100) {
+                String docId = cursor.getString(0);
+                String name = cursor.getString(1);
+                String mime = cursor.getString(2);
+                long size = cursor.getLong(3);
+                if (docId == null || name == null) continue;
+                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
+                    scanFontChildren(treeUri, docId, depth + 1, outDir, result, seen);
+                    continue;
+                }
+                String ext = fontExtension(name);
+                if (ext.isEmpty() || size > 40L * 1024 * 1024) continue;
+                String hash = Integer.toHexString((name + "|" + size).hashCode());
+                String outName = "f_" + hash + "." + ext;
+                File target = new File(outDir, outName);
+                if (!target.isFile() || target.length() != size) {
+                    Uri docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId);
+                    InputStream in = getContentResolver().openInputStream(docUri);
+                    if (in == null) continue;
+                    FileOutputStream out = new FileOutputStream(target);
+                    byte[] buf = new byte[32768];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    in.close();
+                    out.close();
+                }
+                JSONObject item = new JSONObject();
+                item.put("name", name);
+                item.put("url", "/media/fonts/" + outName);
+                item.put("format", ext);
+                item.put("size", target.length());
+                result.put(item);
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (cursor != null) cursor.close();
+        }
+    }
+
+    private String fontExtension(String name) {
+        String lower = name == null ? "" : name.toLowerCase(Locale.US);
+        if (lower.endsWith(".ttf")) return "ttf";
+        if (lower.endsWith(".otf")) return "otf";
+        if (lower.endsWith(".woff2")) return "woff2";
+        if (lower.endsWith(".woff")) return "woff";
+        return "";
+    }
+
+    private String listFontsJson(String folderName) {
+        JSONObject out = new JSONObject();
+        JSONArray fonts = new JSONArray();
+        try {
+            File dir = new File(mediaDir, "fonts");
+            File[] files = dir.listFiles();
+            if (files != null) {
+                Arrays.sort(files, new Comparator<File>() {
+                    public int compare(File a, File b) { return a.getName().compareTo(b.getName()); }
+                });
+                for (File f : files) {
+                    if (f == null || !f.isFile()) continue;
+                    String ext = fontExtension(f.getName());
+                    if (ext.isEmpty()) continue;
+                    JSONObject item = new JSONObject();
+                    item.put("name", f.getName());
+                    item.put("url", "/media/fonts/" + f.getName());
+                    item.put("format", ext);
+                    item.put("size", f.length());
+                    fonts.put(item);
+                    if (fonts.length() >= 100) break;
+                }
+            }
+            out.put("fonts", fonts);
+            out.put("folder", folderName == null ? "" : folderName);
+        } catch (Throwable ignored) {
+        }
+        return out.toString();
     }
 
     private boolean isAudioFile(String name, String mime) {
@@ -1477,6 +1621,55 @@ public class MainActivity extends Activity {
                     }
                 }
             });
+        }
+
+        @JavascriptInterface
+        public void pickFontFolder() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                        startActivityForResult(intent, REQ_FONT_FOLDER);
+                    } catch (Throwable e) {
+                        toast("无法打开字体文件夹选择器");
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void refreshFontFolder() {
+            new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        String uri = prefs.getString("folder_font", "");
+                        if (uri == null || uri.isEmpty()) {
+                            notifyJsOnUi("onNativeFontsImported", listFontsJson(""));
+                            return;
+                        }
+                        if (fontScanning) return;
+                        fontScanning = true;
+                        try {
+                            importFontFolder(Uri.parse(uri), false);
+                        } finally {
+                            fontScanning = false;
+                        }
+                    } catch (Throwable e) {
+                        notifyJsOnUi("onNativeFontsImported", listFontsJson(""));
+                    }
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public String listImportedFonts() {
+            try {
+                return listFontsJson(prefs.getString("folder_name_font", ""));
+            } catch (Throwable e) {
+                return "{\"fonts\":[]}";
+            }
         }
 
         @JavascriptInterface

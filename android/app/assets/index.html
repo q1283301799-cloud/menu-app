@@ -7,6 +7,9 @@
 <title>菜单</title>
 <link rel="icon" href="data:,">
 <style>
+@font-face{font-family:'MenuNotoSans';src:url('fonts/noto-sans-sc.woff2') format('woff2');font-display:swap;font-weight:400}
+@font-face{font-family:'MenuNotoSerif';src:url('fonts/noto-serif-sc.woff2') format('woff2');font-display:swap;font-weight:400}
+@font-face{font-family:'MenuLXGW';src:url('fonts/lxgw-wen-kai.woff2') format('woff2');font-display:swap;font-weight:400}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{
   --bg:#faf8f4; --card:#fff; --line:#ebe7e0; --line2:#e1dbd2;
@@ -14,6 +17,7 @@
   --accent:#a95535; --accent-2:#d39a63; --accent-soft:#f6e9df; --on-accent:#fff;
   --shadow:0 10px 30px rgba(91,64,42,.08),0 2px 8px rgba(91,64,42,.04);
   --r:16px; --bg-opacity:0.25; --bg-blur:18px;
+  --font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   --danger:#b83a2f; --ok:#4f8f5d; --warn:#d59a2f;
 }
 [data-theme="dark"]{
@@ -24,7 +28,7 @@
 }
 html,body{height:100%}
 body{
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-family:var(--font-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif);
   background:
     radial-gradient(1100px 520px at -12% -8%, rgba(211,154,99,.13), transparent 60%),
     radial-gradient(900px 460px at 112% 0%, rgba(169,85,53,.07), transparent 55%),
@@ -323,6 +327,11 @@ body.book-open .back-top,body.book-open .music-float{display:none}
 .image-tile span{position:absolute;left:0;right:0;bottom:0;padding:16px 7px 5px;font-size:10px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.58));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .image-wall-preview{display:flex;flex-direction:column;gap:12px}
 .image-wall-preview img{width:100%;max-height:54vh;object-fit:contain;border-radius:14px;background:var(--accent-soft)}
+.font-list{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.font-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:11px;background:var(--card)}
+.font-item b{flex:1;min-width:0;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.font-item span{font-size:10px;color:var(--muted);text-transform:uppercase}
+.font-item .mini{font-size:12px}
 
 [data-app-hidden] .disc-spin,[data-app-hidden] .music-disc,[data-app-hidden] .bg-layer,[data-app-hidden] .bg-blur{animation-play-state:paused!important}
 html[data-perf="low"] .bg-blur{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--bg)!important}
@@ -1217,6 +1226,21 @@ body.terms-blocked{overflow:hidden}
       <div class="image-wall" id="imageWall"></div>
       <div class="tool-status" id="imageWallStatus"></div>
     </div>
+
+    <div class="card" style="margin-top:14px">
+      <h4>字体</h4>
+      <p class="hint" style="margin:0 0 10px">内置 3 款 SIL OFL 免费可商用中文字体；也可以导入自己的 TTF / OTF / WOFF / WOFF2 字体文件夹，打开外观页时自动刷新。</p>
+      <label>界面字体
+        <select id="fontFamily"></select>
+      </label>
+      <div class="backup-info" id="fontDirInfo" style="margin-top:10px">未选择字体文件夹</div>
+      <div class="row" style="margin:10px 0">
+        <button class="btn" id="fontPickDir" style="flex:1" type="button">选择字体文件夹</button>
+        <button class="btn" id="fontRefresh" style="flex:0 0 auto" type="button">刷新</button>
+      </div>
+      <div class="font-list" id="fontList"></div>
+      <div class="tool-status" id="fontStatus"></div>
+    </div>
   </section>
 
   <section class="view" id="v-data">
@@ -1731,6 +1755,8 @@ const DEFAULT_CFG = {
   theme: 'light',
   anim: true,
   perfMode: 'auto',
+  fontFamily: 'system',
+  customFonts: [],
   debugLog: false,
   logDays: 7,
   confirmDanger: true,
@@ -3140,8 +3166,177 @@ $('#imageWallSaveAll').onclick = async ()=>{
 };
 
 /* =========================================================
-   标签页切换
+   字体：内置 OFL 字体 + 自定义字体文件夹
    ========================================================= */
+const BUILTIN_FONT_OPTIONS = [
+  { value:'system', name:'系统默认', css:"-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" },
+  { value:'bundled:noto-sans', name:'思源黑体（Noto Sans SC）', css:"'MenuNotoSans',-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" },
+  { value:'bundled:noto-serif', name:'思源宋体（Noto Serif SC）', css:"'MenuNotoSerif',-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',serif" },
+  { value:'bundled:lxgw', name:'霞鹜文楷（LXGW WenKai）', css:"'MenuLXGW',-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" }
+];
+function customFontsSafe(){
+  if(!Array.isArray(appCfg.customFonts)) appCfg.customFonts = [];
+  appCfg.customFonts = appCfg.customFonts.filter(f=>f && f.id && f.url).slice(0, 100).map(f=>({
+    id:sanitizeString(f.id, 40),
+    name:sanitizeString(f.name || '自定义字体', 120),
+    url:sanitizeString(f.url, 800),
+    size:Number.isFinite(f.size) ? f.size : 0,
+    format:sanitizeString(f.format || '', 10)
+  }));
+  return appCfg.customFonts;
+}
+function customFontFamily(font){ return 'MenuCustom_' + String(font.id).replace(/[^a-zA-Z0-9_-]/g,''); }
+function ensureCustomFontFaces(){
+  let style = $('#customFontFaces');
+  if(!style){
+    style = document.createElement('style');
+    style.id = 'customFontFaces';
+    document.head.appendChild(style);
+  }
+  style.textContent = customFontsSafe().map(f=>{
+    const fmt = /\.woff2(\?|$)/i.test(f.url) ? 'woff2' : /\.woff(\?|$)/i.test(f.url) ? 'woff' : /\.otf(\?|$)/i.test(f.url) ? 'opentype' : 'truetype';
+    const safeUrl = String(f.url).replace(/'/g, '%27');
+    return `@font-face{font-family:'${customFontFamily(f)}';src:url('${safeUrl}') format('${fmt}');font-display:swap}`;
+  }).join('\n');
+}
+function allFontOptions(){
+  return BUILTIN_FONT_OPTIONS.concat(customFontsSafe().map(f=>({
+    value:'custom:' + f.id,
+    name:'自定义 · ' + f.name,
+    css:"'" + customFontFamily(f) + "',-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif"
+  })));
+}
+function fontCssFor(value){
+  const opt = allFontOptions().find(o=>o.value === value);
+  return opt ? opt.css : BUILTIN_FONT_OPTIONS[0].css;
+}
+function applyFont(){
+  ensureCustomFontFaces();
+  const value = appCfg.fontFamily || 'system';
+  const exists = allFontOptions().some(o=>o.value === value);
+  if(!exists) appCfg.fontFamily = 'system';
+  document.documentElement.style.setProperty('--font-ui', fontCssFor(appCfg.fontFamily));
+  const sel = $('#fontFamily');
+  if(sel) sel.value = appCfg.fontFamily;
+  renderFontList();
+  updateFontDirInfo();
+}
+function renderFontSelect(){
+  const sel = $('#fontFamily');
+  if(!sel) return;
+  const opts = allFontOptions();
+  sel.innerHTML = opts.map(o=>`<option value="${esc(o.value)}">${esc(o.name)}</option>`).join('');
+  sel.value = opts.some(o=>o.value===appCfg.fontFamily) ? appCfg.fontFamily : 'system';
+}
+function renderFontList(){
+  const box = $('#fontList');
+  if(!box) return;
+  const fonts = customFontsSafe();
+  if(!fonts.length){
+    box.innerHTML = '<p class="hint" style="margin:4px 0">还没有自定义字体。选择字体文件夹后会出现在这里。</p>';
+    return;
+  }
+  box.innerHTML = fonts.map(f=>`
+    <div class="font-item">
+      <b style="font-family:${customFontFamily(f)}">${esc(f.name)}</b>
+      <span>${esc((f.format || '').toUpperCase())} · ${fmtSize(f.size)}</span>
+      <button class="mini danger" type="button" data-font-remove="${esc(f.id)}">移除</button>
+    </div>`).join('');
+  $$('#fontList [data-font-remove]').forEach(btn=>{
+    btn.onclick = ()=>{
+      const id = btn.dataset.fontRemove;
+      appCfg.customFonts = customFontsSafe().filter(f=>f.id !== id);
+      if(appCfg.fontFamily === 'custom:' + id) appCfg.fontFamily = 'system';
+      saveCfg(); applyFont(); renderFontSelect();
+      toast('已移除自定义字体');
+    };
+  });
+}
+function updateFontDirInfo(){
+  const el = $('#fontDirInfo');
+  if(!el) return;
+  el.textContent = nativeFolders.font
+    ? '字体文件夹：' + nativeFolders.font + '（自动读取并复制到 App 私有目录）'
+    : '未选择字体文件夹（也可以只使用内置字体）';
+}
+function mergeCustomFonts(fonts, folderName){
+  if(folderName) nativeFolders.font = folderName;
+  customFontsSafe();
+  const existing = new Map(appCfg.customFonts.map(f=>[f.url, f]));
+  let added = 0;
+  (Array.isArray(fonts) ? fonts : []).forEach(f=>{
+    if(!f || !f.url) return;
+    const url = String(f.url);
+    if(existing.has(url)) return;
+    const id = uid().replace(/-/g,'').slice(0,12);
+    appCfg.customFonts.push({
+      id, name:String(f.name || '自定义字体').slice(0,120), url,
+      size:Number(f.size) || 0, format:String(f.format || 'ttf').slice(0,10)
+    });
+    existing.set(url, true);
+    added++;
+  });
+  if(appCfg.customFonts.length > 100) appCfg.customFonts = appCfg.customFonts.slice(-100);
+  saveCfg();
+  applyFont();
+  renderFontSelect();
+  updateFontDirInfo();
+  return added;
+}
+window.onNativeFontsImported = function(json){
+  try{
+    const data = typeof json === 'string' ? JSON.parse(json || '{}') : (json || {});
+    const fonts = Array.isArray(data.fonts) ? data.fonts : (Array.isArray(data) ? data : []);
+    const added = mergeCustomFonts(fonts, data.folder || '');
+    const status = $('#fontStatus');
+    if(status) status.textContent = added ? '已读取 ' + added + ' 个新字体' : '已刷新，共 ' + customFontsSafe().length + ' 个自定义字体';
+    if(added) toast('已导入 ' + added + ' 个字体');
+    log.info('字体文件夹刷新: 新增 ' + added + '，共 ' + customFontsSafe().length);
+  }catch(e){
+    toast('字体回调解析失败');
+    log.warn('字体回调失败: ' + (e.message||e));
+  }
+};
+let fontWatchTimer = null;
+let fontWatchBusy = false;
+function startFontWatch(){
+  if(fontWatchTimer || !(window.AndroidBridge && AndroidBridge.refreshFontFolder)) return;
+  fontWatchTimer = setInterval(()=>{
+    if(!document.body.classList.contains('settings-open')) return;
+    if(appCfg.settingsTab !== 'appearance') return;
+    if(fontWatchBusy) return;
+    fontWatchBusy = true;
+    try{
+      AndroidBridge.refreshFontFolder();
+    }catch(e){}
+    setTimeout(()=>{ fontWatchBusy = false; }, 4000);
+  }, 6000);
+}
+$('#fontFamily').onchange = ()=>{
+  appCfg.fontFamily = $('#fontFamily').value || 'system';
+  saveCfg();
+  applyFont();
+  toast('字体已切换');
+};
+$('#fontPickDir').onclick = ()=>{
+  if(window.AndroidBridge && AndroidBridge.pickFontFolder){
+    const status = $('#fontStatus');
+    if(status) status.textContent = '请选择字体文件夹，正在读取…';
+    try{ AndroidBridge.pickFontFolder(); }catch(e){ toast('无法打开文件夹选择器'); }
+  }else{
+    toast('当前环境不支持字体文件夹');
+  }
+};
+$('#fontRefresh').onclick = ()=>{
+  if(window.AndroidBridge && AndroidBridge.refreshFontFolder){
+    const status = $('#fontStatus');
+    if(status) status.textContent = '正在刷新字体…';
+    try{ AndroidBridge.refreshFontFolder(); }catch(e){ toast('刷新失败'); }
+  }else{
+    toast('当前环境不支持字体文件夹');
+  }
+};
+
 $$('.seg button').forEach(btn=>{
   btn.onclick=()=>{
     if(currentPage === 'tools' && btn.dataset.view !== 'tools'){
@@ -5694,14 +5889,14 @@ window.addEventListener('pagehide', ()=>{
 const DIR_SUPPORTED = typeof window.showDirectoryPicker === 'function';
 let backupDirHandle = null;
 let exportDirHandle = null;
-const nativeFolders = { backup:'', export:'', video:'', memo:'', download:'', books:'', music:'', image:'' };
+const nativeFolders = { backup:'', export:'', video:'', memo:'', download:'', books:'', music:'', image:'', font:'' };
 
 function hasNativeFolderApi(){
   return !!(window.AndroidBridge && AndroidBridge.pickFolder);
 }
 function readNativeFolderNames(){
   if(!hasNativeFolderApi()) return;
-  ['backup','export','video','memo','download','books','music','image'].forEach(kind=>{
+  ['backup','export','video','memo','download','books','music','image','font'].forEach(kind=>{
     try{ nativeFolders[kind] = AndroidBridge.getFolderName(kind) || ''; }catch(e){}
   });
 }
@@ -5715,6 +5910,7 @@ window.onNativeFolderPicked = function(kind, name){
   updateBookDirInfo();
   if(typeof updateMusicDirInfo === 'function') updateMusicDirInfo();
   if(typeof updateImageWallDirInfo === 'function') updateImageWallDirInfo();
+  if(typeof updateFontDirInfo === 'function') updateFontDirInfo();
   toast(name ? '已选择文件夹：' + name : '已取消文件夹选择');
   if(kind) log.info('选择文件夹(' + kind + '): ' + (name || '取消'));
 };
@@ -9641,7 +9837,7 @@ function switchSettingsTab(tab){
   if(ah) ah.classList.toggle('on', active === 'appearance');
   if(dh) dh.classList.toggle('on', active === 'data');
   if(active === 'appearance'){
-    try{ loadPrefsUI(); applyBg(); applyPerfMode(); renderImageWall(); }catch(e){ log.warn('刷新外观设置失败: ' + (e.message||e)); }
+    try{ loadPrefsUI(); applyBg(); applyPerfMode(); renderImageWall(); renderFontSelect(); applyFont(); startFontWatch(); }catch(e){ log.warn('刷新外观设置失败: ' + (e.message||e)); }
   }
   if(active === 'data'){
     try{
@@ -10023,7 +10219,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.32';
+const APP_VERSION_FALLBACK = '3.33';
 
 function getAppVersionKey(){
   let version = '';
@@ -10139,6 +10335,8 @@ function ensureTermsConsent(){
 
     applyBg();
     applyPerfMode();
+    applyFont();
+    renderFontSelect();
     renderFilterChips();
     renderDishes();
     renderMusicList();
