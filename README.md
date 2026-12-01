@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.44**（versionCode 65）
+> 当前版本：**3.45**（versionCode 66）
 >
-> Release APK：[`release/menu-v3.44-arm64.apk`](release/menu-v3.44-arm64.apk)
+> Release APK：[`release/menu-v3.45-arm64.apk`](release/menu-v3.45-arm64.apk)
 >
-> SHA-256：`ab8862018cff98687fc98204ff7f4669575ef546846e8a5dd45177dabc04be98`
+> SHA-256：`66d63bd72e6cbd3af933b6a89c764c5baa3baf372b57d585b28fe975fbce20e5`
 >
-> 主包 arm64 约 10.17MB（内置 3 款中文字体）；32 位老设备用 `menu-v3.44-armv7.apk`；不确定架构用 `menu-v3.44-universal.apk`。内置音乐已移除，音乐包单独下载。
+> 主包 arm64 约 10.17MB（内置 3 款中文字体）；32 位老设备用 `menu-v3.45-armv7.apk`；不确定架构用 `menu-v3.45-universal.apk`。内置音乐已移除，音乐包单独下载。
 
 ## 截图
 
@@ -99,6 +99,19 @@
 - 短按备忘内容可打开完整阅读视图
 - **删除需要两次确认**，同时删除已写入磁盘的文件；磁盘删除失败时不会移除备忘
 - 支持复制已保存地址
+
+### 数据健康检查
+- 自动检查书库正文缺失、孤立正文、存储用量、配额和错误历史
+- 一键修复：删除孤立正文、标记缺失正文书籍
+- 启动后静默自检
+
+### 稳定性保护
+- 恢复备份、移除书籍、导入书库包、删除备忘前自动创建快照，最多 3 份
+- 设置 → 数据可「回滚最近快照」
+- Android 内存压力（onTrimMemory/onLowMemory）时立即保存并切流畅优先
+- PDF 单页渲染失败生成占位图，不整本中止
+- 导入前检查 ZIP 文件头、存储配额，小书籍写入后校验正文
+- 主线程长任务超过 1.5 秒自动切流畅优先
 
 ### 内存与缓存 / 自定义下载
 - 显示已用/可用内存、本 App 占用、App 堆、缓存和可用存储
@@ -271,7 +284,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v3.44-arm64.apk`](release/menu-v3.44-arm64.apk)
+1. 下载 [`release/menu-v3.45-arm64.apk`](release/menu-v3.45-arm64.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -343,7 +356,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v3.44-arm64.apk
+│  ├─ menu-v3.45-arm64.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -397,6 +410,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
 
 
 

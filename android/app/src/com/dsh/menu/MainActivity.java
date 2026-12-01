@@ -19,6 +19,8 @@ import android.content.pm.PackageInfo;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.pdf.PdfRenderer;
 import android.os.ParcelFileDescriptor;
 import android.hardware.Sensor;
@@ -53,6 +55,7 @@ import android.text.method.LinkMovementMethod;
 import android.text.style.ClickableSpan;
 import android.util.Base64;
 import android.util.DisplayMetrics;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
@@ -835,6 +838,22 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        try {
+            if (level >= TRIM_MEMORY_RUNNING_LOW) {
+                notifyJs("onNativeMemoryPressure", String.valueOf(level));
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    @Override
+    public void onLowMemory() {
+        super.onLowMemory();
+        try { notifyJs("onNativeMemoryPressure", "80"); } catch (Throwable ignored) { }
+    }
+
+    @Override
     protected void onDestroy() {
         dismissImportDialog();
         stopAlarmInternal();
@@ -1047,32 +1066,46 @@ public class MainActivity extends Activity {
             outDir = new File(mediaDir, "pdfbooks/" + id);
             if (!outDir.exists() && !outDir.mkdirs()) throw new IOException("无法创建 PDF 目录");
             long rendered = 0;
+            int failedPages = 0;
             for (int i = 0; i < total; i++) {
                 if (pdfBookCancelled) break;
-                PdfRenderer.Page page = renderer.openPage(i);
+                boolean pageWritten = false;
                 try {
-                    int pw = Math.max(1, page.getWidth());
-                    int ph = Math.max(1, page.getHeight());
-                    double scale = Math.min(1.0, 1600.0 / pw);
-                    if (ph * scale > 3200) scale = 3200.0 / ph;
-                    int bw = Math.max(1, (int) Math.round(pw * scale));
-                    int bh = Math.max(1, (int) Math.round(ph * scale));
-                    Bitmap bitmap = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+                    PdfRenderer.Page page = renderer.openPage(i);
                     try {
-                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
-                        File pageFile = new File(outDir, String.format(Locale.US, "page_%04d.jpg", i + 1));
-                        FileOutputStream fos = new FileOutputStream(pageFile);
-                        bitmap.compress(Bitmap.CompressFormat.JPEG, 82, fos);
-                        fos.close();
-                        rendered += pageFile.length();
+                        int pw = Math.max(1, page.getWidth());
+                        int ph = Math.max(1, page.getHeight());
+                        double scale = Math.min(1.0, 1600.0 / pw);
+                        if (ph * scale > 3200) scale = 3200.0 / ph;
+                        int bw = Math.max(1, (int) Math.round(pw * scale));
+                        int bh = Math.max(1, (int) Math.round(ph * scale));
+                        Bitmap bitmap = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+                        try {
+                            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+                            File pageFile = new File(outDir, String.format(Locale.US, "page_%04d.jpg", i + 1));
+                            FileOutputStream fos = new FileOutputStream(pageFile);
+                            bitmap.compress(Bitmap.CompressFormat.JPEG, 82, fos);
+                            fos.close();
+                            rendered += pageFile.length();
+                            pageWritten = true;
+                        } finally {
+                            bitmap.recycle();
+                        }
                     } finally {
-                        bitmap.recycle();
+                        page.close();
                     }
-                } finally {
-                    page.close();
+                } catch (Throwable pageError) {
+                    failedPages++;
+                    try {
+                        File pageFile = new File(outDir, String.format(Locale.US, "page_%04d.jpg", i + 1));
+                        writePdfPlaceholder(pageFile, i + 1);
+                        rendered += pageFile.length();
+                        pageWritten = true;
+                    } catch (Throwable ignored) { }
                 }
                 final int done = i + 1;
                 notifyJsOnUi("onNativePdfImportProgress", String.valueOf(done), String.valueOf(total));
+                if (!pageWritten) logPdfPageError(i + 1);
                 if ((i + 1) % 10 == 0) {
                     File targetDir = mediaDir;
                     long freeNow = new StatFs(targetDir.getAbsolutePath()).getAvailableBytes();
@@ -1094,6 +1127,7 @@ public class MainActivity extends Activity {
             result.put("name", display == null || display.isEmpty() ? "PDF 书籍" : display);
             result.put("pages", total);
             result.put("size", rendered);
+            result.put("failed", failedPages);
             result.put("format", "pdf");
             final String json = result.toString();
             runOnUiThread(new Runnable() {
@@ -1115,6 +1149,32 @@ public class MainActivity extends Activity {
             try { if (renderer != null) renderer.close(); } catch (Throwable ignored) { }
             try { if (pfd != null) pfd.close(); } catch (Throwable ignored) { }
         }
+    }
+
+    private void writePdfPlaceholder(File file, int pageNumber) throws IOException {
+        Bitmap bitmap = Bitmap.createBitmap(1000, 1400, Bitmap.Config.ARGB_8888);
+        try {
+            Canvas canvas = new Canvas(bitmap);
+            canvas.drawColor(Color.WHITE);
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            paint.setColor(Color.rgb(150, 150, 150));
+            paint.setTextSize(44);
+            paint.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText("第 " + pageNumber + " 页渲染失败", 500, 680, paint);
+            paint.setTextSize(30);
+            canvas.drawText("可尝试重新导入 PDF", 500, 740, paint);
+            FileOutputStream fos = new FileOutputStream(file);
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 82, fos);
+            fos.close();
+        } finally {
+            bitmap.recycle();
+        }
+    }
+
+    private void logPdfPageError(int pageNumber) {
+        try {
+            Log.w("MenuApp", "PDF page render failed: " + pageNumber);
+        } catch (Throwable ignored) { }
     }
 
     private void deleteRecursive(File file) {

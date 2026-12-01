@@ -1379,6 +1379,20 @@ body.terms-blocked{overflow:hidden}
       </div>
       <input type="file" id="fullRestoreFile" accept=".json,application/json" style="display:none">
       <div class="backup-info" id="fullBackupInfo">完整备份会包含书库正文和自定义音乐，文件可能较大。</div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="snapshotRestore" style="flex:1" type="button">回滚最近快照</button>
+        <button class="btn" id="snapshotClear" style="flex:0 0 auto" type="button">清除</button>
+      </div>
+      <div class="backup-info" id="snapshotInfo">正在读取自动快照…</div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <h4 style="margin-bottom:8px">数据健康检查</h4>
+      <div class="backup-info" id="healthInfo">运行自检可检查书库正文缺失、孤立内容和存储状态。</div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="healthRun" style="flex:1" type="button">运行自检</button>
+        <button class="btn" id="healthRepair" style="flex:0 0 auto" type="button">一键修复</button>
+      </div>
     </div>
 
     <div class="card" style="margin-bottom:14px">
@@ -1977,6 +1991,15 @@ try{
         PERF.longTasks++;
         PERF.longTaskTotalMs += e.duration || 0;
         PERF.maxLongTaskMs = Math.max(PERF.maxLongTaskMs, e.duration || 0);
+        if((e.duration || 0) > 1500 && !PERF.autoLowPerf){
+          PERF.autoLowPerf = true;
+          try{
+            if(typeof appCfg !== 'undefined' && appCfg.perfMode === 'auto'){
+              document.documentElement.dataset.perf = 'low';
+              log.warn('检测到主线程长任务 ' + Math.round(e.duration) + 'ms，已自动切到流畅优先');
+            }
+          }catch(err){}
+        }
       });
     }).observe({ entryTypes:['longtask'] });
   }
@@ -2690,6 +2713,173 @@ function save(){
     }, 1500);
   }
 }
+
+/* =========================================================
+   操作前快照：最多保留 3 份，用于误操作/坏备份回滚
+   ========================================================= */
+const SNAPSHOT_KEY = 'menu-app-snapshots';
+const SNAPSHOT_MAX = 3;
+function readSnapshots(){
+  try{
+    const arr = JSON.parse(safeLS.get(SNAPSHOT_KEY) || '[]');
+    return Array.isArray(arr) ? arr : [];
+  }catch(e){ return []; }
+}
+function writeSnapshots(arr){
+  try{ safeLS.set(SNAPSHOT_KEY, JSON.stringify(arr.slice(0, SNAPSHOT_MAX))); }catch(e){}
+  renderSnapshotInfo();
+}
+function pushSnapshot(tag){
+  try{
+    const snap = {
+      t: Date.now(),
+      tag: String(tag || '操作前').slice(0, 40),
+      state: clone(state),
+      cfg: clone(appCfg)
+    };
+    let arr = readSnapshots();
+    arr.unshift(snap);
+    arr = arr.slice(0, SNAPSHOT_MAX);
+    let json = JSON.stringify(arr);
+    if(json.length > 2.5 * 1024 * 1024){
+      arr = arr.slice(0, 1);
+      json = JSON.stringify(arr);
+    }
+    if(json.length > 4 * 1024 * 1024){
+      log.warn('数据过大，跳过自动快照: ' + tag);
+      return false;
+    }
+    safeLS.set(SNAPSHOT_KEY, json);
+    renderSnapshotInfo();
+    log.info('已创建操作前快照: ' + tag);
+    return true;
+  }catch(e){
+    log.warn('创建快照失败: ' + (e.message || e));
+    return false;
+  }
+}
+function renderSnapshotInfo(){
+  const el = $('#snapshotInfo');
+  if(!el) return;
+  const arr = readSnapshots();
+  if(!arr.length){ el.textContent = '暂无操作前快照'; return; }
+  const latest = arr[0];
+  el.textContent = '最近快照：' + (latest.tag || '') + ' · ' + memoTimeText(latest.t) + ' · 共 ' + arr.length + ' 份';
+}
+async function restoreLatestSnapshot(){
+  const arr = readSnapshots();
+  if(!arr.length){ toast('暂无可用快照'); return; }
+  const snap = arr[0];
+  const ok = await confirmDanger('回滚最近快照',
+    `将回到「${snap.tag || '操作前'}」（${memoTimeText(snap.t)}）的数据状态。当前数据会先保存为一份新快照。`,
+    '确认回滚');
+  if(!ok) return;
+  try{
+    const current = {
+      t: Date.now(),
+      tag: '回滚前',
+      state: clone(state),
+      cfg: clone(appCfg)
+    };
+    const rest = [current].concat(arr.slice(0, SNAPSHOT_MAX - 1));
+    safeLS.set(SNAPSHOT_KEY, JSON.stringify(rest));
+    state = clone(snap.state);
+    appCfg = Object.assign({}, appCfg, clone(snap.cfg || {}));
+    saveCfg();
+    save();
+    flushSave();
+    log.info('已回滚到快照: ' + (snap.tag || ''));
+    toast('已回滚，正在重新加载…');
+    setTimeout(()=>location.reload(), 500);
+  }catch(e){
+    toast('回滚失败：' + (e.message || e));
+    log.error('快照回滚失败: ' + (e.message || e));
+  }
+}
+$('#snapshotRestore').onclick = ()=>restoreLatestSnapshot();
+$('#snapshotClear').onclick = async ()=>{
+  const ok = await confirmDanger('清除自动快照', '将删除全部操作前快照，确定继续？', '清除');
+  if(!ok) return;
+  safeLS.remove(SNAPSHOT_KEY);
+  renderSnapshotInfo();
+  toast('快照已清除');
+};
+
+/* =========================================================
+   数据健康检查：书库正文缺失、孤立正文、存储用量
+   ========================================================= */
+let lastHealthReport = null;
+function localStorageBytes(){
+  let total = 0;
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k = localStorage.key(i);
+      total += (k ? k.length : 0) + String(localStorage.getItem(k) || '').length;
+    }
+  }catch(e){}
+  return total * 2;
+}
+async function runHealthCheck(silent){
+  const info = $('#healthInfo');
+  try{
+    const keys = await bookContentKeys();
+    const textBooks = (state.books || []).filter(b=>b && b.kind !== 'pdf-images');
+    const ids = new Set(textBooks.map(b=>b.id));
+    const keySet = new Set(keys);
+    const missing = [...ids].filter(id=>!keySet.has(id));
+    const orphan = keys.filter(k=>!ids.has(k));
+    let quota = 0, usage = 0;
+    try{
+      if(navigator.storage && navigator.storage.estimate){
+        const est = await navigator.storage.estimate();
+        quota = est.quota || 0; usage = est.usage || 0;
+      }
+    }catch(e){}
+    lastHealthReport = { missing, orphan, quota, usage, checkedAt:Date.now() };
+    if(info){
+      info.textContent = [
+        '书库文字书：' + textBooks.length + ' 本',
+        '正文缺失：' + missing.length + ' 本' + (missing.length ? '（' + missing.slice(0,3).map(id=>{const b=textBooks.find(x=>x.id===id); return b ? b.name : id;}).join('、') + '）' : ''),
+        '孤立正文：' + orphan.length + ' 条',
+        'localStorage：' + fmtSize(localStorageBytes()),
+        quota ? ('浏览器配额已用：' + fmtSize(usage) + ' / ' + fmtSize(quota)) : '浏览器配额：不可读',
+        '错误历史：' + errorHistory.length + ' / 50',
+        '自动快照：' + readSnapshots().length + ' / 3'
+      ].join('\n');
+    }
+    if(!silent && (missing.length || orphan.length)){
+      log.warn('数据自检发现问题：正文缺失 ' + missing.length + '，孤立正文 ' + orphan.length);
+    }
+    return lastHealthReport;
+  }catch(e){
+    if(info) info.textContent = '自检失败：' + (e.message || e);
+    log.warn('数据自检失败: ' + (e.message || e));
+    return null;
+  }
+}
+async function repairHealth(){
+  const report = lastHealthReport || await runHealthCheck(true);
+  if(!report){ toast('请先运行自检'); return; }
+  if(!report.missing.length && !report.orphan.length){ toast('没有需要修复的问题'); return; }
+  const ok = await confirmDanger('修复数据', `将删除 ${report.orphan.length} 条孤立正文，并标记 ${report.missing.length} 本正文缺失的书。确定继续？`, '开始修复');
+  if(!ok) return;
+  let removed = 0;
+  for(const key of report.orphan){
+    try{ await deleteBookContent(key); removed++; }catch(e){ log.warn('删除孤立正文失败: ' + key); }
+  }
+  for(const id of report.missing){
+    const book = (state.books || []).find(b=>b.id===id);
+    if(book) book.missingContent = true;
+  }
+  save();
+  renderBooks();
+  await runHealthCheck(false);
+  toast('修复完成：删除孤立正文 ' + removed + ' 条');
+  log.info('数据修复完成：孤立正文 ' + removed + '，缺失标记 ' + report.missing.length);
+}
+$('#healthRun').onclick = ()=>runHealthCheck(false);
+$('#healthRepair').onclick = ()=>repairHealth();
+setTimeout(()=>{ runHealthCheck(true).catch(()=>{}); }, 2500);
 
 /* =========================================================
    配置应用（主题 / 背景 / 动画）
@@ -6352,6 +6542,7 @@ $('#fullBackup').onclick = async ()=>{
 $('#fullRestore').onclick = ()=>$('#fullRestoreFile').click();
 async function applyFullBackup(data){
   await verifyBackupIntegrity(data);
+  pushSnapshot('恢复备份前');
   const snapshotState = JSON.stringify(state);
   const snapshotCfg = JSON.stringify(appCfg);
   const previousMusic = new Map();
@@ -7430,6 +7621,7 @@ $('#memoList').addEventListener('click', async e=>{
     const second = await confirmDanger('再次确认删除',
       '磁盘文件删除后不可恢复。请再次确认：同时删除备忘和磁盘文件。', '确认删除');
     if(!second) return;
+    pushSnapshot('删除备忘前');
     let disk = { ok:true, deleted:false };
     if(memo.path || memo.uri){
       if(window.AndroidBridge && AndroidBridge.deleteMemo){
@@ -7521,6 +7713,12 @@ async function deleteBookContent(id){
     tx.oncomplete = resolve;
     tx.onerror = ()=>reject(tx.error || new Error('删除书籍失败'));
   });
+}
+
+async function bookContentKeys(){
+  const db = await openBookDB();
+  const tx = db.transaction('books', 'readonly');
+  return dbRequest(tx.objectStore('books').getAllKeys());
 }
 
 const readerState = {
@@ -7831,6 +8029,27 @@ async function importBookForReader(file){
   if(!supported.includes(ext)){
     throw new Error('支持 TXT / MD / JSON / DOCX / EPUB / ODT / RTF / HTML；旧版 DOC 请另存为 DOCX');
   }
+  if(['docx','epub','odt'].includes(ext)){
+    try{
+      const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+      if(!(head[0] === 0x50 && head[1] === 0x4B)){
+        throw new Error('文件不是有效的 ZIP 格式（' + ext.toUpperCase() + '）');
+      }
+    }catch(e){
+      if(/不是有效/.test(e.message || '')) throw e;
+      throw new Error('无法读取文件头，文件可能已损坏');
+    }
+  }
+  try{
+    if(navigator.storage && navigator.storage.estimate){
+      const est = await navigator.storage.estimate();
+      if(est.quota && (est.usage || 0) + file.size * 1.2 > est.quota * 0.95){
+        throw new Error('存储空间不足，无法导入 ' + fmtSize(file.size) + ' 的书');
+      }
+    }
+  }catch(e){
+    if(/存储空间不足/.test(e.message || '')) throw e;
+  }
   const text = await withLoading('正在解析 ' + ext.toUpperCase() + ' · ' + fmtSize(file.size) + '…', async ()=>{
     let value = await extractBookText(file, ext);
     if(!value || !value.trim()) throw new Error('文件内容为空');
@@ -7853,6 +8072,13 @@ async function importBookForReader(file){
     if(/存储空间不足/.test(e.message || '')) throw e;
   }
   await putBookContent(id, text, file.name);
+  if(text.length <= 10 * 1024 * 1024){
+    const verify = await getBookContent(id);
+    if(!verify || String(verify.content || '').length !== text.length){
+      try{ await deleteBookContent(id); }catch(e){}
+      throw new Error('书籍正文写入校验失败，请重试');
+    }
+  }
   const binary = ['pdf','docx','epub','odt','rtf','html','htm'].includes(ext);
   const baseName = file.name.replace(/\.[^.]+$/,'') || file.name;
   const saveName = binary ? baseName + '_' + ext + '.txt' : file.name;
@@ -7878,6 +8104,16 @@ function setPdfImportUI(show, text){
   box.style.display = show ? 'block' : 'none';
   if(show) box.textContent = text || '正在渲染 PDF…';
 }
+window.onNativeMemoryPressure = function(level){
+  try{
+    flushSave();
+    log.warn('系统内存压力，已强制保存数据: level=' + level);
+    if(Number(level) >= 80){
+      document.documentElement.dataset.perf = 'low';
+      if(readerState.open) renderReader();
+    }
+  }catch(e){}
+};
 window.onNativePdfImportProgress = function(done, total){
   setPdfImportUI(true, '正在渲染 PDF：' + done + ' / ' + total + ' 页');
 };
@@ -7895,6 +8131,7 @@ window.onNativePdfBookImported = function(json){
     const book = {
       id:uid(), name:data.name || 'PDF 书籍', format:'pdf', kind:'pdf-images',
       pdfId:String(data.id), pageCount:Number(data.pages) || 0,
+      failedPages:Number(data.failed) || 0,
       pageBase:'/media/pdfbooks/' + encodeURIComponent(data.id) + '/page_',
       size:Number(data.size) || 0, contentSize:0, extracted:true, readOnly:true, recipeCount:0,
       lastPage:0, lastScroll:0, importedAt:new Date().toISOString()
@@ -7902,7 +8139,9 @@ window.onNativePdfBookImported = function(json){
     state.books.push(book);
     save();
     renderBooks();
-    toast('已加入书库（PDF 图片阅读，未导入菜品目录）');
+    toast(book.failedPages > 0
+      ? '已加入书库：' + book.pageCount + ' 页，其中 ' + book.failedPages + ' 页显示占位图'
+      : '已加入书库（PDF 图片阅读，未导入菜品目录）');
     log.info('PDF 图片书籍导入: ' + book.name + ' · ' + book.pageCount + ' 页');
   }catch(e){
     toast('PDF 导入回调失败：' + (e.message || e));
@@ -7929,7 +8168,7 @@ function renderBooks(){
   }
   box.innerHTML = books.map(b=>`
     <div class="book-item">
-      <div class="book-item-head"><b>📖 ${esc(b.name)}</b><span class="mini">${esc((b.format||'txt').toUpperCase())}</span><span class="book-readonly">仅阅读</span></div>
+      <div class="book-item-head"><b>📖 ${esc(b.name)}</b><span class="mini">${esc((b.format||'txt').toUpperCase())}</span><span class="book-readonly">仅阅读</span>${b.missingContent?'<span class="book-readonly">正文缺失</span>':''}</div>
       <div class="book-meta">${b.kind === 'pdf-images' ? (b.pageCount || 0) + ' 页 · ' + fmtSize(b.size || 0) : (b.contentSize || b.size ? fmtSize(b.contentSize || b.size) : '') + ' · ' + esc(b.path || '')}</div>
       <div class="book-actions">
         <button class="mini" data-book-open="${esc(b.id)}" type="button">阅读</button>
@@ -7947,6 +8186,7 @@ function renderBooks(){
       if(!book) return;
       const ok = await confirmDanger('移除菜谱书', `将从书库移除《${book.name}》，并删除保存到文件夹里的书籍文本。已导入的菜品不会删除。`, '确认移除');
       if(!ok) return;
+      pushSnapshot('移除书籍前');
       let disk = { ok:true, deleted:false };
       if(book.kind === 'pdf-images' && book.pdfId && window.AndroidBridge && AndroidBridge.deletePdfBook){
         try{ AndroidBridge.deletePdfBook(book.pdfId); disk.deleted = true; }catch(e){ log.warn('删除 PDF 页面失败: ' + (e.message||e)); }
@@ -8323,6 +8563,7 @@ async function importBookLibraryPackage(file){
     if(!isNew && !isLegacy) throw new Error('不是有效的菜谱书库包');
     const ok = await confirmDanger('导入菜谱书库', `将合并 ${pkg.books.length} 本书到当前书库，不会自动拆分成菜品。`, '合并导入');
     if(!ok) return;
+    pushSnapshot('导入书库包前');
     const ids = new Set((state.books||[]).map(b=>b.id));
     let added = 0, withContent = 0;
     for(const b of pkg.books){
@@ -9728,6 +9969,7 @@ function switchSettingsTab(tab){
       loadDietUI(); renderCookHistory(); renderProfiles(); loadWebdavUI();
       loadPrefsUI(); updateBackupInfo(); renderDiag(); checkStorageHealth();
       updateVideoDirInfo(); updateMemoDirInfo(); updateBookDirInfo();
+      renderSnapshotInfo();
     }catch(e){ log.error('刷新数据设置失败: ' + (e.message||e)); }
   }
 }
@@ -10103,7 +10345,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.44';
+const APP_VERSION_FALLBACK = '3.45';
 
 function getAppVersionKey(){
   let version = '';
