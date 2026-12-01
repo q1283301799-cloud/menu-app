@@ -1312,7 +1312,7 @@ body.terms-blocked{overflow:hidden}
 
     <div class="card" id="bookLibraryCard" style="margin-bottom:14px">
       <h4 style="margin-bottom:6px">菜谱书库（仅阅读）</h4>
-      <p class="hint" style="margin:0 0 10px">导入的书籍只保存到书库供阅读，<b>不会导入菜品目录、不会生成菜品</b>。支持 TXT / Markdown / JSON / PDF / DOCX / EPUB / ODT / RTF / HTML；PDF 为文字型 PDF，扫描版需先 OCR。</p>
+      <p class="hint" style="margin:0 0 10px">导入的书籍只保存到书库供阅读，<b>不会导入菜品目录、不会生成菜品</b>。支持 TXT / Markdown / JSON / PDF / DOCX / EPUB / ODT / RTF / HTML；单个文件最大 300MB，PDF 为文字型 PDF，扫描版需先 OCR。</p>
       <div class="backup-info" id="bookDirInfo">正在读取菜谱书存放位置…</div>
       <div class="row" style="margin:10px 0">
         <button class="btn" id="bookPickDir" style="flex:1" type="button">选择存放位置</button>
@@ -7497,8 +7497,10 @@ async function deleteBookContent(id){
 }
 
 const readerState = {
-  book:null, content:'', pages:[], page:0, fontSize:18, theme:'light', mode:'page', open:false
+  book:null, content:'', pages:[], page:0, fontSize:18, theme:'light', mode:'page', open:false,
+  chunked:false, charsPerPage:0
 };
+const READER_SCROLL_LIMIT = 2 * 1024 * 1024;
 
 function readerThemeValue(){
   if(readerState.theme === 'dark') return 'dark';
@@ -7532,14 +7534,23 @@ function readerTextHtml(text){
 
 function paginateReader(){
   const content = readerState.content;
-  if(readerState.mode === 'scroll'){
-    readerState.pages = [content];
-    readerState.page = 0;
-    return;
-  }
   const box = $('#readerContent');
   const height = Math.max(240, box ? box.clientHeight : 480);
   const charsPerPage = Math.max(260, Math.floor(height / (readerState.fontSize * 1.9)) * 24);
+  if(readerState.mode === 'scroll'){
+    readerState.pages = [content];
+    readerState.chunked = false;
+    readerState.page = 0;
+    return;
+  }
+  if(content.length > READER_SCROLL_LIMIT){
+    readerState.chunked = true;
+    readerState.charsPerPage = charsPerPage;
+    readerState.pages = [];
+    readerState.page = Math.max(0, Math.min(Math.ceil(content.length / charsPerPage) - 1, readerState.page));
+    return;
+  }
+  readerState.chunked = false;
   const paragraphs = content.split(/\n{2,}/);
   const pages = [];
   let current = '';
@@ -7579,17 +7590,29 @@ function applyReaderSettings(){
   if(box) box.style.fontSize = readerState.fontSize + 'px';
 }
 
+function readerPageCount(){
+  return readerState.chunked
+    ? Math.ceil(readerState.content.length / Math.max(1, readerState.charsPerPage))
+    : readerState.pages.length;
+}
+function readerPageText(index){
+  if(readerState.chunked){
+    const start = index * readerState.charsPerPage;
+    return readerState.content.slice(start, start + readerState.charsPerPage);
+  }
+  return readerState.pages[index] || '';
+}
 function renderReader(){
   applyReaderSettings();
   const box = $('#readerContent');
   if(!box) return;
-  const text = readerState.mode === 'scroll' ? readerState.content : (readerState.pages[readerState.page] || '');
+  const text = readerState.mode === 'scroll' ? readerState.content : readerPageText(readerState.page);
   box.innerHTML = '<div class="reader-content-inner">' + readerTextHtml(text) + '</div>';
   const info = $('#readerPageInfo');
   if(info){
     info.textContent = readerState.mode === 'scroll'
       ? '滚动阅读'
-      : (readerState.page + 1) + ' / ' + readerState.pages.length;
+      : (readerState.page + 1) + ' / ' + readerPageCount();
   }
   if(readerState.mode === 'scroll'){
     box.scrollTop = readerState.book ? (readerState.book.lastScroll || 0) : 0;
@@ -7610,6 +7633,10 @@ async function openReader(id){
     readerState.fontSize = Math.max(14, Math.min(28, Number(appCfg.readerFont) || 18));
     readerState.theme = appCfg.readerTheme || 'light';
     readerState.mode = appCfg.readerMode || 'page';
+    if(readerState.content.length > READER_SCROLL_LIMIT && readerState.mode === 'scroll'){
+      readerState.mode = 'page';
+      toast('大文件已切换到翻页模式，避免一次渲染整本书');
+    }
     readerState.page = book.lastPage || 0;
     readerState.open = true;
     $('#readerTitle').textContent = book.name;
@@ -7645,7 +7672,7 @@ function readerTurn(delta){
     return;
   }
   const next = readerState.page + delta;
-  if(next < 0 || next >= readerState.pages.length) return;
+  if(next < 0 || next >= readerPageCount()) return;
   readerState.page = next;
   renderReader();
   if(readerState.book){
@@ -7669,6 +7696,10 @@ $('#readerFontPlus').onclick = ()=>setReaderFont(2);
 $('#readerPrev').onclick = ()=>readerTurn(-1);
 $('#readerNext').onclick = ()=>readerTurn(1);
 $('#readerModeToggle').onclick = ()=>{
+  if(readerState.mode === 'page' && readerState.content.length > READER_SCROLL_LIMIT){
+    toast('大文件请使用翻页模式，避免一次渲染整本书');
+    return;
+  }
   readerState.mode = readerState.mode === 'page' ? 'scroll' : 'page';
   appCfg.readerMode = readerState.mode;
   saveCfg();
@@ -7716,22 +7747,38 @@ document.addEventListener('keydown', e=>{
 });
 
 async function importBookForReader(file){
-  if(file.size > 20 * 1024 * 1024) throw new Error('书籍文件超过 20MB');
+  const MAX_BOOK_FILE_SIZE = 300 * 1024 * 1024;
+  if(file.size > MAX_BOOK_FILE_SIZE) throw new Error('书籍文件超过 300MB');
+  if(file.size > 100 * 1024 * 1024){
+    const ok = confirm('文件约 ' + fmtSize(file.size) + '，解析和阅读可能较慢，确定继续吗？');
+    if(!ok) return;
+  }
   const ext = bookExt(file.name);
   const supported = ['txt','md','markdown','json','pdf','docx','epub','odt','rtf','html','htm'];
   if(!supported.includes(ext)){
     throw new Error('支持 TXT / MD / JSON / PDF / DOCX / EPUB / ODT / RTF / HTML；旧版 DOC 请另存为 DOCX');
   }
-  const text = await withLoading('正在解析 ' + ext.toUpperCase() + '…', async ()=>{
+  const text = await withLoading('正在解析 ' + ext.toUpperCase() + ' · ' + fmtSize(file.size) + '…', async ()=>{
     let value = await extractBookText(file, ext);
     if(!value || !value.trim()) throw new Error('文件内容为空');
     if(ext === 'json'){
       try{ value = JSON.stringify(JSON.parse(value), null, 2); }catch(e){ /* 保留原文 */ }
     }
+    if(value.length > 300 * 1024 * 1024) throw new Error('解析后的正文超过 300MB');
     return value;
   });
   const id = uid();
-  const size = new Blob([text]).size;
+  const size = text.length < 50 * 1024 * 1024 ? new Blob([text]).size : text.length * 2;
+  try{
+    if(navigator.storage && navigator.storage.estimate){
+      const est = await navigator.storage.estimate();
+      if(est.quota && est.quota > 0 && (est.usage || 0) + size > est.quota * 0.9){
+        throw new Error('存储空间不足，无法保存这本 ' + fmtSize(file.size) + ' 的书');
+      }
+    }
+  }catch(e){
+    if(/存储空间不足/.test(e.message || '')) throw e;
+  }
   await putBookContent(id, text, file.name);
   const binary = ['pdf','docx','epub','odt','rtf','html','htm'].includes(ext);
   const baseName = file.name.replace(/\.[^.]+$/,'') || file.name;
@@ -7744,7 +7791,7 @@ async function importBookForReader(file){
   state.books = state.books || [];
   state.books.push(meta);
   save();
-  if(window.AndroidBridge && AndroidBridge.saveFileEx){
+  if(window.AndroidBridge && AndroidBridge.saveFileEx && file.size <= 100 * 1024 * 1024){
     try{ AndroidBridge.saveFileEx(saveName, utf8ToBase64(text), 'books'); }catch(e){ log.warn('保存书籍失败: '+(e.message||e)); }
   }
   renderBooks();
@@ -9962,7 +10009,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.36';
+const APP_VERSION_FALLBACK = '3.37';
 
 function getAppVersionKey(){
   let version = '';
