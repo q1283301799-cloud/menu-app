@@ -1315,7 +1315,7 @@ public class MainActivity extends Activity {
             try {
                 if (assetPath == null || !assetPath.startsWith("music/")) return false;
                 String fileName = assetPath.substring("music/".length()).replaceAll("[^a-zA-Z0-9._-]", "_");
-                File cache = new File(getCacheDir(), "builtin_" + fileName);
+                File cache = new File(getCacheDir(), "builtin_v4_" + fileName);
                 if (!cache.exists() || cache.length() == 0) {
                     InputStream is = getAssets().open(assetPath);
                     FileOutputStream fos = new FileOutputStream(cache);
@@ -1324,9 +1324,19 @@ public class MainActivity extends Activity {
                     while ((n = is.read(buf)) > 0) fos.write(buf, 0, n);
                     is.close();
                     fos.close();
+                    if (cache.length() == 0) throw new IOException("empty music asset");
                 }
                 stopBuiltinMusicInternal();
                 MediaPlayer mp = new MediaPlayer();
+                mp.setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build());
+                mp.setOnErrorListener(new MediaPlayer.OnErrorListener() {
+                    public boolean onError(MediaPlayer player, int what, int extra) {
+                        return true;
+                    }
+                });
                 mp.setDataSource(cache.getAbsolutePath());
                 mp.setLooping(true);
                 mp.setVolume(1f, 1f);

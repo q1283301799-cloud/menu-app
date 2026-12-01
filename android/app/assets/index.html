@@ -7989,7 +7989,12 @@ const BUILTIN_MUSIC = [
   { name:'炊烟', file:'music/smoke.mp3' },
   { name:'山雨', file:'music/rain.mp3' },
   { name:'归途', file:'music/home.mp3' },
-  { name:'星夜', file:'music/night.mp3' }
+  { name:'星夜', file:'music/night.mp3' },
+  { name:'春风', file:'music/spring.mp3' },
+  { name:'夏日', file:'music/summer.mp3' },
+  { name:'秋叶', file:'music/autumn.mp3' },
+  { name:'冬雪', file:'music/winter.mp3' },
+  { name:'长夜', file:'music/longnight.mp3' }
 ];
 
 let musicDBPromise = null;
@@ -8223,12 +8228,14 @@ async function playMusic(){
       if(!track || !track.file) throw new Error('内置音频不存在');
       try{
         musicUrl = new URL(track.file, location.href).href;
+        if(String(musicUrl).startsWith('http')) musicUrl += '?v=' + encodeURIComponent(APP_VERSION_FALLBACK);
       }catch(e){
         musicUrl = track.file;
       }
       musicAudio = new Audio(musicUrl);
     }
     const audioEl = musicAudio;
+    audioEl.preload = 'auto';
     audioEl.loop = true;
     audioEl.volume = (+$('#musicVolume')?.value || 55) / 100;
     audioEl.onerror = ()=>{
@@ -8249,6 +8256,7 @@ async function playMusic(){
       musicPlaying = true;
       updateMusicUI();
     };
+    audioEl.load();
     await audioEl.play();
     musicLoadedKey = key;
     musicPlaying = true;
@@ -9010,7 +9018,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.19';
+const APP_VERSION_FALLBACK = '3.20';
 
 function getAppVersionKey(){
   let version = '';

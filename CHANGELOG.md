@@ -1,5 +1,17 @@
 # 更新记录
 
+## v3.20 — 2026-12-01
+
+- 修复内置音乐 `Failed to load because no supported source was found`
+- 原生 MediaPlayer 增加 USAGE_MEDIA / CONTENT_TYPE_MUSIC 音频属性
+- 缓存文件升级为 `builtin_v4_`，避免旧版本缓存的损坏音频
+- 内置 MP3 统一为 44.1kHz、48kbps，提高 Android 兼容性
+- HTMLAudio 回退增加 preload、load() 和版本查询参数，避开旧缓存
+- 新增 5 首原创音乐：春风、夏日、秋叶、冬雪、长夜
+- 内置音乐总数 10 首，约 2.4MB
+- 测试：10 首列表、播放、切歌、设置面板、控制台零错误
+- 未真机验证：Android MediaPlayer 扬声器/耳机输出
+
 ## v3.19 — 2026-12-01
 
 - 数据页和外观页集成到全局右上角设置

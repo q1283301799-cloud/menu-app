@@ -1,4 +1,4 @@
-﻿# Menu · 菜单
+# Menu · 菜单
 
 一个**本地优先**的 Android 菜品、菜单、采购和烹饪计时应用。界面是一个单文件 WebView 应用，外层使用原生 `WebView + LocalServer`，视频播放、SAF 文件夹选择、自定义铃声等能力通过 `AndroidBridge` 调用原生实现。
 
@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.19**（versionCode 40）
+> 当前版本：**3.20**（versionCode 41）
 >
-> Release APK：[`release/menu-v3.19-arm64.apk`](release/menu-v3.19-arm64.apk)
+> Release APK：[`release/menu-v3.20-arm64.apk`](release/menu-v3.20-arm64.apk)
 >
-> SHA-256：`9c694d0d7336136cf4a0e33f2bca2b47aea2ef8275ede6c140f0abaa28cbcbee`
+> SHA-256：`27cb2bd44b6491287b6550a06c90dc79c71f5c9bad640894425b768a8d497513`
 >
-> 主包 arm64 约 7.72MB；32 位老设备用 `menu-v3.19-armv7.apk`；不确定架构用 `menu-v3.19-universal.apk`。内置 5 首原创音乐约 1.0MB。
+> 主包 arm64 约 9.13MB；32 位老设备用 `menu-v3.20-armv7.apk`；不确定架构用 `menu-v3.20-universal.apk`。内置 10 首原创音乐约 2.4MB。
 
 ## 截图
 
@@ -162,8 +162,8 @@
 - 高度仪显示定位时间戳，避免误读旧数据
 
 ### 背景音乐播放器
-- 工具页内置 5 首原创编曲：晨光、炊烟、山雨、归途、星夜
-- 40 秒、40kbps MP3，5 首合计约 1.0MB
+- 工具页内置 10 首原创编曲：晨光、炊烟、山雨、归途、星夜、春风、夏日、秋叶、冬雪、长夜
+- 40 秒、44.1kHz/48kbps MP3，10 首合计约 2.4MB
 - 音频为项目原创合成，不使用《舌尖上的中国》或任何第三方版权音乐
 - 支持上一首/下一首、播放/暂停、音量
 - 左划曲目可置顶或删除；内置曲目不可删除，本地曲目会同时删除音频数据
@@ -246,7 +246,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v3.19-arm64.apk`](release/menu-v3.19-arm64.apk)
+1. 下载 [`release/menu-v3.20-arm64.apk`](release/menu-v3.20-arm64.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -318,7 +318,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v3.19-arm64.apk
+│  ├─ menu-v3.20-arm64.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -372,6 +372,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
 
 
 
