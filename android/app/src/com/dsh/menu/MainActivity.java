@@ -18,6 +18,9 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.database.Cursor;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.pdf.PdfRenderer;
+import android.os.ParcelFileDescriptor;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -104,8 +107,10 @@ public class MainActivity extends Activity {
     private static final int REQ_NOTIFY = 1009;
     private static final int REQ_MUSIC_FOLDER = 1010;
     private static final int REQ_FONT_FOLDER = 1011;
+    private static final int REQ_PDF_BOOK = 1012;
     private volatile boolean musicImportCancelled = false;
     private volatile boolean fontScanning = false;
+    private volatile boolean pdfBookCancelled = false;
     private static final String PREFS = "menu_prefs";
     private static final String DOWNLOADS_ROOT_URI =
             "content://com.android.providers.downloads.documents/root/downloads";
@@ -524,6 +529,14 @@ public class MainActivity extends Activity {
                 }).start();
             } else {
                 toast("未选择音乐文件夹");
+            }
+            return;
+        }
+        if (requestCode == REQ_PDF_BOOK) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                startPdfImport(data.getData());
+            } else {
+                toast("未选择 PDF 文件");
             }
             return;
         }
@@ -988,6 +1001,131 @@ public class MainActivity extends Activity {
         } finally {
             if (cursor != null) cursor.close();
         }
+    }
+
+    /* ---------------- PDF 书籍：原生渲染为图片 ---------------- */
+
+    private void startPdfImport(final Uri uri) {
+        pdfBookCancelled = false;
+        importDialog = ProgressDialog.show(this, "导入 PDF", "正在渲染页面…", true, true);
+        importDialog.setOnCancelListener(new DialogInterface.OnCancelListener() {
+            public void onCancel(DialogInterface dialog) {
+                pdfBookCancelled = true;
+            }
+        });
+        new Thread(new Runnable() {
+            public void run() {
+                importPdfBook(uri);
+            }
+        }).start();
+    }
+
+    private void importPdfBook(final Uri uri) {
+        ParcelFileDescriptor pfd = null;
+        PdfRenderer renderer = null;
+        File outDir = null;
+        try {
+            String display = queryDisplayName(uri);
+            long sourceSize = -1;
+            Cursor c = null;
+            try {
+                c = getContentResolver().query(uri, new String[]{OpenableColumns.SIZE}, null, null, null);
+                if (c != null && c.moveToFirst()) {
+                    int idx = c.getColumnIndex(OpenableColumns.SIZE);
+                    if (idx >= 0 && !c.isNull(idx)) sourceSize = c.getLong(idx);
+                }
+            } finally {
+                if (c != null) c.close();
+            }
+            if (sourceSize > 500L * 1024 * 1024) throw new IOException("PDF 超过 500MB");
+            pfd = getContentResolver().openFileDescriptor(uri, "r");
+            if (pfd == null) throw new IOException("无法读取 PDF");
+            renderer = new PdfRenderer(pfd);
+            int total = Math.min(renderer.getPageCount(), 1000);
+            if (total <= 0) throw new IOException("PDF 没有页面");
+            String id = UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+            outDir = new File(mediaDir, "pdfbooks/" + id);
+            if (!outDir.exists() && !outDir.mkdirs()) throw new IOException("无法创建 PDF 目录");
+            long rendered = 0;
+            for (int i = 0; i < total; i++) {
+                if (pdfBookCancelled) break;
+                PdfRenderer.Page page = renderer.openPage(i);
+                try {
+                    int pw = Math.max(1, page.getWidth());
+                    int ph = Math.max(1, page.getHeight());
+                    double scale = Math.min(1.0, 1600.0 / pw);
+                    if (ph * scale > 3200) scale = 3200.0 / ph;
+                    int bw = Math.max(1, (int) Math.round(pw * scale));
+                    int bh = Math.max(1, (int) Math.round(ph * scale));
+                    Bitmap bitmap = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+                    try {
+                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+                        File pageFile = new File(outDir, String.format(Locale.US, "page_%04d.jpg", i + 1));
+                        FileOutputStream fos = new FileOutputStream(pageFile);
+                        bitmap.compress(Bitmap.CompressFormat.JPEG, 82, fos);
+                        fos.close();
+                        rendered += pageFile.length();
+                    } finally {
+                        bitmap.recycle();
+                    }
+                } finally {
+                    page.close();
+                }
+                final int done = i + 1;
+                notifyJsOnUi("onNativePdfImportProgress", String.valueOf(done), String.valueOf(total));
+                if ((i + 1) % 10 == 0) {
+                    File targetDir = mediaDir;
+                    long freeNow = new StatFs(targetDir.getAbsolutePath()).getAvailableBytes();
+                    if (freeNow < 100L * 1024 * 1024) {
+                        throw new IOException("存储空间不足，PDF 渲染已停止");
+                    }
+                }
+            }
+            if (pdfBookCancelled) {
+                deleteRecursive(outDir);
+                notifyJsOnUi("onNativePdfImportCancelled", "");
+                runOnUiThread(new Runnable() {
+                    public void run() { dismissImportDialog(); }
+                });
+                return;
+            }
+            JSONObject result = new JSONObject();
+            result.put("id", id);
+            result.put("name", display == null || display.isEmpty() ? "PDF 书籍" : display);
+            result.put("pages", total);
+            result.put("size", rendered);
+            result.put("format", "pdf");
+            final String json = result.toString();
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    dismissImportDialog();
+                    notifyJs("onNativePdfBookImported", json);
+                    toast("PDF 已渲染为图片书籍");
+                }
+            });
+        } catch (final Throwable e) {
+            if (outDir != null) deleteRecursive(outDir);
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    dismissImportDialog();
+                    toast("PDF 导入失败：" + (e.getMessage() == null ? "未知错误" : e.getMessage()));
+                }
+            });
+        } finally {
+            try { if (renderer != null) renderer.close(); } catch (Throwable ignored) { }
+            try { if (pfd != null) pfd.close(); } catch (Throwable ignored) { }
+        }
+    }
+
+    private void deleteRecursive(File file) {
+        try {
+            if (file == null || !file.exists()) return;
+            File[] children = file.listFiles();
+            if (children != null) {
+                for (File child : children) deleteRecursive(child);
+            }
+            file.delete();
+        } catch (Throwable ignored) { }
     }
 
     /* ---------------- 字体文件夹 ---------------- */
@@ -1673,25 +1811,38 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String getAssetBase64(String path) {
-            if (path == null) return "";
-            try {
-                String clean = path.replace("..", "").replace("\\", "/");
-                if (clean.startsWith("/")) clean = clean.substring(1);
-                if (!clean.startsWith("vendor/")) return "";
-                InputStream is = getAssets().open(clean);
-                ByteArrayOutputStream bos = new ByteArrayOutputStream();
-                byte[] buf = new byte[32768];
-                int n;
-                while ((n = is.read(buf)) > 0) {
-                    bos.write(buf, 0, n);
-                    if (bos.size() > 8 * 1024 * 1024) break;
+        public void pickPdfBook() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        intent.addCategory(Intent.CATEGORY_OPENABLE);
+                        intent.setType("application/pdf");
+                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivityForResult(intent, REQ_PDF_BOOK);
+                    } catch (Throwable e) {
+                        toast("无法打开 PDF 选择器");
+                    }
                 }
-                is.close();
-                return Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
-            } catch (Throwable e) {
-                return "";
-            }
+            });
+        }
+
+        @JavascriptInterface
+        public void cancelPdfImport() {
+            pdfBookCancelled = true;
+        }
+
+        @JavascriptInterface
+        public void deletePdfBook(final String id) {
+            new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        if (id != null && id.matches("[A-Za-z0-9_-]{1,80}")) {
+                            deleteRecursive(new File(mediaDir, "pdfbooks/" + id));
+                        }
+                    } catch (Throwable ignored) { }
+                }
+            }).start();
         }
 
         @JavascriptInterface

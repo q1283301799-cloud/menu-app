@@ -1,5 +1,17 @@
 # 更新记录
 
+## v3.41 — 2026-12-01
+
+- 参考 Legado 本地书实现，PDF 改为 Android 原生 PdfRenderer 图片阅读
+- 新增「添加 PDF（图片阅读，推荐）」按钮
+- PDF 逐页渲染 JPEG，支持进度/取消/删除清理/上次页码
+- 彻底解决 PDF 中文乱码和 PDF.js 加载失败
+- 移除 PDF.js 主库、worker 和动态加载代码
+- fflate 直接内联进 HTML，彻底解决 ZIP 解压库不可用
+- DOCX / EPUB / ODT 解析稳定
+- APK 10.56MB → 10.16MB
+- PDF 上限 500MB，最多 1000 页
+
 ## v3.40 — 2026-12-01
 
 - 修复“ZIP 解压库不可用”
