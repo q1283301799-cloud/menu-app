@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.11**（versionCode 32）
+> 当前版本：**3.12**（versionCode 33）
 >
-> Release APK：[`release/menu-v3.11-arm64.apk`](release/menu-v3.11-arm64.apk)
+> Release APK：[`release/menu-v3.12-arm64.apk`](release/menu-v3.12-arm64.apk)
 >
-> SHA-256：`eee80962530a181e3d73b2e863380762651366e1741d96994dc63821b0fa64af`
+> SHA-256：`4e27555cd906d021995bd7bb40845082408f38288c2979d392893a55fa94de1a`
 >
-> 主包 arm64 约 8.23MB；32 位老设备用 `menu-v3.11-armv7.apk`；不确定架构用 `menu-v3.11-universal.apk`。内置 4 首原创音乐约 1.54MB，因此比 v3.8 略大。
+> 主包 arm64 约 8.23MB；32 位老设备用 `menu-v3.12-armv7.apk`；不确定架构用 `menu-v3.12-universal.apk`。内置 4 首原创音乐约 1.54MB，因此比 v3.8 略大。
 
 ## 截图
 
@@ -69,6 +69,14 @@
 - 菜品含匹配食材时，菜品卡和详情显示 ⚠ 提示
 - 购物页顶部汇总本次菜单命中的忌口/过敏原
 - 仅按食材名称做文本匹配，不能替代配料表或医生建议
+
+### 做饭模式 / 做饭历史
+- 菜品详情点「开始做饭」进入全屏逐步模式
+- 步骤支持配图、上一步/下一步、份量 1–20 人份换算
+- 每步可启动 1/3/5/10 分钟计时，结束震动/提示音
+- 尽量保持屏幕常亮
+- 完成后自动增加做饭次数、最近做饭日期，并写入历史
+- 数据页可查看/清空最近 300 条做饭历史
 
 ### 备忘录
 - 新建/编辑/预览/删除备忘，列表按更新时间排序
@@ -146,7 +154,15 @@
 - 用于生成内置曲目的脚本在 `tools/compose_music.py`
 - 全局悬浮唱片：可拖动、点击暂停/播放，播放时唱片旋转，位置会保存
 - 悬浮唱片可隐藏，工具页可重新显示
+- 支持 15/30/60/90 分钟睡眠定时，到点自动暂停
+- 支持 MediaSession 元数据和锁屏/通知栏播放控制（取决于系统 WebView）
 - 不是后台服务，App 被系统回收时播放会停止
+
+### 家庭库存与保质期
+- 购物页可添加食材库存、数量和保质期
+- 显示已过期、临期（3 天内）和正常状态
+- 购物清单会标注「家中已有」，不会自动删除
+- 库存数据只保存在本机
 
 ### 背景与外观
 - 独立选项卡：背景图、透明度、模糊度、深色/浅色
@@ -176,6 +192,9 @@
 
 ### 视频、图片与备份
 - 视频/图片通过系统选择器导入，以文件形式保存在 App 私有外部目录，不占 localStorage
+- 数据页支持「完整备份（含书库/音乐）」，包含菜品、菜单、备忘、书库正文、自定义音乐、忌口、库存和做饭历史
+- 完整备份可恢复；恢复前会二次确认，恢复完成后自动重新加载
+- 完整备份不包含 P2P 下载文件和视频原文件
 - 页面只保存媒体 URL；本地 HTTP 服务支持 Range，可拖动视频进度
 - 图片可改文件名、改保存子目录
 - 导出/备份可选择 SAF 文件夹，结果持久化
@@ -188,7 +207,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v3.11-arm64.apk`](release/menu-v3.11-arm64.apk)
+1. 下载 [`release/menu-v3.12-arm64.apk`](release/menu-v3.12-arm64.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -260,7 +279,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v3.11-arm64.apk
+│  ├─ menu-v3.12-arm64.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -314,6 +333,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
 
 
 

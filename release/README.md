@@ -1,15 +1,15 @@
 # Release APK
 
-v3.11 按 ABI 拆分，优先下载与手机架构匹配的包：
+v3.12 按 ABI 拆分，优先下载与手机架构匹配的包：
 
 | 文件 | 适用设备 | 大小 | SHA-256 |
 |---|---|---:|---|
-| `menu-v3.11-arm64.apk` | 绝大多数现代 Android 手机（arm64-v8a） | 8,234,791 | `eee80962530a181e3d73b2e863380762651366e1741d96994dc63821b0fa64af` |
-| `menu-v3.11-armv7.apk` | 32 位 ARM 老设备（armeabi-v7a） | 7,448,361 | `bc3c4306957b8ac83bbbfba7434bade3492a2fd405565185468de820c6b149a4` |
-| `menu-v3.11-universal.apk` | 不确定架构 / 兼容备用 | 13,657,972 | `ef23d1324165305da6435e2c3e460c31ef850b5bd61bd9fb7f02ee517e6ba36f` |
+| `menu-v3.12-arm64.apk` | 绝大多数现代 Android 手机（arm64-v8a） | 8,238,887 | `4e27555cd906d021995bd7bb40845082408f38288c2979d392893a55fa94de1a` |
+| `menu-v3.12-armv7.apk` | 32 位 ARM 老设备（armeabi-v7a） | 7,448,361 | `22b6cfe8bcba0e93c31581489f3701d5a4985224c9637e5896a83a42517b406f` |
+| `menu-v3.12-universal.apk` | 不确定架构 / 兼容备用 | 13,662,068 | `799e76e9c3c8a6d668e33ed07d8d252dd2b239a5e9d45a0e316b698498ab828e` |
 
 - 包名：`com.dsh.menu`
-- 版本：3.11（versionCode 32）
+- 版本：3.12（versionCode 33）
 - 最低 Android：7.0（API 24）
 - 目标 Android：14（API 34）
 - 三个包使用同一维护者签名
@@ -17,10 +17,11 @@ v3.11 按 ABI 拆分，优先下载与手机架构匹配的包：
 校验：
 
 ```powershell
-Get-FileHash .\menu-v3.11-arm64.apk -Algorithm SHA256
+Get-FileHash .\menu-v3.12-arm64.apk -Algorithm SHA256
 ```
 
 > 仓库不包含签名私钥；如果你用源码自行构建，签名不同，无法直接覆盖安装本 APK。
+
 
 
 
