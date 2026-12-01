@@ -47,7 +47,7 @@ h1{font-size:26px;font-weight:600;letter-spacing:-.02em}
 .hint{color:var(--faint);font-size:12px;font-weight:400;margin-left:6px}
 .empty{color:var(--faint);font-size:14px}
 .block{width:100%;display:block}
-input[type=text],input[type=search],input[type=date],input[type=number],select,textarea{width:100%;padding:11px 13px;border:1px solid var(--line2);border-radius:10px;font-size:15px;font-family:inherit;color:var(--text);background:var(--card);outline:none;transition:border-color .15s;position:relative;z-index:3}
+input[type=text],input[type=search],input[type=url],input[type=date],input[type=number],select,textarea{width:100%;padding:11px 13px;border:1px solid var(--line2);border-radius:10px;font-size:15px;font-family:inherit;color:var(--text);background:var(--card);outline:none;transition:border-color .15s;position:relative;z-index:3}
 input:focus,select:focus,textarea:focus{border-color:var(--text)}
 textarea{resize:vertical;line-height:1.6}
 input[type=date]{-webkit-appearance:none;appearance:none}
@@ -152,6 +152,8 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .tool-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
 .tool-stat{background:#f7f6f3;border-radius:10px;padding:10px 12px;min-width:0}
 [data-theme="dark"] .tool-stat{background:#252525}
+.card label{display:block;font-size:13px;color:var(--muted);margin-bottom:12px}
+.card label input,.card label select,.card label textarea{margin-top:6px}
 .tool-stat b{display:block;font-size:17px;font-weight:600;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tool-stat span{font-size:11px;color:var(--faint)}
 .tool-status{font-size:12px;color:var(--muted);margin:8px 0 0;word-break:break-all}
@@ -317,7 +319,7 @@ body.terms-blocked{overflow:hidden}
 .timer-item .ti-time{font-size:13px;font-family:ui-monospace,Consolas,monospace;color:var(--muted)}
 .timer-item .ti-time.run{color:var(--warn);font-weight:600}
 .timer-item .ti-time.done{color:var(--ok);font-weight:600}
-.backup-info{font-size:12px;color:var(--muted);padding:8px 12px;background:#f9f8f5;border-radius:9px;margin-top:10px;position:relative;z-index:3;word-break:break-all}
+.backup-info{font-size:12px;color:var(--muted);padding:8px 12px;background:#f9f8f5;border-radius:9px;margin-top:10px;position:relative;z-index:3;word-break:break-all;white-space:pre-line}
 [data-theme="dark"] .backup-info{background:#252525}
 .backup-info.err{color:var(--danger)}
 .log-box{max-height:300px;overflow-y:auto;background:#1e1e1e;color:#ddd;border-radius:11px;padding:14px;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.6;position:relative;z-index:3}
@@ -331,7 +333,7 @@ body.terms-blocked{overflow:hidden}
 .log-line .log-type.error{color:#ff6b6b}
 .log-line .log-msg{flex:1;word-break:break-all;color:#bbb}
 .log-line .log-stack{width:100%;color:#777;font-size:11px;padding-left:20px;white-space:pre-wrap}
-.toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:rgba(23,23,23,.9);color:#fff;padding:10px 20px;border-radius:11px;font-size:14px;z-index:99;animation:pop .2s;white-space:nowrap;pointer-events:none}
+.toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(23,23,23,.92);color:#fff;padding:10px 18px;border-radius:11px;font-size:14px;z-index:99;animation:pop .2s;white-space:normal;text-align:center;word-break:break-word;max-width:calc(100vw - 32px);line-height:1.5;pointer-events:none}
 .env-warn{background:#fff3e0;color:#b26a00;border:1px solid #ffcc80;border-radius:11px;padding:10px 14px;font-size:13px;margin-bottom:14px;position:relative;z-index:3;line-height:1.6}
 [data-theme="dark"] .env-warn{background:#2a2010;color:#e0a040;border-color:#5a4010}
 .crash-fallback{position:fixed;inset:0;background:rgba(20,18,15,.55);z-index:100;display:none;align-items:center;justify-content:center;padding:16px}
@@ -423,7 +425,7 @@ body.terms-blocked{overflow:hidden}
   <header>
     <div class="title-wrap">
       <h1>菜单</h1>
-      <p class="sub">菜品 · 摇菜 · 三餐 · 周计划 · 购物 · 计时</p>
+      <p class="sub">菜品 · 摇菜 · 三餐 · 周计划 · 购物 · 计时 · 备忘 · 工具</p>
     </div>
     <button class="theme-toggle" id="themeToggle" title="切换深色模式">🌙</button>
   </header>
@@ -1334,8 +1336,10 @@ function readFileAsText(file){
 }
 function fmtSize(bytes){
   if(!bytes && bytes!==0) return '';
+  if(bytes < 1024) return Math.round(bytes) + ' B';
   if(bytes < 1024*1024) return (bytes/1024).toFixed(0)+' KB';
-  return (bytes/1024/1024).toFixed(1)+' MB';
+  if(bytes < 1024*1024*1024) return (bytes/1024/1024).toFixed(1)+' MB';
+  return (bytes/1024/1024/1024).toFixed(2)+' GB';
 }
 
 /* =========================================================
@@ -4748,7 +4752,7 @@ function refreshToolInfo(){
     set('#toolPss', fmtSize(info.pss));
     set('#toolCache', fmtSize(info.cache));
     set('#toolStorage', fmtSize(info.storageFree) + ' 可用');
-    set('#toolHeap', fmtSize(info.heapUsed) + ' / ' + fmtSize(info.heapMax));
+    set('#toolHeap', Math.round((info.heapUsed || 0) / 1048576) + ' / ' + Math.round((info.heapMax || 0) / 1048576) + ' MB');
   }catch(e){
     ['#toolMemUsed','#toolMemAvail','#toolPss','#toolCache','#toolStorage','#toolHeap']
       .forEach(id=>set(id, '读取失败'));
@@ -4806,6 +4810,14 @@ window.onNativeDownloadDone = function(ok, path, name, error){
     if(status) status.textContent = text;
     toast('下载完成：' + (name || ''));
     log.info('自定义下载完成: ' + text);
+  }else if(/取消|cancel/i.test(error || '')){
+    const bar = $('#dlProgressBar');
+    if(bar) bar.style.width = '0%';
+    if(status) status.textContent = '已取消';
+    const progressText = $('#dlProgressText');
+    if(progressText) progressText.textContent = '已取消';
+    toast('已取消下载');
+    log.info('自定义下载已取消');
   }else{
     const text = '下载失败：' + (error || '未知错误');
     if(status) status.textContent = text;
@@ -5027,6 +5039,17 @@ const EN = {
   '正在读取下载目录…':'Reading download folder…',
   '正在读取备忘录保存目录…':'Reading notes folder…',
   '正在读取视频目录…':'Reading video folder…',
+  '菜品 · 摇菜 · 三餐 · 周计划 · 购物 · 计时 · 备忘 · 工具':'Recipes · Random · Meals · Week · Shopping · Timer · Notes · Tools',
+  '下载线程':'Connections',
+  '1 线程（兼容）':'1 connection (compatible)',
+  '2 线程':'2 connections',
+  '4 线程（推荐）':'4 connections (recommended)',
+  '6 线程':'6 connections',
+  '8 线程（最快）':'8 connections (fastest)',
+  '取消下载':'Cancel download',
+  '准备下载…':'Preparing…',
+  '下载中…':'Downloading…',
+  '取消中…':'Cancelling…',
   '未分类':'Uncategorized'
 };
 
@@ -5086,7 +5109,7 @@ function applyLanguage(){
    使用守则 / 首次安装与更新同意
    ========================================================= */
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '2.6';
+const APP_VERSION_FALLBACK = '2.7';
 
 function getAppVersionKey(){
   let version = '';

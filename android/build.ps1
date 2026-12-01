@@ -4,8 +4,8 @@ param(
     [string]$JdkHome = $env:JAVA_HOME,
     [string]$BuildTools = "",
     [string]$Platform = "",
-    [int]$VersionCode = 17,
-    [string]$VersionName = "2.6",
+    [int]$VersionCode = 18,
+    [string]$VersionName = "2.7",
     [string]$Keystore = "",
     [string]$KeyAlias = "menu",
     [string]$StorePass = $env:MENU_STORE_PASS,
@@ -135,6 +135,7 @@ Check $LASTEXITCODE "apksigner sign"
 Write-Host ""
 Write-Host "APK: $apk" -ForegroundColor Green
 Get-Item $apk | Select-Object Length, LastWriteTime | Format-List
+
 
 
 

@@ -58,11 +58,12 @@
 
 ## GitHub Release
 
-- [ ] Tag 形如 `v2.6`
-- [ ] 上传 `menu-v2.6.apk`
+- [ ] Tag 形如 `v2.7`
+- [ ] 上传 `menu-v2.7.apk`
 - [ ] Release Notes 来自 `CHANGELOG.md`
 - [ ] 附 SHA-256
 - [ ] 说明签名与升级限制
+
 
 
 
