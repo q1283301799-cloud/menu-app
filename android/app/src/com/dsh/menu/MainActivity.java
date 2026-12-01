@@ -131,6 +131,8 @@ public class MainActivity extends Activity {
     private volatile MediaPlayer alarmPlayer;
     private volatile boolean downloadCancelled = false;
     private volatile long lastDownloadNotify = 0;
+    private volatile boolean videoImportCancelled = false;
+    private volatile long videoImportTotalBytes = 0;
     private static boolean crashHandlerInstalled = false;
     private static File lastCrashFile = null;
     private final List<HttpURLConnection> activeDownloads =
@@ -1801,6 +1803,28 @@ public class MainActivity extends Activity {
         /* ---------- 视频文件导入（不占 localStorage） ---------- */
 
         @JavascriptInterface
+        public void cancelVideoImport() {
+            videoImportCancelled = true;
+        }
+
+        @JavascriptInterface
+        public String getVideoStorageInfo() {
+            JSONObject o = new JSONObject();
+            try {
+                File dir = mediaDir;
+                if (dir == null) dir = getFilesDir();
+                StatFs stat = new StatFs(dir.getAbsolutePath());
+                o.put("ok", true);
+                o.put("free", stat.getAvailableBytes());
+                o.put("total", stat.getTotalBytes());
+                o.put("dir", dir.getAbsolutePath());
+            } catch (Throwable e) {
+                try { o.put("ok", false); o.put("message", String.valueOf(e.getMessage())); } catch (Throwable ignored) { }
+            }
+            return o.toString();
+        }
+
+        @JavascriptInterface
         public void pickVideo() {
             runOnUiThread(new Runnable() {
                 public void run() {
@@ -1982,50 +2006,110 @@ public class MainActivity extends Activity {
     }
 
     private void importPickedVideo(final Uri uri) {
-        importDialog = ProgressDialog.show(this, "导入视频", "正在复制到手机存储，请稍候…", true, false);
+        videoImportCancelled = false;
+        videoImportTotalBytes = 0;
+        importDialog = ProgressDialog.show(this, "导入视频", "正在检查文件与存储空间…", true, true);
+        importDialog.setOnCancelListener(new DialogInterface.OnCancelListener() {
+            public void onCancel(DialogInterface dialog) {
+                videoImportCancelled = true;
+            }
+        });
         new Thread(new Runnable() {
             public void run() {
                 InputStream in = null;
                 FileOutputStream out = null;
+                File file = null;
+                boolean cancelled = false;
                 try {
                     String display = queryDisplayName(uri);
                     String mime = getContentResolver().getType(uri);
                     String ext = extensionFor(display, mime);
+                    long sourceSize = -1;
+                    Cursor sizeCursor = null;
+                    try {
+                        sizeCursor = getContentResolver().query(uri,
+                                new String[]{OpenableColumns.SIZE}, null, null, null);
+                        if (sizeCursor != null && sizeCursor.moveToFirst()) {
+                            int idx = sizeCursor.getColumnIndex(OpenableColumns.SIZE);
+                            if (idx >= 0 && !sizeCursor.isNull(idx)) sourceSize = sizeCursor.getLong(idx);
+                        }
+                    } catch (Throwable ignored) {
+                    } finally {
+                        if (sizeCursor != null) sizeCursor.close();
+                    }
+                    if (sourceSize > 0) {
+                        long free = new StatFs(mediaDir.getAbsolutePath()).getAvailableBytes();
+                        if (free < sourceSize + 300L * 1024 * 1024) {
+                            throw new IOException("存储空间不足：视频 " + formatBytes(sourceSize)
+                                    + "，可用 " + formatBytes(free));
+                        }
+                    }
+                    final long expectedSize = sourceSize;
                     String stored = "v_" + System.currentTimeMillis() + "_" +
                             UUID.randomUUID().toString().substring(0, 6) + ext;
-                    File file = new File(mediaDir, stored);
+                    file = new File(mediaDir, stored);
                     in = getContentResolver().openInputStream(uri);
                     if (in == null) throw new IOException("无法读取视频");
                     out = new FileOutputStream(file);
-                    byte[] buf = new byte[64 * 1024];
+                    byte[] buf = new byte[1024 * 1024];
                     int n;
                     long total = 0;
+                    long nextNotify = 0;
+                    long notifyStep = expectedSize > 0 ? Math.max(16L * 1024 * 1024, expectedSize / 100) : 16L * 1024 * 1024;
                     while ((n = in.read(buf)) > 0) {
+                        if (videoImportCancelled) {
+                            cancelled = true;
+                            break;
+                        }
                         out.write(buf, 0, n);
                         total += n;
+                        videoImportTotalBytes = total;
+                        if (total >= nextNotify) {
+                            int percent = expectedSize > 0 ? (int) Math.min(99, total * 100 / expectedSize) : -1;
+                            notifyJsOnUi("onNativeVideoImportProgress", String.valueOf(percent),
+                                    String.valueOf(total), String.valueOf(expectedSize));
+                            nextNotify = total + notifyStep;
+                        }
                     }
                     out.close();
                     out = null;
                     in.close();
                     in = null;
+                    if (cancelled) {
+                        file.delete();
+                        notifyJsOnUi("onNativeVideoImportCancelled", "");
+                        return;
+                    }
+                    if (expectedSize > 0 && total != expectedSize) {
+                        file.delete();
+                        throw new IOException("复制不完整：应为 " + formatBytes(expectedSize)
+                                + "，实际 " + formatBytes(total));
+                    }
                     String archive = prefs.getString("folder_video", "");
                     if (!archive.isEmpty()) {
-                        try {
-                            copyFileToTree(Uri.parse(archive), stored, file);
-                        } catch (Exception ignored) {
+                        long afterFree = new StatFs(mediaDir.getAbsolutePath()).getAvailableBytes();
+                        if (total > 1024L * 1024 * 1024) {
+                            notifyJsOnUi("onNativeVideoImportNotice", "视频超过 1GB，已跳过额外备份目录，避免重复占用空间");
+                        } else if (afterFree > total + 200L * 1024 * 1024) {
+                            try {
+                                copyFileToTree(Uri.parse(archive), stored, file);
+                            } catch (Exception ignored) {
+                            }
                         }
                     }
                     final String url = mediaUrl(stored);
                     final String vName = display == null || display.isEmpty() ? stored : display;
                     final String vSize = String.valueOf(total);
+                    final long finalTotal = total;
                     runOnUiThread(new Runnable() {
                         public void run() {
                             dismissImportDialog();
                             notifyJs("onNativeVideoPicked", vName, url, vSize);
-                            toast("视频已保存到手机：" + vName);
+                            toast("视频已保存到手机：" + vName + " · " + formatBytes(finalTotal));
                         }
                     });
                 } catch (final Exception e) {
+                    if (file != null) file.delete();
                     runOnUiThread(new Runnable() {
                         public void run() {
                             dismissImportDialog();
@@ -2943,6 +3027,15 @@ public class MainActivity extends Activity {
             if (mime.contains("quicktime")) return ".mov";
         }
         return ".mp4";
+    }
+
+    private String formatBytes(long bytes) {
+        if (bytes < 1024) return bytes + " B";
+        double kb = bytes / 1024.0;
+        if (kb < 1024) return String.format(Locale.US, "%.1f KB", kb);
+        double mb = kb / 1024.0;
+        if (mb < 1024) return String.format(Locale.US, "%.1f MB", mb);
+        return String.format(Locale.US, "%.2f GB", mb / 1024.0);
     }
 
     private String sanitizeFileName(String name, String fallbackExt) {

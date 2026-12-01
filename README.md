@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.31**（versionCode 52）
+> 当前版本：**3.32**（versionCode 53）
 >
-> Release APK：[`release/menu-v3.31-arm64.apk`](release/menu-v3.31-arm64.apk)
+> Release APK：[`release/menu-v3.32-arm64.apk`](release/menu-v3.32-arm64.apk)
 >
-> SHA-256：`dd5d54e85a21991a05bec54a7e2df53473f8923dc2531cd803907ca65a4a58b0`
+> SHA-256：`111674fa97ca30bcb6d7776934de33237cf2bf93932a38220623d28fb1f81470`
 >
-> 主包 arm64 约 7.15MB；32 位老设备用 `menu-v3.31-armv7.apk`；不确定架构用 `menu-v3.31-universal.apk`。内置音乐已移除，音乐包单独下载。
+> 主包 arm64 约 7.15MB；32 位老设备用 `menu-v3.32-armv7.apk`；不确定架构用 `menu-v3.32-universal.apk`。内置音乐已移除，音乐包单独下载。
 
 ## 截图
 
@@ -236,6 +236,10 @@
 
 ### 视频、图片与备份
 - 视频/图片通过系统选择器导入，以文件形式保存在 App 私有外部目录，不占 localStorage
+- 大视频导入前检查剩余空间，流式复制并显示进度，可取消；复制后校验字节数
+- 视频存储信息显示数量、总大小和可用空间
+- 大于 1GB 的视频跳过额外备份目录，避免双倍占用
+- 切后台自动暂停视频
 - 数据页支持「完整备份（含书库/音乐）」，包含菜品、菜单、备忘、书库正文、自定义音乐、忌口、库存和做饭历史
 - 完整备份可恢复；恢复前会二次确认，恢复完成后自动重新加载
 - 完整备份不包含 P2P 下载文件和视频原文件
@@ -259,7 +263,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v3.31-arm64.apk`](release/menu-v3.31-arm64.apk)
+1. 下载 [`release/menu-v3.32-arm64.apk`](release/menu-v3.32-arm64.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -331,7 +335,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v3.31-arm64.apk
+│  ├─ menu-v3.32-arm64.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -385,6 +389,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
 
 
 

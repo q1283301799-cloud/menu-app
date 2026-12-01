@@ -2049,6 +2049,11 @@ function onAppHide(){
   log.info('APP 切到后台');
   flushSave();
   pauseTimerIntervals();
+  try{
+    document.querySelectorAll('video').forEach(v=>{
+      if(!v.paused){ try{ v.pause(); }catch(e){} }
+    });
+  }catch(e){}
   if(musicAudio && musicPlaying && !musicAudio.paused){
     musicResumeOnShow = true;
     try{ musicAudio.pause(); }catch(e){}
@@ -3678,7 +3683,32 @@ let tempImages = [];
 let tempVideo = null;
 let originalVideoUrl = '';
 
+function setVideoImportUI(show, text){
+  const info = $('#videoImportInfo');
+  const cancel = $('#vCancelImport');
+  if(info){
+    info.style.display = show ? 'block' : 'none';
+    if(show && text) info.textContent = text;
+  }
+  if(cancel) cancel.style.display = show ? 'inline-block' : 'none';
+}
+window.onNativeVideoImportProgress = function(percent, done, total){
+  if(!$('#videoImportInfo')) return;
+  const p = Number(percent);
+  setVideoImportUI(true, '正在导入：' + (p >= 0 ? p + '%' : fmtSize(Number(done) || 0)) +
+    (Number(total) > 0 ? ' · ' + fmtSize(Number(done) || 0) + ' / ' + fmtSize(Number(total)) : ''));
+};
+window.onNativeVideoImportCancelled = function(){
+  setVideoImportUI(false);
+  toast('已取消视频导入');
+  log.info('用户取消视频导入');
+};
+window.onNativeVideoImportNotice = function(msg){
+  if(msg) toast(msg);
+  log.info('视频导入提示: ' + msg);
+};
 window.onNativeVideoPicked = function(name, url, size){
+  setVideoImportUI(false);
   if(!$('#vName')){
     if(window.AndroidBridge && AndroidBridge.deleteVideo){ try{ AndroidBridge.deleteVideo(url); }catch(e){} }
     return;
@@ -3752,7 +3782,9 @@ function openForm(id){
       <div class="vrow">
         <button class="btn sm" id="vPick" type="button">选择视频</button>
         <button class="btn sm danger" id="vClear" type="button" style="display:none">移除</button>
+        <button class="btn sm danger" id="vCancelImport" type="button" style="display:none">取消导入</button>
       </div>
+      <div class="backup-info" id="videoImportInfo" style="display:none;margin-top:8px"></div>
       <input type="file" id="vFile" accept="video/*" hidden>
     </div>
     <label>菜名
@@ -3832,16 +3864,30 @@ function openForm(id){
   };
   $('#vPick').onclick = ()=>{
     if(window.AndroidBridge && AndroidBridge.pickVideo){
-      try{ AndroidBridge.pickVideo(); }catch(e){ toast('无法打开视频选择器'); }
+      setVideoImportUI(true, '请选择视频，正在检查存储空间…');
+      try{ AndroidBridge.pickVideo(); }catch(e){ setVideoImportUI(false); toast('无法打开视频选择器'); }
       return;
     }
     $('#vFile').click();
   };
+  $('#vCancelImport').onclick = ()=>{
+    try{
+      if(window.AndroidBridge && AndroidBridge.cancelVideoImport){
+        AndroidBridge.cancelVideoImport();
+        setVideoImportUI(true, '正在取消…');
+      }
+    }catch(e){}
+  };
   $('#vFile').onchange = async e=>{
     const f = e.target.files[0];
     if(!f) return;
+    if(f.size > 64*1024*1024){
+      toast('浏览器模式最多读取 64MB 视频；大视频请用 Android App 的「选择视频」');
+      e.target.value='';
+      return;
+    }
     if(f.size > 20*1024*1024){
-      if(!confirm('视频约 ' + fmtSize(f.size) + '，可能会超出本地存储上限。仍要添加吗？')) {
+      if(!confirm('视频约 ' + fmtSize(f.size) + '，浏览器模式需载入内存，可能较慢。仍要添加吗？')) {
         e.target.value=''; return;
       }
     }
@@ -5715,13 +5761,24 @@ function updateVideoDirInfo(){
   const el = $('#videoDirInfo');
   if(!el) return;
   let appDir = '';
+  let free = 0, total = 0;
   if(window.AndroidBridge && AndroidBridge.getVideoDir){
     try{ appDir = AndroidBridge.getVideoDir() || ''; }catch(e){}
   }
+  if(window.AndroidBridge && AndroidBridge.getVideoStorageInfo){
+    try{
+      const info = JSON.parse(AndroidBridge.getVideoStorageInfo() || '{}');
+      if(info && info.ok){ free = Number(info.free) || 0; total = Number(info.total) || 0; }
+    }catch(e){}
+  }
+  const videos = (state.dishes || []).filter(d=>hasVideo(d));
+  const used = videos.reduce((sum,d)=>sum + (Number(d.video && d.video.size) || 0), 0);
   const parts = [];
   if(appDir) parts.push('App 视频目录：' + appDir);
+  parts.push('本地视频：' + videos.length + ' 个 · ' + fmtSize(used));
+  if(free) parts.push('可用空间：' + fmtSize(free) + (total ? ' / ' + fmtSize(total) : ''));
   if(nativeFolders.video) parts.push('额外备份目录：' + nativeFolders.video);
-  if(!parts.length) parts.push('视频会以文件形式保存在手机，不占 localStorage（上限取决于手机剩余空间）');
+  if(!appDir && !nativeFolders.video) parts.push('视频以文件形式保存，不占 localStorage');
   el.textContent = parts.join('\n');
 }
 
@@ -9966,7 +10023,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.31';
+const APP_VERSION_FALLBACK = '3.32';
 
 function getAppVersionKey(){
   let version = '';
