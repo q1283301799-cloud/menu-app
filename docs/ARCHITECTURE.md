@@ -102,6 +102,8 @@
 | 视频 | `getExternalFilesDir(Movies)/menu-media`，页面只存 URL |
 | 备忘录 | 列表在 localStorage；文件写入 SAF 或 `menu-memos/` |
 | 下载文件 | SAF 目录或 `menu-downloads/` |
+| 菜谱书 | SAF `folder_books` 或系统下载 |
+| 菜谱书包 | `.json`，保存到菜谱书目录/下载 |
 | 备份/导出 | 用户选择的 SAF 目录 |
 | 日志 | localStorage，按保留天数清理 |
 | 铃声文件 | `getFilesDir()/alarm-sound.*` |
@@ -142,6 +144,13 @@
 - 原生 `Thread.setDefaultUncaughtExceptionHandler` 写入 `files/last-crash.txt`，下次启动弹窗查看/复制
 - `WebViewClient.onRenderProcessGone` 自动 `recreate()`；60 秒内连续 3 次则提示重启/退出
 - `d8` 使用 argfile，避免类增多后命令行超长
+
+## 菜谱书
+
+- 导入文件由页面 `<input type=file>` 读取 TXT/MD/JSON，JS 按 Markdown 标题拆分菜谱并解析食材/步骤
+- 原始文件通过 `saveFileEx(name, base64, "books")` 保存到 SAF 或系统下载
+- `state.books` 保存书名、格式、路径、大小、菜谱数；导入菜品带 `bookId`/`bookName`
+- 菜谱包为 JSON：`{type:"recipe-book-package",books,dishes}`，导入时按 id 和同名步骤去重
 
 ## 随机菜单算法
 
@@ -188,6 +197,8 @@
 7. `apksigner` 签名
 
 详见 [`BUILD.md`](BUILD.md)。
+
+
 
 
 

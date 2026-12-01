@@ -34,10 +34,10 @@ header .title-wrap{flex:1}
 h1{font-size:26px;font-weight:600;letter-spacing:-.02em}
 .sub{color:var(--muted);font-size:13px;margin-top:4px}
 .theme-toggle{border:1px solid var(--line2);background:var(--card);border-radius:10px;width:40px;height:40px;font-size:18px;cursor:pointer;flex:0 0 auto;display:flex;align-items:center;justify-content:center;position:relative;z-index:3;color:var(--text)}
-.seg{display:flex;background:#f0efec;border-radius:12px;padding:3px;margin-bottom:24px;position:relative;z-index:3;overflow-x:auto;scrollbar-width:none}
-.seg::-webkit-scrollbar{display:none}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:#f0efec;border-radius:12px;padding:4px;margin-bottom:24px;position:relative;z-index:3}
+@media (min-width:720px){.seg{grid-template-columns:repeat(9,minmax(0,1fr))}}
 [data-theme="dark"] .seg{background:#2a2a2a}
-.seg button{flex:1;border:0;background:none;padding:9px 4px;border-radius:9px;font-size:12.5px;font-weight:500;color:var(--muted);cursor:pointer;font-family:inherit;transition:.15s;position:relative;z-index:3;white-space:nowrap}
+.seg button{min-width:0;border:0;background:none;padding:9px 4px;border-radius:9px;font-size:12.5px;font-weight:500;color:var(--muted);cursor:pointer;font-family:inherit;transition:.15s;position:relative;z-index:3;white-space:nowrap}
 .seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.07)}
 [data-theme="dark"] .seg button.on{background:#3a3a3a}
 .view{display:none;position:relative;z-index:2}
@@ -160,6 +160,15 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .tool-progress{height:8px;border-radius:4px;background:#eee9e0;overflow:hidden;margin-top:10px}
 [data-theme="dark"] .tool-progress{background:#333}
 .tool-progress>div{height:100%;width:0;background:var(--text);border-radius:4px;transition:width .2s}
+.book-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.book-item{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
+.book-item-head{display:flex;gap:8px;align-items:flex-start}
+.book-item-head b{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.book-meta{font-size:11px;color:var(--faint);margin-top:4px;word-break:break-all;line-height:1.5}
+.book-actions{display:flex;gap:8px;margin-top:8px}
+.book-preview-list{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:10px 0;font-size:13px;line-height:1.7}
+.book-preview-list div{padding:2px 0;border-bottom:1px dashed var(--line)}
+.book-preview-list div:last-child{border-bottom:0}
 .result{min-height:110px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:20px}
 .rcard{background:#f5f4f1;border-radius:var(--r);padding:16px 28px;text-align:center;animation:pop .3s ease-out}
 [data-theme="dark"] .rcard{background:#2a2a2a}
@@ -742,6 +751,24 @@ body.terms-blocked{overflow:hidden}
     <div class="card" style="margin-bottom:14px">
       <h4 style="margin-bottom:12px">数据概览</h4>
       <div class="stat-grid" id="statGrid"></div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <h4 style="margin-bottom:6px">菜谱书</h4>
+      <p class="hint" style="margin:0 0 10px">导入 TXT / Markdown / JSON 菜谱书，自动拆分成菜品；可自定义存放位置，并把菜谱书和菜品打包导出。</p>
+      <div class="backup-info" id="bookDirInfo">正在读取菜谱书存放位置…</div>
+      <div class="row" style="margin:10px 0">
+        <button class="btn" id="bookPickDir" style="flex:1" type="button">选择存放位置</button>
+        <button class="btn primary" id="bookImport" style="flex:0 0 auto" type="button">导入书籍</button>
+      </div>
+      <div class="row" style="margin:0 0 10px">
+        <button class="btn" id="bookPackageExport" style="flex:1" type="button">打包导出</button>
+        <button class="btn" id="bookPackageImport" style="flex:1" type="button">导入菜谱包</button>
+      </div>
+      <input type="file" id="bookFile" accept=".txt,.md,.markdown,.json,text/plain,application/json" style="display:none">
+      <input type="file" id="bookPackageFile" accept=".json,application/json" style="display:none">
+      <div class="book-list" id="bookList"></div>
+      <div class="tool-status" id="bookStatus"></div>
     </div>
 
     <div class="card" style="margin-bottom:14px">
@@ -1426,7 +1453,8 @@ const DEF = {
   cats:['汤类','主食类','菜类'],
   dishes:[],
   plans:{},
-  memos:[]
+  memos:[],
+  books:[]
 };
 
 function safeParseJSON(raw, fallback){
@@ -1446,6 +1474,8 @@ function validateDish(d){
     id: typeof d.id === 'string' ? d.id.replace(/[^a-zA-Z0-9_-]/g,'').slice(0,50) : uid(),
     name: sanitizeString(d.name, 100).trim(),
     cat: sanitizeString(d.cat || '未分类', 20).trim() || '未分类',
+    bookId: typeof d.bookId === 'string' ? d.bookId.replace(/[^a-zA-Z0-9_-]/g,'').slice(0,50) : '',
+    bookName: sanitizeString(d.bookName || '', 100).trim(),
     tags: Array.isArray(d.tags) ? d.tags.map(t=>sanitizeString(t,20)).filter(Boolean).slice(0, 20) : [],
     images: Array.isArray(d.images)
       ? d.images.filter(x=>typeof x === 'string' && /^(data:image\/|https?:\/\/)/i.test(x)).slice(0, 20)
@@ -1542,7 +1572,8 @@ function migrateAndValidate(raw){
       : clone(DEF.cats),
     dishes: [],
     plans: {},
-    memos: []
+    memos: [],
+    books: []
   };
 
   if(Array.isArray(data.dishes)){
@@ -1578,6 +1609,27 @@ function migrateAndValidate(raw){
       if(memo) out.memos.push(memo);
     });
     out.memos = out.memos.slice(0, 200);
+  }
+
+  if(Array.isArray(data.books)){
+    const seen = new Set();
+    data.books.forEach(b=>{
+      if(!b || typeof b !== 'object') return;
+      const id = sanitizeString(b.id || '', 50).replace(/[^a-zA-Z0-9_-]/g,'');
+      const name = sanitizeString(b.name || '', 120).trim();
+      if(!id || !name || seen.has(id)) return;
+      seen.add(id);
+      out.books.push({
+        id,
+        name,
+        format: sanitizeString(b.format || 'txt', 12),
+        path: sanitizeString(b.path || '', 500),
+        size: Number.isFinite(b.size) ? Math.max(0, b.size) : 0,
+        recipeCount: Number.isFinite(b.recipeCount) ? Math.max(0, Math.round(b.recipeCount)) : 0,
+        importedAt: sanitizeString(b.importedAt || '', 40)
+      });
+    });
+    out.books = out.books.slice(0, 100);
   }
 
   log.info(`数据加载完成：${out.dishes.length} 道菜，${Object.keys(out.plans).length} 天菜单，${out.memos.length} 条备忘`);
@@ -3514,14 +3566,14 @@ window.addEventListener('pagehide', ()=>{
 const DIR_SUPPORTED = typeof window.showDirectoryPicker === 'function';
 let backupDirHandle = null;
 let exportDirHandle = null;
-const nativeFolders = { backup:'', export:'', video:'', memo:'', download:'' };
+const nativeFolders = { backup:'', export:'', video:'', memo:'', download:'', books:'' };
 
 function hasNativeFolderApi(){
   return !!(window.AndroidBridge && AndroidBridge.pickFolder);
 }
 function readNativeFolderNames(){
   if(!hasNativeFolderApi()) return;
-  ['backup','export','video','memo','download'].forEach(kind=>{
+  ['backup','export','video','memo','download','books'].forEach(kind=>{
     try{ nativeFolders[kind] = AndroidBridge.getFolderName(kind) || ''; }catch(e){}
   });
 }
@@ -3532,6 +3584,7 @@ window.onNativeFolderPicked = function(kind, name){
   updateVideoDirInfo();
   updateMemoDirInfo();
   updateDownloadDirInfo();
+  updateBookDirInfo();
   toast(name ? '已选择文件夹：' + name : '已取消文件夹选择');
   if(kind) log.info('选择文件夹(' + kind + '): ' + (name || '取消'));
 };
@@ -4768,6 +4821,360 @@ function updateDownloadDirInfo(){
     : `默认保存到：${appDir || 'App Downloads/menu-downloads'}`;
 }
 
+/* =========================================================
+   菜谱书：导入、拆分、存放位置、打包导入导出
+   ========================================================= */
+let pendingBook = null;
+
+function updateBookDirInfo(){
+  const el = $('#bookDirInfo');
+  if(el){
+    el.textContent = nativeFolders.books
+      ? `菜谱书保存到：${nativeFolders.books}`
+      : '未选择存放位置：导入的书籍和菜谱包会保存到系统下载目录';
+  }
+  renderBooks();
+}
+
+function bookExt(name){
+  const m = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+  return m ? m[1] : 'txt';
+}
+
+function utf8ToBase64(str){
+  const bytes = new TextEncoder().encode(String(str || ''));
+  let bin = '';
+  const chunk = 0x8000;
+  for(let i=0;i<bytes.length;i+=chunk){
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+function readFileText(file){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = ()=>resolve(String(reader.result || ''));
+    reader.onerror = ()=>reject(new Error('读取文件失败'));
+    reader.readAsText(file, 'UTF-8');
+  });
+}
+
+function inferBookCat(name, fallback){
+  if(/汤|羹|煲/.test(name)) return '汤类';
+  if(/饭|面|粥|粉|馒头|包子|饼|饺|主食/.test(name)) return '主食类';
+  return fallback || '菜类';
+}
+
+function parseBookIngredient(line){
+  let s = String(line || '').replace(/^[-*•]\s*/, '').trim();
+  if(!s) return null;
+  const m = s.match(/^(.{1,50}?)[：:]\s*(.{0,30})$/);
+  if(m) return { name:m[1].trim(), amount:m[2].trim() };
+  return { name:s.slice(0,50), amount:'' };
+}
+
+function normalizeBookRecipe(raw, fileName, fallbackCat){
+  if(!raw || typeof raw !== 'object') return null;
+  const name = sanitizeString(raw.name || raw.title || '', 100).trim();
+  if(!name) return null;
+  let ingredients = [];
+  if(Array.isArray(raw.ingredients)){
+    ingredients = raw.ingredients.map(i=>{
+      if(typeof i === 'string') return parseBookIngredient(i);
+      if(i && typeof i === 'object' && i.name){
+        return { name:sanitizeString(i.name,50).trim(), amount:sanitizeString(i.amount || '',30).trim() };
+      }
+      return null;
+    }).filter(Boolean);
+  }
+  let steps = raw.steps || raw.instructions || raw.method || '';
+  if(Array.isArray(steps)) steps = steps.join('\n');
+  steps = sanitizeString(steps, 10000);
+  const cat = sanitizeString(raw.cat || raw.category || '', 20).trim() || inferBookCat(name, fallbackCat);
+  if(!steps && !ingredients.length) return null;
+  return { name, cat, ingredients, steps, tags:['导入','菜谱书'] };
+}
+
+function parseBookRecipes(text, fileName, fallbackCat){
+  const clean = String(text || '').replace(/\r\n?/g, '\n').trim();
+  if(!clean) return [];
+  const ext = bookExt(fileName);
+  if(ext === 'json' || /^[\[{]/.test(clean)){
+    try{
+      const data = JSON.parse(clean);
+      const arr = Array.isArray(data) ? data : (data.recipes || data.dishes || data.items || []);
+      if(Array.isArray(arr)){
+        return arr.map(x=>normalizeBookRecipe(x, fileName, fallbackCat)).filter(Boolean).slice(0, 200);
+      }
+    }catch(e){
+      log.warn('书籍 JSON 解析失败，按文本处理: ' + (e.message||e));
+    }
+  }
+
+  const lines = clean.split('\n');
+  const sections = [];
+  let current = null;
+  lines.forEach(line=>{
+    const h = line.match(/^\s{0,3}#{1,4}\s+(.+?)\s*#*\s*$/);
+    if(h){
+      const sub = h[1].trim();
+      if(/^(食材|用料|原料|配料|步骤|做法|制作|烹饪|Ingredients?|Instructions?|Method)$/i.test(sub)){
+        if(current) current.body.push(line);
+        return;
+      }
+      if(current) sections.push(current);
+      current = { title:sub, body:[] };
+    }else if(current){
+      current.body.push(line);
+    }
+  });
+  if(current) sections.push(current);
+  if(!sections.length || sections.every(s=>!s.body.join('').trim())){
+    sections.length = 0;
+    sections.push({ title:fileName.replace(/\.[^.]+$/, ''), body:lines });
+  }
+
+  return sections.map(sec=>{
+    const title = sec.title.trim();
+    if(!title || /^(目录|前言|序言|简介|封面|版权|附录)$/i.test(title)) return null;
+    const body = sec.body.map(l=>l.trim()).filter(Boolean);
+    let ingredients = [];
+    let steps = '';
+    const stepAt = body.findIndex(l=>/^(步骤|做法|制作|烹饪|Instructions?|Method)(?:\s|[:：]|$)/i.test(l.replace(/^#+\s*/, '')));
+    const ingAt = body.findIndex(l=>/^(食材|用料|原料|配料|Ingredients?)(?:\s|[:：]|$)/i.test(l.replace(/^#+\s*/, '')));
+    if(ingAt >= 0){
+      const end = stepAt > ingAt ? stepAt : body.length;
+      body.slice(ingAt + 1, end).forEach(l=>{
+        const ing = parseBookIngredient(l);
+        if(ing) ingredients.push(ing);
+      });
+    }
+    if(stepAt >= 0){
+      steps = body.slice(stepAt + 1).join('\n');
+    }else{
+      steps = body.filter(l=>!/^[-*•]\s+/.test(l) && !/^(食材|用料|原料|配料|Ingredients?)(?:\s|[:：]|$)/i.test(l)).join('\n');
+    }
+    if(!ingredients.length){
+      body.filter(l=>/^[-*•]\s+/.test(l)).forEach(l=>{
+        const ing = parseBookIngredient(l);
+        if(ing) ingredients.push(ing);
+      });
+    }
+    const rec = normalizeBookRecipe({ name:title, cat:inferBookCat(title, fallbackCat), ingredients, steps }, fileName, fallbackCat);
+    return rec;
+  }).filter(Boolean).slice(0, 200);
+}
+
+function previewBook(fileName, text){
+  const recipes = parseBookRecipes(text, fileName, '菜类');
+  if(!recipes.length){
+    toast('没有解析到菜谱，请检查文件格式');
+    return;
+  }
+  pendingBook = { name:fileName, text, format:bookExt(fileName), recipes };
+  const cats = [...new Set(state.cats || [])];
+  openModal(`
+    <h3>导入菜谱书</h3>
+    <p class="hint">《${esc(fileName)}》解析到 <b>${recipes.length}</b> 道菜。确认后会加入菜品库，并保存原始文件。</p>
+    <div class="book-preview-list" id="bookPreviewList">${recipes.slice(0,30).map(r=>`<div>${esc(r.name)}</div>`).join('')}</div>
+    ${recipes.length>30?`<p class="hint">还有 ${recipes.length-30} 道未显示</p>`:''}
+    <label>默认分类（无法自动判断时）
+      <select id="bookCategory">
+        <option value="auto" selected>自动判断</option>
+        ${cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}
+      </select>
+    </label>
+    <div class="actions">
+      <button class="btn" id="bookPreviewCancel" type="button">取消</button>
+      <button class="btn primary" id="bookPreviewImport" type="button">导入 ${recipes.length} 道菜</button>
+    </div>
+  `);
+  $('#bookPreviewCancel').onclick = ()=>{ pendingBook=null; closeModal(); };
+  $('#bookPreviewImport').onclick = commitPendingBook;
+}
+
+function commitPendingBook(){
+  if(!pendingBook) return;
+  const p = pendingBook;
+  const chosen = $('#bookCategory')?.value || 'auto';
+  const bookId = uid();
+  const book = {
+    id: bookId,
+    name: p.name,
+    format: p.format,
+    path: nativeFolders.books ? nativeFolders.books + '/' + p.name : '系统下载/' + p.name,
+    size: new Blob([p.text]).size,
+    recipeCount: p.recipes.length,
+    importedAt: new Date().toISOString()
+  };
+  let added = 0;
+  p.recipes.forEach(r=>{
+    const cat = chosen === 'auto' ? r.cat : chosen;
+    const dish = validateDish({ ...r, id:uid(), cat, bookId, bookName:p.name });
+    if(!dish) return;
+    const dup = state.dishes.some(d=>d.name === dish.name && d.steps === dish.steps);
+    if(dup) return;
+    state.dishes.push(dish);
+    if(!state.cats.includes(dish.cat)) state.cats.push(dish.cat);
+    added++;
+  });
+  if(!added){
+    toast('这些菜谱已经在菜品库中');
+    pendingBook = null;
+    closeModal();
+    return;
+  }
+  state.books = state.books || [];
+  book.recipeCount = added;
+  state.books.push(book);
+  if(window.AndroidBridge && AndroidBridge.saveFileEx){
+    try{ AndroidBridge.saveFileEx(p.name, utf8ToBase64(p.text), 'books'); }catch(e){ log.warn('保存书籍失败: '+(e.message||e)); }
+  }
+  save();
+  renderDishes();
+  renderFilterChips();
+  renderBooks();
+  pendingBook = null;
+  closeModal();
+  toast(`已导入《${book.name}》${added} 道菜`);
+}
+
+function renderBooks(){
+  const box = $('#bookList');
+  if(!box) return;
+  const books = Array.isArray(state.books) ? state.books : [];
+  if(!books.length){
+    box.innerHTML = '<p class="empty" style="margin:4px 0">还没有导入菜谱书</p>';
+    return;
+  }
+  box.innerHTML = books.map(b=>`
+    <div class="book-item">
+      <div class="book-item-head"><b>📖 ${esc(b.name)}</b><span class="mini">${esc((b.format||'txt').toUpperCase())}</span></div>
+      <div class="book-meta">${b.recipeCount||0} 道菜 · ${b.size?fmtSize(b.size):''} · ${esc(b.path||'')}</div>
+      <div class="book-actions"><button class="mini danger" data-book-remove="${esc(b.id)}" type="button">移除本书和菜品</button></div>
+    </div>
+  `).join('');
+  $$('#bookList [data-book-remove]').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const id = btn.dataset.bookRemove;
+      const book = (state.books||[]).find(b=>b.id===id);
+      if(!book) return;
+      const ok = await confirmDanger('移除菜谱书', `将移除《${book.name}》及其导入的菜品。原始书籍文件不会被删除。`, '确认移除');
+      if(!ok) return;
+      state.books = (state.books||[]).filter(b=>b.id!==id);
+      state.dishes = state.dishes.filter(d=>d.bookId!==id);
+      save();
+      renderDishes();
+      renderBooks();
+      toast('已移除菜谱书');
+    };
+  });
+}
+
+async function importBookPackageFile(file){
+  try{
+    if(file.size > 12 * 1024 * 1024) throw new Error('菜谱包超过 12MB');
+    const text = await readFileText(file);
+    const pkg = JSON.parse(text);
+    if(!pkg || pkg.type !== 'recipe-book-package' || !Array.isArray(pkg.books) || !Array.isArray(pkg.dishes)){
+      throw new Error('不是有效的菜谱包');
+    }
+    const ok = await confirmDanger('导入菜谱包', `包含 ${pkg.books.length} 本菜谱书、${pkg.dishes.length} 道菜，将合并到当前菜品库。`, '合并导入');
+    if(!ok) return;
+    const bookIds = new Set((state.books||[]).map(b=>b.id));
+    state.books = state.books || [];
+    let addedBooks = 0, addedDishes = 0;
+    pkg.books.forEach(b=>{
+      if(!b || !b.id || !b.name || bookIds.has(b.id)) return;
+      state.books.push({
+        id:sanitizeString(b.id,50), name:sanitizeString(b.name,120), format:sanitizeString(b.format||'txt',12),
+        path:sanitizeString(b.path||'菜谱包导入',500), size:Number.isFinite(b.size)?b.size:0,
+        recipeCount:Number.isFinite(b.recipeCount)?b.recipeCount:0, importedAt:sanitizeString(b.importedAt||'',40)
+      });
+      bookIds.add(b.id); addedBooks++;
+    });
+    pkg.dishes.forEach(d=>{
+      const fixed = validateDish(d);
+      if(!fixed) return;
+      const dup = state.dishes.some(x=>x.id===fixed.id || (x.name===fixed.name && x.steps===fixed.steps));
+      if(dup) return;
+      state.dishes.push(fixed);
+      if(!state.cats.includes(fixed.cat)) state.cats.push(fixed.cat);
+      addedDishes++;
+    });
+    save();
+    renderDishes();
+    renderFilterChips();
+    renderBooks();
+    toast(`菜谱包导入完成：${addedBooks} 本书、${addedDishes} 道菜`);
+  }catch(e){
+    toast('菜谱包导入失败：' + (e.message||e));
+    log.error('菜谱包导入失败: ' + (e.message||e));
+  }
+}
+
+$('#bookPickDir').onclick = ()=>{
+  if(hasNativeFolderApi()){
+    try{ AndroidBridge.pickFolder('books'); }catch(e){ toast('无法打开文件夹选择器'); }
+  }else{
+    toast('当前环境不支持选择文件夹');
+  }
+};
+$('#bookImport').onclick = ()=>$('#bookFile').click();
+$('#bookFile').onchange = async (e)=>{
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if(!file) return;
+  try{
+    if(file.size > 8 * 1024 * 1024) throw new Error('书籍文件超过 8MB');
+    const text = await readFileText(file);
+    if(!/\.(txt|md|markdown|json)$/i.test(file.name)){
+      throw new Error('目前支持 TXT / MD / JSON；PDF、EPUB 暂不支持');
+    }
+    previewBook(file.name, text);
+  }catch(err){
+    toast('导入失败：' + (err.message||err));
+  }
+};
+$('#bookPackageExport').onclick = ()=>{
+  const books = Array.isArray(state.books) ? state.books : [];
+  if(!books.length){ toast('还没有可导出的菜谱书'); return; }
+  const pkg = {
+    app:'menu',
+    type:'recipe-book-package',
+    version:1,
+    exportedAt:new Date().toISOString(),
+    books,
+    dishes:state.dishes.filter(d=>d.bookId).map(d=>validateDish(d)).filter(Boolean)
+  };
+  const text = JSON.stringify(pkg, null, 2);
+  const fileName = '菜谱书包_' + TimeUtil.today() + '.json';
+  if(window.AndroidBridge && AndroidBridge.saveFileEx){
+    try{
+      AndroidBridge.saveFileEx(fileName, utf8ToBase64(text), 'books');
+      $('#bookStatus').textContent = `已提交保存：${fileName}（${books.length} 本书 / ${pkg.dishes.length} 道菜）`;
+      toast('正在保存菜谱包');
+      return;
+    }catch(e){ log.warn('保存菜谱包失败: '+(e.message||e)); }
+  }
+  const blob = new Blob([text], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+  $('#bookStatus').textContent = `已下载：${fileName}`;
+};
+$('#bookPackageImport').onclick = ()=>$('#bookPackageFile').click();
+$('#bookPackageFile').onchange = async (e)=>{
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if(file) await importBookPackageFile(file);
+};
+
 function refreshToolInfo(){
   const set = (id, text)=>{ const el=$(id); if(el) el.textContent = text; };
   if(!window.AndroidBridge || !AndroidBridge.getMemoryInfo){
@@ -5071,6 +5478,16 @@ const EN = {
   '正在读取备忘录保存目录…':'Reading notes folder…',
   '正在读取视频目录…':'Reading video folder…',
   '菜品 · 摇菜 · 三餐 · 周计划 · 购物 · 计时 · 备忘 · 工具':'Recipes · Random · Meals · Week · Shopping · Timer · Notes · Tools',
+  '菜谱书':'Recipe books',
+  '导入书籍':'Import book',
+  '打包导出':'Export package',
+  '导入菜谱包':'Import package',
+  '选择存放位置':'Choose storage',
+  '还没有导入菜谱书':'No recipe books yet',
+  '移除本书和菜品':'Remove book and recipes',
+  '导入菜谱书':'Import recipe book',
+  '默认分类（无法自动判断时）':'Default category (when auto-detect fails)',
+  '自动判断':'Auto-detect',
   '下载线程':'Connections',
   '1 线程（兼容）':'1 connection (compatible)',
   '2 线程':'2 connections',
@@ -5140,7 +5557,7 @@ function applyLanguage(){
    使用守则 / 首次安装与更新同意
    ========================================================= */
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '2.8';
+const APP_VERSION_FALLBACK = '2.9';
 
 function getAppVersionKey(){
   let version = '';
@@ -5260,6 +5677,7 @@ function ensureTermsConsent(){
     updateVideoDirInfo();
     updateMemoDirInfo();
     updateDownloadDirInfo();
+    updateBookDirInfo();
     renderMemos();
     refreshToolInfo();
     initRandomSettings();
