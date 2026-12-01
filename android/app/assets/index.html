@@ -332,6 +332,7 @@ body.book-open .back-top,body.book-open .music-float{display:none}
 .font-item b{flex:1;min-width:0;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .font-item span{font-size:10px;color:var(--muted);text-transform:uppercase}
 .font-item .mini{font-size:12px}
+.book-readonly{font-size:10px;color:var(--accent);background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 25%,var(--line));padding:2px 7px;border-radius:999px;white-space:nowrap}
 
 [data-app-hidden] .disc-spin,[data-app-hidden] .music-disc,[data-app-hidden] .bg-layer,[data-app-hidden] .bg-blur{animation-play-state:paused!important}
 html[data-perf="low"] .bg-blur{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--bg)!important}
@@ -1310,16 +1311,16 @@ body.terms-blocked{overflow:hidden}
     </div>
 
     <div class="card" id="bookLibraryCard" style="margin-bottom:14px">
-      <h4 style="margin-bottom:6px">菜谱书</h4>
-      <p class="hint" style="margin:0 0 10px">导入 TXT / Markdown / JSON / PDF / DOCX / EPUB / ODT / RTF / HTML 菜谱书，正文保存在本地书库阅读。PDF 为文字型 PDF，扫描版需先 OCR。</p>
+      <h4 style="margin-bottom:6px">菜谱书库（仅阅读）</h4>
+      <p class="hint" style="margin:0 0 10px">导入的书籍只保存到书库供阅读，<b>不会导入菜品目录、不会生成菜品</b>。支持 TXT / Markdown / JSON / PDF / DOCX / EPUB / ODT / RTF / HTML；PDF 为文字型 PDF，扫描版需先 OCR。</p>
       <div class="backup-info" id="bookDirInfo">正在读取菜谱书存放位置…</div>
       <div class="row" style="margin:10px 0">
         <button class="btn" id="bookPickDir" style="flex:1" type="button">选择存放位置</button>
-        <button class="btn primary" id="bookImport" style="flex:0 0 auto" type="button">导入书籍</button>
+        <button class="btn primary" id="bookImport" style="flex:0 0 auto" type="button">添加书籍（仅阅读）</button>
       </div>
       <div class="row" style="margin:0 0 10px">
         <button class="btn" id="bookPackageExport" style="flex:1" type="button">打包导出</button>
-        <button class="btn" id="bookPackageImport" style="flex:1" type="button">导入菜谱包</button>
+        <button class="btn" id="bookPackageImport" style="flex:1" type="button">导入菜谱数据包（会加菜品）</button>
       </div>
       <input type="file" id="bookFile" accept=".txt,.md,.markdown,.json,.pdf,.docx,.epub,.odt,.rtf,.html,.htm,text/plain,application/json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/epub+zip,application/rtf" style="display:none">
       <input type="file" id="bookPackageFile" accept=".json,application/json" style="display:none">
@@ -7737,7 +7738,8 @@ async function importBookForReader(file){
   const saveName = binary ? baseName + '_' + ext + '.txt' : file.name;
   const meta = {
     id, name:file.name, format:ext, path:nativeFolders.books ? nativeFolders.books + '/' + saveName : '系统下载/' + saveName,
-    size:file.size, contentSize:size, extracted:binary, lastPage:0, lastScroll:0, importedAt:new Date().toISOString()
+    size:file.size, contentSize:size, extracted:binary, readOnly:true, recipeCount:0,
+    lastPage:0, lastScroll:0, importedAt:new Date().toISOString()
   };
   state.books = state.books || [];
   state.books.push(meta);
@@ -7746,7 +7748,8 @@ async function importBookForReader(file){
     try{ AndroidBridge.saveFileEx(saveName, utf8ToBase64(text), 'books'); }catch(e){ log.warn('保存书籍失败: '+(e.message||e)); }
   }
   renderBooks();
-  toast('已导入《' + file.name + '》，点击阅读');
+  toast('已加入书库（仅阅读，未导入菜品目录）');
+  log.info('菜谱书仅阅读导入: ' + file.name + '，未生成菜品');
 }
 
 function renderBooks(){
@@ -7760,7 +7763,7 @@ function renderBooks(){
   }
   box.innerHTML = books.map(b=>`
     <div class="book-item">
-      <div class="book-item-head"><b>📖 ${esc(b.name)}</b><span class="mini">${esc((b.format||'txt').toUpperCase())}</span></div>
+      <div class="book-item-head"><b>📖 ${esc(b.name)}</b><span class="mini">${esc((b.format||'txt').toUpperCase())}</span><span class="book-readonly">仅阅读</span></div>
       <div class="book-meta">${b.contentSize||b.size?fmtSize(b.contentSize||b.size):''} · ${esc(b.path||'')}</div>
       <div class="book-actions">
         <button class="mini" data-book-open="${esc(b.id)}" type="button">阅读</button>
@@ -9959,7 +9962,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.34';
+const APP_VERSION_FALLBACK = '3.35';
 
 function getAppVersionKey(){
   let version = '';
