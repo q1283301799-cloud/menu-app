@@ -6171,7 +6171,7 @@ async function buildFullBackupData(){
   data.createdAt = new Date().toISOString();
   data.scope = 'state+books+music';
   data.appCfg = clone(appCfg);
-  data.books = clone(state.books || []);
+  data.books = clone((state.books || []).filter(b=>b.kind !== 'pdf-images'));
   data.music = clone(state.music || []);
   data.pantry = clone(state.pantry || []);
   data.cookHistory = clone(state.cookHistory || []);
@@ -6367,7 +6367,7 @@ async function applyFullBackup(data){
     if(Array.isArray(data.dishes)) state.dishes = data.dishes;
     if(data.plans && typeof data.plans === 'object') state.plans = data.plans;
     if(Array.isArray(data.memos)) state.memos = data.memos;
-    if(Array.isArray(data.books)) state.books = data.books;
+    if(Array.isArray(data.books)) state.books = data.books.filter(b=>b && b.kind !== 'pdf-images');
     if(data.diet && typeof data.diet === 'object') state.diet = data.diet;
     if(Array.isArray(data.music)) state.music = data.music;
     if(Array.isArray(data.pantry)) state.pantry = data.pantry;
@@ -8267,8 +8267,8 @@ $('#bookFile').onchange = async (e)=>{
   }
 };
 $('#bookPackageExport').onclick = async ()=>{
-  const books = Array.isArray(state.books) ? state.books : [];
-  if(!books.length){ toast('书库还是空的'); return; }
+  const books = Array.isArray(state.books) ? state.books.filter(b=>b && b.kind !== 'pdf-images') : [];
+  if(!books.length){ toast('书库没有可打包的文字书籍（PDF 图片书不支持打包）'); return; }
   try{
     const packed = [];
     for(const b of books){
@@ -8327,6 +8327,7 @@ async function importBookLibraryPackage(file){
     let added = 0, withContent = 0;
     for(const b of pkg.books){
       if(!b || !b.id || !b.name || ids.has(b.id)) continue;
+      if(b.kind === 'pdf-images' || String(b.format || '').toLowerCase() === 'pdf') continue;
       const id = sanitizeString(b.id,50).replace(/[^a-zA-Z0-9_-]/g,'');
       if(!id) continue;
       const content = typeof b.content === 'string' ? b.content : '';
@@ -10102,7 +10103,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.43';
+const APP_VERSION_FALLBACK = '3.44';
 
 function getAppVersionKey(){
   let version = '';
