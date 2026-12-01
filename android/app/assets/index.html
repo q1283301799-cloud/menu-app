@@ -6824,14 +6824,15 @@ const BUILTIN_MUSIC = [
 ];
 
 let musicDBPromise = null;
-let musicCtx = null;
-let musicGain = null;
-let musicSource = null;
 let musicAudio = null;
 let musicUrl = null;
+let musicLoadedKey = '';
 let musicPlaying = false;
 let musicMode = 'builtin';
 let musicIndex = 0;
+function currentMusicKey(){
+  return musicMode === 'builtin' ? ('builtin:' + musicIndex) : ('custom:' + musicCurrentId());
+}
 
 function openMusicDB(){
   if(!window.indexedDB) return Promise.reject(new Error('当前环境不支持 IndexedDB'));
@@ -6866,20 +6867,16 @@ async function getMusicData(id){
   });
 }
 function stopMusicSource(){
-  if(musicSource){
-    try{ musicSource.stop(); }catch(e){}
-    try{ musicSource.disconnect(); }catch(e){}
-    musicSource = null;
-  }
+  musicPlaying = false;
   if(musicAudio){
     try{ musicAudio.pause(); }catch(e){}
     musicAudio = null;
   }
   if(musicUrl){
-    try{ URL.revokeObjectURL(musicUrl); }catch(e){}
+    try{ if(String(musicUrl).startsWith('blob:')) URL.revokeObjectURL(musicUrl); }catch(e){}
     musicUrl = null;
   }
-  musicPlaying = false;
+  musicLoadedKey = '';
 }
 function musicMetaText(){
   if(musicMode === 'builtin') return '内置原创 · 原创编曲 · 循环';
@@ -6925,47 +6922,18 @@ function renderMusicList(){
     };
   });
 }
-async function ensureMusicCtx(){
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  if(!Ctx) throw new Error('当前环境不支持音频播放');
-  if(!musicCtx) musicCtx = new Ctx();
-  if(musicCtx.state === 'suspended') await musicCtx.resume();
-  return musicCtx;
-}
-function makeBuiltinBuffer(ctx, track){
-  const sr = ctx.sampleRate;
-  const duration = 18;
-  const len = Math.floor(sr * duration);
-  const buffer = ctx.createBuffer(1, len, sr);
-  const data = buffer.getChannelData(0);
-  const beat = track.beat;
-  track.notes.forEach((semi, i)=>{
-    const start = i * beat;
-    if(start >= duration) return;
-    const freq = track.root * Math.pow(2, semi / 12);
-    const noteLen = Math.min(beat * 1.8, duration - start);
-    const startSample = Math.floor(start * sr);
-    const count = Math.floor(noteLen * sr);
-    for(let j=0;j<count;j++){
-      const t = j / sr;
-      const env = Math.min(1, t * 18) * Math.exp(-2.1 * t);
-      const idx = startSample + j;
-      if(idx >= len) break;
-      data[idx] += (Math.sin(2 * Math.PI * freq * t) * 0.22 +
-                    Math.sin(2 * Math.PI * freq * 2 * t) * 0.045) * env;
-    }
-  });
-  for(let i=0;i<len;i++){
-    const t = i / sr;
-    data[i] += Math.sin(2 * Math.PI * (track.root / 2) * t) * 0.035;
-  }
-  let peak = 0;
-  for(let i=0;i<len;i++) peak = Math.max(peak, Math.abs(data[i]));
-  const scale = peak > 0 ? 0.38 / peak : 1;
-  for(let i=0;i<len;i++) data[i] *= scale;
-  return buffer;
-}
 async function playMusic(){
+  const key = currentMusicKey();
+  if(musicAudio && musicLoadedKey === key){
+    try{
+      await musicAudio.play();
+      musicPlaying = true;
+      updateMusicUI();
+      return;
+    }catch(e){
+      stopMusicSource();
+    }
+  }
   const track = BUILTIN_MUSIC[musicIndex];
   stopMusicSource();
   musicPlaying = false;
@@ -6979,17 +6947,26 @@ async function playMusic(){
       const blob = new Blob([rec.data], { type:mime });
       musicUrl = URL.createObjectURL(blob);
       musicAudio = new Audio(musicUrl);
-      musicAudio.loop = true;
-      musicAudio.volume = (+$('#musicVolume')?.value || 55) / 100;
-      await musicAudio.play();
     }else{
       if(!track || !track.file) throw new Error('内置音频不存在');
       musicUrl = track.file;
       musicAudio = new Audio(musicUrl);
-      musicAudio.loop = true;
-      musicAudio.volume = (+$('#musicVolume')?.value || 55) / 100;
-      await musicAudio.play();
     }
+    musicAudio.loop = true;
+    musicAudio.volume = (+$('#musicVolume')?.value || 55) / 100;
+    musicAudio.onerror = ()=>{
+      musicPlaying = false;
+      updateMusicUI();
+      toast('音频加载失败');
+    };
+    musicAudio.onpause = ()=>{
+      if(musicPlaying){
+        musicPlaying = false;
+        updateMusicUI();
+      }
+    };
+    await musicAudio.play();
+    musicLoadedKey = key;
     musicPlaying = true;
     updateMusicUI();
   }catch(e){
@@ -7001,7 +6978,6 @@ async function playMusic(){
 }
 function pauseMusic(){
   if(musicAudio){ try{ musicAudio.pause(); }catch(e){} }
-  if(musicSource){ try{ musicSource.stop(); }catch(e){} musicSource.disconnect(); musicSource = null; }
   musicPlaying = false;
   updateMusicUI();
 }
@@ -7042,7 +7018,6 @@ $('#musicNext').onclick = ()=>{
 };
 $('#musicVolume').oninput = ()=>{
   const v = (+$('#musicVolume').value || 0) / 100;
-  if(musicGain) musicGain.gain.value = v;
   if(musicAudio) musicAudio.volume = v;
 };
 function readAsArrayBuffer(file){
@@ -7419,7 +7394,7 @@ function applyLanguage(){
    使用守则 / 首次安装与更新同意
    ========================================================= */
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.10';
+const APP_VERSION_FALLBACK = '3.11';
 
 function getAppVersionKey(){
   let version = '';

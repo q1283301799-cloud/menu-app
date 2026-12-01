@@ -42,6 +42,7 @@ public class P2PService extends Service {
     private long lastTotal = 0;
     private long lastRate = 0;
     private int lastPeers = 0;
+    private int taskGeneration = 0;
 
     public class LocalBinder extends Binder {
         public void setListener(Listener value) {
@@ -63,9 +64,10 @@ public class P2PService extends Service {
         }
 
         public void cancel() {
+            taskGeneration++;
             if (manager != null) manager.cancel();
             updateNotification("已取消", 0, 0, 0, 0, 0, false);
-            stopAfterDelay();
+            stopAfterDelay(taskGeneration);
             if (listener != null) listener.onCancelled();
         }
 
@@ -96,12 +98,12 @@ public class P2PService extends Service {
             public void onFinished(String name, String path) {
                 updateNotification("下载完成：" + (name == null ? "" : name), 100, 0, 0, 0, 0, false);
                 if (listener != null) listener.onFinished(name, path);
-                stopAfterDelay();
+                stopAfterDelay(taskGeneration);
             }
             public void onError(String message) {
                 updateNotification("下载失败：" + (message == null ? "" : message), lastPercent, 0, 0, 0, 0, false);
                 if (listener != null) listener.onError(message);
-                stopAfterDelay();
+                stopAfterDelay(taskGeneration);
             }
         });
     }
@@ -121,6 +123,7 @@ public class P2PService extends Service {
 
     private void startTask(boolean magnet, String value) {
         if (manager == null) return;
+        taskGeneration++;
         try { startService(new Intent(this, P2PService.class)); } catch (Throwable ignored) { }
         lastPercent = 0; lastDone = 0; lastTotal = 0; lastRate = 0; lastPeers = 0;
         lastState = "正在启动 P2P 引擎…";
@@ -199,10 +202,11 @@ public class P2PService extends Service {
         nm.createNotificationChannel(ch);
     }
 
-    private void stopAfterDelay() {
+    private void stopAfterDelay(final int generation) {
         new Thread(new Runnable() {
             public void run() {
                 try { Thread.sleep(3000); } catch (InterruptedException ignored) { }
+                if (generation != taskGeneration) return;
                 try { stopForeground(true); } catch (Throwable ignored) { }
                 stopSelf();
             }

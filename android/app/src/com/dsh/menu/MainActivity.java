@@ -92,6 +92,7 @@ public class MainActivity extends Activity {
     private static final int REQ_IMAGE = 1006;
     private static final int REQ_TORRENT = 1007;
     private static final int REQ_LOCATION = 1008;
+    private static final int REQ_NOTIFY = 1009;
     private static final String PREFS = "menu_prefs";
     private static final String DOWNLOADS_ROOT_URI =
             "content://com.android.providers.downloads.documents/root/downloads";
@@ -378,6 +379,17 @@ public class MainActivity extends Activity {
             p2pBound = bindService(intent, p2pConnection, BIND_AUTO_CREATE);
         } catch (Throwable e) {
             p2pBound = false;
+        }
+    }
+
+    private void requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT < 33) return;
+        try {
+            if (checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_NOTIFY);
+            }
+        } catch (Throwable ignored) {
         }
     }
 
@@ -1128,6 +1140,7 @@ public class MainActivity extends Activity {
                         toast("请输入有效的磁力链接");
                         return;
                     }
+                    requestNotificationPermissionIfNeeded();
                     if (p2pBinder != null) p2pBinder.startMagnet(value);
                     else toast("P2P 服务正在启动，请稍后再试");
                 }
@@ -1138,6 +1151,7 @@ public class MainActivity extends Activity {
         public void pickTorrentP2P() {
             runOnUiThread(new Runnable() {
                 public void run() {
+                    requestNotificationPermissionIfNeeded();
                     try {
                         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                         intent.addCategory(Intent.CATEGORY_OPENABLE);
