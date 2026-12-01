@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.29**（versionCode 50）
+> 当前版本：**3.30**（versionCode 51）
 >
-> Release APK：[`release/menu-v3.29-arm64.apk`](release/menu-v3.29-arm64.apk)
+> Release APK：[`release/menu-v3.30-arm64.apk`](release/menu-v3.30-arm64.apk)
 >
-> SHA-256：`ff16743c4dd0a8c0c587ce4a31d12e743b32856bf2b62649b32208b719041ba5`
+> SHA-256：`68b5adba32a66a273cd0c0f85927853df18d8ea6a27bc70adb3eb782ae0ab1ad`
 >
-> 主包 arm64 约 7.15MB；32 位老设备用 `menu-v3.29-armv7.apk`；不确定架构用 `menu-v3.29-universal.apk`。内置音乐已移除，音乐包单独下载。
+> 主包 arm64 约 7.15MB；32 位老设备用 `menu-v3.30-armv7.apk`；不确定架构用 `menu-v3.30-universal.apk`。内置音乐已移除，音乐包单独下载。
 
 ## 截图
 
@@ -120,6 +120,8 @@
 - P2P 期间会与 Peer/Tracker 建立连接，可能上传少量分片；请只下载你有权获取的内容
 
 ### 菜谱书阅读库
+- 菜品首页有独立「菜谱书库」快捷卡片，显示已导入数量和最近一本书
+- 点击卡片打开全屏书库，不进入设置数据页
 - 数据页「菜谱书」导入 TXT / Markdown / JSON / PDF / DOCX / EPUB / ODT / RTF / HTML
 - **只保存提取后的正文供本地阅读，不再自动拆分成菜品**
 - PDF 为文字型 PDF；扫描版是图片，需要先 OCR
@@ -255,7 +257,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v3.29-arm64.apk`](release/menu-v3.29-arm64.apk)
+1. 下载 [`release/menu-v3.30-arm64.apk`](release/menu-v3.30-arm64.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -327,7 +329,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v3.29-arm64.apk
+│  ├─ menu-v3.30-arm64.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -381,6 +383,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
 
 
 

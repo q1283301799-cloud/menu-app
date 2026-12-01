@@ -301,6 +301,21 @@ body.settings-open .music-float{display:none}
 .settings-github .github-link:hover{text-decoration:underline}
 .pantry-item,.shopping-item{border-radius:10px}
 .load-more{grid-column:1/-1;width:100%;margin-top:4px;border-style:dashed;color:var(--muted)}
+.book-shortcut{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:0 0 16px;padding:14px 15px;border-radius:18px;border:1px solid color-mix(in srgb,var(--accent) 22%,var(--line));background:linear-gradient(135deg,var(--accent-soft) 0,var(--card) 78%);box-shadow:var(--shadow);cursor:pointer;font-family:inherit;color:var(--text);position:relative;z-index:3;overflow:hidden;transition:transform .16s,border-color .16s}
+.book-shortcut::after{content:"";position:absolute;right:-26px;top:-34px;width:110px;height:110px;border-radius:50%;background:color-mix(in srgb,var(--accent) 10%,transparent);pointer-events:none}
+.book-shortcut:hover{border-color:var(--accent);transform:translateY(-1px)}
+.book-shortcut:active{transform:scale(.99)}
+.book-shortcut-icon{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:23px;background:var(--card);border:1px solid var(--line);box-shadow:0 4px 10px rgba(91,64,42,.08);flex:0 0 auto}
+.book-shortcut-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.book-shortcut-main b{font-size:16px;font-weight:700;letter-spacing:-.01em}
+.book-shortcut-main small{color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.book-shortcut-go{flex:0 0 auto;color:var(--accent);font-size:12px;font-weight:600;background:var(--card);border:1px solid color-mix(in srgb,var(--accent) 24%,var(--line));padding:5px 9px;border-radius:999px}
+.book-overlay .settings-body{padding-bottom:28px}
+.book-overlay .card{max-width:100%}
+.book-overlay .book-list{margin-top:4px}
+body.book-open{overflow:hidden}
+body.book-open .back-top,body.book-open .music-float{display:none}
+
 [data-app-hidden] .disc-spin,[data-app-hidden] .music-disc,[data-app-hidden] .bg-layer,[data-app-hidden] .bg-blur{animation-play-state:paused!important}
 html[data-perf="low"] .bg-blur{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--bg)!important}
 html[data-perf="low"] .card,html[data-perf="low"] .theme-toggle,html[data-perf="low"] .settings-github{box-shadow:none!important}
@@ -316,7 +331,7 @@ html[data-perf="low"] .chip,html[data-perf="low"] .btn,html[data-perf="low"] .co
 .music-item.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent) inset}
 .music-item b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 .music-item span{font-size:11px;color:var(--faint)}
-.reader{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;background:var(--reader-bg);color:var(--reader-fg);--reader-bg:#fbfaf7;--reader-fg:#2a2824}
+.reader{position:fixed;inset:0;z-index:160;display:none;flex-direction:column;background:var(--reader-bg);color:var(--reader-fg);--reader-bg:#fbfaf7;--reader-fg:#2a2824}
 .reader.show{display:flex}
 .reader.theme-sepia{--reader-bg:#f4ecd8;--reader-fg:#3d3427}
 .reader.theme-dark{--reader-bg:#1c1c1e;--reader-fg:#dedbd5}
@@ -664,6 +679,19 @@ body.terms-blocked{overflow:hidden}
     </div>
   </div>
 
+  <div class="settings-overlay book-overlay" id="bookOverlay">
+    <div class="settings-panel">
+      <div class="settings-head">
+        <div style="min-width:0">
+          <h2 style="margin:0;font-size:20px">菜谱书库</h2>
+          <p class="sub" style="margin-top:2px" id="bookOverlaySub">本地阅读 · 不上传</p>
+        </div>
+        <button class="cook-close" id="bookOverlayClose" type="button" aria-label="关闭书库">×</button>
+      </div>
+      <div class="settings-body" id="bookOverlayHost"></div>
+    </div>
+  </div>
+
   <nav class="seg">
     <button class="on" data-view="lib">菜品</button>
     <button data-view="rand">摇菜</button>
@@ -680,6 +708,14 @@ body.terms-blocked{overflow:hidden}
       <input type="search" id="search" placeholder="搜索菜名、标签或食材">
       <button class="btn primary icon" id="addBtn">＋</button>
     </div>
+    <button class="book-shortcut" id="bookShortcut" type="button" aria-label="打开菜谱书库">
+      <span class="book-shortcut-icon" aria-hidden="true">📚</span>
+      <span class="book-shortcut-main">
+        <b>菜谱书库</b>
+        <small id="bookShortcutMeta">导入 PDF / DOCX / EPUB / TXT 开始阅读</small>
+      </span>
+      <span class="book-shortcut-go">打开 ›</span>
+    </button>
     <div class="chips" id="catChips"></div>
     <div class="chips" style="margin-top:-8px">
       <button class="chip fav-chip" id="favChip">★ 只看收藏</button>
@@ -1229,7 +1265,7 @@ body.terms-blocked{overflow:hidden}
       <div class="stat-grid" id="statGrid"></div>
     </div>
 
-    <div class="card" style="margin-bottom:14px">
+    <div class="card" id="bookLibraryCard" style="margin-bottom:14px">
       <h4 style="margin-bottom:6px">菜谱书</h4>
       <p class="hint" style="margin:0 0 10px">导入 TXT / Markdown / JSON / PDF / DOCX / EPUB / ODT / RTF / HTML 菜谱书，正文保存在本地书库阅读。PDF 为文字型 PDF，扫描版需先 OCR。</p>
       <div class="backup-info" id="bookDirInfo">正在读取菜谱书存放位置…</div>
@@ -1245,6 +1281,12 @@ body.terms-blocked{overflow:hidden}
       <input type="file" id="bookPackageFile" accept=".json,application/json" style="display:none">
       <div class="book-list" id="bookList"></div>
       <div class="tool-status" id="bookStatus"></div>
+    </div>
+
+    <div class="card" id="bookLibraryPlaceholder" style="margin-bottom:14px">
+      <h4 style="margin-bottom:6px">菜谱书库</h4>
+      <p class="hint" style="margin:0 0 10px">书库已移到主界面的独立快捷卡片，导入、阅读和菜谱包管理都在那里完成。</p>
+      <button class="btn primary block" id="bookOpenFromData" type="button">打开菜谱书库</button>
     </div>
 
     <div class="card" style="margin-bottom:14px">
@@ -7260,6 +7302,7 @@ function renderBooks(){
   const books = Array.isArray(state.books) ? state.books : [];
   if(!books.length){
     box.innerHTML = '<p class="empty" style="margin:4px 0">书库还是空的，导入一本菜谱书开始阅读</p>';
+    updateBookShortcut();
     return;
   }
   box.innerHTML = books.map(b=>`
@@ -7289,6 +7332,7 @@ function renderBooks(){
       toast('已移除菜谱书');
     };
   });
+  updateBookShortcut();
 }
 
 function updateBookDirInfo(){
@@ -9301,6 +9345,52 @@ function initSettingsOverlay(){
     btn.onclick = ()=>switchSettingsTab(btn.dataset.settingsTab);
   });
 }
+function updateBookShortcut(){
+  const books = Array.isArray(state.books) ? state.books : [];
+  const meta = $('#bookShortcutMeta');
+  const sub = $('#bookOverlaySub');
+  if(meta){
+    if(!books.length){
+      meta.textContent = '导入 PDF / DOCX / EPUB / TXT 开始阅读';
+    }else{
+      const last = books[books.length - 1];
+      meta.textContent = '已导入 ' + books.length + ' 本 · ' + (last.name || '继续阅读');
+    }
+  }
+  if(sub) sub.textContent = books.length ? '本地阅读 · 已导入 ' + books.length + ' 本' : '本地阅读 · 不上传';
+}
+function initBookOverlay(){
+  const overlay = $('#bookOverlay');
+  const host = $('#bookOverlayHost');
+  const card = $('#bookLibraryCard');
+  if(overlay && host && card && !host.contains(card)){
+    host.appendChild(card);
+  }
+  updateBookShortcut();
+}
+function openBookLibrary(){
+  const overlay = $('#bookOverlay');
+  if(!overlay) return;
+  closeSettings();
+  document.body.classList.add('book-open');
+  overlay.classList.add('open');
+  try{ renderBooks(); updateBookDirInfo(); }catch(e){ log.warn('打开书库失败: ' + (e.message||e)); }
+  updateBookShortcut();
+}
+function closeBookLibrary(){
+  const overlay = $('#bookOverlay');
+  if(overlay) overlay.classList.remove('open');
+  document.body.classList.remove('book-open');
+}
+$('#bookShortcut').onclick = openBookLibrary;
+$('#bookOpenFromData').onclick = ()=>{ closeSettings(); openBookLibrary(); };
+$('#bookOverlayClose').onclick = closeBookLibrary;
+$('#bookOverlay').addEventListener('click', e=>{
+  if(e.target === $('#bookOverlay')) closeBookLibrary();
+});
+document.addEventListener('keydown', e=>{
+  if(e.key === 'Escape' && $('#bookOverlay')?.classList.contains('open')) closeBookLibrary();
+});
 function switchSettingsTab(tab){
   const active = ['general','appearance','data'].includes(tab) ? tab : 'general';
   appCfg.settingsTab = active;
@@ -9695,7 +9785,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.29';
+const APP_VERSION_FALLBACK = '3.30';
 
 function getAppVersionKey(){
   let version = '';
@@ -9773,6 +9863,7 @@ function ensureTermsConsent(){
 (function init(){
   try{
     initSettingsOverlay();
+    initBookOverlay();
     applyLanguage();
     if(!ensureTermsConsent()) return;
     applyNavOrder();
