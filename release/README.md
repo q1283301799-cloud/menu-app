@@ -1,4 +1,4 @@
-# Release v3.30
+# Release v3.31
 
 按 ABI 拆分，优先下载与手机架构匹配的 APK。
 
@@ -6,12 +6,12 @@
 
 | 文件 | 适用设备 | 大小 | SHA-256 |
 |---|---|---:|---|
-| `menu-v3.30-arm64.apk` | 绝大多数现代 Android 手机（arm64-v8a） | 7,149,231 | `68b5adba32a66a273cd0c0f85927853df18d8ea6a27bc70adb3eb782ae0ab1ad` |
-| `menu-v3.30-armv7.apk` | 32 位 ARM 老设备（armeabi-v7a） | 6,362,801 | `4c54769828d7bf66a62f0d0ed507774c85c8b9f996260f81bf45f525a7819116` |
-| `menu-v3.30-universal.apk` | 不确定架构 / 兼容备用 | 12,576,508 | `beba0dd75059a6a51aaa1e0858b29cf289af9eb92e30894ad255607746e727ed` |
+| `menu-v3.31-arm64.apk` | 绝大多数现代 Android 手机（arm64-v8a） | 7,153,327 | `dd5d54e85a21991a05bec54a7e2df53473f8923dc2531cd803907ca65a4a58b0` |
+| `menu-v3.31-armv7.apk` | 32 位 ARM 老设备（armeabi-v7a） | 6,366,897 | `84dcf15b93a88f7ed19c24d7dd1c203d8c7ff4849ff545df73821b39699fe8c2` |
+| `menu-v3.31-universal.apk` | 不确定架构 / 兼容备用 | 12,576,508 | `895f8aa0515c7d1fcb8d52d931f087026b4a9fed2c4daaf7a7e8c6910dce6691` |
 
 - 包名：`com.dsh.menu`
-- 版本：3.30（versionCode 51）
+- 版本：3.31（versionCode 52）
 - 最低 Android：7.0（API 24）
 - 目标 Android：14（API 34）
 
@@ -21,24 +21,26 @@
 |---|---|---:|---|
 | `MenuApp-Music-10Tracks.zip` | 10 首原创 MP3 + `MUSIC.md` | 862,956 | `5ba3b60c75d1fa0c63353417c9e58912ced486221ca61cd32b9789070c8e1b9d` |
 
-## v3.30 书库快捷入口
+## v3.31 图片墙
 
-- 菜品首页新增独立「菜谱书库」快捷卡片
-- 卡片显示已导入书籍数量和最近一本书
-- 点击打开全屏书库，不再进入设置数据页
-- 书库内保留导入、PDF/DOCX/EPUB 解析、阅读、打包导出、导入菜谱包
-- 数据设置页保留「打开菜谱书库」入口
-- 阅读器层级调整，可从书库直接打开阅读并返回
+- 设置 → 外观新增「图片墙」
+- 自动收集菜品图片和背景图
+- 三列缩略图，懒加载
+- 点图片可预览
+- 单张保存到自定义文件夹
+- 全部保存
+- 支持自定义 SAF 保存目录（folder_image）
+- 未选择目录时保存到系统下载目录
+- 图片不会上传
 
 ## 测试
 
-- 首页快捷卡片显示与空书库文案
-- 点击打开书库、关闭返回
-- 导入书籍后快捷卡片数量更新
-- 从书库打开阅读器、返回书库
-- 数据设置页入口打开书库
+- 图片墙缩略图/空状态
+- 图片预览弹窗层级正常
+- data URL 图片转 PNG 保存成功
+- 保存到 image 文件夹类型
 - 控制台零错误；APK 编译/签名通过
 
-未真机验证：Android WebView 下 PDF.js Worker、SAF 实际导入。
+未真机验证：Android SAF 实际目录、WebView 下大图保存。
 
 > APK 使用维护者固定签名。

@@ -315,6 +315,14 @@ body.settings-open .music-float{display:none}
 .book-overlay .book-list{margin-top:4px}
 body.book-open{overflow:hidden}
 body.book-open .back-top,body.book-open .music-float{display:none}
+.image-wall{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px}
+.image-wall-empty{grid-column:1/-1;padding:18px 12px;text-align:center;color:var(--faint);font-size:12px;border:1px dashed var(--line2);border-radius:12px}
+.image-tile{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--accent-soft);cursor:pointer}
+.image-tile img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .2s}
+.image-tile:hover img{transform:scale(1.04)}
+.image-tile span{position:absolute;left:0;right:0;bottom:0;padding:16px 7px 5px;font-size:10px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.58));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.image-wall-preview{display:flex;flex-direction:column;gap:12px}
+.image-wall-preview img{width:100%;max-height:54vh;object-fit:contain;border-radius:14px;background:var(--accent-soft)}
 
 [data-app-hidden] .disc-spin,[data-app-hidden] .music-disc,[data-app-hidden] .bg-layer,[data-app-hidden] .bg-blur{animation-play-state:paused!important}
 html[data-perf="low"] .bg-blur{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--bg)!important}
@@ -375,7 +383,7 @@ body.reader-open{overflow:hidden}
 [data-theme="dark"] .pill{background:#2a2a2a}
 .pill .x{border:0;background:none;color:var(--faint);font-size:15px;line-height:1;cursor:pointer;padding:2px 5px;font-family:inherit;position:relative;z-index:3}
 .pill .x:active{color:var(--danger)}
-.modal{position:fixed;inset:0;background:rgba(20,18,15,.32);z-index:50;display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.modal{position:fixed;inset:0;background:rgba(20,18,15,.32);z-index:170;display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 [data-theme="dark"] .modal{background:rgba(0,0,0,.6)}
 .terms-gate{
   position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
@@ -1196,6 +1204,18 @@ body.terms-blocked{overflow:hidden}
         </select>
       </label>
       <div class="backup-info" id="perfInfo" style="margin-top:10px">自动检测中…</div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h4>图片墙</h4>
+      <p class="hint" style="margin:0 0 10px">展示菜品图片和背景图；点图片可预览并单独保存，也可以一次保存全部。</p>
+      <div class="backup-info" id="imageWallDirInfo">未选择图片保存文件夹（将保存到系统下载目录）</div>
+      <div class="row" style="margin:10px 0">
+        <button class="btn" id="imageWallPickDir" style="flex:1" type="button">选择保存文件夹</button>
+        <button class="btn primary" id="imageWallSaveAll" style="flex:0 0 auto" type="button">全部保存</button>
+      </div>
+      <div class="image-wall" id="imageWall"></div>
+      <div class="tool-status" id="imageWallStatus"></div>
     </div>
   </section>
 
@@ -2927,6 +2947,7 @@ $('#bgFile').onchange = async e=>{
       appCfg.bg.image = data;
       saveCfg();
       applyBg();
+      renderImageWall();
       toast('背景已更新');
       log.info('背景图已更新');
     }catch(err){
@@ -2940,6 +2961,7 @@ $('#bgClearBtn').onclick = ()=>{
   appCfg.bg.image = '';
   saveCfg();
   applyBg();
+  renderImageWall();
   toast('已移除背景图');
   log.info('背景图已移除');
 };
@@ -2953,6 +2975,164 @@ $('#blurSlider').oninput = throttle(()=>{
   saveCfg();
   applyBg();
 }, 50);
+
+/* =========================================================
+   图片墙：菜品图片 + 背景图，可保存到自定义文件夹
+   ========================================================= */
+function collectWallImages(){
+  const out = [];
+  const seen = new Set();
+  const push = (url, name)=>{
+    if(!url || seen.has(url)) return;
+    seen.add(url);
+    out.push({ url, name });
+  };
+  if(appCfg.bg && appCfg.bg.image) push(appCfg.bg.image, '背景图');
+  (state.dishes || []).forEach(d=>{
+    (d.images || []).forEach((url, i)=>push(url, (d.name || '菜品') + '_' + (i + 1)));
+  });
+  return out;
+}
+function updateImageWallDirInfo(){
+  const el = $('#imageWallDirInfo');
+  if(!el) return;
+  el.textContent = nativeFolders.image
+    ? '已选择：' + nativeFolders.image
+    : '未选择图片保存文件夹（将保存到系统下载目录）';
+}
+function renderImageWall(){
+  const box = $('#imageWall');
+  if(!box) return;
+  const images = collectWallImages();
+  if(!images.length){
+    box.innerHTML = '<div class="image-wall-empty">还没有图片。菜品里添加的图片和背景图会出现在这里。</div>';
+  }else{
+    box.innerHTML = images.slice(0, 60).map((img, i)=>`
+      <button class="image-tile" type="button" data-wall-index="${i}" aria-label="预览 ${esc(img.name)}">
+        <img src="${esc(img.url)}" alt="${esc(img.name)}" loading="lazy" decoding="async">
+        <span>${esc(img.name)}</span>
+      </button>`).join('');
+    $$('#imageWall [data-wall-index]').forEach(btn=>{
+      btn.onclick = ()=>previewWallImage(images[Number(btn.dataset.wallIndex)]);
+    });
+  }
+  const status = $('#imageWallStatus');
+  if(status) status.textContent = images.length ? '共 ' + images.length + ' 张图片' : '';
+  updateImageWallDirInfo();
+}
+function blobToBase64(blob){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      const s = String(reader.result || '');
+      resolve(s.slice(s.indexOf(',') + 1));
+    };
+    reader.onerror = ()=>reject(new Error('读取图片失败'));
+    reader.readAsDataURL(blob);
+  });
+}
+function imageExtFromMime(mime, fallback){
+  const m = String(mime || '').toLowerCase();
+  if(m.includes('png')) return 'png';
+  if(m.includes('webp')) return 'webp';
+  if(m.includes('gif')) return 'gif';
+  if(m.includes('bmp')) return 'bmp';
+  if(m.includes('svg')) return 'svg';
+  if(m.includes('jpeg') || m.includes('jpg')) return 'jpg';
+  return fallback || 'jpg';
+}
+async function imageUrlToPayload(url, name){
+  const u = String(url || '');
+  if(/^data:/i.test(u)){
+    const m = u.match(/^data:([^;,]+)?(;base64)?,(.*)$/s);
+    if(!m) throw new Error('图片数据无效');
+    const ext = imageExtFromMime(m[1], 'jpg');
+    if(m[2]) return { base64:m[3], ext };
+    return { base64:btoa(unescape(encodeURIComponent(decodeURIComponent(m[3])))), ext };
+  }
+  try{
+    const res = await fetch(u);
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const blob = await res.blob();
+    const ext = imageExtFromMime(blob.type, (String(u).match(/\.([a-z0-9]{2,5})(?:\?|#|$)/i) || [])[1] || 'jpg');
+    return { base64:await blobToBase64(blob), ext };
+  }catch(e){
+    throw new Error('图片下载失败：' + (e.message || e));
+  }
+}
+function safeImageName(name){
+  return String(name || '图片').replace(/[\\/:*?"<>|]/g, '_').slice(0, 80);
+}
+async function saveWallImage(item, quiet){
+  const status = $('#imageWallStatus');
+  if(!item || !item.url) return false;
+  try{
+    if(status) status.textContent = '正在处理：' + item.name;
+    const payload = await imageUrlToPayload(item.url, item.name);
+    const fileName = safeImageName(item.name) + '_' + TimeUtil.nowFull() + '.' + payload.ext;
+    if(window.AndroidBridge && AndroidBridge.saveFileEx){
+      AndroidBridge.saveFileEx(fileName, payload.base64, 'image');
+      if(status) status.textContent = '已提交保存：' + fileName;
+      if(!quiet) toast('已保存：' + fileName);
+      return true;
+    }
+    const byteChars = atob(payload.base64);
+    const bytes = new Uint8Array(byteChars.length);
+    for(let i=0;i<byteChars.length;i++) bytes[i] = byteChars.charCodeAt(i);
+    const blob = new Blob([bytes], { type:'image/' + payload.ext });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+    if(status) status.textContent = '已保存：' + fileName;
+    if(!quiet) toast('已保存图片');
+    return true;
+  }catch(e){
+    if(status) status.textContent = '保存失败：' + (e.message || e);
+    if(!quiet) toast('保存失败：' + (e.message || e));
+    log.warn('图片墙保存失败: ' + (e.message || e));
+    return false;
+  }
+}
+function previewWallImage(item){
+  if(!item) return;
+  openModal(`
+    <h3>图片预览</h3>
+    <div class="image-wall-preview">
+      <img src="${esc(item.url)}" alt="${esc(item.name)}">
+      <p class="hint" style="margin:0">${esc(item.name)}</p>
+      <div class="actions">
+        <button class="btn" id="wallPreviewClose" type="button">关闭</button>
+        <button class="btn primary" id="wallPreviewSave" type="button">保存到文件夹</button>
+      </div>
+    </div>`);
+  $('#wallPreviewClose').onclick = closeModal;
+  $('#wallPreviewSave').onclick = async ()=>{
+    const ok = await saveWallImage(item);
+    if(ok) closeModal();
+  };
+}
+$('#imageWallPickDir').onclick = ()=>{
+  if(hasNativeFolderApi()){
+    try{ AndroidBridge.pickFolder('image'); }catch(e){ toast('无法打开文件夹选择器'); }
+  }else{
+    toast('当前环境不支持选择文件夹');
+  }
+};
+$('#imageWallSaveAll').onclick = async ()=>{
+  const images = collectWallImages();
+  if(!images.length){ toast('图片墙还是空的'); return; }
+  let ok = 0;
+  for(const img of images){
+    if(await saveWallImage(img, true)) ok++;
+    await sleepMs(120);
+  }
+  toast('已保存 ' + ok + '/' + images.length + ' 张图片');
+  $('#imageWallStatus').textContent = '已保存 ' + ok + '/' + images.length + ' 张图片';
+};
 
 /* =========================================================
    标签页切换
@@ -5468,14 +5648,14 @@ window.addEventListener('pagehide', ()=>{
 const DIR_SUPPORTED = typeof window.showDirectoryPicker === 'function';
 let backupDirHandle = null;
 let exportDirHandle = null;
-const nativeFolders = { backup:'', export:'', video:'', memo:'', download:'', books:'', music:'' };
+const nativeFolders = { backup:'', export:'', video:'', memo:'', download:'', books:'', music:'', image:'' };
 
 function hasNativeFolderApi(){
   return !!(window.AndroidBridge && AndroidBridge.pickFolder);
 }
 function readNativeFolderNames(){
   if(!hasNativeFolderApi()) return;
-  ['backup','export','video','memo','download','books','music'].forEach(kind=>{
+  ['backup','export','video','memo','download','books','music','image'].forEach(kind=>{
     try{ nativeFolders[kind] = AndroidBridge.getFolderName(kind) || ''; }catch(e){}
   });
 }
@@ -5488,6 +5668,7 @@ window.onNativeFolderPicked = function(kind, name){
   updateDownloadDirInfo();
   updateBookDirInfo();
   if(typeof updateMusicDirInfo === 'function') updateMusicDirInfo();
+  if(typeof updateImageWallDirInfo === 'function') updateImageWallDirInfo();
   toast(name ? '已选择文件夹：' + name : '已取消文件夹选择');
   if(kind) log.info('选择文件夹(' + kind + '): ' + (name || '取消'));
 };
@@ -9403,7 +9584,7 @@ function switchSettingsTab(tab){
   if(ah) ah.classList.toggle('on', active === 'appearance');
   if(dh) dh.classList.toggle('on', active === 'data');
   if(active === 'appearance'){
-    try{ loadPrefsUI(); applyBg(); applyPerfMode(); }catch(e){ log.warn('刷新外观设置失败: ' + (e.message||e)); }
+    try{ loadPrefsUI(); applyBg(); applyPerfMode(); renderImageWall(); }catch(e){ log.warn('刷新外观设置失败: ' + (e.message||e)); }
   }
   if(active === 'data'){
     try{
@@ -9785,7 +9966,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.30';
+const APP_VERSION_FALLBACK = '3.31';
 
 function getAppVersionKey(){
   let version = '';

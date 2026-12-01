@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.30**（versionCode 51）
+> 当前版本：**3.31**（versionCode 52）
 >
-> Release APK：[`release/menu-v3.30-arm64.apk`](release/menu-v3.30-arm64.apk)
+> Release APK：[`release/menu-v3.31-arm64.apk`](release/menu-v3.31-arm64.apk)
 >
-> SHA-256：`68b5adba32a66a273cd0c0f85927853df18d8ea6a27bc70adb3eb782ae0ab1ad`
+> SHA-256：`dd5d54e85a21991a05bec54a7e2df53473f8923dc2531cd803907ca65a4a58b0`
 >
-> 主包 arm64 约 7.15MB；32 位老设备用 `menu-v3.30-armv7.apk`；不确定架构用 `menu-v3.30-universal.apk`。内置音乐已移除，音乐包单独下载。
+> 主包 arm64 约 7.15MB；32 位老设备用 `menu-v3.31-armv7.apk`；不确定架构用 `menu-v3.31-universal.apk`。内置音乐已移除，音乐包单独下载。
 
 ## 截图
 
@@ -208,6 +208,8 @@
 - 独立选项卡：背景图、透明度、模糊度、深色/浅色
 - 背景图只保存在本机，不上传
 - 外观设置持久化，重新打开 App 后恢复
+- 外观页「图片墙」收集菜品图片和背景图，可预览、单张保存、全部保存
+- 图片墙可自定义 SAF 保存文件夹；未选择时保存到系统下载目录
 
 ### 语言切换
 - 语言入口已迁移到工具页右上角齿轮设置
@@ -257,7 +259,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v3.30-arm64.apk`](release/menu-v3.30-arm64.apk)
+1. 下载 [`release/menu-v3.31-arm64.apk`](release/menu-v3.31-arm64.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -329,7 +331,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v3.30-arm64.apk
+│  ├─ menu-v3.31-arm64.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -383,6 +385,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
 
 
 
