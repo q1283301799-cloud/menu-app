@@ -1,4 +1,4 @@
-﻿# 常见问题
+# 常见问题
 
 ## 为什么安装新 APK 提示“应用未安装”或签名冲突？
 
@@ -95,4 +95,5 @@ Android 的安全模型不允许普通应用强制结束其他应用的进程或
 
 ## BT 种子和磁力是 App 内下载吗？
 
-不是。Android 版通过系统 Intent 调用已安装的 BT 下载器打开磁力或 .torrent；没有可用下载器时会复制磁力链接。App 不内置 BT 协议引擎，也不做 P2P 连接。
+是。v3.3 内置 libtorrent4j P2P 引擎，支持磁力和 `.torrent`，通过 Tracker/DHT 连接 Peer 下载。文件保存到 App 的 `Downloads/menu-p2p`。P2P 需要 App 保持前台，锁屏或清理后台可能中断。
+

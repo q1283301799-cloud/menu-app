@@ -4,8 +4,8 @@ param(
     [string]$JdkHome = $env:JAVA_HOME,
     [string]$BuildTools = "",
     [string]$Platform = "",
-    [int]$VersionCode = 23,
-    [string]$VersionName = "3.2",
+    [int]$VersionCode = 24,
+    [string]$VersionName = "3.3",
     [string]$Keystore = "",
     [string]$KeyAlias = "menu",
     [string]$StorePass = $env:MENU_STORE_PASS,
@@ -17,6 +17,7 @@ $root = $PSScriptRoot
 $app = Join-Path $root "app"
 $out = Join-Path $root "build"
 $apk = Join-Path $root "menu.apk"
+$libs = Join-Path $root "libs"
 
 if (-not (Test-Path $app)) { throw "app directory not found: $app" }
 
@@ -80,32 +81,60 @@ Check $LASTEXITCODE "aapt2 link"
 Step "3/8 javac"
 New-Item -ItemType Directory -Path (Join-Path $out "classes") | Out-Null
 $javaFiles = Get-ChildItem (Join-Path $app "src") -Recurse -Filter *.java | ForEach-Object { $_.FullName }
-& (Join-Path $JdkHome "bin\javac.exe") -encoding UTF-8 --release 11 -nowarn -cp $jar -d (Join-Path $out "classes") $javaFiles
+& (Join-Path $JdkHome "bin\javac.exe") -encoding UTF-8 --release 11 -nowarn -cp "$jar;$libs\libtorrent4j-2.1.0-39.jar" -d (Join-Path $out "classes") $javaFiles
 Check $LASTEXITCODE "javac"
 
 Step "4/8 d8 -> classes.dex"
 New-Item -ItemType Directory -Path (Join-Path $out "dex") | Out-Null
 $classFiles = Get-ChildItem (Join-Path $out "classes") -Recurse -Filter *.class | ForEach-Object { $_.FullName }
 $d8args = Join-Path $out "d8args.txt"
-$classFiles | Set-Content -Path $d8args -Encoding ASCII
+$d8inputs = @()
+$d8inputs += $classFiles
+$d8inputs += (Join-Path $libs "libtorrent4j-2.1.0-39.jar")
+$d8inputs | Set-Content -Path $d8args -Encoding ASCII
 & (Join-Path $btRoot "d8.bat") --lib $jar --min-api 24 --output (Join-Path $out "dex") "@$d8args"
 Check $LASTEXITCODE "d8"
 if (-not (Test-Path (Join-Path $out "dex\classes.dex"))) { throw "classes.dex not produced" }
 
-Step "5/8 add classes.dex to apk"
+Step "5/9 add dex + native libs to apk"
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [System.IO.Compression.ZipFile]::Open((Join-Path $out "unsigned.apk"), "Update")
 try {
-    $existing = $zip.GetEntry("classes.dex")
-    if ($existing) { $existing.Delete() }
-    [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-        $zip, (Join-Path $out "dex\classes.dex"), "classes.dex",
-        [System.IO.Compression.CompressionLevel]::Optimal)
+    Get-ChildItem (Join-Path $out "dex") -Filter *.dex | ForEach-Object {
+        $entryName = $_.Name
+        $existing = $zip.GetEntry($entryName)
+        if ($existing) { $existing.Delete() }
+        [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+            $zip, $_.FullName, $entryName,
+            [System.IO.Compression.CompressionLevel]::Optimal)
+    }
+    $native = @{
+        "arm64-v8a" = (Join-Path $libs "libtorrent4j-android-arm64-2.1.0-39.jar")
+        "armeabi-v7a" = (Join-Path $libs "libtorrent4j-android-arm-2.1.0-39.jar")
+    }
+    foreach ($abi in $native.Keys) {
+        $nativeJar = $native[$abi]
+        if (-not (Test-Path $nativeJar)) { throw "missing native jar $nativeJar" }
+        $zin = [System.IO.Compression.ZipFile]::OpenRead($nativeJar)
+        try {
+            $nativeEntry = $zin.GetEntry("lib/$abi/libtorrent4j.so")
+            if (-not $nativeEntry) { throw "missing $abi/libtorrent4j.so" }
+            $tmpSo = Join-Path $out ("libtorrent4j-$abi.so")
+            [System.IO.Compression.ZipFileExtensions]::ExtractToFile($nativeEntry, $tmpSo, $true)
+            $apkEntry = $zip.GetEntry("lib/$abi/libtorrent4j.so")
+            if ($apkEntry) { $apkEntry.Delete() }
+            [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $zip, $tmpSo, "lib/$abi/libtorrent4j.so",
+                [System.IO.Compression.CompressionLevel]::Optimal)
+        } finally {
+            $zin.Dispose()
+        }
+    }
 } finally {
     $zip.Dispose()
 }
 
-Step "6/8 zipalign"
+Step "6/9 zipalign"
 & (Join-Path $btRoot "zipalign.exe") -f -p 4 (Join-Path $out "unsigned.apk") (Join-Path $out "aligned.apk")
 Check $LASTEXITCODE "zipalign"
 
@@ -137,6 +166,7 @@ Check $LASTEXITCODE "apksigner sign"
 Write-Host ""
 Write-Host "APK: $apk" -ForegroundColor Green
 Get-Item $apk | Select-Object Length, LastWriteTime | Format-List
+
 
 
 

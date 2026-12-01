@@ -1,4 +1,4 @@
-﻿# 隐私说明
+# 隐私说明
 
 更新日期：2026-12-01  
 适用版本：2.1+
@@ -96,8 +96,10 @@ Manifest 中 `android:allowBackup="true"`。部分 Android 设备可能把应用
 
 
 
-## 4.2 BT / 磁力
+## 4.2 P2P / BT 磁力
 
-- 磁力和 .torrent 只交给用户选择的系统 BT 下载器处理
-- 开发者不接收磁力、种子或下载内容
-- App 不内置 P2P 引擎，不主动连接 BT 网络
+- 启用 P2P 时，App 会连接 Tracker、DHT 和 Peer，你的 IP 可能对 Peer/Tracker 可见
+- 下载内容、磁力链接和种子不会发送给开发者
+- P2P 流量由 libtorrent4j 在设备本机处理
+- P2P 期间可能上传少量分片；请只下载你有权获取的内容
+

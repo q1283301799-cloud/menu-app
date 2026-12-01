@@ -90,6 +90,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePathCallback;
     private SharedPreferences prefs;
     private Bridge bridge;
+    private P2PManager p2pManager;
     private File mediaDir;
     private File imagesDir;
     private File memoDir;
@@ -198,6 +199,22 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         bridge = new Bridge();
         web.addJavascriptInterface(bridge, "AndroidBridge");
+        p2pManager = new P2PManager(this, new P2PManager.Callback() {
+            public void onState(String state) {
+                notifyJs("onNativeP2PState", state == null ? "" : state);
+            }
+            public void onProgress(int percent, long done, long total, long rate, int peers) {
+                notifyJs("onNativeP2PProgress",
+                        String.valueOf(percent), String.valueOf(done), String.valueOf(total),
+                        String.valueOf(rate), String.valueOf(peers));
+            }
+            public void onFinished(String name, String path) {
+                notifyJs("onNativeP2PFinished", name == null ? "" : name, path == null ? "" : path);
+            }
+            public void onError(String message) {
+                notifyJs("onNativeP2PError", message == null ? "P2P 下载失败" : message);
+            }
+        });
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -406,7 +423,9 @@ public class MainActivity extends Activity {
                     getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 } catch (Exception ignored) {
                 }
-                openTorrentUri(uri);
+                importTorrentForP2P(uri);
+            } else {
+                notifyJs("onNativeP2PState", "已取消");
             }
             return;
         }
@@ -462,6 +481,47 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void importTorrentForP2P(final Uri uri) {
+        toast("正在读取种子…");
+        new Thread(new Runnable() {
+            public void run() {
+                InputStream in = null;
+                FileOutputStream out = null;
+                File temp = null;
+                try {
+                    temp = new File(getCacheDir(), "p2p_" + UUID.randomUUID().toString() + ".torrent");
+                    in = getContentResolver().openInputStream(uri);
+                    if (in == null) throw new IOException("无法打开种子文件");
+                    out = new FileOutputStream(temp);
+                    byte[] buf = new byte[32 * 1024];
+                    long total = 0;
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        total += n;
+                        if (total > 12 * 1024 * 1024) throw new IOException("种子文件超过 12MB");
+                        out.write(buf, 0, n);
+                    }
+                    out.close();
+                    out = null;
+                    in.close();
+                    in = null;
+                    final P2PManager manager = p2pManager;
+                    if (manager == null) throw new IOException("P2P 引擎未就绪");
+                    manager.startTorrent(temp, queryDisplayName(uri));
+                } catch (final Throwable e) {
+                    runOnUiThread(new Runnable() {
+                        public void run() {
+                            toast("种子读取失败：" + (e.getMessage() == null ? "未知错误" : e.getMessage()));
+                        }
+                    });
+                } finally {
+                    try { if (in != null) in.close(); } catch (Exception ignored) { }
+                    try { if (out != null) out.close(); } catch (Exception ignored) { }
+                }
+            }
+        }, "p2p-torrent-copy").start();
+    }
+
     private void copyToClipboard(String label, String text) {
         try {
             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
@@ -483,6 +543,10 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         dismissImportDialog();
         stopAlarmInternal();
+        if (p2pManager != null) {
+            p2pManager.shutdown();
+            p2pManager = null;
+        }
         if (server != null) {
             server.stop();
         }
@@ -830,6 +894,58 @@ public class MainActivity extends Activity {
                     try { conn.disconnect(); } catch (Exception ignored) { }
                 }
                 activeDownloads.clear();
+            }
+        }
+
+        @JavascriptInterface
+        public void startP2PMagnet(final String magnet) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    String value = magnet == null ? "" : magnet.trim();
+                    String lower = value.toLowerCase(Locale.ROOT);
+                    if (value.length() < 20 || !lower.startsWith("magnet:?") || !lower.contains("xt=urn:btih:")) {
+                        toast("请输入有效的磁力链接");
+                        return;
+                    }
+                    if (p2pManager != null) p2pManager.startMagnet(value);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void pickTorrentP2P() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        intent.addCategory(Intent.CATEGORY_OPENABLE);
+                        intent.setType("*/*");
+                        intent.putExtra(Intent.EXTRA_MIME_TYPES,
+                                new String[]{"application/x-bittorrent", "application/octet-stream"});
+                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivityForResult(intent, REQ_TORRENT);
+                    } catch (Exception e) {
+                        toast("无法打开文件选择器");
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void cancelP2P() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    if (p2pManager != null) p2pManager.cancel();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String getP2PDir() {
+            try {
+                return p2pManager == null ? "" : p2pManager.getSaveDir().getAbsolutePath();
+            } catch (Throwable e) {
+                return "";
             }
         }
 

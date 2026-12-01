@@ -1,4 +1,4 @@
-# Menu · 菜单
+﻿# Menu · 菜单
 
 一个**本地优先**的 Android 菜品、菜单、采购和烹饪计时应用。界面是一个单文件 WebView 应用，外层使用原生 `WebView + LocalServer`，视频播放、SAF 文件夹选择、自定义铃声等能力通过 `AndroidBridge` 调用原生实现。
 
@@ -8,11 +8,11 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.2**（versionCode 23）
+> 当前版本：**3.3**（versionCode 24）
 >
-> Release APK：[`release/menu-v3.2.apk`](release/menu-v3.2.apk)
+> Release APK：[`release/menu-v3.3.apk`](release/menu-v3.3.apk)
 >
-> SHA-256：`b5c389d360820db9d37a1c6384234f9050f24c6f590a47499ec189a721820ddb`
+> SHA-256：`8b51bbbe170142ba2fcde7c5a7c024db09e05c403e6952784edb0694bfa2d77b`
 
 ## 截图
 
@@ -83,10 +83,14 @@
 - 实时进度、速度、取消下载；分段失败自动回退
 - 未选目录时保存到 App 的 `Downloads/menu-downloads`，支持打开目录
 - 多线程不保证一定更快，取决于服务器限速和网络质量
-- **BT 种子 / 磁力**：校验磁力链接后调用手机已安装的 BT 下载器
-- 支持选择 `.torrent` 文件并交给系统 BT 下载器打开
-- 没有可用 BT 下载器时复制磁力链接并提示
-- **不内置 BT 协议引擎**，不在 App 内解析种子或做 P2P 下载
+- **内置 P2P 下载引擎**：libtorrent4j 2.1.0-39
+- 支持磁力链接和 `.torrent` 种子
+- 通过 Tracker / DHT 获取 Peer，下载文件保存到 App 的 `Downloads/menu-p2p`
+- 显示百分比、速度、连接数、已下载/总大小
+- 支持取消 P2P 任务
+- 支持 arm64-v8a 和 armeabi-v7a
+- P2P 需要 App 保持前台；锁屏或清理后台可能被系统中断
+- P2P 期间会与 Peer/Tracker 建立连接，可能上传少量分片；请只下载你有权获取的内容
 
 ### 菜谱书阅读库
 - 数据页「菜谱书」导入 TXT / Markdown / JSON 菜谱书
@@ -149,7 +153,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v3.2.apk`](release/menu-v3.2.apk)
+1. 下载 [`release/menu-v3.3.apk`](release/menu-v3.3.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -171,8 +175,8 @@ $env:ANDROID_HOME = "C:\Users\you\AppData\Local\Android\Sdk"
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 
 powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
-  -VersionCode 23 `
-  -VersionName "3.2"
+  -VersionCode 24 `
+  -VersionName "3.3"
 ```
 
 或双击 `android\build.cmd`。
@@ -190,8 +194,8 @@ $env:MENU_KEY_PASS = "your-key-pass"
 powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
   -Keystore "D:\keys\menu-release.jks" `
   -KeyAlias "menu" `
-  -VersionCode 23 `
-  -VersionName "3.2"
+  -VersionCode 24 `
+  -VersionName "3.3"
 ```
 
 更多参数、签名和排错见 [`docs/BUILD.md`](docs/BUILD.md)。
@@ -221,7 +225,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v3.2.apk
+│  ├─ menu-v3.3.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -275,6 +279,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
+
 
 
 

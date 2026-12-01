@@ -1,4 +1,16 @@
-﻿# 更新记录
+# 更新记录
+
+## v3.3 — 2026-12-01
+
+- 内置 libtorrent4j 2.1.0-39 P2P 引擎
+- 支持磁力链接和 `.torrent` 种子下载
+- 支持 Tracker / DHT、Peer 连接与实时进度
+- 支持取消 P2P、错误提示和完成状态
+- 下载目录：App 的 `Downloads/menu-p2p`
+- 打包 arm64-v8a / armeabi-v7a 原生库
+- 修复 d8 处理 libtorrent4j 时 MethodParameters 空参数名崩溃
+- 增加 P2P 原生库加载失败兜底
+- 注意：P2P 需要 App 前台，锁屏/后台可能中断
 
 ## v3.2 — 2026-12-01
 

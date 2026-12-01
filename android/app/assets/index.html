@@ -39,6 +39,11 @@ h1{font-size:26px;font-weight:600;letter-spacing:-.02em}
 [data-theme="dark"] .seg{background:#2a2a2a}
 .seg button{min-width:0;border:0;background:none;padding:9px 4px;border-radius:9px;font-size:12.5px;font-weight:500;color:var(--muted);cursor:pointer;font-family:inherit;transition:.15s;position:relative;z-index:3;white-space:nowrap}
 .seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.seg.nav-collapsed{display:none}
+.seg button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.seg.dragging-nav,.seg.dragging-nav button{touch-action:none}
+.seg button.dragging{opacity:.25}
+.nav-ghost{position:fixed;z-index:95;pointer-events:none;margin:0;background:var(--card);color:var(--text);border:1px solid var(--line2);border-radius:9px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:600;opacity:.95}
 [data-theme="dark"] .seg button.on{background:#3a3a3a}
 .view{display:none;position:relative;z-index:2}
 .view.on{display:block}
@@ -459,6 +464,7 @@ body.terms-blocked{overflow:hidden}
       <h1>菜单</h1>
       <p class="sub">菜品 · 摇菜 · 三餐 · 周计划 · 购物 · 计时 · 备忘 · 工具 · 外观</p>
     </div>
+    <button class="theme-toggle" id="navToggle" title="收起选项卡" aria-label="收起选项卡">▴</button>
     <button class="theme-toggle" id="themeToggle" title="切换深色模式">🌙</button>
   </header>
 
@@ -729,17 +735,22 @@ body.terms-blocked{overflow:hidden}
     </div>
 
     <div class="card">
-      <h4 style="margin-bottom:10px">BT 种子 / 磁力</h4>
+      <h4 style="margin-bottom:10px">P2P 下载（内置引擎）</h4>
       <label>磁力链接
         <input type="text" id="btMagnet" placeholder="magnet:?xt=urn:btih:..." autocomplete="off">
       </label>
       <div class="row" style="margin:10px 0">
-        <button class="btn primary" id="btOpen" style="flex:1" type="button">打开磁力</button>
+        <button class="btn primary" id="btOpen" style="flex:1" type="button">开始 P2P 下载</button>
         <button class="btn" id="btPick" style="flex:0 0 auto" type="button">选择 .torrent</button>
       </div>
+      <div id="p2pProgressWrap" style="display:none">
+        <div class="tool-progress"><div id="p2pBar"></div></div>
+        <div class="tool-status" id="p2pText"></div>
+      </div>
+      <button class="btn danger block" id="btCancel" type="button" style="display:none;margin-top:8px">取消 P2P</button>
       <div class="tool-status" id="btStatus"></div>
       <p class="hint" style="margin:8px 0 0">
-        Android 版不内置 BT 协议引擎，会调用手机上已安装的 BT 下载器打开磁力或种子；没有可用下载器时会复制磁力链接。
+        内置 libtorrent4j，通过 Tracker / DHT 下载磁力或种子。文件保存到 App 的 Downloads/menu-p2p；P2P 需要保持 App 在前台，下载完成前不要锁屏或清理后台。
       </p>
     </div>
   </section>
@@ -5889,6 +5900,57 @@ function looksLikeMagnet(value){
   const v = String(value || '').trim();
   return /^magnet:\?/i.test(v) && /xt=urn:btih:[a-z0-9]{32,40}/i.test(v);
 }
+
+function resetP2PButtons(){
+  const open = $('#btOpen');
+  if(open) open.disabled = false;
+  const cancel = $('#btCancel');
+  if(cancel){
+    cancel.style.display = 'none';
+    cancel.disabled = false;
+  }
+}
+
+function p2pFailed(message){
+  const status = $('#btStatus');
+  if(status) status.textContent = message || 'P2P 下载失败';
+  resetP2PButtons();
+  toast(message || 'P2P 下载失败');
+}
+
+window.onNativeP2PState = function(state){
+  const status = $('#btStatus');
+  if(status) status.textContent = state || 'P2P 下载中…';
+  if(/已取消|已停止|取消/.test(String(state || ''))){
+    resetP2PButtons();
+    const cancel = $('#btCancel');
+    if(cancel) cancel.disabled = false;
+  }
+};
+window.onNativeP2PProgress = function(percent, done, total, rate, peers){
+  const p = Math.max(0, Math.min(100, Number(percent) || 0));
+  const bar = $('#p2pBar');
+  if(bar) bar.style.width = p + '%';
+  const text = $('#p2pText');
+  if(text){
+    text.textContent = p + '% · ' + fmtSize(Number(done)||0) +
+      (Number(total)>0 ? ' / ' + fmtSize(Number(total)) : '') +
+      (Number(rate)>0 ? ' · ' + fmtSize(Number(rate)) + '/s' : '') +
+      (Number(peers)>0 ? ' · ' + peers + ' 连接' : '');
+  }
+};
+window.onNativeP2PFinished = function(name, path){
+  const bar = $('#p2pBar');
+  if(bar) bar.style.width = '100%';
+  const status = $('#btStatus');
+  if(status) status.textContent = 'P2P 下载完成：' + (path || name || '');
+  resetP2PButtons();
+  toast('P2P 下载完成：' + (name || ''));
+};
+window.onNativeP2PError = function(message){
+  p2pFailed(message);
+};
+
 $('#btOpen').onclick = ()=>{
   const magnet = $('#btMagnet').value.trim();
   const status = $('#btStatus');
@@ -5897,34 +5959,48 @@ $('#btOpen').onclick = ()=>{
     if(status) status.textContent = '磁力链接格式不正确';
     return;
   }
-  if(window.AndroidBridge && AndroidBridge.openMagnet){
-    try{
-      AndroidBridge.openMagnet(magnet);
-      if(status) status.textContent = '已请求系统 BT 下载器打开';
-    }catch(e){
-      if(status) status.textContent = '打开失败：' + (e.message||e);
-      toast('打开磁力失败');
-    }
-  }else{
-    try{
-      navigator.clipboard.writeText(magnet);
-      toast('已复制磁力链接');
-      if(status) status.textContent = '已复制磁力链接';
-    }catch(e){
-      toast('当前环境不支持打开磁力');
-    }
+  if(!window.AndroidBridge || !AndroidBridge.startP2PMagnet){
+    toast('当前环境不支持内置 P2P');
+    return;
+  }
+  try{
+    $('#btOpen').disabled = true;
+    $('#btCancel').style.display = 'block';
+    $('#p2pProgressWrap').style.display = 'block';
+    $('#p2pBar').style.width = '0%';
+    $('#p2pText').textContent = '正在启动 P2P 引擎…';
+    if(status) status.textContent = '正在启动 P2P 引擎…';
+    AndroidBridge.startP2PMagnet(magnet);
+  }catch(e){
+    p2pFailed('启动失败：' + (e.message||e));
   }
 };
 $('#btPick').onclick = ()=>{
-  if(window.AndroidBridge && AndroidBridge.pickTorrentFile){
+  if(window.AndroidBridge && AndroidBridge.pickTorrentP2P){
     try{
-      AndroidBridge.pickTorrentFile();
+      $('#btOpen').disabled = true;
+      $('#btCancel').style.display = 'block';
+      $('#p2pProgressWrap').style.display = 'block';
+      $('#p2pBar').style.width = '0%';
+      $('#p2pText').textContent = '正在读取种子…';
       $('#btStatus').textContent = '请选择 .torrent 文件';
+      AndroidBridge.pickTorrentP2P();
     }catch(e){
-      toast('无法打开种子选择器');
+      p2pFailed('无法打开种子选择器');
     }
   }else{
-    toast('当前环境不支持选择 .torrent');
+    toast('当前环境不支持内置 P2P');
+  }
+};
+$('#btCancel').onclick = ()=>{
+  if(window.AndroidBridge && AndroidBridge.cancelP2P){
+    try{
+      AndroidBridge.cancelP2P();
+      $('#btCancel').disabled = true;
+      $('#btStatus').textContent = '正在取消…';
+    }catch(e){
+      toast('取消失败');
+    }
   }
 };
 $('#btMagnet').addEventListener('keydown', e=>{
@@ -6142,7 +6218,7 @@ function applyLanguage(){
    使用守则 / 首次安装与更新同意
    ========================================================= */
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.2';
+const APP_VERSION_FALLBACK = '3.3';
 
 function getAppVersionKey(){
   let version = '';

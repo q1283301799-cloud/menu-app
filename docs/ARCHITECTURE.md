@@ -1,4 +1,4 @@
-﻿# 架构说明
+# 架构说明
 
 ## 总览
 
@@ -214,9 +214,16 @@
 
 
 
-## BT / 磁力
+## P2P / BT 磁力
 
-- openMagnet(magnet) 校验 magnet:?xt=urn:btih: 后通过 ACTION_VIEW 交给系统已安装的 BT 下载器
-- pickTorrentFile() 使用 ACTION_OPEN_DOCUMENT 选择 .torrent，再以 pplication/x-bittorrent 打开
-- 没有可用下载器时复制磁力到剪贴板并提示
-- App 不内置 BT 协议引擎，不解析种子、不建立 P2P 连接
+- 内置 libtorrent4j 2.1.0-39，核心 jar + arm64-v8a / armeabi-v7a `libtorrent4j.so`
+- `P2PManager` 单任务运行，`SessionManager` + Tracker/DHT + Peer 连接
+- 磁力：解析 `xt=urn:btih:` 十六进制/base32 infohash，调用 `download(magnet, saveDir, flags)`
+- 种子：`ACTION_OPEN_DOCUMENT` 复制到 cache，构造 `TorrentInfo` 后下载
+- 文件保存到 `getExternalFilesDir(Downloads)/menu-p2p`
+- UI 回调：`onNativeP2PState/Progress/Finished/Error`
+- 取消时 pause + 停止 session；Activity 销毁时后台停止 session
+- 不提供前台服务；App 被系统回收时 P2P 中断
+- 原生库加载失败会通过 `onError` 回传，不影响 App 其他功能
+
+
