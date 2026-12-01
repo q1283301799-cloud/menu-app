@@ -169,6 +169,29 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .book-preview-list{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:10px 0;font-size:13px;line-height:1.7}
 .book-preview-list div{padding:2px 0;border-bottom:1px dashed var(--line)}
 .book-preview-list div:last-child{border-bottom:0}
+.reader{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;background:var(--reader-bg);color:var(--reader-fg);--reader-bg:#fbfaf7;--reader-fg:#2a2824}
+.reader.show{display:flex}
+.reader.theme-sepia{--reader-bg:#f4ecd8;--reader-fg:#3d3427}
+.reader.theme-dark{--reader-bg:#1c1c1e;--reader-fg:#dedbd5}
+body.reader-open{overflow:hidden}
+.reader-top{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 16px 8px;border-bottom:1px solid rgba(128,128,128,.18);flex:0 0 auto}
+.reader-top button{border:0;background:none;color:var(--reader-fg);font-size:14px;padding:6px 4px;cursor:pointer;font-family:inherit}
+.reader-title{flex:1;min-width:0;text-align:center;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reader-tools{display:flex;align-items:center;gap:4px;padding:6px 12px;border-bottom:1px solid rgba(128,128,128,.12);flex:0 0 auto;overflow-x:auto;scrollbar-width:none}
+.reader-tools::-webkit-scrollbar{display:none}
+.reader-tools button{border:1px solid rgba(128,128,128,.22);background:transparent;color:var(--reader-fg);border-radius:8px;padding:6px 9px;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.reader-tools button.on{background:var(--reader-fg);color:var(--reader-bg);border-color:var(--reader-fg)}
+.reader-tools .reader-font{font-size:13px;min-width:26px;text-align:center;color:var(--reader-fg)}
+.reader-divider{width:1px;height:18px;background:rgba(128,128,128,.25);margin:0 4px;flex:0 0 auto}
+.reader-content{flex:1;overflow-y:auto;padding:22px 22px 10px;font-size:18px;line-height:1.95;white-space:normal;word-break:break-word;overscroll-behavior:contain}
+.reader-content-inner{max-width:760px;margin:0 auto}
+.reader-content p{margin:0 0 1em}
+.reader-content h3{font-size:1.15em;margin:1em 0 .5em;line-height:1.5}
+.reader.page-mode .reader-content{overflow:hidden}
+.reader-foot{display:none;align-items:center;justify-content:space-between;gap:10px;padding:8px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid rgba(128,128,128,.18);flex:0 0 auto}
+.reader.page-mode .reader-foot{display:flex}
+.reader-foot button{border:0;background:none;color:var(--reader-fg);font-size:13px;padding:6px 4px;cursor:pointer;font-family:inherit}
+.reader.page-indicator{font-size:12px;opacity:.7}
 .result{min-height:110px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:20px}
 .rcard{background:#f5f4f1;border-radius:var(--r);padding:16px 28px;text-align:center;animation:pop .3s ease-out}
 [data-theme="dark"] .rcard{background:#2a2a2a}
@@ -755,7 +778,7 @@ body.terms-blocked{overflow:hidden}
 
     <div class="card" style="margin-bottom:14px">
       <h4 style="margin-bottom:6px">菜谱书</h4>
-      <p class="hint" style="margin:0 0 10px">导入 TXT / Markdown / JSON 菜谱书，自动拆分成菜品；可自定义存放位置，并把菜谱书和菜品打包导出。</p>
+      <p class="hint" style="margin:0 0 10px">导入 TXT / Markdown / JSON 菜谱书，保存在本地书库中阅读。不会自动拆分成菜品；支持字号、纸白/米黄/夜间背景和翻页模式。</p>
       <div class="backup-info" id="bookDirInfo">正在读取菜谱书存放位置…</div>
       <div class="row" style="margin:10px 0">
         <button class="btn" id="bookPickDir" style="flex:1" type="button">选择存放位置</button>
@@ -865,6 +888,31 @@ body.terms-blocked{overflow:hidden}
     </div>
   </div>
 </div>
+<div class="reader theme-light" id="reader">
+  <div class="reader-top">
+    <button id="readerBack" type="button">‹ 返回</button>
+    <div class="reader-title" id="readerTitle">菜谱书</div>
+    <span style="width:48px"></span>
+  </div>
+  <div class="reader-tools">
+    <button id="readerFontMinus" type="button">A−</button>
+    <span class="reader-font" id="readerFontSize">18</span>
+    <button id="readerFontPlus" type="button">A+</button>
+    <span class="reader-divider"></span>
+    <button data-reader-theme="light" type="button">纸白</button>
+    <button data-reader-theme="sepia" type="button">米黄</button>
+    <button data-reader-theme="dark" type="button">夜间</button>
+    <span class="reader-divider"></span>
+    <button id="readerModeToggle" type="button">翻页</button>
+  </div>
+  <div class="reader-content" id="readerContent"></div>
+  <div class="reader-foot">
+    <button id="readerPrev" type="button">‹ 上一页</button>
+    <span class="page-indicator" id="readerPageInfo">1 / 1</span>
+    <button id="readerNext" type="button">下一页 ›</button>
+  </div>
+</div>
+
 <div class="crash-fallback" id="crashFallback">
   <div class="crash-box">
     <h3>😵 程序出现异常</h3>
@@ -1083,6 +1131,9 @@ const DEFAULT_CFG = {
   logDays: 7,
   confirmDanger: true,
   lang: 'zh-CN',
+  readerFont: 18,
+  readerTheme: 'light',
+  readerMode: 'page',
   bg: { image: '', opacity: 0.25, blur: 18 }
 };
 
@@ -1626,6 +1677,9 @@ function migrateAndValidate(raw){
         path: sanitizeString(b.path || '', 500),
         size: Number.isFinite(b.size) ? Math.max(0, b.size) : 0,
         recipeCount: Number.isFinite(b.recipeCount) ? Math.max(0, Math.round(b.recipeCount)) : 0,
+        contentSize: Number.isFinite(b.contentSize) ? Math.max(0, b.contentSize) : 0,
+        lastPage: Number.isFinite(b.lastPage) ? Math.max(0, Math.round(b.lastPage)) : 0,
+        lastScroll: Number.isFinite(b.lastScroll) ? Math.max(0, b.lastScroll) : 0,
         importedAt: sanitizeString(b.importedAt || '', 40)
       });
     });
@@ -4824,9 +4878,354 @@ function updateDownloadDirInfo(){
 /* =========================================================
    菜谱书：导入、拆分、存放位置、打包导入导出
    ========================================================= */
-let pendingBook = null;
+/* 菜谱书正文存放在 IndexedDB，避免把整本书塞进 localStorage */
+const BOOK_DB_NAME = 'menu-books-library';
+let bookDBPromise = null;
+
+function openBookDB(){
+  if(!window.indexedDB) return Promise.reject(new Error('当前环境不支持 IndexedDB'));
+  if(bookDBPromise) return bookDBPromise;
+  bookDBPromise = new Promise((resolve, reject)=>{
+    const req = indexedDB.open(BOOK_DB_NAME, 1);
+    req.onupgradeneeded = ()=>{
+      const db = req.result;
+      if(!db.objectStoreNames.contains('books')) db.createObjectStore('books', { keyPath:'id' });
+    };
+    req.onsuccess = ()=>resolve(req.result);
+    req.onerror = ()=>reject(req.error || new Error('无法打开书籍库'));
+  });
+  return bookDBPromise;
+}
+
+function dbRequest(req){
+  return new Promise((resolve, reject)=>{
+    req.onsuccess = ()=>resolve(req.result);
+    req.onerror = ()=>reject(req.error || new Error('书籍库操作失败'));
+  });
+}
+
+async function putBookContent(id, content, name){
+  const db = await openBookDB();
+  const tx = db.transaction('books', 'readwrite');
+  tx.objectStore('books').put({ id, content:String(content||''), name:String(name||''), addedAt:new Date().toISOString() });
+  await new Promise((resolve, reject)=>{
+    tx.oncomplete = resolve;
+    tx.onerror = ()=>reject(tx.error || new Error('保存书籍失败'));
+    tx.onabort = ()=>reject(tx.error || new Error('保存书籍被中止'));
+  });
+}
+
+async function getBookContent(id){
+  const db = await openBookDB();
+  const tx = db.transaction('books', 'readonly');
+  return dbRequest(tx.objectStore('books').get(id));
+}
+
+async function deleteBookContent(id){
+  const db = await openBookDB();
+  const tx = db.transaction('books', 'readwrite');
+  tx.objectStore('books').delete(id);
+  await new Promise((resolve, reject)=>{
+    tx.oncomplete = resolve;
+    tx.onerror = ()=>reject(tx.error || new Error('删除书籍失败'));
+  });
+}
+
+const readerState = {
+  book:null, content:'', pages:[], page:0, fontSize:18, theme:'light', mode:'page', open:false
+};
+
+function readerThemeValue(){
+  if(readerState.theme === 'dark') return 'dark';
+  if(readerState.theme === 'sepia') return 'sepia';
+  return 'light';
+}
+
+function readerTextHtml(text){
+  const lines = String(text || '').split('\n');
+  let html = '';
+  let para = [];
+  const flush = ()=>{
+    if(!para.length) return;
+    html += '<p>' + para.map(l=>esc(l)).join('<br>') + '</p>';
+    para = [];
+  };
+  lines.forEach(line=>{
+    const h = line.match(/^\s{0,3}#{1,3}\s+(.+)$/);
+    if(h){
+      flush();
+      html += '<h3>' + esc(h[1].replace(/\s*#+\s*$/, '')) + '</h3>';
+    }else if(!line.trim()){
+      flush();
+    }else{
+      para.push(line);
+    }
+  });
+  flush();
+  return html || '<p></p>';
+}
+
+function paginateReader(){
+  const content = readerState.content;
+  if(readerState.mode === 'scroll'){
+    readerState.pages = [content];
+    readerState.page = 0;
+    return;
+  }
+  const box = $('#readerContent');
+  const height = Math.max(240, box ? box.clientHeight : 480);
+  const charsPerPage = Math.max(260, Math.floor(height / (readerState.fontSize * 1.9)) * 24);
+  const paragraphs = content.split(/\n{2,}/);
+  const pages = [];
+  let current = '';
+  paragraphs.forEach(par=>{
+    const block = par.trim();
+    if(!block) return;
+    if(block.length > charsPerPage){
+      if(current){ pages.push(current); current=''; }
+      for(let i=0;i<block.length;i+=charsPerPage) pages.push(block.slice(i, i+charsPerPage));
+      return;
+    }
+    if((current + '\n\n' + block).length > charsPerPage && current){
+      pages.push(current);
+      current = block;
+    }else{
+      current = current ? current + '\n\n' + block : block;
+    }
+  });
+  if(current) pages.push(current);
+  readerState.pages = pages.length ? pages : [''];
+  readerState.page = Math.max(0, Math.min(readerState.pages.length - 1, readerState.page));
+}
+
+function applyReaderSettings(){
+  const reader = $('#reader');
+  if(!reader) return;
+  reader.classList.remove('theme-light','theme-sepia','theme-dark');
+  reader.classList.add('theme-' + readerThemeValue());
+  reader.classList.toggle('page-mode', readerState.mode === 'page');
+  $('#readerFontSize').textContent = String(readerState.fontSize);
+  $$('#reader [data-reader-theme]').forEach(b=>{
+    b.classList.toggle('on', b.dataset.readerTheme === readerState.theme);
+  });
+  $('#readerModeToggle').textContent = readerState.mode === 'page' ? '翻页' : '滚动';
+  $('#readerModeToggle').classList.toggle('on', readerState.mode === 'page');
+  const box = $('#readerContent');
+  if(box) box.style.fontSize = readerState.fontSize + 'px';
+}
+
+function renderReader(){
+  applyReaderSettings();
+  const box = $('#readerContent');
+  if(!box) return;
+  const text = readerState.mode === 'scroll' ? readerState.content : (readerState.pages[readerState.page] || '');
+  box.innerHTML = '<div class="reader-content-inner">' + readerTextHtml(text) + '</div>';
+  const info = $('#readerPageInfo');
+  if(info){
+    info.textContent = readerState.mode === 'scroll'
+      ? '滚动阅读'
+      : (readerState.page + 1) + ' / ' + readerState.pages.length;
+  }
+  if(readerState.mode === 'scroll'){
+    box.scrollTop = readerState.book ? (readerState.book.lastScroll || 0) : 0;
+  }
+}
+
+async function openReader(id){
+  const book = (state.books || []).find(b=>b.id === id);
+  if(!book){ toast('菜谱书不存在'); return; }
+  try{
+    const rec = await getBookContent(id);
+    if(!rec || !rec.content){
+      toast('这本书没有正文，请重新导入');
+      return;
+    }
+    readerState.book = book;
+    readerState.content = rec.content;
+    readerState.fontSize = Math.max(14, Math.min(28, Number(appCfg.readerFont) || 18));
+    readerState.theme = appCfg.readerTheme || 'light';
+    readerState.mode = appCfg.readerMode || 'page';
+    readerState.page = book.lastPage || 0;
+    readerState.open = true;
+    $('#readerTitle').textContent = book.name;
+    $('#reader').classList.add('show');
+    document.body.classList.add('reader-open');
+    requestAnimationFrame(()=>{
+      paginateReader();
+      renderReader();
+    });
+  }catch(e){
+    toast('打开菜谱书失败：' + (e.message||e));
+    log.error('打开菜谱书失败: ' + (e.message||e));
+  }
+}
+
+function closeReader(){
+  if(!readerState.open) return;
+  if(readerState.book){
+    readerState.book.lastPage = readerState.page;
+    readerState.book.lastScroll = $('#readerContent')?.scrollTop || 0;
+    save();
+  }
+  readerState.open = false;
+  $('#reader').classList.remove('show');
+  document.body.classList.remove('reader-open');
+}
+
+function readerTurn(delta){
+  if(!readerState.open) return;
+  if(readerState.mode === 'scroll'){
+    const box = $('#readerContent');
+    if(box) box.scrollBy({ top: delta * Math.max(240, box.clientHeight * 0.85), behavior:'smooth' });
+    return;
+  }
+  const next = readerState.page + delta;
+  if(next < 0 || next >= readerState.pages.length) return;
+  readerState.page = next;
+  renderReader();
+  if(readerState.book){
+    readerState.book.lastPage = readerState.page;
+    save();
+  }
+}
+
+function setReaderFont(delta){
+  readerState.fontSize = Math.max(14, Math.min(28, readerState.fontSize + delta));
+  appCfg.readerFont = readerState.fontSize;
+  saveCfg();
+  paginateReader();
+  renderReader();
+  if(readerState.book){ readerState.book.lastPage = readerState.page; save(); }
+}
+
+$('#readerBack').onclick = closeReader;
+$('#readerFontMinus').onclick = ()=>setReaderFont(-2);
+$('#readerFontPlus').onclick = ()=>setReaderFont(2);
+$('#readerPrev').onclick = ()=>readerTurn(-1);
+$('#readerNext').onclick = ()=>readerTurn(1);
+$('#readerModeToggle').onclick = ()=>{
+  readerState.mode = readerState.mode === 'page' ? 'scroll' : 'page';
+  appCfg.readerMode = readerState.mode;
+  saveCfg();
+  readerState.page = 0;
+  paginateReader();
+  renderReader();
+};
+$$('#reader [data-reader-theme]').forEach(btn=>{
+  btn.onclick = ()=>{
+    readerState.theme = btn.dataset.readerTheme || 'light';
+    appCfg.readerTheme = readerState.theme;
+    saveCfg();
+    applyReaderSettings();
+  };
+});
+(function initReaderGestures(){
+  const box = $('#readerContent');
+  if(!box) return;
+  let sx=0, sy=0, tracking=false;
+  box.addEventListener('touchstart', e=>{
+    if(readerState.mode !== 'page' || !e.touches || !e.touches.length) return;
+    tracking = true; sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+  }, {passive:true});
+  box.addEventListener('touchend', e=>{
+    if(!tracking || readerState.mode !== 'page' || !e.changedTouches || !e.changedTouches.length) return;
+    tracking = false;
+    const dx = e.changedTouches[0].clientX - sx;
+    const dy = e.changedTouches[0].clientY - sy;
+    if(Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)) readerTurn(dx < 0 ? 1 : -1);
+  }, {passive:true});
+})();
+window.addEventListener('resize', ()=>{
+  if(readerState.open){
+    requestAnimationFrame(()=>{
+      paginateReader();
+      renderReader();
+    });
+  }
+});
+document.addEventListener('keydown', e=>{
+  if(!readerState.open) return;
+  if(e.key === 'Escape') closeReader();
+  if(e.key === 'ArrowLeft') readerTurn(-1);
+  if(e.key === 'ArrowRight') readerTurn(1);
+});
+
+async function importBookForReader(file){
+  if(file.size > 8 * 1024 * 1024) throw new Error('书籍文件超过 8MB');
+  if(!/\.(txt|md|markdown|json)$/i.test(file.name)) throw new Error('目前支持 TXT / MD / JSON；PDF、EPUB 暂不支持');
+  let text = await readFileText(file);
+  if(!text.trim()) throw new Error('文件内容为空');
+  const ext = bookExt(file.name);
+  if(ext === 'json'){
+    try{ text = JSON.stringify(JSON.parse(text), null, 2); }catch(e){ /* 保留原文 */ }
+  }
+  const id = uid();
+  const size = new Blob([text]).size;
+  await putBookContent(id, text, file.name);
+  const meta = {
+    id, name:file.name, format:ext, path:nativeFolders.books ? nativeFolders.books + '/' + file.name : '系统下载/' + file.name,
+    size:file.size, contentSize:size, lastPage:0, lastScroll:0, importedAt:new Date().toISOString()
+  };
+  state.books = state.books || [];
+  state.books.push(meta);
+  save();
+  if(window.AndroidBridge && AndroidBridge.saveFileEx){
+    try{ AndroidBridge.saveFileEx(file.name, utf8ToBase64(text), 'books'); }catch(e){ log.warn('保存书籍失败: '+(e.message||e)); }
+  }
+  renderBooks();
+  toast('已导入《' + file.name + '》，点击阅读');
+}
+
+function renderBooks(){
+  const box = $('#bookList');
+  if(!box) return;
+  const books = Array.isArray(state.books) ? state.books : [];
+  if(!books.length){
+    box.innerHTML = '<p class="empty" style="margin:4px 0">书库还是空的，导入一本菜谱书开始阅读</p>';
+    return;
+  }
+  box.innerHTML = books.map(b=>`
+    <div class="book-item">
+      <div class="book-item-head"><b>📖 ${esc(b.name)}</b><span class="mini">${esc((b.format||'txt').toUpperCase())}</span></div>
+      <div class="book-meta">${b.contentSize||b.size?fmtSize(b.contentSize||b.size):''} · ${esc(b.path||'')}</div>
+      <div class="book-actions">
+        <button class="mini" data-book-open="${esc(b.id)}" type="button">阅读</button>
+        <button class="mini danger" data-book-remove="${esc(b.id)}" type="button">移除</button>
+      </div>
+    </div>
+  `).join('');
+  $$('#bookList [data-book-open]').forEach(btn=>{
+    btn.onclick = ()=>openReader(btn.dataset.bookOpen);
+  });
+  $$('#bookList [data-book-remove]').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const id = btn.dataset.bookRemove;
+      const book = (state.books||[]).find(b=>b.id===id);
+      if(!book) return;
+      const ok = await confirmDanger('移除菜谱书', `将从书库移除《${book.name}》，不会删除已导入的菜品或系统文件。`, '确认移除');
+      if(!ok) return;
+      try{ await deleteBookContent(id); }catch(e){ log.warn('删除书籍正文失败: '+(e.message||e)); }
+      state.books = (state.books||[]).filter(b=>b.id!==id);
+      save();
+      renderBooks();
+      toast('已移除菜谱书');
+    };
+  });
+}
 
 function updateBookDirInfo(){
+  const el = $('#bookDirInfo');
+  if(el){
+    el.textContent = nativeFolders.books
+      ? `菜谱书保存到：${nativeFolders.books}`
+      : '未选择存放位置：导入的书籍会保存到系统下载目录';
+  }
+  renderBooks();
+}
+
+let pendingBook = null;
+
+function updateBookDirInfoLegacy(){
   const el = $('#bookDirInfo');
   if(el){
     el.textContent = nativeFolders.books
@@ -5040,7 +5439,7 @@ function commitPendingBook(){
   toast(`已导入《${book.name}》${added} 道菜`);
 }
 
-function renderBooks(){
+function renderBooksLegacy(){
   const box = $('#bookList');
   if(!box) return;
   const books = Array.isArray(state.books) ? state.books : [];
@@ -5174,6 +5573,111 @@ $('#bookPackageFile').onchange = async (e)=>{
   e.target.value = '';
   if(file) await importBookPackageFile(file);
 };
+
+/* 阅读库版导入/导出：正文从 IndexedDB 写入菜谱包，不再拆成菜品 */
+$('#bookImport').onclick = ()=>$('#bookFile').click();
+$('#bookFile').onchange = async (e)=>{
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if(!file) return;
+  try{
+    await importBookForReader(file);
+  }catch(err){
+    toast('导入失败：' + (err.message||err));
+    log.error('菜谱书导入失败: ' + (err.message||err));
+  }
+};
+$('#bookPackageExport').onclick = async ()=>{
+  const books = Array.isArray(state.books) ? state.books : [];
+  if(!books.length){ toast('书库还是空的'); return; }
+  try{
+    const packed = [];
+    for(const b of books){
+      let content = '';
+      try{
+        const rec = await getBookContent(b.id);
+        content = rec && rec.content ? rec.content : '';
+      }catch(e){ log.warn('读取书籍正文失败: ' + (e.message||e)); }
+      packed.push({ ...b, content });
+    }
+    const pkg = {
+      app:'menu',
+      type:'menu-book-library-package',
+      version:2,
+      exportedAt:new Date().toISOString(),
+      books:packed
+    };
+    const text = JSON.stringify(pkg);
+    const fileName = '菜谱书库_' + TimeUtil.today() + '.json';
+    if(window.AndroidBridge && AndroidBridge.saveFileEx){
+      AndroidBridge.saveFileEx(fileName, utf8ToBase64(text), 'books');
+      $('#bookStatus').textContent = `已提交保存：${fileName}（${books.length} 本书）`;
+      toast('正在保存菜谱书库');
+    }else{
+      const blob = new Blob([text], {type:'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+      $('#bookStatus').textContent = `已下载：${fileName}`;
+    }
+  }catch(e){
+    toast('打包导出失败：' + (e.message||e));
+  }
+};
+$('#bookPackageImport').onclick = ()=>$('#bookPackageFile').click();
+$('#bookPackageFile').onchange = async (e)=>{
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if(file) await importBookLibraryPackage(file);
+};
+
+async function importBookLibraryPackage(file){
+  try{
+    if(file.size > 24 * 1024 * 1024) throw new Error('菜谱书库包超过 24MB');
+    const pkg = JSON.parse(await readFileText(file));
+    const isNew = pkg && pkg.type === 'menu-book-library-package' && Array.isArray(pkg.books);
+    const isLegacy = pkg && pkg.type === 'recipe-book-package' && Array.isArray(pkg.books);
+    if(!isNew && !isLegacy) throw new Error('不是有效的菜谱书库包');
+    const ok = await confirmDanger('导入菜谱书库', `将合并 ${pkg.books.length} 本书到当前书库，不会自动拆分成菜品。`, '合并导入');
+    if(!ok) return;
+    const ids = new Set((state.books||[]).map(b=>b.id));
+    let added = 0, withContent = 0;
+    for(const b of pkg.books){
+      if(!b || !b.id || !b.name || ids.has(b.id)) continue;
+      const id = sanitizeString(b.id,50).replace(/[^a-zA-Z0-9_-]/g,'');
+      if(!id) continue;
+      const content = typeof b.content === 'string' ? b.content : '';
+      if(content){
+        await putBookContent(id, content, b.name);
+        withContent++;
+      }
+      state.books = state.books || [];
+      state.books.push({
+        id,
+        name:sanitizeString(b.name,120),
+        format:sanitizeString(b.format||'txt',12),
+        path:sanitizeString(b.path||'书库包导入',500),
+        size:Number.isFinite(b.size)?b.size:0,
+        contentSize:content ? new Blob([content]).size : 0,
+        lastPage:0,
+        lastScroll:0,
+        importedAt:sanitizeString(b.importedAt||'',40)
+      });
+      ids.add(id);
+      added++;
+    }
+    save();
+    renderBooks();
+    toast(`书库导入完成：${added} 本，其中 ${withContent} 本可直接阅读`);
+  }catch(e){
+    toast('菜谱书库导入失败：' + (e.message||e));
+    log.error('菜谱书库导入失败: ' + (e.message||e));
+  }
+}
 
 function refreshToolInfo(){
   const set = (id, text)=>{ const el=$(id); if(el) el.textContent = text; };
@@ -5557,7 +6061,7 @@ function applyLanguage(){
    使用守则 / 首次安装与更新同意
    ========================================================= */
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '2.9';
+const APP_VERSION_FALLBACK = '3.0';
 
 function getAppVersionKey(){
   let version = '';

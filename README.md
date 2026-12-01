@@ -8,11 +8,11 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**2.9**（versionCode 20）
+> 当前版本：**3.0**（versionCode 21）
 >
-> Release APK：[`release/menu-v2.9.apk`](release/menu-v2.9.apk)
+> Release APK：[`release/menu-v3.0.apk`](release/menu-v3.0.apk)
 >
-> SHA-256：`81e166f720abcdcee3f32d1854339b6c65ecc97c2b359795f9e0bddf435bda08`
+> SHA-256：`15c99fe0647e2a44abfd5a99523872d07300585f8ced78b5e5b6823bb1b1067d`
 
 ## 截图
 
@@ -84,15 +84,18 @@
 - 未选目录时保存到 App 的 `Downloads/menu-downloads`，支持打开目录
 - 多线程不保证一定更快，取决于服务器限速和网络质量
 
-### 菜谱书
+### 菜谱书阅读库
 - 数据页「菜谱书」导入 TXT / Markdown / JSON 菜谱书
-- 自动按标题拆分菜谱，识别「食材 / 用料 / 步骤 / 做法」段落
-- 导入前预览菜名和数量，可选择默认分类
-- 可选择 SAF 文件夹作为**菜谱书存放位置**
+- **只保存原文供本地阅读，不再自动拆分成菜品**
+- 正文存放在 IndexedDB，书籍列表和大文本不占用 localStorage
+- 支持字号 14–28、纸白 / 米黄 / 夜间阅读背景
+- 支持「翻页」和「滚动」两种阅读模式
+- 翻页模式支持上一页 / 下一页、左右滑动和键盘方向键
+- 可选择 SAF 文件夹作为菜谱书原文存放位置
 - 未选择时保存到系统下载目录
-- 导入的菜品带 `bookId` / `bookName`，可整本移除（不删除原始书籍文件）
-- 「打包导出」把书籍信息和导入菜品写成 `.json` 菜谱包
-- 「导入菜谱包」合并书籍和菜品，自动跳过重复菜谱
+- 「打包导出」把书籍元数据和正文写成 `.json` 菜谱书库包
+- 「导入菜谱书库」合并书籍正文，不自动生成菜品
+- 旧版拆出的菜品会保留，不会自动删除
 - PDF / EPUB 暂不支持；需要支持可后续加 EPUB 文本提取
 
 ### 顶部导航
@@ -135,7 +138,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v2.9.apk`](release/menu-v2.9.apk)
+1. 下载 [`release/menu-v3.0.apk`](release/menu-v3.0.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -157,8 +160,8 @@ $env:ANDROID_HOME = "C:\Users\you\AppData\Local\Android\Sdk"
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 
 powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
-  -VersionCode 20 `
-  -VersionName "2.9"
+  -VersionCode 21 `
+  -VersionName "3.0"
 ```
 
 或双击 `android\build.cmd`。
@@ -176,8 +179,8 @@ $env:MENU_KEY_PASS = "your-key-pass"
 powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
   -Keystore "D:\keys\menu-release.jks" `
   -KeyAlias "menu" `
-  -VersionCode 20 `
-  -VersionName "2.9"
+  -VersionCode 21 `
+  -VersionName "3.0"
 ```
 
 更多参数、签名和排错见 [`docs/BUILD.md`](docs/BUILD.md)。
@@ -207,7 +210,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v2.9.apk
+│  ├─ menu-v3.0.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -261,6 +264,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
 
 
 

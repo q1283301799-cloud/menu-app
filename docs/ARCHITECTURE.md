@@ -145,12 +145,15 @@
 - `WebViewClient.onRenderProcessGone` 自动 `recreate()`；60 秒内连续 3 次则提示重启/退出
 - `d8` 使用 argfile，避免类增多后命令行超长
 
-## 菜谱书
+## 菜谱书阅读库
 
-- 导入文件由页面 `<input type=file>` 读取 TXT/MD/JSON，JS 按 Markdown 标题拆分菜谱并解析食材/步骤
+- 页面 `<input type=file>` 读取 TXT/MD/JSON，只保存原文，不再拆分成菜品
+- 正文写入 IndexedDB `menu-books-library/books`，`state.books` 只保存书名、格式、路径、正文大小和阅读进度
 - 原始文件通过 `saveFileEx(name, base64, "books")` 保存到 SAF 或系统下载
-- `state.books` 保存书名、格式、路径、大小、菜谱数；导入菜品带 `bookId`/`bookName`
-- 菜谱包为 JSON：`{type:"recipe-book-package",books,dishes}`，导入时按 id 和同名步骤去重
+- 阅读器支持字号、纸白/米黄/夜间背景、翻页/滚动模式
+- 翻页模式按阅读区高度和字号估算分页，支持按钮、滑动和键盘翻页
+- 菜谱书库包为 JSON：`{type:"menu-book-library-package",version:2,books:[{...content}]}`，导入只合并书库，不生成菜品
+- 旧版 `recipe-book-package` 只导入书籍元数据；旧版拆出的菜品保留
 
 ## 随机菜单算法
 
@@ -197,6 +200,7 @@
 7. `apksigner` 签名
 
 详见 [`BUILD.md`](BUILD.md)。
+
 
 
 
