@@ -200,6 +200,14 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .calc-key.op{background:#f2ede4;color:#7a5a2e}
 [data-theme="dark"] .calc-key.op{background:#3a3020;color:#e0b878}
 .calc-key.equal{background:var(--text);color:var(--card);border-color:var(--text)}
+.music-now{font-size:20px;font-weight:600;margin-top:4px}
+.music-controls{display:flex;gap:8px;margin-bottom:10px}
+.music-controls .btn{flex:1}
+.music-list{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto;margin-top:8px}
+.music-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;font-size:13px;cursor:pointer}
+.music-item.on{border-color:var(--text);background:var(--line)}
+.music-item b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.music-item span{font-size:11px;color:var(--faint)}
 .reader{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;background:var(--reader-bg);color:var(--reader-fg);--reader-bg:#fbfaf7;--reader-fg:#2a2824}
 .reader.show{display:flex}
 .reader.theme-sepia{--reader-bg:#f4ecd8;--reader-fg:#3d3427}
@@ -345,6 +353,11 @@ body.terms-blocked{overflow:hidden}
 .shopping-item input[type=checkbox]{width:18px;height:18px;accent-color:var(--text)}
 .shopping-item .si-name{flex:1;font-size:14px}
 .shopping-item .si-amount{font-size:12px;color:var(--muted);white-space:nowrap}
+.diet-warn{display:inline-block;margin-top:4px;padding:2px 7px;border-radius:999px;background:#fff2d8;color:#a46000;font-size:10px;line-height:1.5}
+[data-theme="dark"] .diet-warn{background:#3a2c16;color:#e2b464}
+.safety-card{border-color:#e0b36a;background:#fff8e8}
+[data-theme="dark"] .safety-card{border-color:#5e4720;background:#2a2317}
+.safety-list{font-size:12px;color:var(--muted);line-height:1.8;margin-top:6px}
 .star-row{display:flex;gap:4px;font-size:24px;cursor:pointer;position:relative;z-index:3;margin:6px 0}
 .star-row .star{color:#ddd;transition:.1s;user-select:none}
 [data-theme="dark"] .star-row .star{color:#444}
@@ -638,6 +651,7 @@ body.terms-blocked{overflow:hidden}
         <button class="btn primary" id="shopRefresh" style="flex:0 0 auto">刷新</button>
       </div>
     </div>
+    <div id="shopSafety"></div>
     <div id="shoppingList"></div>
     <div class="row" style="margin-top:16px;justify-content:center">
       <button class="btn" id="shopCopy">复制购物清单</button>
@@ -840,6 +854,30 @@ body.terms-blocked{overflow:hidden}
       </div>
       <p class="hint" style="margin:8px 0 0">支持加减乘除和括号；不使用 eval，输入过长或除零会提示。</p>
     </div>
+
+    <div class="card" style="margin-top:12px">
+      <h4 style="margin-bottom:6px">背景音乐</h4>
+      <div class="music-now" id="musicTitle">晨雾</div>
+      <div class="tool-status" id="musicMeta" style="margin:2px 0 10px">内置氛围 · 程序生成</div>
+      <div class="music-controls">
+        <button class="btn" id="musicPrev" type="button">⏮</button>
+        <button class="btn primary" id="musicPlay" type="button">▶ 播放</button>
+        <button class="btn" id="musicNext" type="button">⏭</button>
+      </div>
+      <label>音量
+        <input type="range" id="musicVolume" min="0" max="100" value="55">
+      </label>
+      <div class="music-list" id="musicList"></div>
+      <div class="row" style="margin:10px 0 0">
+        <button class="btn" id="musicAdd" style="flex:1" type="button">添加音乐</button>
+        <button class="btn" id="musicPickDir" style="flex:0 0 auto" type="button">选择保存目录</button>
+      </div>
+      <input type="file" id="musicFile" accept="audio/*" multiple hidden>
+      <div class="backup-info" id="musicDirInfo">正在读取音乐保存目录…</div>
+      <p class="hint" style="margin:8px 0 0">
+        内置 10 首为程序生成的五声音阶氛围音，不含《舌尖上的中国》版权音乐；可添加自己的 MP3/M4A/WAV，原文件保存到所选目录，播放数据保存在本机。
+      </p>
+    </div>
   </section>
 
   <section class="view" id="v-appearance">
@@ -897,6 +935,30 @@ body.terms-blocked{overflow:hidden}
         </select>
       </label>
       <p class="hint" style="margin:6px 0 0">English Beta 先覆盖导航、工具、备忘、设置和主要按钮；旧页面文案会继续补齐。</p>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <h4 style="margin-bottom:6px">忌口与过敏原提醒</h4>
+      <p class="hint" style="margin:0 0 10px">用于菜品警示和购物清单汇总；只按食材名称做文本匹配，不能替代专业判断。</p>
+      <label>过敏原<span class="hint">逗号分隔</span>
+        <input type="text" id="dietAllergens" placeholder="花生, 海鲜, 牛奶" maxlength="500">
+      </label>
+      <label>忌口 / 不吃<span class="hint">逗号分隔</span>
+        <input type="text" id="dietAvoid" placeholder="香菜, 辣, 牛肉" maxlength="500">
+      </label>
+      <div class="chips" id="dietQuick" style="margin:0 0 10px">
+        <button class="chip" type="button" data-diet-quick="花生">花生</button>
+        <button class="chip" type="button" data-diet-quick="坚果">坚果</button>
+        <button class="chip" type="button" data-diet-quick="牛奶">牛奶</button>
+        <button class="chip" type="button" data-diet-quick="鸡蛋">鸡蛋</button>
+        <button class="chip" type="button" data-diet-quick="海鲜">海鲜</button>
+        <button class="chip" type="button" data-diet-quick="虾">虾</button>
+        <button class="chip" type="button" data-diet-quick="蟹">蟹</button>
+        <button class="chip" type="button" data-diet-quick="小麦">小麦</button>
+        <button class="chip" type="button" data-diet-quick="大豆">大豆</button>
+        <button class="chip" type="button" data-diet-quick="芒果">芒果</button>
+      </div>
+      <button class="btn primary block" id="dietSave" type="button">保存提醒设置</button>
     </div>
 
     <div class="card" style="margin-bottom:14px">
@@ -1638,7 +1700,9 @@ const DEF = {
   dishes:[],
   plans:{},
   memos:[],
-  books:[]
+  books:[],
+  diet:{ allergens:[], avoid:[] },
+  music:[]
 };
 
 function safeParseJSON(raw, fallback){
@@ -1757,7 +1821,9 @@ function migrateAndValidate(raw){
     dishes: [],
     plans: {},
     memos: [],
-    books: []
+    books: [],
+    diet: { allergens: [], avoid: [] },
+    music: []
   };
 
   if(Array.isArray(data.dishes)){
@@ -1817,6 +1883,33 @@ function migrateAndValidate(raw){
       });
     });
     out.books = out.books.slice(0, 100);
+  }
+
+  if(data.diet && typeof data.diet === 'object'){
+    const cleanList = (list)=>Array.isArray(list)
+      ? list.map(x=>sanitizeString(x, 20).trim()).filter(Boolean).slice(0, 30)
+      : [];
+    out.diet.allergens = cleanList(data.diet.allergens);
+    out.diet.avoid = cleanList(data.diet.avoid);
+  }
+
+  if(Array.isArray(data.music)){
+    const seen = new Set();
+    data.music.forEach(m=>{
+      if(!m || typeof m !== 'object') return;
+      const id = sanitizeString(m.id || '', 50).replace(/[^a-zA-Z0-9_-]/g,'');
+      const name = sanitizeString(m.name || '', 120).trim();
+      if(!id || !name || seen.has(id)) return;
+      seen.add(id);
+      out.music.push({
+        id, name,
+        format: sanitizeString(m.format || 'audio', 12),
+        size: Number.isFinite(m.size) ? Math.max(0, m.size) : 0,
+        path: sanitizeString(m.path || '', 500),
+        addedAt: sanitizeString(m.addedAt || '', 40)
+      });
+    });
+    out.music = out.music.slice(0, 100);
   }
 
   log.info(`数据加载完成：${out.dishes.length} 道菜，${Object.keys(out.plans).length} 天菜单，${out.memos.length} 条备忘`);
@@ -2185,7 +2278,7 @@ $$('.seg button').forEach(btn=>{
     if(btn.dataset.view==='timer') renderTimerList();
     if(btn.dataset.view==='memo'){ updateMemoDirInfo(); renderMemos(); }
     if(btn.dataset.view==='tools'){ refreshToolInfo(); updateDownloadDirInfo(); }
-    if(btn.dataset.view==='data'){ renderLogs(); loadBackupConfigUI(); loadExportConfigUI(); renderStats(); }
+    if(btn.dataset.view==='data'){ renderLogs(); loadBackupConfigUI(); loadExportConfigUI(); renderStats(); loadDietUI(); }
     log.debug('切换到页面: ' + btn.dataset.view);
   };
 });
@@ -2241,6 +2334,7 @@ function renderDishes(){
           ${ d.favorite ? '<span class="fav-badge">★</span>' : '' }
         </div>
         <h4>${esc(d.name)}</h4>
+        ${dishDietHits(d).length ? `<span class="diet-warn">⚠ ${esc(dishDietHits(d).join('、'))}</span>` : ''}
         <p>
           <span>${esc(d.cat || '未分类')}</span>
           ${ d.rating ? `<span class="stars">${'★'.repeat(d.rating)}</span>` : '' }
@@ -2273,6 +2367,7 @@ function openDetail(id){
   if(!d){ toast('菜品不存在'); return; }
   const url = /^https?:\/\//i.test(d.url||'') ? d.url : '';
   const videoSrc = hasVideo(d) ? (d.video.url || d.video.data) : '';
+  const dietHits = dishDietHits(d);
   const videoHtml = videoSrc ? `
     <div class="video-box">
       <video controls playsinline preload="metadata" src="${esc(videoSrc)}"></video>
@@ -2296,10 +2391,11 @@ function openDetail(id){
       <span class="tag cat">${esc(d.cat||'未分类')}</span>
       ${(d.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}
     </div>
+    ${dietHits.length ? `<p class="diet-warn" style="font-size:12px;margin:8px 0">⚠ 含你设置的忌口/过敏原：${esc(dietHits.join('、'))}</p>` : ''}
     ${ingHtml}
     ${videoHtml}
     ${d.images && d.images.length>1
-      ? `<div class="thumbs">${d.images.slice(1).map(u=>`<img src="${esc(u)}">`).join('')}</div>`
+      ? `<span class="lbl" style="margin-top:8px">图文教程</span><div class="thumbs">${d.images.slice(1).map(u=>`<img src="${esc(u)}">`).join('')}</div>`
       : ''}
     ${url ? `<a class="link" href="${esc(url)}" target="_blank" rel="noopener">打开教程链接 ↗</a>` : ''}
     ${d.steps ? `<pre class="steps">${esc(d.steps)}</pre>` : ''}
@@ -2408,7 +2504,7 @@ function openForm(id){
 
   openModal(`
     <h3>${id?'编辑菜品':'添加菜品'}</h3>
-    <span class="lbl">菜品图片<span class="hint">第一张作为封面</span></span>
+    <span class="lbl">菜品图片 / 图文教程<span class="hint">第一张作为封面，其余作为教程图</span></span>
     <div class="uploader" id="upBox"></div>
     <input type="file" id="fileInput" accept="image/*" multiple hidden>
     <p class="hint" style="margin:-12px 0 16px">上传的图片保存到手机磁盘；点缩略图上的「改名 / 目录」可修改文件名和保存文件夹。</p>
@@ -3507,10 +3603,99 @@ function collectIngredients(dates){
   });
   return map;
 }
+
+function dietSettings(){
+  if(!state.diet || typeof state.diet !== 'object') state.diet = { allergens:[], avoid:[] };
+  if(!Array.isArray(state.diet.allergens)) state.diet.allergens = [];
+  if(!Array.isArray(state.diet.avoid)) state.diet.avoid = [];
+  return state.diet;
+}
+function dietKeywords(){
+  const diet = dietSettings();
+  return [...new Set([...diet.allergens, ...diet.avoid].map(x=>String(x||'').trim()).filter(Boolean))];
+}
+function dishDietHits(d){
+  if(!d || !Array.isArray(d.ingredients)) return [];
+  const text = d.ingredients.map(i=>String(i.name||'')).join(' ');
+  if(!text) return [];
+  return dietKeywords().filter(k=>text.includes(k)).slice(0, 6);
+}
+function plannedDishes(dates){
+  const seen = new Set();
+  const out = [];
+  dates.forEach(date=>{
+    const p = state.plans[date];
+    if(!p) return;
+    ['breakfast','lunch','dinner'].forEach(k=>{
+      (p[k]||[]).forEach(id=>{
+        if(seen.has(id)) return;
+        const d = state.dishes.find(x=>x.id===id);
+        if(d){ seen.add(id); out.push(d); }
+      });
+    });
+  });
+  return out;
+}
+function renderShoppingSafety(dates){
+  const box = $('#shopSafety');
+  if(!box) return;
+  const keywords = dietKeywords();
+  if(!keywords.length){
+    box.innerHTML = '';
+    return;
+  }
+  const hits = [];
+  plannedDishes(dates).forEach(d=>{
+    const matched = dishDietHits(d);
+    if(matched.length) hits.push({ dish:d.name, matched });
+  });
+  if(!hits.length){
+    box.innerHTML = `<div class="card safety-card" style="margin-bottom:12px">
+      <b style="font-size:13px">✓ 本次菜单未命中已设置的忌口/过敏原</b>
+      <p class="hint" style="margin:6px 0 0">已设置：${esc(keywords.join('、'))}。仅按食材名称匹配，仍请自行核对配料表。</p>
+    </div>`;
+    return;
+  }
+  box.innerHTML = `<div class="card safety-card" style="margin-bottom:12px">
+    <b style="font-size:13px">⚠ 忌口 / 过敏原提醒</b>
+    <div class="safety-list">${hits.map(h=>`${esc(h.dish)}：含 <b>${esc(h.matched.join('、'))}</b>`).join('<br>')}</div>
+    <p class="hint" style="margin:6px 0 0">只按食材名称匹配，不能替代配料表/医生建议。</p>
+  </div>`;
+}
+function loadDietUI(){
+  const diet = dietSettings();
+  const a = $('#dietAllergens');
+  const b = $('#dietAvoid');
+  if(a) a.value = diet.allergens.join(', ');
+  if(b) b.value = diet.avoid.join(', ');
+}
+function parseDietInput(value){
+  return [...new Set(String(value||'').split(/[,，、\s]+/).map(x=>x.trim()).filter(Boolean))].slice(0, 30);
+}
+$('#dietSave').onclick = ()=>{
+  const a = parseDietInput($('#dietAllergens').value);
+  const b = parseDietInput($('#dietAvoid').value);
+  state.diet = { allergens:a, avoid:b };
+  save();
+  loadDietUI();
+  renderDishes();
+  renderShopping();
+  toast('忌口/过敏原设置已保存');
+};
+$$('#dietQuick [data-diet-quick]').forEach(btn=>{
+  btn.onclick = ()=>{
+    const value = btn.dataset.dietQuick;
+    const input = $('#dietAllergens');
+    const list = parseDietInput(input.value);
+    if(!list.includes(value)) list.push(value);
+    input.value = list.join(', ');
+  };
+});
 function renderShopping(){
   try{
     const dates = getShoppingRange();
     const map = collectIngredients(dates);
+    renderShoppingSafety(dates);
     const box = $('#shoppingList');
     const names = Object.keys(map).sort((a,b)=>a.localeCompare(b,'zh'));
     if(!names.length){
@@ -3932,14 +4117,14 @@ window.addEventListener('pagehide', ()=>{
 const DIR_SUPPORTED = typeof window.showDirectoryPicker === 'function';
 let backupDirHandle = null;
 let exportDirHandle = null;
-const nativeFolders = { backup:'', export:'', video:'', memo:'', download:'', books:'' };
+const nativeFolders = { backup:'', export:'', video:'', memo:'', download:'', books:'', music:'' };
 
 function hasNativeFolderApi(){
   return !!(window.AndroidBridge && AndroidBridge.pickFolder);
 }
 function readNativeFolderNames(){
   if(!hasNativeFolderApi()) return;
-  ['backup','export','video','memo','download','books'].forEach(kind=>{
+  ['backup','export','video','memo','download','books','music'].forEach(kind=>{
     try{ nativeFolders[kind] = AndroidBridge.getFolderName(kind) || ''; }catch(e){}
   });
 }
@@ -3951,6 +4136,7 @@ window.onNativeFolderPicked = function(kind, name){
   updateMemoDirInfo();
   updateDownloadDirInfo();
   updateBookDirInfo();
+  if(typeof updateMusicDirInfo === 'function') updateMusicDirInfo();
   toast(name ? '已选择文件夹：' + name : '已取消文件夹选择');
   if(kind) log.info('选择文件夹(' + kind + '): ' + (name || '取消'));
 };
@@ -6555,6 +6741,311 @@ $$('#calcKeys [data-calc]').forEach(btn=>{
   btn.onclick = ()=>calcPress(btn.dataset.calc);
 });
 
+/* =========================================================
+   背景音乐：10 首程序生成氛围音 + 自定义本地音频
+   ========================================================= */
+const BUILTIN_MUSIC = [
+  { name:'晨雾', root:261.63, beat:1.45, notes:[0,2,4,7,9,7,4,2,0,-3,0,4,7,9,12,7] },
+  { name:'灶火', root:196.00, beat:1.25, notes:[0,4,7,9,7,4,0,-5,0,4,7,12,9,7,4,0] },
+  { name:'山径', root:293.66, beat:1.6, notes:[0,2,5,7,9,7,5,2,0,2,5,9,12,9,5,2] },
+  { name:'麦浪', root:220.00, beat:1.35, notes:[0,4,7,11,9,7,4,0,-3,4,7,9,11,9,7,4] },
+  { name:'雨檐', root:329.63, beat:1.8, notes:[0,3,5,7,10,7,5,3,0,-2,3,5,7,10,12,7] },
+  { name:'茶烟', root:261.63, beat:1.15, notes:[0,2,4,7,9,12,9,7,4,2,0,-3,-5,0,2,4] },
+  { name:'归舟', root:196.00, beat:1.7, notes:[0,4,7,12,9,7,4,0,-5,-3,0,4,7,9,7,4] },
+  { name:'星野', root:293.66, beat:1.9, notes:[0,2,7,9,12,9,7,2,0,-5,2,7,9,12,14,9] },
+  { name:'松风', root:220.00, beat:1.5, notes:[0,3,7,10,12,10,7,3,0,-2,3,7,10,12,10,7] },
+  { name:'年味', root:261.63, beat:1.2, notes:[0,4,7,12,11,9,7,4,0,2,4,7,9,12,9,7] }
+];
+
+let musicDBPromise = null;
+let musicCtx = null;
+let musicGain = null;
+let musicSource = null;
+let musicAudio = null;
+let musicUrl = null;
+let musicPlaying = false;
+let musicMode = 'builtin';
+let musicIndex = 0;
+
+function openMusicDB(){
+  if(!window.indexedDB) return Promise.reject(new Error('当前环境不支持 IndexedDB'));
+  if(musicDBPromise) return musicDBPromise;
+  musicDBPromise = new Promise((resolve, reject)=>{
+    const req = indexedDB.open('menu-music-library', 1);
+    req.onupgradeneeded = ()=>{
+      const db = req.result;
+      if(!db.objectStoreNames.contains('tracks')) db.createObjectStore('tracks', { keyPath:'id' });
+    };
+    req.onsuccess = ()=>resolve(req.result);
+    req.onerror = ()=>reject(req.error || new Error('无法打开音乐库'));
+  });
+  return musicDBPromise;
+}
+async function putMusicData(id, data, name){
+  const db = await openMusicDB();
+  const tx = db.transaction('tracks', 'readwrite');
+  tx.objectStore('tracks').put({ id, data, name, addedAt:new Date().toISOString() });
+  await new Promise((resolve, reject)=>{
+    tx.oncomplete = resolve;
+    tx.onerror = ()=>reject(tx.error || new Error('保存音乐失败'));
+  });
+}
+async function getMusicData(id){
+  const db = await openMusicDB();
+  const tx = db.transaction('tracks', 'readonly');
+  return new Promise((resolve, reject)=>{
+    const req = tx.objectStore('tracks').get(id);
+    req.onsuccess = ()=>resolve(req.result || null);
+    req.onerror = ()=>reject(req.error || new Error('读取音乐失败'));
+  });
+}
+function stopMusicSource(){
+  if(musicSource){
+    try{ musicSource.stop(); }catch(e){}
+    try{ musicSource.disconnect(); }catch(e){}
+    musicSource = null;
+  }
+  if(musicAudio){
+    try{ musicAudio.pause(); }catch(e){}
+    musicAudio = null;
+  }
+  if(musicUrl){
+    try{ URL.revokeObjectURL(musicUrl); }catch(e){}
+    musicUrl = null;
+  }
+  musicPlaying = false;
+}
+function musicMetaText(){
+  if(musicMode === 'builtin') return '内置氛围 · 程序生成 · 循环';
+  const track = (state.music||[]).find(m=>m.id===musicCurrentId());
+  return track ? ('本地音频 · ' + (track.format||'audio').toUpperCase() + ' · ' + fmtSize(track.size)) : '本地音频';
+}
+function musicCurrentId(){
+  const list = state.music || [];
+  return list[musicIndex] ? list[musicIndex].id : '';
+}
+function musicCurrentName(){
+  if(musicMode === 'builtin') return BUILTIN_MUSIC[musicIndex] ? BUILTIN_MUSIC[musicIndex].name : '晨雾';
+  const track = (state.music||[])[musicIndex];
+  return track ? track.name : '本地音乐';
+}
+function updateMusicUI(){
+  const title = $('#musicTitle');
+  const meta = $('#musicMeta');
+  const play = $('#musicPlay');
+  if(title) title.textContent = musicCurrentName();
+  if(meta) meta.textContent = musicMetaText();
+  if(play) play.textContent = musicPlaying ? '⏸ 暂停' : '▶ 播放';
+  renderMusicList();
+}
+function renderMusicList(){
+  const box = $('#musicList');
+  if(!box) return;
+  const items = BUILTIN_MUSIC.map((t,i)=>`
+    <div class="music-item ${musicMode==='builtin'&&musicIndex===i?'on':''}" data-music-mode="builtin" data-music-index="${i}">
+      <b>${i+1}. ${esc(t.name)}</b><span>内置</span>
+    </div>`).join('');
+  const custom = (state.music||[]).map((m,i)=>`
+    <div class="music-item ${musicMode==='custom'&&musicIndex===i?'on':''}" data-music-mode="custom" data-music-index="${i}">
+      <b>${esc(m.name)}</b><span>本地</span>
+    </div>`).join('');
+  box.innerHTML = items + custom;
+  $$('#musicList [data-music-mode]').forEach(el=>{
+    el.onclick = ()=>{
+      const mode = el.dataset.musicMode;
+      const index = Number(el.dataset.musicIndex) || 0;
+      selectMusic(mode, index, true);
+    };
+  });
+}
+async function ensureMusicCtx(){
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if(!Ctx) throw new Error('当前环境不支持音频播放');
+  if(!musicCtx) musicCtx = new Ctx();
+  if(musicCtx.state === 'suspended') await musicCtx.resume();
+  return musicCtx;
+}
+function makeBuiltinBuffer(ctx, track){
+  const sr = ctx.sampleRate;
+  const duration = 18;
+  const len = Math.floor(sr * duration);
+  const buffer = ctx.createBuffer(1, len, sr);
+  const data = buffer.getChannelData(0);
+  const beat = track.beat;
+  track.notes.forEach((semi, i)=>{
+    const start = i * beat;
+    if(start >= duration) return;
+    const freq = track.root * Math.pow(2, semi / 12);
+    const noteLen = Math.min(beat * 1.8, duration - start);
+    const startSample = Math.floor(start * sr);
+    const count = Math.floor(noteLen * sr);
+    for(let j=0;j<count;j++){
+      const t = j / sr;
+      const env = Math.min(1, t * 18) * Math.exp(-2.1 * t);
+      const idx = startSample + j;
+      if(idx >= len) break;
+      data[idx] += (Math.sin(2 * Math.PI * freq * t) * 0.22 +
+                    Math.sin(2 * Math.PI * freq * 2 * t) * 0.045) * env;
+    }
+  });
+  for(let i=0;i<len;i++){
+    const t = i / sr;
+    data[i] += Math.sin(2 * Math.PI * (track.root / 2) * t) * 0.035;
+  }
+  let peak = 0;
+  for(let i=0;i<len;i++) peak = Math.max(peak, Math.abs(data[i]));
+  const scale = peak > 0 ? 0.38 / peak : 1;
+  for(let i=0;i<len;i++) data[i] *= scale;
+  return buffer;
+}
+async function playMusic(){
+  const track = BUILTIN_MUSIC[musicIndex];
+  stopMusicSource();
+  musicPlaying = false;
+  try{
+    if(musicMode === 'custom'){
+      const item = (state.music||[])[musicIndex];
+      if(!item) throw new Error('音乐不存在');
+      const rec = await getMusicData(item.id);
+      if(!rec || !rec.data) throw new Error('找不到本地音频数据，请重新添加');
+      const mime = item.format === 'mp3' ? 'audio/mpeg' : item.format === 'wav' ? 'audio/wav' : item.format === 'm4a' ? 'audio/mp4' : 'audio/mpeg';
+      const blob = new Blob([rec.data], { type:mime });
+      musicUrl = URL.createObjectURL(blob);
+      musicAudio = new Audio(musicUrl);
+      musicAudio.loop = true;
+      musicAudio.volume = (+$('#musicVolume')?.value || 55) / 100;
+      await musicAudio.play();
+    }else{
+      if(!track) throw new Error('曲目不存在');
+      const ctx = await ensureMusicCtx();
+      const buffer = makeBuiltinBuffer(ctx, track);
+      musicSource = ctx.createBufferSource();
+      musicSource.buffer = buffer;
+      musicSource.loop = true;
+      musicGain = ctx.createGain();
+      musicGain.gain.value = (+$('#musicVolume')?.value || 55) / 100;
+      musicSource.connect(musicGain);
+      musicGain.connect(ctx.destination);
+      musicSource.start();
+    }
+    musicPlaying = true;
+    updateMusicUI();
+  }catch(e){
+    toast('播放失败：' + (e.message || e));
+    log.warn('音乐播放失败: ' + (e.message || e));
+    stopMusicSource();
+    updateMusicUI();
+  }
+}
+function pauseMusic(){
+  if(musicAudio){ try{ musicAudio.pause(); }catch(e){} }
+  if(musicSource){ try{ musicSource.stop(); }catch(e){} musicSource.disconnect(); musicSource = null; }
+  musicPlaying = false;
+  updateMusicUI();
+}
+function selectMusic(mode, index, autoplay){
+  musicMode = mode;
+  musicIndex = Math.max(0, index);
+  stopMusicSource();
+  updateMusicUI();
+  if(autoplay) playMusic();
+}
+$('#musicPlay').onclick = ()=>{
+  if(musicPlaying) pauseMusic();
+  else playMusic();
+};
+$('#musicPrev').onclick = ()=>{
+  if(musicMode === 'builtin'){
+    musicIndex = (musicIndex - 1 + BUILTIN_MUSIC.length) % BUILTIN_MUSIC.length;
+  }else if(musicIndex > 0){
+    musicIndex--;
+  }else{
+    musicMode = 'builtin';
+    musicIndex = BUILTIN_MUSIC.length - 1;
+  }
+  selectMusic(musicMode, musicIndex, musicPlaying);
+};
+$('#musicNext').onclick = ()=>{
+  if(musicMode === 'builtin'){
+    if(musicIndex < BUILTIN_MUSIC.length - 1) musicIndex++;
+    else if((state.music||[]).length){ musicMode='custom'; musicIndex=0; }
+    else musicIndex = 0;
+  }else if(musicIndex < (state.music||[]).length - 1){
+    musicIndex++;
+  }else{
+    musicMode = 'builtin';
+    musicIndex = 0;
+  }
+  selectMusic(musicMode, musicIndex, musicPlaying);
+};
+$('#musicVolume').oninput = ()=>{
+  const v = (+$('#musicVolume').value || 0) / 100;
+  if(musicGain) musicGain.gain.value = v;
+  if(musicAudio) musicAudio.volume = v;
+};
+function readAsArrayBuffer(file){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = ()=>resolve(reader.result);
+    reader.onerror = ()=>reject(new Error('读取音频失败'));
+    reader.readAsArrayBuffer(file);
+  });
+}
+function arrayBufferToBase64(buffer){
+  const bytes = new Uint8Array(buffer);
+  let bin = '';
+  const chunk = 0x8000;
+  for(let i=0;i<bytes.length;i+=chunk) bin += String.fromCharCode.apply(null, bytes.subarray(i, i+chunk));
+  return btoa(bin);
+}
+async function addMusicFile(file){
+  if(file.size > 20 * 1024 * 1024) throw new Error('单个音频不能超过 20MB');
+  const buffer = await readAsArrayBuffer(file);
+  const id = uid();
+  await putMusicData(id, buffer, file.name);
+  const ext = (file.name.split('.').pop() || 'audio').toLowerCase();
+  const meta = {
+    id, name:file.name, format:ext, size:file.size,
+    path:nativeFolders.music ? nativeFolders.music + '/' + file.name : '系统下载/' + file.name,
+    addedAt:new Date().toISOString()
+  };
+  state.music = state.music || [];
+  state.music.push(meta);
+  save();
+  if(window.AndroidBridge && AndroidBridge.saveFileEx){
+    try{ AndroidBridge.saveFileEx(file.name, arrayBufferToBase64(buffer), 'music'); }catch(e){ log.warn('保存音乐文件失败: '+(e.message||e)); }
+  }
+  musicMode = 'custom';
+  musicIndex = state.music.length - 1;
+  stopMusicSource();
+  updateMusicUI();
+  toast('已添加音乐：' + file.name);
+}
+$('#musicAdd').onclick = ()=>$('#musicFile').click();
+$('#musicFile').onchange = async e=>{
+  const files = [...(e.target.files || [])];
+  e.target.value = '';
+  for(const f of files){
+    try{ await addMusicFile(f); }
+    catch(err){ toast('添加失败：' + (err.message || err)); }
+  }
+};
+function updateMusicDirInfo(){
+  const el = $('#musicDirInfo');
+  if(el){
+    el.textContent = nativeFolders.music
+      ? '音乐原文件保存到：' + nativeFolders.music
+      : '未选择保存目录：音乐原文件保存到系统下载目录';
+  }
+}
+$('#musicPickDir').onclick = ()=>{
+  if(hasNativeFolderApi()){
+    try{ AndroidBridge.pickFolder('music'); }catch(e){ toast('无法打开文件夹选择器'); }
+  }else{
+    toast('当前环境不支持选择文件夹');
+  }
+};
+
 $('#toolMemRefresh').onclick = refreshToolInfo;
 $('#toolMemClean').onclick = async ()=>{
   const ok = await confirmDanger(
@@ -6767,7 +7258,7 @@ function applyLanguage(){
    使用守则 / 首次安装与更新同意
    ========================================================= */
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.6';
+const APP_VERSION_FALLBACK = '3.7';
 
 function getAppVersionKey(){
   let version = '';
@@ -6886,6 +7377,7 @@ function ensureTermsConsent(){
     renderRandChips();
     renderMeals();
     renderWeek();
+    loadDietUI();
     renderShopping();
     renderTimerList();
     updateAlarmSoundName();
@@ -6897,6 +7389,8 @@ function ensureTermsConsent(){
     updateMemoDirInfo();
     updateDownloadDirInfo();
     updateBookDirInfo();
+    updateMusicDirInfo();
+    renderMusicList();
     renderMemos();
     refreshToolInfo();
     initRandomSettings();
