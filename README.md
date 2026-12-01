@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.12**（versionCode 33）
+> 当前版本：**3.13**（versionCode 34）
 >
-> Release APK：[`release/menu-v3.12-arm64.apk`](release/menu-v3.12-arm64.apk)
+> Release APK：[`release/menu-v3.13-arm64.apk`](release/menu-v3.13-arm64.apk)
 >
-> SHA-256：`4e27555cd906d021995bd7bb40845082408f38288c2979d392893a55fa94de1a`
+> SHA-256：`d94b7674431fe57609160919e6cf404929087b8f58fbebcd29542459a9f39bc9`
 >
-> 主包 arm64 约 8.23MB；32 位老设备用 `menu-v3.12-armv7.apk`；不确定架构用 `menu-v3.12-universal.apk`。内置 4 首原创音乐约 1.54MB，因此比 v3.8 略大。
+> 主包 arm64 约 8.23MB；32 位老设备用 `menu-v3.13-armv7.apk`；不确定架构用 `menu-v3.13-universal.apk`。内置 4 首原创音乐约 1.54MB，因此比 v3.8 略大。
 
 ## 截图
 
@@ -135,6 +135,13 @@
 - 排序、收起和固定状态持久化，重新打开 App 后恢复
 - 页面滚动超过 360px 显示「返回顶部」按钮
 
+### 工具二级标签 / 设置 / 硬件信息
+- 工具页顶部固定标签：全部、设备、网络、实用、音乐
+- 右上角齿轮打开设置，界面语言与 GitHub 项目入口已迁移到设置
+- 「设备」标签新增本机硬件信息：厂商、型号、Android 版本、ABI、CPU 核数、内存、存储、屏幕、电池、WebView、传感器
+- 硬件信息只在本机读取，不上传
+- 设置中包含直达本项目的 GitHub 图标链接
+
 ### 工具：指南针 / 高度仪 / 计算器
 - 指南针使用加速度计 + 磁力计，显示方位角、方向和指针
 - 高度仪使用 GPS 海拔，显示海拔、精度和定位来源；需要定位权限
@@ -170,9 +177,11 @@
 - 外观设置持久化，重新打开 App 后恢复
 
 ### 语言切换
-- 数据页「界面语言」：简体中文 / English (Beta)
-- English Beta 覆盖导航、工具、备忘、设置、使用守则和主要按钮
-- 旧页面的其余文案仍在逐步补齐；数据内容（菜名、备忘正文）不会被翻译
+- 语言入口已迁移到工具页右上角齿轮设置
+- 可选：简体中文、English、日本語、한국어、Español、Français、Deutsch、Русский
+- 语言切换会立即恢复/应用主要界面文案
+- 非中文语言目前覆盖导航、工具、设置和硬件信息标题；深层页面仍会保留部分中文
+- 数据内容（菜名、备忘正文）不会被翻译
 
 ### 稳定性与崩溃防护
 - 前端全局 `error` / `unhandledrejection` 兜底，异常时显示恢复面板
@@ -207,7 +216,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v3.12-arm64.apk`](release/menu-v3.12-arm64.apk)
+1. 下载 [`release/menu-v3.13-arm64.apk`](release/menu-v3.13-arm64.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -279,7 +288,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v3.12-arm64.apk
+│  ├─ menu-v3.13-arm64.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -333,6 +342,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
 
 
 

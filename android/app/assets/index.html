@@ -234,6 +234,21 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .calc-key.op{background:#f2ede4;color:#7a5a2e}
 [data-theme="dark"] .calc-key.op{background:#3a3020;color:#e0b878}
 .calc-key.equal{background:var(--text);color:var(--card);border-color:var(--text)}
+.tools-topbar{position:sticky;top:calc(6px + env(safe-area-inset-top));z-index:20;display:flex;align-items:center;gap:8px;padding:7px 0;margin:-4px 0 10px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.tools-tabs{display:flex;gap:6px;overflow:auto;flex:1;scrollbar-width:none}
+.tools-tabs::-webkit-scrollbar{display:none}
+.tools-tab{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:5px 11px;font-size:12px;cursor:pointer}
+.tools-tab.on{background:var(--text);color:var(--card);border-color:var(--text)}
+.tools-gear{flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:1px solid var(--line2);background:var(--card);color:var(--text);font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.tools-card[hidden]{display:none!important}
+.hw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hw-item{border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-width:0}
+.hw-item span{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
+.hw-item b{display:block;font-size:12px;font-weight:500;word-break:break-all;line-height:1.45}
+.settings-github{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:12px}
+.github-link{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font-size:15px;font-weight:600}
+.github-link svg{flex:0 0 auto}
+.settings-github-url{font-size:11px;color:var(--muted);word-break:break-all;margin-top:8px}
 .music-now{font-size:20px;font-weight:600;margin-top:4px}
 .music-controls{display:flex;gap:8px;margin-bottom:10px}
 .music-controls .btn{flex:1}
@@ -779,6 +794,28 @@ body.terms-blocked{overflow:hidden}
   </section>
 
   <section class="view" id="v-tools">
+    <div class="tools-topbar">
+      <div class="tools-tabs" id="toolsTabs">
+        <button class="tools-tab on" type="button" data-tools-tab="all">全部</button>
+        <button class="tools-tab" type="button" data-tools-tab="device">设备</button>
+        <button class="tools-tab" type="button" data-tools-tab="network">网络</button>
+        <button class="tools-tab" type="button" data-tools-tab="utility">实用</button>
+        <button class="tools-tab" type="button" data-tools-tab="music">音乐</button>
+      </div>
+      <button class="tools-gear" id="toolsSettingsBtn" type="button" title="设置" aria-label="设置">⚙</button>
+    </div>
+
+    <div class="card tools-card" id="hardwareCard">
+      <div class="row" style="margin:0 0 8px">
+        <h4 style="margin:0;font-size:16px">本机硬件信息</h4>
+        <span class="sp"></span>
+        <button class="mini" id="hardwareRefresh" type="button">刷新</button>
+      </div>
+      <div class="hw-grid" id="hardwareInfo">
+        <div class="hw-item"><span>系统</span><b>读取中…</b></div>
+      </div>
+    </div>
+
     <div class="card" style="margin-bottom:12px">
       <div class="row" style="margin:0 0 4px">
         <h4 style="margin:0;font-size:16px">内存与缓存</h4>
@@ -998,13 +1035,7 @@ body.terms-blocked{overflow:hidden}
       <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer">
         <input type="checkbox" id="cfgConfirmDanger" checked> 高危操作二次确认
       </label>
-      <label style="margin-top:12px">界面语言
-        <select id="langSelect">
-          <option value="zh-CN">简体中文</option>
-          <option value="en">English (Beta)</option>
-        </select>
-      </label>
-      <p class="hint" style="margin:6px 0 0">English Beta 先覆盖导航、工具、备忘、设置和主要按钮；旧页面文案会继续补齐。</p>
+      <p class="hint" style="margin:10px 0 0">界面语言与 GitHub 项目入口已移到工具页右上角齿轮设置。</p>
     </div>
 
     <div class="card" style="margin-bottom:14px">
@@ -1464,6 +1495,7 @@ const DEFAULT_CFG = {
   navOrder: [],
   musicFloatVisible: true,
   musicFloatPos: null,
+  toolsTab: 'all',
   bg: { image: '', opacity: 0.25, blur: 18 }
 };
 
@@ -5568,14 +5600,7 @@ function loadPrefsUI(){
   $('#cfgDebugLog').checked = !!appCfg.debugLog;
   $('#cfgLogDays').value = appCfg.logDays || 7;
   $('#cfgConfirmDanger').checked = !!appCfg.confirmDanger;
-  const langEl = $('#langSelect');
-  if(langEl) langEl.value = appCfg.lang === 'en' ? 'en' : 'zh-CN';
 }
-$('#langSelect').onchange = ()=>{
-  appCfg.lang = $('#langSelect').value === 'en' ? 'en' : 'zh-CN';
-  saveCfg();
-  location.reload();
-};
 $('#cfgAnim').onchange = ()=>{
   appCfg.anim = $('#cfgAnim').checked;
   saveCfg();
@@ -7840,6 +7865,126 @@ $('#musicFloat').addEventListener('click', (e)=>{
   });
 })();
 
+
+/* =========================================================
+   工具二级标签 / 设置齿轮 / 本机硬件信息
+   ========================================================= */
+const GITHUB_PROJECT_URL = 'https://github.com/q1283301799-cloud/menu-app';
+function i18nText(key){
+  const dict = LANG_DICTS[appCfg.lang];
+  return dict && dict[key] ? dict[key] : key;
+}
+function initToolsGroups(){
+  const cards = $$('#v-tools > .card');
+  const groups = ['device','device','network','network','utility','utility','utility','music'];
+  cards.forEach((card,i)=>{
+    card.classList.add('tools-card');
+    if(!card.dataset.toolGroup) card.dataset.toolGroup = groups[i] || 'utility';
+  });
+}
+function switchToolsTab(tab){
+  const active = tab || 'all';
+  appCfg.toolsTab = active;
+  saveCfg();
+  $$('#toolsTabs [data-tools-tab]').forEach(btn=>btn.classList.toggle('on', btn.dataset.toolsTab === active));
+  $$('#v-tools > .tools-card').forEach(card=>{
+    card.hidden = active !== 'all' && card.dataset.toolGroup !== active;
+  });
+  const hw = $('#hardwareCard');
+  if(hw && !hw.hidden && (!hw.dataset.loaded)) refreshHardwareInfo();
+}
+$('#toolsTabs').addEventListener('click', e=>{
+  const btn = e.target.closest('[data-tools-tab]');
+  if(btn) switchToolsTab(btn.dataset.toolsTab);
+});
+function openToolsSettings(){
+  const opts = LANG_OPTIONS.map(([value,label])=>{
+    return `<option value="${esc(value)}" ${appCfg.lang===value?'selected':''}>${esc(label)}</option>`;
+  }).join('');
+  openModal(`
+    <h3 style="margin-top:0">设置</h3>
+    <p class="hint" style="margin:0 0 10px">语言设置会立即应用到主要界面文案；部分深层页面仍在逐步补齐。</p>
+    <label>界面语言
+      <select id="settingsLang">${opts}</select>
+    </label>
+    <div class="settings-github">
+      <a class="github-link" href="${GITHUB_PROJECT_URL}" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-2.66-1.11-2.66-2.46 0-.71.25-1.29.66-1.75-.07-.16-.29-.83.06-1.72 0 0 .54-.17 1.76.66A6.1 6.1 0 0 1 8 3.9c.55 0 1.1.07 1.61.21 1.22-.83 1.76-.66 1.76-.66.35.89.13 1.56.06 1.72.41.46.66 1.04.66 1.75 0 1.35-.88 2.26-2.66 2.46.35.3.59.75.59 1.52 0 1.1-.01 1.99-.01 2.27 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        <span>GitHub 项目</span>
+      </a>
+      <div class="settings-github-url">${esc(GITHUB_PROJECT_URL)}</div>
+    </div>
+    <p class="hint" style="margin:10px 0 0">本机硬件信息入口在工具页「设备」标签。</p>
+    <div class="actions"><button class="btn primary" onclick="closeModal()">关闭</button></div>
+  `);
+  const sel = $('#settingsLang');
+  if(sel){
+    sel.onchange = ()=>{
+      appCfg.lang = sel.value || 'zh-CN';
+      saveCfg();
+      applyLanguage();
+      toast('界面语言已切换');
+    };
+  }
+}
+$('#toolsSettingsBtn').onclick = openToolsSettings;
+
+function hardwareFallback(){
+  const nav = navigator;
+  const screenInfo = (window.screen && screen.width && screen.height)
+    ? (screen.width + ' × ' + screen.height + ' @ ' + (window.devicePixelRatio || 1) + 'x')
+    : '--';
+  return {
+    manufacturer:'浏览器环境',
+    model:'WebView',
+    android:'--',
+    abi:nav.userAgent.includes('arm') ? 'ARM' : '--',
+    cores:nav.hardwareConcurrency || '--',
+    ram:`${nav.deviceMemory ? nav.deviceMemory + ' GB' : '--'}`,
+    screen:screenInfo,
+    webview:nav.userAgent.replace(/^.*Chrome\//,'Chrome ').split(' ')[0] || '--',
+    appVersion:APP_VERSION_FALLBACK,
+    sensors:[]
+  };
+}
+function hardwareRows(info){
+  const fmt = v=> v > 0 ? fmtSize(v) : '--';
+  const battery = info.batteryLevel != null ? (info.batteryLevel + '%' + (info.batteryTemp ? ' · ' + info.batteryTemp + '°C' : '')) : '--';
+  const ram = info.ramTotal ? fmt(info.ramTotal - (info.ramAvail||0)) + ' / ' + fmt(info.ramTotal) : (info.ram || '--');
+  const storage = info.storageTotal ? fmt(info.storageFree||0) + ' / ' + fmt(info.storageTotal) : '--';
+  const screen = info.screenW ? (info.screenW + ' × ' + info.screenH + ' @ ' + info.densityDpi + 'dpi') : (info.screen || '--');
+  const sensors = Array.isArray(info.sensors) ? info.sensors : [];
+  return [
+    ['设备', [info.manufacturer, info.brand, info.model].filter(Boolean).join(' ').trim() || '--'],
+    ['系统', info.android && info.android !== '--' ? ('Android ' + info.android + ' (SDK ' + info.sdk + ')') : '--'],
+    ['安全补丁', info.patch || '--'],
+    ['架构', info.abi || '--'],
+    ['CPU', info.cores ? info.cores + ' 核' : '--'],
+    ['内存', ram],
+    ['存储', storage],
+    ['屏幕', screen],
+    ['电池', battery],
+    ['WebView', info.webview || '--'],
+    ['传感器', sensors.length ? (sensors.slice(0,8).join('、') + (sensors.length>8 ? ' 等 ' + sensors.length + ' 个' : '')) : '未读取'],
+    ['应用版本', info.appVersion || '--']
+  ];
+}
+function refreshHardwareInfo(){
+  const box = $('#hardwareInfo');
+  if(!box) return;
+  let info = null;
+  try{
+    if(window.AndroidBridge && AndroidBridge.getHardwareInfo){
+      info = JSON.parse(AndroidBridge.getHardwareInfo() || '{}');
+    }
+  }catch(e){ log.warn('读取硬件信息失败: ' + (e.message||e)); }
+  if(!info || info.error) info = hardwareFallback();
+  box.innerHTML = hardwareRows(info).map(([k,v])=>`<div class="hw-item"><span>${esc(k)}</span><b>${esc(String(v))}</b></div>`).join('');
+  const card = $('#hardwareCard');
+  if(card) card.dataset.loaded = '1';
+}
+$('#hardwareRefresh').onclick = refreshHardwareInfo;
+
 $('#toolMemRefresh').onclick = refreshToolInfo;
 $('#toolMemClean').onclick = async ()=>{
   const ok = await confirmDanger(
@@ -7996,63 +8141,137 @@ const EN = {
   '未分类':'Uncategorized'
 };
 
+Object.assign(EN, {
+  '设置':'Settings','全部':'All','设备':'Device','网络':'Network','实用':'Utilities','音乐':'Music',
+  '本机硬件信息':'Hardware info','GitHub 项目':'GitHub project','刷新':'Refresh','语言':'Language',
+  '关闭':'Close','开始做饭':'Start cooking','做饭历史':'Cooking history','家庭库存与保质期':'Pantry & expiry',
+  '完整备份':'Full backup','睡眠定时':'Sleep timer','添加库存':'Add pantry item',
+  '内存与缓存':'Memory & cache','自定义下载':'Custom download','指南针':'Compass','高度仪':'Altimeter',
+  '计算器':'Calculator','背景音乐':'Background music','数据概览':'Overview','自动备份':'Auto backup'
+});
+const LANG_OPTIONS = [
+  ['zh-CN','简体中文'], ['en','English'], ['ja','日本語'], ['ko','한국어'],
+  ['es','Español'], ['fr','Français'], ['de','Deutsch'], ['ru','Русский']
+];
+const LANG_DICTS = {
+  en: EN,
+  ja: {
+    '菜品':'レシピ','摇菜':'ランダム','三餐':'食事','周计划':'週間','购物':'買い物','计时':'タイマー','备忘':'メモ','工具':'ツール','外观':'外観','数据':'データ',
+    '全部':'すべて','设备':'端末','网络':'ネット','实用':'ツール','音乐':'音楽','设置':'設定','界面语言':'言語','本机硬件信息':'端末情報','刷新':'更新',
+    '关闭':'閉じる','取消':'キャンセル','保存':'保存','开始做饭':'調理開始','做饭历史':'調理履歴','家庭库存与保质期':'在庫と賞味期限','完整备份':'完全バックアップ',
+    'GitHub 项目':'GitHub プロジェクト','睡眠定时':'スリープタイマー','添加库存':'在庫を追加','内存与缓存':'メモリとキャッシュ','自定义下载':'ダウンロード',
+    '指南针':'コンパス','高度仪':'高度計','计算器':'電卓','背景音乐':'BGM','数据概览':'概要','自动备份':'自動バックアップ'
+  },
+  ko: {
+    '菜品':'레시피','摇菜':'랜덤','三餐':'식사','周计划':'주간 계획','购物':'장보기','计时':'타이머','备忘':'메모','工具':'도구','外观':'테마','数据':'데이터',
+    '全部':'전체','设备':'기기','网络':'네트워크','实用':'도구','音乐':'음악','设置':'설정','界面语言':'언어','本机硬件信息':'기기 정보','刷新':'새로고침',
+    '关闭':'닫기','取消':'취소','保存':'저장','开始做饭':'요리 시작','做饭历史':'요리 기록','家庭库存与保质期':'재고와 유통기한','完整备份':'전체 백업',
+    'GitHub 项目':'GitHub 프로젝트','睡眠定时':'취침 타이머','添加库存':'재고 추가','内存与缓存':'메모리 및 캐시','自定义下载':'다운로드',
+    '指南针':'나침반','高度仪':'고도계','计算器':'계산기','背景音乐':'배경 음악','数据概览':'개요','自动备份':'자동 백업'
+  },
+  es: {
+    '菜品':'Recetas','摇菜':'Aleatorio','三餐':'Comidas','周计划':'Semana','购物':'Compras','计时':'Temporizador','备忘':'Notas','工具':'Herramientas','外观':'Apariencia','数据':'Datos',
+    '全部':'Todo','设备':'Dispositivo','网络':'Red','实用':'Utilidades','音乐':'Música','设置':'Ajustes','界面语言':'Idioma','本机硬件信息':'Hardware','刷新':'Actualizar',
+    '关闭':'Cerrar','取消':'Cancelar','保存':'Guardar','开始做饭':'Cocinar','做饭历史':'Historial','家庭库存与保质期':'Despensa','完整备份':'Copia completa',
+    'GitHub 项目':'Proyecto GitHub','睡眠定时':'Temporizador de sueño','添加库存':'Añadir','内存与缓存':'Memoria y caché','自定义下载':'Descarga',
+    '指南针':'Brújula','高度仪':'Altímetro','计算器':'Calculadora','背景音乐':'Música de fondo','数据概览':'Resumen','自动备份':'Copia automática'
+  },
+  fr: {
+    '菜品':'Recettes','摇菜':'Aléatoire','三餐':'Repas','周计划':'Semaine','购物':'Courses','计时':'Minuteur','备忘':'Notes','工具':'Outils','外观':'Apparence','数据':'Données',
+    '全部':'Tout','设备':'Appareil','网络':'Réseau','实用':'Utilitaires','音乐':'Musique','设置':'Paramètres','界面语言':'Langue','本机硬件信息':'Matériel','刷新':'Actualiser',
+    '关闭':'Fermer','取消':'Annuler','保存':'Enregistrer','开始做饭':'Cuisiner','做饭历史':'Historique','家庭库存与保质期':'Garde-manger','完整备份':'Sauvegarde complète',
+    'GitHub 项目':'Projet GitHub','睡眠定时':'Minuteur de sommeil','添加库存':'Ajouter','内存与缓存':'Mémoire et cache','自定义下载':'Téléchargement',
+    '指南针':'Boussole','高度仪':'Altimètre','计算器':'Calculatrice','背景音乐':'Musique de fond','数据概览':'Aperçu','自动备份':'Sauvegarde auto'
+  },
+  de: {
+    '菜品':'Rezepte','摇菜':'Zufall','三餐':'Mahlzeiten','周计划':'Woche','购物':'Einkauf','计时':'Timer','备忘':'Notizen','工具':'Werkzeuge','外观':'Aussehen','数据':'Daten',
+    '全部':'Alle','设备':'Gerät','网络':'Netzwerk','实用':'Dienstprogramme','音乐':'Musik','设置':'Einstellungen','界面语言':'Sprache','本机硬件信息':'Hardware','刷新':'Aktualisieren',
+    '关闭':'Schließen','取消':'Abbrechen','保存':'Speichern','开始做饭':'Kochen','做饭历史':'Kochverlauf','家庭库存与保质期':'Vorrat','完整备份':'Vollständige Sicherung',
+    'GitHub 项目':'GitHub-Projekt','睡眠定时':'Schlaf-Timer','添加库存':'Hinzufügen','内存与缓存':'Speicher & Cache','自定义下载':'Download',
+    '指南针':'Kompass','高度仪':'Höhenmesser','计算器':'Rechner','背景音乐':'Hintergrundmusik','数据概览':'Übersicht','自动备份':'Auto-Backup'
+  },
+  ru: {
+    '菜品':'Рецепты','摇菜':'Случайно','三餐':'Питание','周计划':'Неделя','购物':'Покупки','计时':'Таймер','备忘':'Заметки','工具':'Инструменты','外观':'Вид','数据':'Данные',
+    '全部':'Все','设备':'Устройство','网络':'Сеть','实用':'Утилиты','音乐':'Музыка','设置':'Настройки','界面语言':'Язык','本机硬件信息':'Оборудование','刷新':'Обновить',
+    '关闭':'Закрыть','取消':'Отмена','保存':'Сохранить','开始做饭':'Готовить','做饭历史':'История готовки','家庭库存与保质期':'Запасы','完整备份':'Полная копия',
+    'GitHub 项目':'Проект GitHub','睡眠定时':'Таймер сна','添加库存':'Добавить','内存与缓存':'Память и кэш','自定义下载':'Загрузка',
+    '指南针':'Компас','高度仪':'Высотомер','计算器':'Калькулятор','背景音乐':'Фоновая музыка','数据概览':'Обзор','自动备份':'Автокопия'
+  }
+};
+
 let langObserver = null;
-const translatedTextNodes = new WeakSet();
+let i18nOriginalNodes = [];
+let i18nOriginalAttrs = [];
 
 function shouldSkipI18n(el){
   if(!el) return true;
-  return !!el.closest('script,style,textarea,input,code,pre,#dishGrid,#result,#weekDetail,#shoppingList,#logList,.memo-rendered,.memo-card h4,.pill,.tag,.picklist,.up-tools');
+  return !!el.closest('script,style,textarea,input,code,pre,#dishGrid,#result,#weekDetail,#shoppingList,#logList,.memo-rendered,.memo-card h4,.pill,.tag,.picklist,.up-tools,#hardwareInfo,.github-link,#settingsLang');
 }
 
-function translateNodeText(node){
-  if(!node || translatedTextNodes.has(node)) return;
+function translateNodeText(node, dict){
+  if(!node || !dict) return;
   const raw = node.nodeValue || '';
   const key = raw.trim();
-  if(!key || !EN[key]) return;
+  if(!key || !dict[key]) return;
   const leading = raw.match(/^\s*/)[0];
   const trailing = raw.match(/\s*$/)[0];
-  node.nodeValue = leading + EN[key] + trailing;
-  translatedTextNodes.add(node);
+  i18nOriginalNodes.push({ node, text:node.nodeValue });
+  node.nodeValue = leading + dict[key] + trailing;
 }
 
-function translateSubtree(root){
-  if(!root) return;
-  if(root.nodeType === Node.TEXT_NODE){ translateNodeText(root); return; }
+function translateSubtree(root, dict){
+  if(!root || !dict) return;
+  if(root.nodeType === Node.TEXT_NODE){ translateNodeText(root, dict); return; }
   if(root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_NODE) return;
   if(root.nodeType === Node.ELEMENT_NODE && shouldSkipI18n(root)) return;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let n;
-  while((n = walker.nextNode())) translateNodeText(n);
+  while((n = walker.nextNode())) translateNodeText(n, dict);
   if(root.nodeType === Node.ELEMENT_NODE){
     root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(el=>{
       ['placeholder','title','aria-label'].forEach(attr=>{
         const value = el.getAttribute(attr);
-        if(value && EN[value.trim()]) el.setAttribute(attr, EN[value.trim()]);
+        if(value && dict[value.trim()]){
+          i18nOriginalAttrs.push({ el, attr, text:value });
+          el.setAttribute(attr, dict[value.trim()]);
+        }
       });
     });
   }
 }
 
-function applyLanguage(){
-  if(appCfg.lang !== 'en'){
-    document.documentElement.lang = 'zh-CN';
-    return;
+function restoreI18n(){
+  for(let i=i18nOriginalNodes.length-1;i>=0;i--){
+    const item = i18nOriginalNodes[i];
+    try{ item.node.nodeValue = item.text; }catch(e){}
   }
-  document.documentElement.lang = 'en';
-  translateSubtree(document.body);
+  for(let i=i18nOriginalAttrs.length-1;i>=0;i--){
+    const item = i18nOriginalAttrs[i];
+    try{ item.el.setAttribute(item.attr, item.text); }catch(e){}
+  }
+  i18nOriginalNodes = [];
+  i18nOriginalAttrs = [];
+}
+
+function applyLanguage(){
+  restoreI18n();
+  const lang = appCfg.lang || 'zh-CN';
+  document.documentElement.lang = lang;
+  const dict = LANG_DICTS[lang];
+  if(!dict) return;
+  translateSubtree(document.body, dict);
   if(!langObserver){
     langObserver = new MutationObserver(mutations=>{
-      mutations.forEach(m=>m.addedNodes.forEach(node=>translateSubtree(node)));
+      const current = LANG_DICTS[appCfg.lang];
+      if(!current) return;
+      mutations.forEach(m=>m.addedNodes.forEach(node=>translateSubtree(node, current)));
     });
     langObserver.observe(document.body, { childList:true, subtree:true });
   }
 }
 
-/* =========================================================
-   使用守则 / 首次安装与更新同意
-   ========================================================= */
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.12';
+const APP_VERSION_FALLBACK = '3.13';
 
 function getAppVersionKey(){
   let version = '';
@@ -8189,6 +8408,8 @@ function ensureTermsConsent(){
     updateMusicUI();
     renderMemos();
     refreshToolInfo();
+    initToolsGroups();
+    switchToolsTab(appCfg.toolsTab || 'all');
     initRandomSettings();
     bindNumberInput($('#cfgLogDays'), { min:1, max:30, allowEmpty:false, fieldName:'日志保留天数' });
     bindNumberInput($('#backupKeep'), { min:1, max:50, allowEmpty:false, fieldName:'备份保留数' });

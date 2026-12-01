@@ -12,6 +12,7 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
@@ -29,6 +30,7 @@ import android.media.MediaPlayer;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
+import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Debug;
@@ -47,6 +49,7 @@ import android.text.TextPaint;
 import android.text.method.LinkMovementMethod;
 import android.text.style.ClickableSpan;
 import android.util.Base64;
+import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
@@ -80,6 +83,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
@@ -790,6 +794,28 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
+    private String safe(String value) {
+        return value == null ? "" : value;
+    }
+
+    private String joinArray(String[] values) {
+        if (values == null || values.length == 0) return "";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < values.length; i++) {
+            if (i > 0) sb.append(", ");
+            sb.append(values[i]);
+        }
+        return sb.toString();
+    }
+
+    private String getAppVersionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Throwable e) {
+            return "";
+        }
+    }
+
     private void toast(String msg) {
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
     }
@@ -1174,6 +1200,81 @@ public class MainActivity extends Activity {
                     if (p2pBinder != null) p2pBinder.cancel();
                 }
             });
+        }
+
+        @JavascriptInterface
+        public String getHardwareInfo() {
+            JSONObject o = new JSONObject();
+            try {
+                o.put("manufacturer", safe(Build.MANUFACTURER));
+                o.put("brand", safe(Build.BRAND));
+                o.put("model", safe(Build.MODEL));
+                o.put("device", safe(Build.DEVICE));
+                o.put("product", safe(Build.PRODUCT));
+                o.put("hardware", safe(Build.HARDWARE));
+                o.put("board", safe(Build.BOARD));
+                o.put("android", safe(Build.VERSION.RELEASE));
+                o.put("sdk", Build.VERSION.SDK_INT);
+                o.put("patch", safe(Build.VERSION.SECURITY_PATCH));
+                o.put("abi", safe(Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : ""));
+                o.put("abis", joinArray(Build.SUPPORTED_ABIS));
+                o.put("cores", Runtime.getRuntime().availableProcessors());
+
+                ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+                if (am != null) {
+                    ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+                    am.getMemoryInfo(mi);
+                    o.put("ramTotal", mi.totalMem);
+                    o.put("ramAvail", mi.availMem);
+                }
+                File data = Environment.getDataDirectory();
+                StatFs sf = new StatFs(data.getAbsolutePath());
+                o.put("storageTotal", sf.getTotalBytes());
+                o.put("storageFree", sf.getAvailableBytes());
+
+                DisplayMetrics dm = getResources().getDisplayMetrics();
+                o.put("screenW", dm.widthPixels);
+                o.put("screenH", dm.heightPixels);
+                o.put("densityDpi", dm.densityDpi);
+                o.put("density", dm.density);
+
+                try {
+                    if (Build.VERSION.SDK_INT >= 26) {
+                        android.content.pm.PackageInfo wp = WebView.getCurrentWebViewPackage();
+                        if (wp != null) o.put("webview", wp.versionName);
+                    }
+                } catch (Throwable ignored) { }
+
+                try {
+                    Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                    if (battery != null) {
+                        int level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+                        int scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+                        o.put("batteryLevel", scale > 0 ? Math.round(level * 100f / scale) : -1);
+                        o.put("batteryStatus", battery.getIntExtra(BatteryManager.EXTRA_STATUS, -1));
+                        int temp = battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1);
+                        if (temp > 0) o.put("batteryTemp", temp / 10.0);
+                    }
+                } catch (Throwable ignored) { }
+
+                try {
+                    SensorManager sm = (SensorManager) getSystemService(SENSOR_SERVICE);
+                    JSONArray arr = new JSONArray();
+                    if (sm != null) {
+                        for (Sensor s : sm.getSensorList(Sensor.TYPE_ALL)) {
+                            if (arr.length() >= 40) break;
+                            if (s != null && s.getName() != null) arr.put(s.getName());
+                        }
+                    }
+                    o.put("sensors", arr);
+                } catch (Throwable ignored) { }
+
+                o.put("appVersion", getAppVersionName());
+                o.put("packageName", getPackageName());
+            } catch (Throwable e) {
+                try { o.put("error", String.valueOf(e.getMessage())); } catch (Throwable ignored) { }
+            }
+            return o.toString();
         }
 
         @JavascriptInterface
