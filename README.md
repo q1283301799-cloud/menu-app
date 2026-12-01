@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.20**（versionCode 41）
+> 当前版本：**3.21**（versionCode 42）
 >
-> Release APK：[`release/menu-v3.20-arm64.apk`](release/menu-v3.20-arm64.apk)
+> Release APK：[`release/menu-v3.21-arm64.apk`](release/menu-v3.21-arm64.apk)
 >
-> SHA-256：`27cb2bd44b6491287b6550a06c90dc79c71f5c9bad640894425b768a8d497513`
+> SHA-256：`a0535b051ef4f4f8a8aa8e23d0985da5162c0cbaac0b35f5f76c58a6ff9ccce6`
 >
-> 主包 arm64 约 9.13MB；32 位老设备用 `menu-v3.20-armv7.apk`；不确定架构用 `menu-v3.20-universal.apk`。内置 10 首原创音乐约 2.4MB。
+> 主包 arm64 约 9.13MB；32 位老设备用 `menu-v3.21-armv7.apk`；不确定架构用 `menu-v3.21-universal.apk`。内置 10 首原创音乐约 2.4MB。
 
 ## 截图
 
@@ -246,7 +246,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v3.20-arm64.apk`](release/menu-v3.20-arm64.apk)
+1. 下载 [`release/menu-v3.21-arm64.apk`](release/menu-v3.21-arm64.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -318,7 +318,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v3.20-arm64.apk
+│  ├─ menu-v3.21-arm64.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -372,6 +372,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
 
 
 

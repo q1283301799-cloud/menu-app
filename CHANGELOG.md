@@ -1,5 +1,13 @@
 # 更新记录
 
+## v3.21 — 2026-12-01
+
+- 修复删除本地音乐时 `currentMusicId is not defined` 的未捕获 Promise 错误
+- 修正为 `musicCurrentId()`，删除流程不再抛异常
+- 补充测试：本地音乐删除、确认弹窗、列表刷新
+- 保留原生 MediaPlayer、10 首音乐、设置集成和左划操作
+- 控制台零错误；APK 编译/签名通过
+
 ## v3.20 — 2026-12-01
 
 - 修复内置音乐 `Failed to load because no supported source was found`
