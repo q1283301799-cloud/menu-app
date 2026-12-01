@@ -127,3 +127,4 @@ Manifest 中 `android:allowBackup="true"`。部分 Android 设备可能把应用
 - App 切后台会停止指南针和 GPS 更新，避免持续耗电
 - 位置和传感器数据只在本机使用，不上传
 
+
