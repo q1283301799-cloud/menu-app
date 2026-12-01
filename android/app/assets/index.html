@@ -249,6 +249,9 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .compass-center{position:absolute;left:50%;top:50%;width:12px;height:12px;border-radius:50%;background:var(--text);transform:translate(-50%,-50%);box-shadow:0 0 0 4px var(--card)}
 .altitude-value{font-size:42px;font-weight:600;line-height:1.1;margin:8px 0 2px}
 .altitude-value small{font-size:14px;color:var(--muted);font-weight:400}
+.alt-progress{height:6px;border-radius:999px;background:var(--line);overflow:hidden;margin:10px 0 6px}
+.alt-progress-bar{height:100%;width:0;border-radius:999px;background:var(--accent);transition:width .35s ease}
+.alt-chart{display:block;width:100%;height:96px;margin-top:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .calc-display{min-height:52px;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--bg);font-size:26px;text-align:right;overflow-x:auto;white-space:nowrap;margin-bottom:10px;font-variant-numeric:tabular-nums}
 .calc-keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .calc-key{height:46px;border:1px solid var(--line2);border-radius:10px;background:var(--card);color:var(--text);font-size:17px;cursor:pointer;font-family:inherit}
@@ -1098,11 +1101,23 @@ body.terms-blocked{overflow:hidden}
       <h4 style="margin-bottom:8px">高度仪</h4>
       <div class="altitude-value" id="altitudeValue">--</div>
       <div class="tool-status" id="altitudeMeta">GPS 海拔未启动</div>
+      <div class="alt-progress"><div class="alt-progress-bar" id="altitudeBar"></div></div>
+      <div class="backup-info" id="altitudeEta">开启定位后显示预计时间</div>
+      <div class="row" style="margin:8px 0 0">
+        <span class="backup-info" id="altitudeCoord" style="flex:1;margin:0">坐标 --</span>
+        <span class="backup-info" id="altitudeSpeed" style="margin:0;white-space:nowrap">-- km/h</span>
+      </div>
+      <div class="backup-info" id="altitudeStats" style="margin-top:6px">爬升 0 m · 下降 0 m · 气压计检查中</div>
+      <canvas id="altitudeChart" class="alt-chart" height="96"></canvas>
+      <div class="row" style="margin:8px 0 0">
+        <button class="btn" id="altitudeExport" style="flex:1" type="button">导出 GPX</button>
+        <button class="btn" id="altitudeReset" style="flex:0 0 auto" type="button">重置记录</button>
+      </div>
       <div class="row" style="margin:10px 0 0">
         <button class="btn primary" id="altitudeToggle" style="flex:1" type="button">开启定位</button>
         <button class="btn" id="altitudeRefresh" style="flex:0 0 auto" type="button">刷新</button>
       </div>
-      <p class="hint" style="margin:8px 0 0">使用 GPS 海拔，室内或没有定位信号时可能没有数据；首次使用会请求定位权限。</p>
+      <p class="hint" style="margin:8px 0 0">优先使用 GPS 海拔；有气压计时自动与 GPS 校准融合，出结果更快、爬升更平稳。同时请求网络定位、最近定位和 A-GPS 辅助，并显示卫星数、预计等待时间和高度曲线。室内可能没有数据，首次使用会请求定位权限。</p>
     </div>
 
     <div class="card" style="margin-top:12px">
@@ -8937,6 +8952,8 @@ window.onNativeSensorsPaused = function(){
   const a = $('#altitudeToggle'); if(a) a.textContent = '开启定位';
   const cd = $('#compassDir'); if(cd) cd.textContent = '切到后台，指南针已暂停';
   const am = $('#altitudeMeta'); if(am) am.textContent = '切到后台，定位已暂停';
+  if(typeof stopAltitudeTicker === 'function') stopAltitudeTicker();
+  setAltitudeProgress(0, '定位已暂停');
 };
 function stopCompass(){
   const toggle = $('#compassToggle');
@@ -8995,6 +9012,137 @@ $('#compassToggle').onclick = startCompass;
 
 let altimeterOn = false;
 let altimeterWatch = null;
+let altitudeTickerTimer = null;
+let altitudeStartAt = 0;
+let altitudeFixed = false;
+let altitudeSamples = [];
+let altGain = 0;
+let altLoss = 0;
+let altCalcLast = null;
+let altSampleLastAt = 0;
+let altBaroOffset = null;
+let altBaroHpa = 0;
+let altGpsAlt = null;
+let altBaroAvailable = false;
+let altLastLoc = null;
+let altChartTimer = null;
+
+function pressureToAltitude(hpa){
+  const p = Number(hpa);
+  if(!isFinite(p) || p <= 0) return null;
+  return 44330 * (1 - Math.pow(p / 1013.25, 1 / 5.255));
+}
+function updateAltitudeStats(){
+  const el = $('#altitudeStats');
+  if(!el) return;
+  el.textContent = '爬升 ' + Math.round(altGain) + ' m · 下降 ' + Math.round(altLoss) + ' m · ' +
+    (altBaroAvailable ? '气压计已连接' : '无气压计，仅 GPS') + ' · 样本 ' + altitudeSamples.length;
+}
+
+function setAltitudeProgress(percent, text){
+  const bar = $('#altitudeBar');
+  if(bar) bar.style.width = Math.max(0, Math.min(100, percent)) + '%';
+  const eta = $('#altitudeEta');
+  if(eta && text != null) eta.textContent = text;
+}
+function stopAltitudeTicker(){
+  if(altitudeTickerTimer){ clearInterval(altitudeTickerTimer); altitudeTickerTimer = null; }
+}
+function startAltitudeTicker(etaMin, etaMax, prefix){
+  stopAltitudeTicker();
+  altitudeStartAt = Date.now();
+  const tick = ()=>{
+    if(!altimeterOn || altitudeFixed) return;
+    const elapsed = Math.max(0, Math.floor((Date.now() - altitudeStartAt) / 1000));
+    const pct = Math.min(90, 6 + (elapsed / Math.max(1, etaMax)) * 84);
+    setAltitudeProgress(pct, (prefix || '正在定位') + ' · 已等待 ' + elapsed + ' 秒 · 预计 ' + etaMin + '–' + etaMax + ' 秒');
+  };
+  tick();
+  altitudeTickerTimer = setInterval(tick, 1000);
+}
+
+function recordAltitudeSample(alt, source){
+  if(!altimeterOn) return;
+  const value = Number(alt);
+  if(!isFinite(value)) return;
+  const now = Date.now();
+  if(now - altSampleLastAt < 900) return;
+  altSampleLastAt = now;
+  if(altCalcLast != null){
+    const delta = value - altCalcLast;
+    if(Math.abs(delta) >= 1){
+      if(delta > 0) altGain += delta; else altLoss += -delta;
+      altCalcLast = value;
+    }
+  }else{
+    altCalcLast = value;
+  }
+  altitudeSamples.push({
+    t: now,
+    alt: value,
+    source: source || '',
+    lat: altLastLoc && isFinite(altLastLoc.lat) ? altLastLoc.lat : null,
+    lon: altLastLoc && isFinite(altLastLoc.lon) ? altLastLoc.lon : null
+  });
+  if(altitudeSamples.length > 7200) altitudeSamples = altitudeSamples.slice(-7200);
+  updateAltitudeStats();
+  if(!altChartTimer){
+    altChartTimer = setTimeout(()=>{ altChartTimer = null; renderAltitudeChart(); }, 300);
+  }
+}
+function renderAltitudeChart(){
+  const canvas = $('#altitudeChart');
+  if(!canvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  const width = Math.max(220, canvas.clientWidth || 300);
+  const height = 96;
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+  const ctx = canvas.getContext('2d');
+  if(!ctx) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  const data = altitudeSamples.slice(-180);
+  if(data.length < 2){
+    ctx.fillStyle = 'rgba(128,128,128,.35)';
+    ctx.font = '12px sans-serif';
+    ctx.fillText('海拔曲线：等待数据…', 12, height / 2);
+    return;
+  }
+  let min = Infinity, max = -Infinity;
+  data.forEach(p=>{ if(p.alt < min) min = p.alt; if(p.alt > max) max = p.alt; });
+  if(max - min < 4){ const mid = (max + min) / 2; min = mid - 2; max = mid + 2; }
+  const pad = 10;
+  const plotW = width - pad * 2;
+  const plotH = height - pad * 2;
+  ctx.beginPath();
+  data.forEach((p, i)=>{
+    const x = pad + (i / (data.length - 1)) * plotW;
+    const y = pad + (1 - (p.alt - min) / (max - min)) * plotH;
+    if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#c77a00';
+  ctx.lineWidth = 2;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(128,128,128,.7)';
+  ctx.font = '10px sans-serif';
+  ctx.fillText(Math.round(max) + 'm', 6, 12);
+  ctx.fillText(Math.round(min) + 'm', 6, height - 6);
+}
+function updateLocationInfo(lat, lon, speed){
+  const coord = $('#altitudeCoord');
+  const sp = $('#altitudeSpeed');
+  if(coord){
+    coord.textContent = (isFinite(lat) && isFinite(lon))
+      ? Number(lat).toFixed(5) + ', ' + Number(lon).toFixed(5)
+      : '坐标 --';
+  }
+  if(sp){
+    sp.textContent = (isFinite(speed) && speed >= 0) ? (Number(speed) * 3.6).toFixed(1) + ' km/h' : '-- km/h';
+  }
+  if(isFinite(lat) && isFinite(lon)) altLastLoc = { lat:Number(lat), lon:Number(lon) };
+}
 
 function setAltitude(value, accuracy, provider, timestamp){
   const val = Number(value);
@@ -9005,7 +9153,16 @@ function setAltitude(value, accuracy, provider, timestamp){
     if(metaEl) metaEl.textContent = '没有海拔数据，请到室外等待 GPS';
     return;
   }
+  altGpsAlt = val;
+  const baroAbs = pressureToAltitude(altBaroHpa);
+  if(baroAbs != null){
+    const delta = val - baroAbs;
+    altBaroOffset = altBaroOffset == null ? delta : altBaroOffset * 0.85 + delta * 0.15;
+  }
+  altitudeFixed = true;
+  stopAltitudeTicker();
   if(valueEl) valueEl.innerHTML = Math.round(val) + ' <small>m</small>';
+  setAltitudeProgress(100, '已锁定海拔');
   if(metaEl){
     let text = (provider || 'GPS') + ' 海拔';
     if(accuracy !== '' && accuracy != null && isFinite(Number(accuracy))) text += ' · 精度 ±' + Math.round(Number(accuracy)) + ' m';
@@ -9016,9 +9173,54 @@ function setAltitude(value, accuracy, provider, timestamp){
     }
     metaEl.textContent = text;
   }
+  recordAltitudeSample(val, 'GPS');
 }
 window.onNativeAltitude = function(value, accuracy, provider, timestamp){
   setAltitude(value, accuracy, provider, timestamp);
+};
+window.onNativePressure = function(hpa, timestamp){
+  try{
+    const p = Number(hpa);
+    if(!isFinite(p) || p <= 0) return;
+    altBaroHpa = p;
+    altBaroAvailable = true;
+    const abs = pressureToAltitude(p);
+    if(abs != null && altBaroOffset != null && altGpsAlt != null){
+      const fused = abs + altBaroOffset;
+      const valueEl = $('#altitudeValue');
+      if(valueEl) valueEl.innerHTML = Math.round(fused) + ' <small>m</small>';
+      const metaEl = $('#altitudeMeta');
+      if(metaEl) metaEl.textContent = '气压计 + GPS 融合海拔 · 气压 ' + p.toFixed(1) + ' hPa';
+      setAltitudeProgress(100, '已锁定海拔（气压计融合）');
+      altitudeFixed = true;
+      recordAltitudeSample(fused, 'BARO');
+    }else{
+      updateAltitudeStats();
+    }
+  }catch(e){}
+};
+window.onNativeBarometerStatus = function(available){
+  altBaroAvailable = String(available) === '1';
+  updateAltitudeStats();
+  if(!altBaroAvailable && altGpsAlt == null){
+    const metaEl = $('#altitudeMeta');
+    if(metaEl && altimeterOn) metaEl.textContent = '设备无气压计，使用 GPS 海拔';
+  }
+};
+window.onNativeLocationInfo = function(json){
+  try{
+    const s = typeof json === 'string' ? JSON.parse(json) : (json || {});
+    updateLocationInfo(s.lat, s.lon, s.speed);
+  }catch(e){}
+};
+window.onNativeAltitudeStatus = function(json){
+  try{
+    const s = typeof json === 'string' ? JSON.parse(json) : (json || {});
+    if(s.state === 'fixed'){ altitudeFixed = true; stopAltitudeTicker(); setAltitudeProgress(100, '已锁定海拔 · 卫星 ' + (s.sats || 0) + ' 颗'); return; }
+    const pct = Math.min(90, 6 + (Number(s.elapsed) || 0) / Math.max(1, Number(s.etaMax) || 30) * 84);
+    const eta = Number(s.etaMin) >= 0 ? (s.etaMin + '–' + s.etaMax + ' 秒') : '计算中';
+    setAltitudeProgress(pct, (s.hint || '正在定位') + ' · 已等待 ' + (Number(s.elapsed) || 0) + ' 秒 · 预计 ' + eta + (s.sats ? ' · 卫星 ' + s.sats + ' 颗' : ''));
+  }catch(e){}
 };
 window.onNativeAltitudeError = function(message){
   toast(message || '定位失败');
@@ -9034,6 +9236,9 @@ function stopAltimeter(){
     try{ AndroidBridge.stopAltimeter(); }catch(e){}
   }
   altimeterOn = false;
+  altitudeFixed = false;
+  stopAltitudeTicker();
+  setAltitudeProgress(0, '定位已关闭');
   if(toggle) toggle.textContent = '开启定位';
   const metaEl = $('#altitudeMeta'); if(metaEl) metaEl.textContent = 'GPS 海拔已关闭';
 }
@@ -9041,8 +9246,22 @@ function startAltimeter(){
   const toggle = $('#altitudeToggle');
   if(altimeterOn){ stopAltimeter(); return; }
   altimeterOn = true;
+  altitudeFixed = false;
+  altitudeSamples = [];
+  altGain = 0;
+  altLoss = 0;
+  altCalcLast = null;
+  altSampleLastAt = 0;
+  altBaroOffset = null;
+  altBaroHpa = 0;
+  altGpsAlt = null;
+  altLastLoc = null;
+  updateAltitudeStats();
+  renderAltitudeChart();
+  updateLocationInfo(NaN, NaN, NaN);
   if(toggle) toggle.textContent = '关闭定位';
   const metaEl = $('#altitudeMeta'); if(metaEl) metaEl.textContent = '正在获取 GPS 海拔…';
+  setAltitudeProgress(6, '正在启动定位 · 预计 15–60 秒');
   if(window.AndroidBridge && AndroidBridge.startAltimeter){
     try{
       AndroidBridge.startAltimeter();
@@ -9053,13 +9272,15 @@ function startAltimeter(){
     return;
   }
   if(navigator.geolocation){
+    startAltitudeTicker(3, 15, '浏览器定位');
     altimeterWatch = navigator.geolocation.watchPosition(pos=>{
       const c = pos.coords;
-      setAltitude(c.altitude, c.altitudeAccuracy, 'GPS');
+      updateLocationInfo(c.latitude, c.longitude, c.speed);
+      setAltitude(c.altitude, c.altitudeAccuracy, 'GPS', pos.timestamp);
     }, err=>{
       toast('定位失败：' + (err.message || '权限或信号不可用'));
       stopAltimeter();
-    }, { enableHighAccuracy:true, maximumAge:1000, timeout:15000 });
+    }, { enableHighAccuracy:true, maximumAge:0, timeout:20000 });
   }else{
     toast('当前环境不支持定位');
     stopAltimeter();
@@ -9069,12 +9290,66 @@ $('#altitudeToggle').onclick = startAltimeter;
 $('#altitudeRefresh').onclick = ()=>{
   if(!altimeterOn){ startAltimeter(); return; }
   if(window.AndroidBridge && AndroidBridge.refreshAltitude){
-    try{ AndroidBridge.refreshAltitude(); toast('正在刷新海拔'); }catch(e){}
+    try{ AndroidBridge.refreshAltitude(); setAltitudeProgress(8, '正在刷新 GPS 海拔…'); toast('正在刷新海拔'); }catch(e){}
   }else if(altimeterWatch != null){
     toast('正在使用当前定位');
   }else{
     startAltimeter();
   }
+};
+function altitudeGpxText(){
+  const xmlEsc = s=>String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const pts = altitudeSamples.filter(p=>isFinite(p.lat) && isFinite(p.lon) && isFinite(p.alt));
+  if(pts.length < 2) return '';
+  let out = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<gpx version="1.1" creator="MenuApp" xmlns="http://www.topografix.com/GPX/1/1">\n' +
+    '<trk><name>MenuApp 高度轨迹</name><trkseg>\n';
+  for(const p of pts){
+    out += '<trkpt lat="' + Number(p.lat).toFixed(6) + '" lon="' + Number(p.lon).toFixed(6) + '">';
+    out += '<ele>' + Number(p.alt).toFixed(1) + '</ele>';
+    out += '<time>' + new Date(p.t).toISOString() + '</time></trkpt>\n';
+  }
+  out += '</trkseg></trk></gpx>\n';
+  return out;
+}
+async function exportAltitudeGpx(){
+  const xml = altitudeGpxText();
+  if(!xml){ toast('轨迹点不足，需要至少 2 个带坐标的海拔点'); return; }
+  const d = new Date();
+  const pad = n=>String(n).padStart(2,'0');
+  const name = '高度轨迹_' + d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + '_' + pad(d.getHours()) + pad(d.getMinutes()) + '.gpx';
+  try{
+    if(window.AndroidBridge && AndroidBridge.saveFileEx){
+      AndroidBridge.saveFileEx(name, utf8ToBase64(xml), 'download');
+      toast('已提交保存 GPX');
+    }else{
+      const blob = new Blob([xml], { type:'application/gpx+xml' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+      toast('GPX 已下载');
+    }
+    log.info('导出高度轨迹 GPX: ' + altitudeSamples.length + ' 个样本');
+  }catch(e){
+    toast('GPX 导出失败：' + (e.message || e));
+  }
+}
+$('#altitudeExport').onclick = ()=>exportAltitudeGpx();
+$('#altitudeReset').onclick = ()=>{
+  altitudeSamples = [];
+  altGain = 0;
+  altLoss = 0;
+  altCalcLast = null;
+  altSampleLastAt = 0;
+  altBaroOffset = null;
+  altGpsAlt = null;
+  renderAltitudeChart();
+  updateAltitudeStats();
+  toast('高度记录已重置');
 };
 
 let calcExpr = '';
@@ -10345,7 +10620,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.45';
+const APP_VERSION_FALLBACK = '3.46';
 
 function getAppVersionKey(){
   let version = '';

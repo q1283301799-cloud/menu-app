@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.45**（versionCode 66）
+> 当前版本：**3.46**（versionCode 67）
 >
-> Release APK：[`release/menu-v3.45-arm64.apk`](release/menu-v3.45-arm64.apk)
+> Release APK：[`release/menu-v3.46-arm64.apk`](release/menu-v3.46-arm64.apk)
 >
-> SHA-256：`66d63bd72e6cbd3af933b6a89c764c5baa3baf372b57d585b28fe975fbce20e5`
+> SHA-256：`d713f4c839f33580989e6dfc3e68c875435e7a1303c928ce9e5ce0946f59ec57`
 >
-> 主包 arm64 约 10.17MB（内置 3 款中文字体）；32 位老设备用 `menu-v3.45-armv7.apk`；不确定架构用 `menu-v3.45-universal.apk`。内置音乐已移除，音乐包单独下载。
+> 主包 arm64 约 10.17MB（内置 3 款中文字体）；32 位老设备用 `menu-v3.46-armv7.apk`；不确定架构用 `menu-v3.46-universal.apk`。内置音乐已移除，音乐包单独下载。
 
 ## 截图
 
@@ -176,12 +176,15 @@
 
 ### 工具：指南针 / 高度仪 / 计算器
 - 指南针使用加速度计 + 磁力计，显示方位角、方向和指针
-- 高度仪使用 GPS 海拔，显示海拔、精度和定位来源；需要定位权限
+- 高度仪使用 GPS 海拔，同时请求 GPS + 网络定位、最近定位和 A-GPS 辅助，加快首次出结果
+- 显示海拔、精度、定位来源、卫星数量、预计等待时间和进度条
+- 根据卫星数动态估算 3–60 秒等待范围
+- 室内没有数据会提示，离开工具页或切后台自动停止定位
 - 计算器支持加减乘除、括号、退格和清空
 - 计算器使用自写解析器，不使用 eval，除零/格式错误会提示
 - 离开工具页或 App 切后台会自动停止指南针和定位，减少耗电
 - 指南针在磁力计精度低时提示画 8 字校准
-- 高度仪显示定位时间戳，避免误读旧数据
+- 高度仪显示定位时间戳，首次出结果后进度条到 100%，避免误读旧数据
 
 ### 背景音乐播放器
 - 内置音乐已从 APK 移除，避免安装包过大
@@ -284,7 +287,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v3.45-arm64.apk`](release/menu-v3.45-arm64.apk)
+1. 下载 [`release/menu-v3.46-arm64.apk`](release/menu-v3.46-arm64.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -356,7 +359,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v3.45-arm64.apk
+│  ├─ menu-v3.46-arm64.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -410,6 +413,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
 
 
 
