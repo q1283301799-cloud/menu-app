@@ -1030,8 +1030,8 @@ body.terms-blocked{overflow:hidden}
 
     <div class="card" style="margin-top:12px">
       <h4 style="margin-bottom:6px">背景音乐</h4>
-      <div class="music-now" id="musicTitle">晨光</div>
-      <div class="tool-status" id="musicMeta" style="margin:2px 0 10px">内置原创 · 原创编曲 · 循环</div>
+      <div class="music-now" id="musicTitle">未选择音乐</div>
+      <div class="tool-status" id="musicMeta" style="margin:2px 0 10px">未内置音乐，请导入</div>
       <div class="music-controls">
         <button class="btn" id="musicPrev" type="button">⏮</button>
         <button class="btn primary" id="musicPlay" type="button">▶ 播放</button>
@@ -1061,7 +1061,7 @@ body.terms-blocked{overflow:hidden}
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
       <div class="backup-info" id="musicDirInfo">正在读取音乐保存目录…</div>
       <p class="hint" style="margin:8px 0 0">
-        内置 10 首原创曲目；可选择手机中的音乐文件夹，App 会自动扫描并导入 MP3/M4A/WAV/OGG/FLAC。导入文件保存在 App 私有目录，不上传。
+        内置音乐已移除；下载音乐包后解压，点「选择音乐文件夹」自动导入 MP3/M4A/WAV/OGG/FLAC。导入文件保存在 App 私有目录，不上传。
       </p>
     </div>
   </section>
@@ -1310,7 +1310,7 @@ body.terms-blocked{overflow:hidden}
   <div class="music-disc" id="musicFloatDisc" title="点击播放/暂停，拖动移动">
     <span class="music-disc-icon" id="musicFloatIcon">▶</span>
   </div>
-  <div class="music-float-title" id="musicFloatTitle">晨光</div>
+  <div class="music-float-title" id="musicFloatTitle">未选择音乐</div>
 </div>
 
 <div class="cook-overlay" id="cookOverlay" aria-label="做饭模式">
@@ -7985,18 +7985,8 @@ $$('#calcKeys [data-calc]').forEach(btn=>{
 /* =========================================================
    背景音乐：10 首程序生成氛围音 + 自定义本地音频
    ========================================================= */
-const BUILTIN_MUSIC = [
-  { name:'晨光', file:'music/morning.mp3' },
-  { name:'炊烟', file:'music/smoke.mp3' },
-  { name:'山雨', file:'music/rain.mp3' },
-  { name:'归途', file:'music/home.mp3' },
-  { name:'星夜', file:'music/night.mp3' },
-  { name:'春风', file:'music/spring.mp3' },
-  { name:'夏日', file:'music/summer.mp3' },
-  { name:'秋叶', file:'music/autumn.mp3' },
-  { name:'冬雪', file:'music/winter.mp3' },
-  { name:'长夜', file:'music/longnight.mp3' }
-];
+/* 内置音乐已移除；用户通过音乐包手动导入文件夹 */
+const BUILTIN_MUSIC = [];
 
 let musicDBPromise = null;
 let musicAudio = null;
@@ -8072,7 +8062,7 @@ function stopMusicSource(){
   musicLoadedKey = '';
 }
 function musicMetaText(){
-  if(musicMode === 'builtin') return '内置原创 · 原创编曲 · 循环';
+  if(musicMode === 'builtin') return '未内置音乐，请导入';
   const track = (state.music||[]).find(m=>m.id===musicCurrentId());
   return track ? ('本地音频 · ' + (track.format||'audio').toUpperCase() + ' · ' + fmtSize(track.size)) : '本地音频';
 }
@@ -8081,7 +8071,7 @@ function musicCurrentId(){
   return list[musicIndex] ? list[musicIndex].id : '';
 }
 function musicCurrentName(){
-  if(musicMode === 'builtin') return BUILTIN_MUSIC[musicIndex] ? BUILTIN_MUSIC[musicIndex].name : '晨光';
+  if(musicMode === 'builtin') return BUILTIN_MUSIC[musicIndex] ? BUILTIN_MUSIC[musicIndex].name : '未选择音乐';
   const track = (state.music||[])[musicIndex];
   return track ? track.name : '本地音乐';
 }
@@ -8100,6 +8090,10 @@ function renderMusicList(){
   const box = $('#musicList');
   if(!box) return;
   const order = musicOrder();
+  if(!order.length){
+    box.innerHTML = '<p class="hint">内置音乐已移除。下载音乐包后，点「选择音乐文件夹」导入即可播放。</p>';
+    return;
+  }
   box.innerHTML = order.map((t,i)=>{
     const pinned = (appCfg.musicPinned||[]).includes(t.key);
     return `<div class="music-item ${musicMode===t.mode&&musicIndex===t.index?'on':''}" data-music-mode="${esc(t.mode)}" data-music-index="${t.index}" data-music-key="${esc(t.key)}">
@@ -8187,6 +8181,10 @@ function openMusicActions(track){
   };
 }
 async function playMusic(){
+  if(!BUILTIN_MUSIC.length && musicMode === 'builtin'){
+    if((state.music||[]).length){ musicMode = 'custom'; musicIndex = 0; }
+    else { toast('内置音乐已移除，请先选择音乐文件夹导入'); return; }
+  }
   const key = currentMusicKey();
   if(nativeMusicActive && musicMode === 'builtin' && nativeMusicPaused){
     try{ AndroidBridge.resumeBuiltinMusic(); musicPlaying = true; nativeMusicPaused = false; updateMusicUI(); return; }catch(e){}
@@ -9072,7 +9070,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.24';
+const APP_VERSION_FALLBACK = '3.25';
 
 function getAppVersionKey(){
   let version = '';
