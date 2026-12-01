@@ -1,4 +1,4 @@
-# Menu · 菜单
+﻿# Menu · 菜单
 
 一个**本地优先**的 Android 菜品、菜单、采购和烹饪计时应用。界面是一个单文件 WebView 应用，外层使用原生 `WebView + LocalServer`，视频播放、SAF 文件夹选择、自定义铃声等能力通过 `AndroidBridge` 调用原生实现。
 
@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.18**（versionCode 39）
+> 当前版本：**3.19**（versionCode 40）
 >
-> Release APK：[`release/menu-v3.18-arm64.apk`](release/menu-v3.18-arm64.apk)
+> Release APK：[`release/menu-v3.19-arm64.apk`](release/menu-v3.19-arm64.apk)
 >
-> SHA-256：`6b71917c58f8b26509f77db6aede57e90b8bfa0eccc4a337684e68eeaac6b2b3`
+> SHA-256：`9c694d0d7336136cf4a0e33f2bca2b47aea2ef8275ede6c140f0abaa28cbcbee`
 >
-> 主包 arm64 约 7.72MB；32 位老设备用 `menu-v3.18-armv7.apk`；不确定架构用 `menu-v3.18-universal.apk`。内置 5 首原创音乐约 1.0MB。
+> 主包 arm64 约 7.72MB；32 位老设备用 `menu-v3.19-armv7.apk`；不确定架构用 `menu-v3.19-universal.apk`。内置 5 首原创音乐约 1.0MB。
 
 ## 截图
 
@@ -133,19 +133,21 @@
 - 旧版拆出的菜品会保留，不会自动删除
 - PDF / EPUB 暂不支持；需要支持可后续加 EPUB 文本提取
 
-### 顶部导航 / 背景与外观
-- 顶部选项由单行挤压改为自适应两行网格
-- 手机 5 列 × 2 行，宽屏 10 列单行
-- 每个选项保留独立点击区域，不再挤在一起
+### 顶部导航 / 设置
+- 主导航 8 项：菜品、摇菜、三餐、周计划、购物、计时、备忘、工具
+- 数据、外观已集成到全局右上角齿轮设置，不再占主导航
+- 手机自适应多行网格，宽屏单行
 - 顶部可收起/展开，收起后保留当前页面内容
 - 图钉按钮开启后，选项卡固定在顶部（sticky）
 - 长按选项卡约 0.5 秒可拖动排序
 - 排序、收起和固定状态持久化，重新打开 App 后恢复
 - 页面滚动超过 360px 显示「返回顶部」按钮
+- 设置分为「通用 / 外观 / 数据」三个标签
 
 ### 工具二级标签 / 设置 / 硬件信息
 - 工具页顶部固定标签：全部、设备、网络、实用、音乐
-- 右上角齿轮打开设置，界面语言与 GitHub 项目入口已迁移到设置
+- 全局右上角齿轮打开设置
+- 设置内包含「通用 / 外观 / 数据」，原来的数据页和外观页已迁移
 - 「设备」标签新增本机硬件信息：厂商、型号、Android 版本、ABI、CPU 核数、内存、存储、屏幕、电池、WebView、传感器
 - 硬件信息只在本机读取，不上传
 - 设置中包含直达本项目的 GitHub 图标链接
@@ -244,7 +246,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v3.18-arm64.apk`](release/menu-v3.18-arm64.apk)
+1. 下载 [`release/menu-v3.19-arm64.apk`](release/menu-v3.19-arm64.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -316,7 +318,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v3.18-arm64.apk
+│  ├─ menu-v3.19-arm64.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -370,6 +372,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
+
 
 
 

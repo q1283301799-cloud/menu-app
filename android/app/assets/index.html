@@ -252,6 +252,20 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .settings-github-url{font-size:11px;color:var(--muted);word-break:break-all;margin-top:8px}
 .detail-servings{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin:4px 0 12px;flex-wrap:wrap}
 .detail-servings b{color:var(--text);min-width:52px;text-align:center}
+.settings-overlay{position:fixed;inset:0;z-index:130;background:var(--bg);display:none;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom))}
+.settings-overlay.open{display:flex}
+body.settings-open{overflow:hidden}
+body.settings-open .music-float{display:none}
+.settings-panel{width:100%;max-width:720px;margin:0 auto;display:flex;flex-direction:column;min-height:0;flex:1}
+.settings-head{display:flex;align-items:center;justify-content:space-between;padding:4px 2px 10px;flex:0 0 auto}
+.settings-tabs{display:flex;gap:6px;padding:0 0 10px;flex:0 0 auto}
+.settings-body{flex:1;overflow:auto;min-height:0;padding-bottom:20px}
+.settings-pane{display:none}
+.settings-pane.on{display:block}
+.settings-host{display:none}
+.settings-host.on{display:block}
+.settings-host > section{margin:0}
+#settingsAppearanceHost .card:first-child,#settingsDataHost .card:first-child{margin-top:0}
 .music-now{font-size:20px;font-weight:600;margin-top:4px}
 .music-controls{display:flex;gap:8px;margin-bottom:10px}
 .music-controls .btn{flex:1}
@@ -566,7 +580,7 @@ body.terms-blocked{overflow:hidden}
   <header>
     <div class="title-wrap">
       <h1>菜单</h1>
-      <p class="sub">菜品 · 摇菜 · 三餐 · 周计划 · 购物 · 计时 · 备忘 · 工具 · 外观</p>
+      <p class="sub">菜品 · 摇菜 · 三餐 · 周计划 · 购物 · 计时 · 备忘 · 工具 · 设置</p>
     </div>
     <button class="theme-toggle" id="navPin" title="固定选项卡" aria-label="固定选项卡">📌</button>
     <button class="theme-toggle" id="navToggle" title="收起选项卡" aria-label="收起选项卡">▴</button>
@@ -575,6 +589,37 @@ body.terms-blocked{overflow:hidden}
   </header>
 
   <div id="envWarn"></div>
+
+  <div class="settings-overlay" id="settingsOverlay">
+    <div class="settings-panel">
+      <div class="settings-head">
+        <h2 style="margin:0;font-size:19px">设置</h2>
+        <button class="cook-close" id="settingsClose" type="button" aria-label="关闭设置">×</button>
+      </div>
+      <div class="settings-tabs" id="settingsTabs">
+        <button class="tools-tab on" type="button" data-settings-tab="general">通用</button>
+        <button class="tools-tab" type="button" data-settings-tab="appearance">外观</button>
+        <button class="tools-tab" type="button" data-settings-tab="data">数据</button>
+      </div>
+      <div class="settings-body">
+        <section class="settings-pane on" id="settingsGeneralPane">
+          <label>界面语言
+            <select id="settingsLang"></select>
+          </label>
+          <p class="hint" style="margin:6px 0 14px">语言设置会立即应用到主要界面文案；部分深层页面仍在逐步补齐。</p>
+          <div class="settings-github">
+            <a class="github-link" href="https://github.com/q1283301799-cloud/menu-app" target="_blank" rel="noopener">
+              <svg viewBox="0 0 16 16" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-2.66-1.11-2.66-2.46 0-.71.25-1.29.66-1.75-.07-.16-.29-.83.06-1.72 0 0 .54-.17 1.76.66A6.1 6.1 0 0 1 8 3.9c.55 0 1.1.07 1.61.21 1.22-.83 1.76-.66 1.76-.66.35.89.13 1.56.06 1.72.41.46.66 1.04.66 1.75 0 1.35-.88 2.26-2.66 2.46.35.3.59.75.59 1.52 0 1.1-.01 1.99-.01 2.27 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+              <span>GitHub 项目</span>
+            </a>
+            <div class="settings-github-url">https://github.com/q1283301799-cloud/menu-app</div>
+          </div>
+        </section>
+        <div id="settingsAppearanceHost"></div>
+        <div id="settingsDataHost"></div>
+      </div>
+    </div>
+  </div>
 
   <nav class="seg">
     <button class="on" data-view="lib">菜品</button>
@@ -585,8 +630,6 @@ body.terms-blocked{overflow:hidden}
     <button data-view="timer">计时</button>
     <button data-view="memo">备忘</button>
     <button data-view="tools">工具</button>
-    <button data-view="appearance">外观</button>
-    <button data-view="data">数据</button>
   </nav>
 
   <section class="view on" id="v-lib">
@@ -8543,28 +8586,30 @@ $('#toolsTabs').addEventListener('click', e=>{
   const btn = e.target.closest('[data-tools-tab]');
   if(btn) switchToolsTab(btn.dataset.toolsTab);
 });
-function openToolsSettings(){
-  const opts = LANG_OPTIONS.map(([value,label])=>{
-    return `<option value="${esc(value)}" ${appCfg.lang===value?'selected':''}>${esc(label)}</option>`;
-  }).join('');
-  openModal(`
-    <h3 style="margin-top:0">设置</h3>
-    <p class="hint" style="margin:0 0 10px">语言设置会立即应用到主要界面文案；部分深层页面仍在逐步补齐。</p>
-    <label>界面语言
-      <select id="settingsLang">${opts}</select>
-    </label>
-    <div class="settings-github">
-      <a class="github-link" href="${GITHUB_PROJECT_URL}" target="_blank" rel="noopener">
-        <svg viewBox="0 0 16 16" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-2.66-1.11-2.66-2.46 0-.71.25-1.29.66-1.75-.07-.16-.29-.83.06-1.72 0 0 .54-.17 1.76.66A6.1 6.1 0 0 1 8 3.9c.55 0 1.1.07 1.61.21 1.22-.83 1.76-.66 1.76-.66.35.89.13 1.56.06 1.72.41.46.66 1.04.66 1.75 0 1.35-.88 2.26-2.66 2.46.35.3.59.75.59 1.52 0 1.1-.01 1.99-.01 2.27 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
-        <span>GitHub 项目</span>
-      </a>
-      <div class="settings-github-url">${esc(GITHUB_PROJECT_URL)}</div>
-    </div>
-    <p class="hint" style="margin:10px 0 0">本机硬件信息入口在工具页「设备」标签。</p>
-    <div class="actions"><button class="btn primary" onclick="closeModal()">关闭</button></div>
-  `);
+function initSettingsOverlay(){
+  const lang = $('#settingsLang');
+  if(lang && !lang.options.length){
+    lang.innerHTML = LANG_OPTIONS.map(([value,label])=>`<option value="${esc(value)}">${esc(label)}</option>`).join('');
+  }
+  const appearance = $('#v-appearance');
+  const data = $('#v-data');
+  const appearanceHost = $('#settingsAppearanceHost');
+  const dataHost = $('#settingsDataHost');
+  if(appearance && appearanceHost && !appearanceHost.contains(appearance)){
+    appearance.classList.remove('view');
+    appearance.style.display = 'block';
+    appearanceHost.classList.add('settings-host');
+    appearanceHost.appendChild(appearance);
+  }
+  if(data && dataHost && !dataHost.contains(data)){
+    data.classList.remove('view');
+    data.style.display = 'block';
+    dataHost.classList.add('settings-host');
+    dataHost.appendChild(data);
+  }
   const sel = $('#settingsLang');
   if(sel){
+    sel.value = appCfg.lang || 'zh-CN';
     sel.onchange = ()=>{
       appCfg.lang = sel.value || 'zh-CN';
       saveCfg();
@@ -8572,8 +8617,49 @@ function openToolsSettings(){
       toast('界面语言已切换');
     };
   }
+  $$('#settingsTabs [data-settings-tab]').forEach(btn=>{
+    btn.onclick = ()=>switchSettingsTab(btn.dataset.settingsTab);
+  });
 }
-$('#toolsSettingsBtn').onclick = openToolsSettings;
+function switchSettingsTab(tab){
+  const active = ['general','appearance','data'].includes(tab) ? tab : 'general';
+  appCfg.settingsTab = active;
+  saveCfg();
+  $$('#settingsTabs [data-settings-tab]').forEach(btn=>btn.classList.toggle('on', btn.dataset.settingsTab === active));
+  const general = $('#settingsGeneralPane');
+  if(general) general.classList.toggle('on', active === 'general');
+  const ah = $('#settingsAppearanceHost');
+  const dh = $('#settingsDataHost');
+  if(ah) ah.classList.toggle('on', active === 'appearance');
+  if(dh) dh.classList.toggle('on', active === 'data');
+  if(active === 'data'){
+    try{
+      renderLogs(); loadBackupConfigUI(); loadExportConfigUI(); renderStats();
+      loadDietUI(); renderCookHistory(); renderProfiles(); loadWebdavUI();
+    }catch(e){ log.error('刷新数据设置失败: ' + (e.message||e)); }
+  }
+}
+function openSettings(tab){
+  const overlay = $('#settingsOverlay');
+  if(!overlay) return;
+  if(!overlay.dataset.ready){
+    initSettingsOverlay();
+    overlay.dataset.ready = '1';
+  }
+  document.body.classList.add('settings-open');
+  overlay.classList.add('open');
+  switchSettingsTab(tab || appCfg.settingsTab || 'general');
+}
+function closeSettings(){
+  const overlay = $('#settingsOverlay');
+  if(overlay) overlay.classList.remove('open');
+  document.body.classList.remove('settings-open');
+}
+$('#settingsClose').onclick = closeSettings;
+$('#settingsOverlay').addEventListener('click', e=>{
+  if(e.target === $('#settingsOverlay')) closeSettings();
+});
+$('#toolsSettingsBtn').onclick = ()=>openSettings('general');
 
 function hardwareFallback(){
   const nav = navigator;
@@ -8845,6 +8931,13 @@ const LANG_DICTS = {
   }
 };
 
+Object.assign(EN, {'通用':'General','外观':'Appearance','数据':'Data'});
+Object.assign(LANG_DICTS.ja, {'通用':'一般'});
+Object.assign(LANG_DICTS.ko, {'通用':'일반'});
+Object.assign(LANG_DICTS.es, {'通用':'General'});
+Object.assign(LANG_DICTS.fr, {'通用':'Général'});
+Object.assign(LANG_DICTS.de, {'通用':'Allgemein'});
+Object.assign(LANG_DICTS.ru, {'通用':'Общие'});
 let langObserver = null;
 let i18nOriginalNodes = [];
 let i18nOriginalAttrs = [];
@@ -8917,7 +9010,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.18';
+const APP_VERSION_FALLBACK = '3.19';
 
 function getAppVersionKey(){
   let version = '';
@@ -8994,6 +9087,7 @@ function ensureTermsConsent(){
    ========================================================= */
 (function init(){
   try{
+    initSettingsOverlay();
     applyLanguage();
     if(!ensureTermsConsent()) return;
     applyNavOrder();
