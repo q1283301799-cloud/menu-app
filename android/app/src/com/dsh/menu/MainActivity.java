@@ -101,6 +101,7 @@ public class MainActivity extends Activity {
     private static final int REQ_LOCATION = 1008;
     private static final int REQ_NOTIFY = 1009;
     private static final int REQ_MUSIC_FOLDER = 1010;
+    private volatile boolean musicImportCancelled = false;
     private static final String PREFS = "menu_prefs";
     private static final String DOWNLOADS_ROOT_URI =
             "content://com.android.providers.downloads.documents/root/downloads";
@@ -856,6 +857,8 @@ public class MainActivity extends Activity {
 
     private void importMusicFolder(final Uri treeUri) {
         try {
+            musicImportCancelled = false;
+            notifyMusicProgress(0, "");
             if (mediaDir == null) {
                 File base = getExternalFilesDir(Environment.DIRECTORY_MUSIC);
                 if (base == null) base = getFilesDir();
@@ -866,12 +869,12 @@ public class MainActivity extends Activity {
             JSONArray result = new JSONArray();
             String rootId = DocumentsContract.getTreeDocumentId(treeUri);
             scanMusicChildren(treeUri, rootId, 0, outDir, result, new HashSet<String>());
-            final String json = result.toString();
-            runOnUiThread(new Runnable() {
-                public void run() {
-                    notifyJs("onNativeMusicFolderImported", json);
-                }
-            });
+            if (musicImportCancelled) {
+                notifyJsOnUi("onNativeMusicImportCancelled", "");
+            } else {
+                final String json = result.toString();
+                notifyJsOnUi("onNativeMusicFolderImported", json);
+            }
         } catch (final Throwable e) {
             runOnUiThread(new Runnable() {
                 public void run() {
@@ -879,6 +882,18 @@ public class MainActivity extends Activity {
                 }
             });
         }
+    }
+
+    private void notifyMusicProgress(final int count, final String name) {
+        notifyJsOnUi("onNativeMusicImportProgress", String.valueOf(count), name == null ? "" : name);
+    }
+
+    private void notifyJsOnUi(final String function, final String... args) {
+        runOnUiThread(new Runnable() {
+            public void run() {
+                notifyJs(function, args);
+            }
+        });
     }
 
     private void scanMusicChildren(Uri treeUri, String parentId, int depth, File outDir,
@@ -895,7 +910,7 @@ public class MainActivity extends Activity {
                     DocumentsContract.Document.COLUMN_SIZE
             }, null, null, null);
             if (cursor == null) return;
-            while (cursor.moveToNext() && result.length() < 100) {
+            while (cursor.moveToNext() && result.length() < 100 && !musicImportCancelled) {
                 String docId = cursor.getString(0);
                 String name = cursor.getString(1);
                 String mime = cursor.getString(2);
@@ -903,10 +918,12 @@ public class MainActivity extends Activity {
                 if (docId == null || name == null) continue;
                 if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
                     scanMusicChildren(treeUri, docId, depth + 1, outDir, result, seen);
+                    if (musicImportCancelled) break;
                     continue;
                 }
                 if (!isAudioFile(name, mime)) continue;
                 if (size > 30L * 1024 * 1024) continue;
+                if (musicImportCancelled) break;
                 Uri docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId);
                 String ext = importMusicExtensionOf(name);
                 if (ext.isEmpty()) continue;
@@ -919,15 +936,16 @@ public class MainActivity extends Activity {
                 int n;
                 long total = 0;
                 while ((n = in.read(buf)) > 0) {
+                    if (musicImportCancelled) break;
                     total += n;
                     if (total > 30L * 1024 * 1024) throw new IOException("单文件超过 30MB");
                     out.write(buf, 0, n);
                 }
                 in.close();
                 out.close();
-                if (target.length() == 0) {
+                if (musicImportCancelled || target.length() == 0) {
                     target.delete();
-                    continue;
+                    break;
                 }
                 JSONObject item = new JSONObject();
                 item.put("name", name);
@@ -935,6 +953,7 @@ public class MainActivity extends Activity {
                 item.put("format", ext);
                 item.put("size", target.length());
                 result.put(item);
+                notifyMusicProgress(result.length(), name);
             }
         } catch (Throwable ignored) {
         } finally {
@@ -1422,6 +1441,40 @@ public class MainActivity extends Activity {
             } finally {
                 if (conn != null) conn.disconnect();
             }
+        }
+
+        @JavascriptInterface
+        public void deleteImportedMusic(String url) {
+            try {
+                if (url == null || !url.startsWith("/media/imported-music/")) return;
+                String name = URLDecoder.decode(url.substring("/media/imported-music/".length()), "UTF-8");
+                File dir = new File(mediaDir, "imported-music").getCanonicalFile();
+                File file = new File(dir, name).getCanonicalFile();
+                String root = dir.getCanonicalPath();
+                if (!file.getPath().startsWith(root + File.separator)) return;
+                if (file.isFile()) file.delete();
+            } catch (Throwable ignored) { }
+        }
+
+        @JavascriptInterface
+        public void cancelMusicImport() {
+            musicImportCancelled = true;
+        }
+
+        @JavascriptInterface
+        public void pickMusicFolder() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                        startActivityForResult(intent, REQ_MUSIC_FOLDER);
+                    } catch (Throwable e) {
+                        toast("无法打开文件夹选择器");
+                    }
+                }
+            });
         }
 
         @JavascriptInterface

@@ -300,7 +300,14 @@ body.settings-open .music-float{display:none}
 .settings-github .github-link{color:var(--accent)}
 .settings-github .github-link:hover{text-decoration:underline}
 .pantry-item,.shopping-item{border-radius:10px}
-@media (max-width:380px){header{gap:6px}.theme-toggle{width:35px;height:35px;font-size:16px}h1{font-size:25px}}
+.load-more{grid-column:1/-1;width:100%;margin-top:4px;border-style:dashed;color:var(--muted)}
+[data-app-hidden] .disc-spin,[data-app-hidden] .music-disc,[data-app-hidden] .bg-layer,[data-app-hidden] .bg-blur{animation-play-state:paused!important}
+html[data-perf="low"] .bg-blur{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--bg)!important}
+html[data-perf="low"] .card,html[data-perf="low"] .theme-toggle,html[data-perf="low"] .settings-github{box-shadow:none!important}
+html[data-perf="low"] .view.on{animation:none!important}
+html[data-perf="low"] .chip,html[data-perf="low"] .btn,html[data-perf="low"] .cover{transition:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
 .music-now{font-size:20px;font-weight:600;margin-top:4px}
 .music-controls{display:flex;gap:8px;margin-bottom:10px}
 .music-controls .btn{flex:1}
@@ -1099,6 +1106,8 @@ body.terms-blocked{overflow:hidden}
         <button class="btn" id="musicPickDir" style="flex:0 0 auto" type="button">选择保存目录</button>
       </div>
       <button class="btn block" id="musicFolder" type="button" style="margin:10px 0 0">选择音乐文件夹（自动读取）</button>
+      <button class="btn danger block" id="musicCancelImport" type="button" style="margin:8px 0 0;display:none">取消导入</button>
+      <div class="backup-info" id="musicImportStatus" style="display:none"></div>
       <input type="file" id="musicFile" accept="audio/*" multiple hidden>
       <div class="backup-info" id="musicDirInfo">正在读取音乐保存目录…</div>
       <p class="hint" style="margin:8px 0 0">
@@ -1137,6 +1146,19 @@ body.terms-blocked{overflow:hidden}
       <h4>明暗模式</h4>
       <p class="hint" style="margin:0 0 10px">深色模式会同步影响整个 App；菜谱阅读器还可以单独选择纸白、米黄或夜间背景。</p>
       <button class="btn primary block" id="appearanceTheme" type="button">切换深色 / 浅色</button>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h4>性能模式</h4>
+      <p class="hint" style="margin:0 0 10px">低端机或发热时选择「流畅」，会关闭毛玻璃、阴影和动画。</p>
+      <label>渲染策略
+        <select id="perfMode">
+          <option value="auto">自动检测</option>
+          <option value="high">高质量</option>
+          <option value="low">流畅优先</option>
+        </select>
+      </label>
+      <div class="backup-info" id="perfInfo" style="margin-top:10px">自动检测中…</div>
     </div>
   </section>
 
@@ -1308,6 +1330,16 @@ body.terms-blocked{overflow:hidden}
       </div>
       <div class="row" style="margin:0">
         <button class="btn" id="openVideoDir" style="flex:1">查看视频目录</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <h4 style="margin-bottom:10px">运行诊断</h4>
+      <div class="backup-info" id="diagStats">正在收集…</div>
+      <div class="backup-info" id="storageHealth" style="margin-top:8px">存储状态未知</div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn sm" id="diagRefresh" type="button">刷新</button>
+        <button class="btn sm" id="diagExport" type="button">导出诊断</button>
       </div>
     </div>
 
@@ -1619,7 +1651,8 @@ const safeLS = {
   },
   set(key, val){
     if(!this.available) return false;
-    try{ window.localStorage.setItem(key, val); return true; }catch(e){ return false; }
+    try{ window.localStorage.setItem(key, val); this.lastError = ''; return true; }
+    catch(e){ this.lastError = (e && (e.name||e.message)) || 'QuotaExceededError'; return false; }
   },
   remove(key){
     if(!this.available) return;
@@ -1634,6 +1667,7 @@ const CFG_KEY = 'menu-app-config';
 const DEFAULT_CFG = {
   theme: 'light',
   anim: true,
+  perfMode: 'auto',
   debugLog: false,
   logDays: 7,
   confirmDanger: true,
@@ -1780,6 +1814,7 @@ window.addEventListener('error', e=>{
     return;
   }
   const stack = (e.error && e.error.stack) ? e.error.stack.split('\n').slice(0,5).join('\n') : '';
+  PERF.errors++;
   log.error(
     (e.message || '未知错误') + ' @ ' + (e.filename || '') + ':' + (e.lineno || ''),
     { stack, action: currentAction, device: DEVICE_INFO, source: e.filename || '', line: e.lineno || 0, col: e.colno || 0 }
@@ -1790,6 +1825,7 @@ window.addEventListener('unhandledrejection', e=>{
   const reason = e.reason;
   const msg = reason && reason.message ? reason.message : String(reason);
   const stack = reason && reason.stack ? reason.stack.split('\n').slice(0,5).join('\n') : '';
+  PERF.errors++;
   log.error('Promise 未捕获: ' + msg, { stack, action: currentAction });
   showCrashFallback(reason);
 });
@@ -1817,34 +1853,169 @@ function withTimeout(promise, ms, label){
 }
 
 /* =========================================================
+   运行诊断 / 存储健康 / 长任务
+   ========================================================= */
+const PERF = {
+  bootMs: 0, longTasks: 0, longTaskTotalMs: 0, maxLongTaskMs: 0,
+  errors: 0, lastFps: 0, startedAt: performance.now()
+};
+try{
+  if('PerformanceObserver' in window){
+    new PerformanceObserver(list=>{
+      list.getEntries().forEach(e=>{
+        PERF.longTasks++;
+        PERF.longTaskTotalMs += e.duration || 0;
+        PERF.maxLongTaskMs = Math.max(PERF.maxLongTaskMs, e.duration || 0);
+      });
+    }).observe({ entryTypes:['longtask'] });
+  }
+}catch(e){}
+function measureFps(duration=600){
+  return new Promise(resolve=>{
+    let frames=0;
+    const start=performance.now();
+    function tick(now){
+      frames++;
+      if(now-start >= duration){
+        PERF.lastFps = Math.round(frames * 1000 / (now-start));
+        resolve(PERF.lastFps);
+      }else{
+        requestAnimationFrame(tick);
+      }
+    }
+    requestAnimationFrame(tick);
+  });
+}
+async function checkStorageHealth(showToast){
+  const el = $('#storageHealth');
+  try{
+    let text = '';
+    if(navigator.storage && navigator.storage.estimate){
+      const est = await navigator.storage.estimate();
+      const quota = est.quota || 0;
+      const usage = est.usage || 0;
+      const pct = quota ? Math.round(usage / quota * 100) : 0;
+      text = `存储：已用 ${fmtSize(usage)} / 可用 ${fmtSize(quota)}（${pct}%）`;
+      if(quota && usage / quota > 0.85){
+        text += ' · 空间紧张，建议先备份并清理';
+        if(showToast) toast('存储空间紧张，建议备份后清理');
+      }
+      if(navigator.storage.persist){
+        try{
+          let persisted = await navigator.storage.persisted();
+          if(!persisted){
+            persisted = await navigator.storage.persist();
+          }
+          text += persisted ? ' · 已持久化' : ' · 未持久化';
+        }catch(e){}
+      }
+    }else{
+      text = '当前环境不支持存储用量查询';
+    }
+    if(el) el.textContent = text;
+    return text;
+  }catch(e){
+    if(el) el.textContent = '存储状态读取失败：' + (e.message||e);
+    return '';
+  }
+}
+async function renderDiag(){
+  const el = $('#diagStats');
+  if(!el) return;
+  try{
+    await measureFps(400);
+    const mem = performance.memory ? ` · JS堆 ${fmtSize(performance.memory.usedJSHeapSize)}` : '';
+    const db = ('indexedDB' in window) ? '可用' : '不可用';
+    el.textContent =
+      `启动 ${Math.round(PERF.bootMs || performance.now())}ms · 长任务 ${PERF.longTasks} 次` +
+      ` · 最长 ${Math.round(PERF.maxLongTaskMs)}ms · 采样FPS ${PERF.lastFps}` +
+      ` · 错误 ${PERF.errors} · 保存 ${saveWriteCount} 次/失败 ${saveFailCount}` +
+      ` · 日志 ${logs.length} 条 · ${db}${mem}`;
+  }catch(e){
+    el.textContent = '诊断收集失败：' + (e.message||e);
+  }
+}
+async function exportDiagnostics(){
+  try{
+    await renderDiag();
+    const data = {
+      appVersion: getAppVersionKey(),
+      generatedAt: new Date().toISOString(),
+      perf: { ...PERF },
+      device: {
+        ua: navigator.userAgent, cores: navigator.hardwareConcurrency || 0,
+        memory: navigator.deviceMemory || 0, online: navigator.onLine,
+        screen: `${screen.width}x${screen.height}`, dpr: window.devicePixelRatio || 1
+      },
+      storage: { writes: saveWriteCount, fails: saveFailCount, lastError: safeLS.lastError || '' },
+      stateCounts: {
+        dishes: state.dishes.length, memos: state.memos.length, logs: logs.length,
+        books: (state.books||[]).length, music: (state.music||[]).length
+      },
+      errors: logs.filter(l=>l.level === 'error').slice(-20),
+      recentLogs: logs.slice(-80)
+    };
+    const res = await writeFileSmart('菜单诊断_' + TimeUtil.nowFull() + '.json', JSON.stringify(data, null, 2), null, 'download');
+    if(!res.ok) throw new Error('导出失败');
+    toast('诊断信息已导出');
+  }catch(e){
+    toast('诊断导出失败：' + (e.message||e));
+    log.error('诊断导出失败: ' + (e.message||e));
+  }
+}
+$('#diagRefresh').onclick = ()=>renderDiag();
+$('#diagExport').onclick = ()=>exportDiagnostics();
+
+/* =========================================================
    APP 生命周期监听
    ========================================================= */
 let appState = 'active';
+let musicResumeOnShow = false;
+function pauseTimerIntervals(){
+  if(mainTimer.intervalId){ clearInterval(mainTimer.intervalId); mainTimer.intervalId = null; }
+  multiTimers.forEach(t=>{ if(t.intervalId){ clearInterval(t.intervalId); t.intervalId = null; } });
+}
+function resumeTimerIntervals(){
+  if(mainTimer.running && !mainTimer.intervalId){ mainTimer.intervalId = setInterval(tickMain, 1000); tickMain(); }
+  multiTimers.forEach(t=>{ if(t.running && !t.intervalId){ startMultiTimer(t); } });
+}
 function onAppHide(){
   if(appState === 'hidden') return;
   appState = 'hidden';
+  document.documentElement.dataset.appHidden = '1';
   log.info('APP 切到后台');
-  try{ save(); }catch(e){ log.warn('后台保存失败: ' + (e.message||e)); }
+  flushSave();
+  pauseTimerIntervals();
+  if(musicAudio && musicPlaying && !musicAudio.paused){
+    musicResumeOnShow = true;
+    try{ musicAudio.pause(); }catch(e){}
+  }
 }
 function onAppShow(){
   if(appState === 'active') return;
   appState = 'active';
+  delete document.documentElement.dataset.appHidden;
   log.info('APP 切回前台');
   cleanOldLogs();
+  resumeTimerIntervals();
+  if(musicResumeOnShow && musicAudio){
+    musicResumeOnShow = false;
+    try{ musicAudio.play().catch(()=>{}); }catch(e){}
+  }
   try{
     renderMeals();
     renderWeek();
+    renderDishes();
   }catch(e){ log.warn('前台刷新失败: ' + (e.message||e)); }
 }
 document.addEventListener('visibilitychange', ()=>{
   if(document.hidden) onAppHide();
   else onAppShow();
 });
-window.addEventListener('beforeunload', ()=>{
-  try{ save(); }catch(e){}
-});
+window.addEventListener('beforeunload', ()=>flushSave());
 window.addEventListener('pagehide', ()=>{
-  try{ save(); }catch(e){}
+  flushSave();
+  pauseTimerIntervals();
 });
 
 /* =========================================================
@@ -2381,30 +2552,57 @@ function prunePlans(){
 }
 
 let saveTimer = null;
-const saveDebounced = debounce(()=>{
+let saveMaxTimer = null;
+let savePending = false;
+let saveLastBackupAt = 0;
+let saveWriteCount = 0;
+let saveFailCount = 0;
+function saveNow(){
+  if(!savePending && !saveTimer && !saveMaxTimer) return;
+  savePending = false;
+  if(saveTimer){ clearTimeout(saveTimer); saveTimer = null; }
+  if(saveMaxTimer){ clearTimeout(saveMaxTimer); saveMaxTimer = null; }
   try{
     prunePlans();
-    const previous = safeLS.get(KEY);
-    if(previous && previous.length < 2 * 1024 * 1024 && safeParseJSON(previous, null)){
-      safeLS.set(KEY_BACKUP, previous);
+    const json = JSON.stringify(state);
+    if(Date.now() - saveLastBackupAt > 60000){
+      const previous = safeLS.get(KEY);
+      if(previous && previous.length < 2 * 1024 * 1024 && safeParseJSON(previous, null)){
+        safeLS.set(KEY_BACKUP, previous);
+        saveLastBackupAt = Date.now();
+      }
     }
-    const ok = safeLS.set(KEY, JSON.stringify(state));
-    if(!ok && safeLS.available){
+    const ok = safeLS.set(KEY, json);
+    if(ok){
+      saveWriteCount++;
+      if((saveWriteCount % 20) === 0) log.debug('数据已保存 #' + saveWriteCount);
+    }else if(safeLS.available){
+      saveFailCount++;
       log.error('存储空间不足，保存失败');
       toast('存储空间不足：请删减视频/图片或改用链接');
-    }else if(ok){
-      log.debug('数据已保存');
+      checkStorageHealth(true);
     }
   }catch(e){
+    saveFailCount++;
     log.error('保存失败: ' + (e.message||e));
   }
-}, 300);
-
+}
+function scheduleSave(){
+  savePending = true;
+  if(saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 300);
+  if(!saveMaxTimer){
+    saveMaxTimer = setTimeout(saveNow, 1500);
+  }
+}
+function flushSave(){
+  if(savePending || saveTimer || saveMaxTimer) saveNow();
+}
 function save(){
-  saveDebounced();
+  scheduleSave();
   if(backupCfg.auto && safeLS.available){
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(()=>{
+    if(window.__autoBackupTimer) clearTimeout(window.__autoBackupTimer);
+    window.__autoBackupTimer = setTimeout(()=>{
       safeRun('自动备份', ()=>autoBackup());
     }, 1500);
   }
@@ -2427,6 +2625,30 @@ function applyAnim(){
     document.documentElement.style.removeProperty('--anim-duration');
   }
 }
+function isLowEndDevice(){
+  try{
+    const cores = navigator.hardwareConcurrency || 8;
+    const mem = navigator.deviceMemory || 8;
+    const saveData = !!(navigator.connection && navigator.connection.saveData);
+    return cores <= 4 || mem <= 4 || saveData;
+  }catch(e){ return false; }
+}
+function applyPerfMode(){
+  const mode = appCfg.perfMode || 'auto';
+  const low = mode === 'low' || (mode === 'auto' && isLowEndDevice());
+  document.documentElement.setAttribute('data-perf', low ? 'low' : 'high');
+  const sel = $('#perfMode');
+  if(sel) sel.value = mode;
+  const info = $('#perfInfo');
+  if(info) info.textContent = low ? '当前：流畅优先（已关闭毛玻璃/阴影/动画）' : '当前：高质量';
+  return low;
+}
+$('#perfMode').onchange = ()=>{
+  appCfg.perfMode = $('#perfMode').value || 'auto';
+  saveCfg();
+  applyPerfMode();
+  toast('已切换性能模式');
+};
 function applyBg(){
   const bg = appCfg.bg || { image:'', opacity:0.25, blur:18 };
   const layer = $('#bgLayer');
@@ -2705,9 +2927,15 @@ $$('.seg button').forEach(btn=>{
     if(btn.dataset.view==='plan') renderMeals();
     if(btn.dataset.view==='week') renderWeek();
     if(btn.dataset.view==='shop') renderShopping();
-    if(btn.dataset.view==='timer') renderTimerList();
+    if(btn.dataset.view==='timer'){ renderTimerList(); updateAlarmSoundName(); }
     if(btn.dataset.view==='memo'){ updateMemoDirInfo(); renderMemos(); }
-    if(btn.dataset.view==='tools'){ refreshToolInfo(); updateDownloadDirInfo(); }
+    if(btn.dataset.view==='tools'){
+      refreshToolInfo();
+      initToolsGroups();
+      switchToolsTab(appCfg.toolsTab || 'all');
+      updateDownloadDirInfo();
+      updateMusicDirInfo();
+    }
     log.debug('切换到页面: ' + btn.dataset.view);
   };
 });
@@ -2726,20 +2954,21 @@ function renderFilterChips(){
     return `<button class="chip ${on}" data-cat="${esc(c)}">${c?esc(c):'全部'}</button>`;
   }).join('');
   $$('.chip', el).forEach(b=>{
-    b.onclick=()=>{ filterCat=b.dataset.cat; renderFilterChips(); renderDishes(); };
+    b.onclick=()=>{ filterCat=b.dataset.cat; dishRenderLimit=40; renderFilterChips(); renderDishes(); };
   });
   const favChip = $('#favChip');
   if(favChip) favChip.classList.toggle('on', filterFavOnly);
 }
 function hasVideo(d){ return !!(d.video && (d.video.data || d.video.url)); }
 
+let dishRenderLimit = 40;
 function renderDishes(){
   try{
     const kw = $('#search').value.trim().toLowerCase();
     const maxTime = Number($('#filterTime')?.value) || 0;
     const wantDiff = $('#filterDifficulty')?.value || '';
     const minRating = Number($('#filterRating')?.value) || 0;
-    const list = state.dishes.filter(d=>{
+    const matches = state.dishes.filter(d=>{
       if(filterCat && d.cat!==filterCat) return false;
       if(filterFavOnly && !d.favorite) return false;
       if(maxTime && (!d.cookMinutes || d.cookMinutes > maxTime)) return false;
@@ -2750,8 +2979,9 @@ function renderDishes(){
              (d.tags||[]).some(t=>t.toLowerCase().includes(kw)) ||
              (d.ingredients||[]).some(ing=>ing.name.toLowerCase().includes(kw));
     });
+    const list = matches.slice(0, dishRenderLimit);
     const grid=$('#dishGrid');
-    if(!list.length){
+    if(!matches.length){
       let msg = '还没有菜品，点右上角 ＋ 添加';
       if(state.dishes.length){
         msg = filterFavOnly ? '还没有收藏菜品' : '没有匹配的菜品';
@@ -2763,7 +2993,7 @@ function renderDishes(){
       <div class="dish" data-id="${esc(d.id)}">
         <div class="cover">
           ${ d.images && d.images[0]
-              ? `<img src="${esc(d.images[0])}" alt="">`
+              ? `<img src="${esc(d.images[0])}" alt="" loading="lazy" decoding="async">`
               : '<span>🍽</span>' }
           ${ hasVideo(d) ? '<span class="vbadge">▶ 视频</span>' : '' }
           ${ d.favorite ? '<span class="fav-badge">★</span>' : '' }
@@ -2776,25 +3006,34 @@ function renderDishes(){
           ${ d.cookMinutes ? `<span>${d.cookMinutes} 分钟</span>` : '' }
           <span>${d.difficulty==='medium'?'中等':d.difficulty==='hard'?'较难':'简单'}</span>
         </p>
-      </div>`).join('');
-    $$('.dish', grid).forEach(el=>{
-      el.onclick=()=>{
-        currentAction = '点击菜品: ' + (el.querySelector('h4')?.textContent || '');
-        openDetail(el.dataset.id);
-      };
-    });
+      </div>`).join('') + (matches.length > dishRenderLimit
+        ? `<button class="btn block load-more" id="dishMore" type="button">加载更多（${matches.length - dishRenderLimit}）</button>`
+        : '');
+    grid.onclick = e=>{
+      const more = e.target.closest('#dishMore');
+      if(more){
+        dishRenderLimit += 40;
+        renderDishes();
+        return;
+      }
+      const el = e.target.closest('.dish');
+      if(!el) return;
+      currentAction = '点击菜品: ' + (el.querySelector('h4')?.textContent || '');
+      openDetail(el.dataset.id);
+    };
   }catch(e){
     log.error('渲染菜品库失败: ' + (e.message||e));
     $('#dishGrid').innerHTML = '<div class="empty">加载失败，请查看日志</div>';
   }
 }
-$('#search').addEventListener('input', debounce(renderDishes, 200));
-$('#filterTime').onchange = renderDishes;
-$('#filterDifficulty').onchange = renderDishes;
-$('#filterRating').onchange = renderDishes;
+$('#search').addEventListener('input', debounce(()=>{ dishRenderLimit = 40; renderDishes(); }, 150));
+$('#filterTime').onchange = ()=>{ dishRenderLimit = 40; renderDishes(); };
+$('#filterDifficulty').onchange = ()=>{ dishRenderLimit = 40; renderDishes(); };
+$('#filterRating').onchange = ()=>{ dishRenderLimit = 40; renderDishes(); };
 $('#addBtn').onclick = ()=>openForm(null);
 $('#favChip').onclick = ()=>{
   filterFavOnly = !filterFavOnly;
+  dishRenderLimit = 40;
   renderFilterChips();
   renderDishes();
 };
@@ -4831,7 +5070,7 @@ $('#shopClearChecked').onclick = ()=>{
    ========================================================= */
 let mainTimer = {
   total: 0, remaining: 0, running: false, done: false,
-  name: '未命名', intervalId: null
+  name: '未命名', intervalId: null, endAt: 0
 };
 let multiTimers = [];
 
@@ -4850,11 +5089,12 @@ function renderMainTimer(){
 }
 function tickMain(){
   if(!mainTimer.running) return;
-  mainTimer.remaining -= 1;
+  mainTimer.remaining = Math.max(0, Math.ceil((mainTimer.endAt - Date.now()) / 1000));
   if(mainTimer.remaining <= 0){
     mainTimer.remaining = 0;
     mainTimer.running = false;
     mainTimer.done = true;
+    mainTimer.endAt = 0;
     clearInterval(mainTimer.intervalId);
     mainTimer.intervalId = null;
     startRinging(mainTimer.name, 'main');
@@ -4872,12 +5112,18 @@ function startMainTimer(sec, name){
   mainTimer.running = true;
   mainTimer.done = false;
   mainTimer.name = name || '未命名';
+  mainTimer.endAt = Date.now() + sec * 1000;
   renderMainTimer();
   mainTimer.intervalId = setInterval(tickMain, 1000);
   log.info('开始计时: ' + name + ' · ' + sec + '秒');
 }
 function pauseMainTimer(){
+  if(mainTimer.running){
+    mainTimer.remaining = Math.max(0, Math.ceil((mainTimer.endAt - Date.now()) / 1000));
+  }
   mainTimer.running = false;
+  mainTimer.endAt = 0;
+  if(mainTimer.intervalId){ clearInterval(mainTimer.intervalId); mainTimer.intervalId = null; }
   renderMainTimer();
 }
 function resetMainTimer(){
@@ -4885,6 +5131,7 @@ function resetMainTimer(){
   mainTimer.intervalId = null;
   mainTimer.running = false;
   mainTimer.done = false;
+  mainTimer.endAt = 0;
   mainTimer.remaining = mainTimer.total;
   if(ringingIds.includes('main')) stopRinging();
   renderMainTimer();
@@ -5052,6 +5299,7 @@ $('#timerCustomStart').onclick = ()=>{
 $('#timerStart').onclick = ()=>{
   if(mainTimer.remaining > 0 && !mainTimer.running){
     mainTimer.running = true;
+    mainTimer.endAt = Date.now() + mainTimer.remaining * 1000;
     if(!mainTimer.intervalId) mainTimer.intervalId = setInterval(tickMain, 1000);
     renderMainTimer();
   }
@@ -5060,15 +5308,18 @@ $('#timerPause').onclick = pauseMainTimer;
 $('#timerReset').onclick = resetMainTimer;
 
 function startMultiTimer(t){
-  if(!t || t.done || t.intervalId) return;
+  if(!t || t.done) return;
   t.running = true;
+  if(!t.endAt) t.endAt = Date.now() + Math.max(0, t.remaining) * 1000;
+  if(t.intervalId) return;
   t.intervalId = setInterval(()=>{
     if(!t.running) return;
-    t.remaining -= 1;
+    t.remaining = Math.max(0, Math.ceil((t.endAt - Date.now()) / 1000));
     if(t.remaining <= 0){
       t.remaining = 0;
       t.running = false;
       t.done = true;
+      t.endAt = 0;
       clearInterval(t.intervalId);
       t.intervalId = null;
       startRinging(t.name, t.id);
@@ -5091,7 +5342,8 @@ function addMultiTimer(name, minutes){
     remaining: sec,
     running: false,
     done: false,
-    intervalId: null
+    intervalId: null,
+    endAt: 0
   };
   multiTimers.push(t);
   startMultiTimer(t);
@@ -5121,6 +5373,7 @@ function renderTimerList(){
       if(!t || t.done) return;
       if(t.running){
         t.running = false;
+        t.endAt = 0;
         if(t.intervalId) clearInterval(t.intervalId);
         t.intervalId = null;
       }else{
@@ -5429,9 +5682,20 @@ function base64ToArrayBuffer(b64){
   for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
   return bytes.buffer;
 }
+async function sha256Hex(text){
+  if(window.crypto && crypto.subtle){
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  let h = 2166136261;
+  for(let i=0;i<text.length;i++){ h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return 'fnv1a-' + (h >>> 0).toString(16);
+}
 async function buildFullBackupData(){
   const data = buildBackupData();
   data.type = 'menu-full-backup';
+  data.schemaVersion = 2;
+  data.createdAt = new Date().toISOString();
   data.scope = 'state+books+music';
   data.appCfg = clone(appCfg);
   data.books = clone(state.books || []);
@@ -5458,7 +5722,20 @@ async function buildFullBackupData(){
       }
     }catch(e){ log.warn('读取音乐数据失败: ' + m.name); }
   }
+  data.checksum = await sha256Hex(JSON.stringify(data));
   return data;
+}
+async function verifyBackupIntegrity(data){
+  if(!data || data.type !== 'menu-full-backup') throw new Error('不是完整备份');
+  if(!data.checksum){
+    log.warn('备份没有校验和，按旧版兼容处理');
+    return true;
+  }
+  const copy = JSON.parse(JSON.stringify(data));
+  delete copy.checksum;
+  const actual = await sha256Hex(JSON.stringify(copy));
+  if(actual !== data.checksum) throw new Error('备份校验和不匹配，文件可能损坏');
+  return true;
 }
 function loadWebdavUI(){
   const url = $('#webdavUrl');
@@ -5516,6 +5793,29 @@ function webdavParams(){
   loadWebdavUI();
   return { url:webdavTargetUrl(), user, pass };
 }
+function sleepMs(ms){ return new Promise(r=>setTimeout(r,ms)); }
+async function webdavNativeWithRetry(label, fn){
+  let last = null;
+  for(let attempt=1; attempt<=3; attempt++){
+    try{
+      const res = JSON.parse(fn() || '{}');
+      if(res.ok) return res;
+      if(res.status === 401 || res.status === 403 || res.status === 404){
+        throw new Error(res.message || ('HTTP ' + res.status));
+      }
+      last = new Error(res.message || '网络失败');
+    }catch(e){
+      last = e;
+      if(/HTTP (401|403|404)/.test(e.message || '')) throw e;
+    }
+    if(attempt < 3){
+      const wait = 400 * Math.pow(2, attempt - 1);
+      log.warn(`${label}失败，${wait}ms 后重试（${attempt}/3）: ` + (last.message || last));
+      await sleepMs(wait);
+    }
+  }
+  throw last || new Error(label + '失败');
+}
 $('#webdavUploadBtn').onclick = async ()=>{
   await withLoading('正在加密并上传 WebDAV…', async ()=>{
     try{
@@ -5527,12 +5827,12 @@ $('#webdavUploadBtn').onclick = async ()=>{
       const pkg = await encryptTextWithPassword(JSON.stringify(data), pass);
       const bytes = new TextEncoder().encode(JSON.stringify(pkg));
       const b64 = arrayBufferToBase64(bytes.buffer);
-      const res = JSON.parse(AndroidBridge.webdavUpload(url, user, authPass, b64) || '{}');
+      const res = await webdavNativeWithRetry('WebDAV 上传', ()=>AndroidBridge.webdavUpload(url, user, authPass, b64));
       if(!res.ok) throw new Error(res.message || '上传失败');
       const info = $('#webdavInfo');
       if(info) info.textContent = '已上传加密备份：' + url + ' · ' + fmtSize(bytes.length);
       toast('WebDAV 加密备份已上传');
-      log.info('WebDAV 加密备份上传成功');
+      log.info('WebDAV 加密备份上传成功 · ' + fmtSize(bytes.length));
     }catch(e){
       toast('WebDAV 上传失败：' + (e.message || e));
       const info = $('#webdavInfo');
@@ -5547,11 +5847,11 @@ $('#webdavDownloadBtn').onclick = async ()=>{
     if(pass.length < 6) throw new Error('请输入备份密码（至少 6 位）');
     const { url, user, pass: authPass } = webdavParams();
     if(!window.AndroidBridge || !AndroidBridge.webdavDownload) throw new Error('当前环境不支持 WebDAV 下载');
-    const res = JSON.parse(AndroidBridge.webdavDownload(url, user, authPass) || '{}');
+    const res = await webdavNativeWithRetry('WebDAV 下载', ()=>AndroidBridge.webdavDownload(url, user, authPass));
     if(!res.ok || !res.data) throw new Error(res.message || '下载失败');
     const text = new TextDecoder().decode(base64ToArrayBuffer(res.data));
     const data = JSON.parse(await decryptTextWithPassword(JSON.parse(text), pass));
-    if(!data || data.type !== 'menu-full-backup') throw new Error('不是完整备份');
+    await verifyBackupIntegrity(data);
     const ok = await confirmDanger('从 WebDAV 恢复', '将用网盘中的加密备份替换当前数据，确定继续？', '确认恢复');
     if(!ok) return;
     await withLoading('正在恢复 WebDAV 备份…', async ()=>{ await applyFullBackup(data); });
@@ -5578,28 +5878,46 @@ $('#fullBackup').onclick = async ()=>{
 };
 $('#fullRestore').onclick = ()=>$('#fullRestoreFile').click();
 async function applyFullBackup(data){
-  for(const b of (data.booksContent||[])){
-    await putBookContent(b.id, b.content, b.name);
+  await verifyBackupIntegrity(data);
+  const snapshotState = JSON.stringify(state);
+  const snapshotCfg = JSON.stringify(appCfg);
+  const previousMusic = new Map();
+  try{
+    for(const m of (state.music||[])) previousMusic.set(m.id, true);
+    for(const b of (data.booksContent||[])){
+      await putBookContent(b.id, b.content, b.name);
+    }
+    for(const m of (data.musicContent||[])){
+      await putMusicData(m.id, base64ToArrayBuffer(m.data), m.name);
+    }
+    if(Array.isArray(data.cats)) state.cats = data.cats;
+    if(Array.isArray(data.dishes)) state.dishes = data.dishes;
+    if(data.plans && typeof data.plans === 'object') state.plans = data.plans;
+    if(Array.isArray(data.memos)) state.memos = data.memos;
+    if(Array.isArray(data.books)) state.books = data.books;
+    if(data.diet && typeof data.diet === 'object') state.diet = data.diet;
+    if(Array.isArray(data.music)) state.music = data.music;
+    if(Array.isArray(data.pantry)) state.pantry = data.pantry;
+    if(Array.isArray(data.cookHistory)) state.cookHistory = data.cookHistory;
+    if(Array.isArray(data.profiles)) state.profiles = data.profiles;
+    if(data.shop && typeof data.shop === 'object') state.shop = data.shop;
+    if(data.appCfg && typeof data.appCfg === 'object') appCfg = Object.assign({}, appCfg, data.appCfg);
+    saveCfg();
+    flushSave();
+    toast('恢复完成，正在重新加载…');
+    setTimeout(()=>location.reload(), 600);
+  }catch(e){
+    try{
+      state = JSON.parse(snapshotState);
+      appCfg = JSON.parse(snapshotCfg);
+      saveCfg();
+      save();
+      log.error('恢复失败，已回滚内存状态: ' + (e.message||e));
+    }catch(re){
+      log.error('恢复回滚失败: ' + (re.message||re));
+    }
+    throw e;
   }
-  for(const m of (data.musicContent||[])){
-    await putMusicData(m.id, base64ToArrayBuffer(m.data), m.name);
-  }
-  if(Array.isArray(data.cats)) state.cats = data.cats;
-  if(Array.isArray(data.dishes)) state.dishes = data.dishes;
-  if(data.plans && typeof data.plans === 'object') state.plans = data.plans;
-  if(Array.isArray(data.memos)) state.memos = data.memos;
-  if(Array.isArray(data.books)) state.books = data.books;
-  if(data.diet && typeof data.diet === 'object') state.diet = data.diet;
-  if(Array.isArray(data.music)) state.music = data.music;
-  if(Array.isArray(data.pantry)) state.pantry = data.pantry;
-  if(Array.isArray(data.cookHistory)) state.cookHistory = data.cookHistory;
-  if(Array.isArray(data.profiles)) state.profiles = data.profiles;
-  if(data.shop && typeof data.shop === 'object') state.shop = data.shop;
-  if(data.appCfg && typeof data.appCfg === 'object') appCfg = Object.assign({}, appCfg, data.appCfg);
-  saveCfg();
-  save();
-  toast('恢复完成，正在重新加载…');
-  setTimeout(()=>location.reload(), 600);
 }
 $('#fullRestoreFile').onchange = async e=>{
   const file = e.target.files && e.target.files[0];
@@ -5612,6 +5930,7 @@ $('#fullRestoreFile').onchange = async e=>{
       toast('不是完整备份文件');
       return;
     }
+    await verifyBackupIntegrity(data);
     const ok = await confirmDanger(
       '恢复完整备份',
       '将用备份中的菜品、菜单、书库、音乐、库存和做饭历史替换当前数据。失败时可能无法完全回滚，建议先备份当前数据。',
@@ -6634,7 +6953,7 @@ let bookDBPromise = null;
 function openBookDB(){
   if(!window.indexedDB) return Promise.reject(new Error('当前环境不支持 IndexedDB'));
   if(bookDBPromise) return bookDBPromise;
-  bookDBPromise = new Promise((resolve, reject)=>{
+  bookDBPromise = withTimeout(new Promise((resolve, reject)=>{
     const req = indexedDB.open(BOOK_DB_NAME, 1);
     req.onupgradeneeded = ()=>{
       const db = req.result;
@@ -6642,7 +6961,7 @@ function openBookDB(){
     };
     req.onsuccess = ()=>resolve(req.result);
     req.onerror = ()=>reject(req.error || new Error('无法打开书籍库'));
-  });
+  }), 8000, '打开书籍库').catch(e=>{ bookDBPromise = null; throw e; });
   return bookDBPromise;
 }
 
@@ -8044,7 +8363,7 @@ function currentMusicKey(){
 function openMusicDB(){
   if(!window.indexedDB) return Promise.reject(new Error('当前环境不支持 IndexedDB'));
   if(musicDBPromise) return musicDBPromise;
-  musicDBPromise = new Promise((resolve, reject)=>{
+  musicDBPromise = withTimeout(new Promise((resolve, reject)=>{
     const req = indexedDB.open('menu-music-library', 1);
     req.onupgradeneeded = ()=>{
       const db = req.result;
@@ -8052,7 +8371,7 @@ function openMusicDB(){
     };
     req.onsuccess = ()=>resolve(req.result);
     req.onerror = ()=>reject(req.error || new Error('无法打开音乐库'));
-  });
+  }), 8000, '打开音乐库').catch(e=>{ musicDBPromise = null; throw e; });
   return musicDBPromise;
 }
 async function putMusicData(id, data, name){
@@ -8469,15 +8788,42 @@ async function addMusicFile(file){
   updateMusicUI();
   toast('已添加音乐：' + file.name);
 }
+function setMusicImportUI(show, text){
+  const btn = $('#musicCancelImport');
+  const status = $('#musicImportStatus');
+  if(btn) btn.style.display = show ? 'block' : 'none';
+  if(status){
+    status.style.display = show ? 'block' : 'none';
+    if(show) status.textContent = text || '正在读取…';
+  }
+}
 $('#musicFolder').onclick = ()=>{
   if(window.AndroidBridge && AndroidBridge.pickMusicFolder){
+    setMusicImportUI(true, '正在选择文件夹…');
     toast('请选择音乐文件夹，正在读取…');
-    try{ AndroidBridge.pickMusicFolder(); }catch(e){ toast('无法打开文件夹选择器'); }
+    try{ AndroidBridge.pickMusicFolder(); }catch(e){ setMusicImportUI(false); toast('无法打开文件夹选择器'); }
   }else{
     toast('当前环境不支持文件夹读取');
   }
 };
+$('#musicCancelImport').onclick = ()=>{
+  try{
+    if(window.AndroidBridge && AndroidBridge.cancelMusicImport){
+      AndroidBridge.cancelMusicImport();
+      setMusicImportUI(true, '正在取消…');
+    }
+  }catch(e){}
+};
+window.onNativeMusicImportProgress = function(count, name){
+  setMusicImportUI(true, '正在导入第 ' + (Number(count) + 1) + ' 首' + (name ? '：' + name : '') + '…');
+};
+window.onNativeMusicImportCancelled = function(){
+  setMusicImportUI(false);
+  toast('已取消音乐导入');
+  log.info('用户取消音乐文件夹导入');
+};
 window.onNativeMusicFolderImported = function(json){
+  setMusicImportUI(false);
   try{
     const files = JSON.parse(json || '[]');
     if(!Array.isArray(files) || !files.length){
@@ -8721,10 +9067,15 @@ function switchSettingsTab(tab){
   const dh = $('#settingsDataHost');
   if(ah) ah.classList.toggle('on', active === 'appearance');
   if(dh) dh.classList.toggle('on', active === 'data');
+  if(active === 'appearance'){
+    try{ loadPrefsUI(); applyBg(); applyPerfMode(); }catch(e){ log.warn('刷新外观设置失败: ' + (e.message||e)); }
+  }
   if(active === 'data'){
     try{
       renderLogs(); loadBackupConfigUI(); loadExportConfigUI(); renderStats();
       loadDietUI(); renderCookHistory(); renderProfiles(); loadWebdavUI();
+      loadPrefsUI(); updateBackupInfo(); renderDiag(); checkStorageHealth();
+      updateVideoDirInfo(); updateMemoDirInfo(); updateBookDirInfo();
     }catch(e){ log.error('刷新数据设置失败: ' + (e.message||e)); }
   }
 }
@@ -9099,7 +9450,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.27';
+const APP_VERSION_FALLBACK = '3.28';
 
 function getAppVersionKey(){
   let version = '';
@@ -9212,37 +9563,14 @@ function ensureTermsConsent(){
       save();
     }
 
-    readNativeFolderNames();
-    cleanOldLogs();
+    applyBg();
+    applyPerfMode();
     renderFilterChips();
     renderDishes();
-    renderRandChips();
-    renderMeals();
-    renderWeek();
-    loadDietUI();
-    renderCookHistory();
-    renderProfiles();
-    renderShopping();
-    renderTimerList();
-    updateAlarmSoundName();
-    applyBg();
-    loadBackupConfigUI();
-    loadWebdavUI();
-    loadExportConfigUI();
-    loadPrefsUI();
-    updateVideoDirInfo();
-    updateMemoDirInfo();
-    updateDownloadDirInfo();
-    updateBookDirInfo();
-    updateMusicDirInfo();
     renderMusicList();
     updateMusicUI();
     updateMusicShuffleUI();
     updateMusicLoopUI();
-    renderMemos();
-    refreshToolInfo();
-    initToolsGroups();
-    switchToolsTab(appCfg.toolsTab || 'all');
     initRandomSettings();
     bindNumberInput($('#cfgLogDays'), { min:1, max:30, allowEmpty:false, fieldName:'日志保留天数' });
     bindNumberInput($('#backupKeep'), { min:1, max:50, allowEmpty:false, fieldName:'备份保留数' });
@@ -9256,13 +9584,18 @@ function ensureTermsConsent(){
     bindNumberInput($('#weekB'), { min:0, max:20, allowEmpty:false, fieldName:'周早餐数量' });
     bindNumberInput($('#weekL'), { min:0, max:20, allowEmpty:false, fieldName:'周午餐数量' });
     bindNumberInput($('#weekD'), { min:0, max:20, allowEmpty:false, fieldName:'周晚餐数量' });
-    updateBackupInfo();
-    renderStats();
-    renderLogs();
 
-    log.info('应用启动完成');
-    migrateVideosToNative();
-    migrateImagesToNative();
+    PERF.bootMs = performance.now();
+    log.info('应用启动完成 · ' + Math.round(PERF.bootMs) + 'ms');
+    const deferred = ()=>{
+      try{ readNativeFolderNames(); }catch(e){}
+      try{ cleanOldLogs(); }catch(e){}
+      try{ checkStorageHealth(); }catch(e){}
+      try{ migrateVideosToNative(); }catch(e){}
+      try{ migrateImagesToNative(); }catch(e){}
+    };
+    if('requestIdleCallback' in window) requestIdleCallback(deferred, { timeout:2500 });
+    else setTimeout(deferred, 300);
   }catch(e){
     log.error('初始化失败: ' + (e.message||e), { stack: e.stack ? e.stack.split('\n').slice(0,5).join('\n') : '' });
     showCrashFallback(e);
