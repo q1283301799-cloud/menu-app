@@ -1673,6 +1673,28 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String getAssetBase64(String path) {
+            if (path == null) return "";
+            try {
+                String clean = path.replace("..", "").replace("\\", "/");
+                if (clean.startsWith("/")) clean = clean.substring(1);
+                if (!clean.startsWith("vendor/")) return "";
+                InputStream is = getAssets().open(clean);
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                byte[] buf = new byte[32768];
+                int n;
+                while ((n = is.read(buf)) > 0) {
+                    bos.write(buf, 0, n);
+                    if (bos.size() > 8 * 1024 * 1024) break;
+                }
+                is.close();
+                return Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
+            } catch (Throwable e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
         public String getHardwareInfo() {
             JSONObject o = new JSONObject();
             try {

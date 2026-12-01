@@ -13,7 +13,7 @@ unzip MenuApp-GitHub.zip
 cd MenuApp
 git init
 git add .
-git commit -m "feat: initial Menu app v3.38"
+git commit -m "feat: initial Menu app v3.39"
 git branch -M main
 git remote add origin https://github.com/<your-name>/menu-app.git
 git push -u origin main
@@ -41,13 +41,13 @@ git status
 ## 4. 创建 Release
 
 1. GitHub → Releases → Draft a new release
-2. Tag：`v3.38`
-3. 上传 `release/menu-v3.38.apk`
+2. Tag：`v3.39`
+3. 上传 `release/menu-v3.39.apk`
 4. Release notes 可从 `CHANGELOG.md` 复制
 5. 附上 SHA-256：
 
 ```
-61f459135eb87000e4548473bd2c1b1ec390ce39e7a6f0807697726e9c28d2eb
+292f391eac0c9b7e07e7a9cc295474e462d6fa01aa9fdd1a0a17e82dda3a04c5
 ```
 
 ## 5. 可选设置
@@ -60,6 +60,7 @@ git status
 ## 6. 许可证
 
 仓库默认使用 MIT。如果希望改为其他许可证，请替换 `LICENSE`，并同步修改 README 和 App 内《使用守则》的相关表述。
+
 
 
 

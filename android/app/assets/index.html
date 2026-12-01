@@ -1312,7 +1312,7 @@ body.terms-blocked{overflow:hidden}
 
     <div class="card" id="bookLibraryCard" style="margin-bottom:14px">
       <h4 style="margin-bottom:6px">菜谱书库（仅阅读）</h4>
-      <p class="hint" style="margin:0 0 10px">导入的书籍只保存到书库供阅读，<b>不会导入菜品目录、不会生成菜品</b>。支持 TXT / Markdown / JSON / PDF / DOCX / EPUB / ODT / RTF / HTML；单个文件最大 300MB，PDF 为文字型 PDF，扫描版需先 OCR。</p>
+      <p class="hint" style="margin:0 0 10px">导入的书籍只保存到书库供阅读，<b>不会导入菜品目录、不会生成菜品</b>。支持 TXT / Markdown / JSON / PDF / DOCX / EPUB / ODT / RTF / HTML；单个文件最大 500MB，PDF 为文字型 PDF，扫描版需先 OCR。</p>
       <div class="backup-info" id="bookDirInfo">正在读取菜谱书存放位置…</div>
       <div class="row" style="margin:10px 0">
         <button class="btn" id="bookPickDir" style="flex:1" type="button">选择存放位置</button>
@@ -7698,9 +7698,9 @@ document.addEventListener('keydown', e=>{
 });
 
 async function importBookForReader(file){
-  const MAX_BOOK_FILE_SIZE = 300 * 1024 * 1024;
-  if(file.size > MAX_BOOK_FILE_SIZE) throw new Error('书籍文件超过 300MB');
-  if(file.size > 100 * 1024 * 1024){
+  const MAX_BOOK_FILE_SIZE = 500 * 1024 * 1024;
+  if(file.size > MAX_BOOK_FILE_SIZE) throw new Error('书籍文件超过 500MB');
+  if(file.size > 200 * 1024 * 1024){
     const ok = confirm('文件约 ' + fmtSize(file.size) + '，解析和阅读可能较慢，确定继续吗？');
     if(!ok) return;
   }
@@ -7715,7 +7715,7 @@ async function importBookForReader(file){
     if(ext === 'json'){
       try{ value = JSON.stringify(JSON.parse(value), null, 2); }catch(e){ /* 保留原文 */ }
     }
-    if(value.length > 300 * 1024 * 1024) throw new Error('解析后的正文超过 300MB');
+    if(value.length > 500 * 1024 * 1024) throw new Error('解析后的正文超过 500MB');
     return value;
   });
   const id = uid();
@@ -7809,22 +7809,79 @@ function bookExt(name){
    多格式书籍解析：TXT / MD / JSON / PDF / DOCX / EPUB / ODT / RTF / HTML
    ========================================================= */
 let pdfJsPromise = null;
+function loadPdfScript(src, timeout){
+  return new Promise((resolve, reject)=>{
+    const script = document.createElement('script');
+    let done = false;
+    const timer = setTimeout(()=>{
+      if(done) return;
+      done = true;
+      try{ script.remove(); }catch(e){}
+      reject(new Error('PDF 解析库加载超时'));
+    }, timeout || 20000);
+    script.src = src;
+    script.onload = ()=>{
+      if(done) return;
+      done = true;
+      clearTimeout(timer);
+      resolve();
+    };
+    script.onerror = ()=>{
+      if(done) return;
+      done = true;
+      clearTimeout(timer);
+      try{ script.remove(); }catch(e){}
+      reject(new Error('PDF 解析库脚本加载失败'));
+    };
+    document.head.appendChild(script);
+  });
+}
+function base64ToJsBlob(b64, mime){
+  const bin = atob(String(b64 || ''));
+  const bytes = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type:mime || 'application/javascript' });
+}
+async function loadPdfJsFromNative(){
+  if(!(window.AndroidBridge && AndroidBridge.getAssetBase64)) throw new Error('原生资源读取不可用');
+  const mainB64 = AndroidBridge.getAssetBase64('vendor/pdf.min.js');
+  const workerB64 = AndroidBridge.getAssetBase64('vendor/pdf.worker.min.js');
+  if(!mainB64 || !workerB64) throw new Error('安装包内 PDF 解析资源缺失');
+  const mainUrl = URL.createObjectURL(base64ToJsBlob(mainB64));
+  const workerUrl = URL.createObjectURL(base64ToJsBlob(workerB64));
+  try{
+    await loadPdfScript(mainUrl, 30000);
+    if(!window.pdfjsLib) throw new Error('PDF 解析库未初始化');
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+    return window.pdfjsLib;
+  }catch(e){
+    try{ URL.revokeObjectURL(mainUrl); }catch(err){}
+    throw e;
+  }
+}
 function ensurePdfJs(){
   if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
   if(pdfJsPromise) return pdfJsPromise;
-  pdfJsPromise = new Promise((resolve, reject)=>{
-    const script = document.createElement('script');
-    script.src = 'vendor/pdf.min.js';
-    script.onload = ()=>{
-      try{
-        if(!window.pdfjsLib) throw new Error('PDF 解析库未初始化');
-        window.pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('vendor/pdf.worker.min.js', location.href).href;
-        resolve(window.pdfjsLib);
-      }catch(e){ reject(e); }
-    };
-    script.onerror = ()=>reject(new Error('PDF 解析库加载失败，请确认安装包完整'));
-    document.head.appendChild(script);
-  }).catch(e=>{ pdfJsPromise = null; throw e; });
+  pdfJsPromise = (async ()=>{
+    let lastError = null;
+    try{
+      await loadPdfScript('vendor/pdf.min.js', 20000);
+      if(!window.pdfjsLib) throw new Error('PDF 解析库未初始化');
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('vendor/pdf.worker.min.js', location.href).href;
+      return window.pdfjsLib;
+    }catch(e){
+      lastError = e;
+      log.warn('PDF 脚本直连失败，尝试原生资源回退: ' + (e.message || e));
+    }
+    try{
+      const lib = await loadPdfJsFromNative();
+      log.info('PDF 解析库已通过原生资源回退加载');
+      return lib;
+    }catch(e){
+      lastError = e;
+    }
+    throw new Error('PDF 解析库加载失败：' + (lastError && lastError.message ? lastError.message : '请确认安装包完整'));
+  })().catch(e=>{ pdfJsPromise = null; throw e; });
   return pdfJsPromise;
 }
 function readFileBuffer(file){
@@ -9910,7 +9967,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.38';
+const APP_VERSION_FALLBACK = '3.39';
 
 function getAppVersionKey(){
   let version = '';
