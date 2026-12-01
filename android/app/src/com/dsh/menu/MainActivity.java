@@ -30,6 +30,7 @@ import android.hardware.SensorManager;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import android.location.GnssStatus;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.media.Ringtone;
@@ -135,6 +136,28 @@ public class MainActivity extends Activity {
     private LocationManager locationManager;
     private LocationListener locationListener;
     private boolean altimeterRunning = false;
+    private long altitudeStartAt = 0;
+    private long altitudeLastFixAt = 0;
+    private boolean altitudeFixed = false;
+    private int altitudeSats = 0;
+    private int altitudeSatsUsed = 0;
+    private String altitudeProvider = "";
+    private final Handler altitudeHandler = new Handler(Looper.getMainLooper());
+    private Runnable altitudeTicker = null;
+    private GnssStatus.Callback gnssCallback = null;
+    private Sensor pressureSensor = null;
+    private final SensorEventListener pressureListener = new SensorEventListener() {
+        @Override
+        public void onSensorChanged(SensorEvent event) {
+            try {
+                if (event.sensor.getType() == Sensor.TYPE_PRESSURE) {
+                    notifyJs("onNativePressure", String.valueOf(event.values[0]), String.valueOf(System.currentTimeMillis()));
+                }
+            } catch (Throwable ignored) { }
+        }
+        @Override
+        public void onAccuracyChanged(Sensor sensor, int accuracy) { }
+    };
     private File mediaDir;
     private File imagesDir;
     private File memoDir;
@@ -738,18 +761,63 @@ public class MainActivity extends Activity {
                     != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
             if (locationManager == null) locationManager = (LocationManager) getSystemService(LOCATION_SERVICE);
             if (locationManager == null) throw new IllegalStateException("定位服务不可用");
-            String provider = null;
-            if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) provider = LocationManager.GPS_PROVIDER;
-            else if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) provider = LocationManager.NETWORK_PROVIDER;
-            if (provider == null) {
+            boolean gps = false, network = false;
+            try { gps = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER); } catch (Throwable ignored) { }
+            try { network = locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER); } catch (Throwable ignored) { }
+            if (!gps && !network) {
                 notifyJs("onNativeAltitudeError", "请开启 GPS 或网络定位");
                 return;
             }
             stopAltimeterInternal();
-            Location last = locationManager.getLastKnownLocation(provider);
-            if (last != null && last.hasAltitude()) sendAltitude(last);
-            locationManager.requestLocationUpdates(provider, 1000, 0, altitudeListener, Looper.getMainLooper());
+            altitudeStartAt = System.currentTimeMillis();
+            altitudeFixed = false;
+            altitudeLastFixAt = 0;
+            altitudeSats = 0;
+            altitudeSatsUsed = 0;
+            altitudeProvider = "";
+            Location best = bestLastKnownAltitude();
+            if (best != null && best.hasAltitude()) sendAltitude(best);
             altimeterRunning = true;
+            if (gps) {
+                try { locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 0, 0, altitudeListener, Looper.getMainLooper()); } catch (Throwable ignored) { }
+                try {
+                    locationManager.sendExtraCommand(LocationManager.GPS_PROVIDER, "force_xtra_injection", null);
+                    locationManager.sendExtraCommand(LocationManager.GPS_PROVIDER, "force_time_injection", null);
+                } catch (Throwable ignored) { }
+                if (Build.VERSION.SDK_INT >= 24) {
+                    try {
+                        gnssCallback = new GnssStatus.Callback() {
+                            @Override
+                            public void onSatelliteStatusChanged(GnssStatus status) {
+                                try {
+                                    altitudeSats = status.getSatelliteCount();
+                                    int used = 0;
+                                    for (int i = 0; i < altitudeSats; i++) {
+                                        if (status.usedInFix(i)) used++;
+                                    }
+                                    altitudeSatsUsed = used;
+                                    sendAltitudeStatus();
+                                } catch (Throwable ignored) { }
+                            }
+                        };
+                        locationManager.registerGnssStatusCallback(gnssCallback, altitudeHandler);
+                    } catch (Throwable ignored) { gnssCallback = null; }
+                }
+            }
+            if (network) {
+                try { locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 0, 0, altitudeListener, Looper.getMainLooper()); } catch (Throwable ignored) { }
+            }
+            requestSingleAltitudeFix(gps ? LocationManager.GPS_PROVIDER : LocationManager.NETWORK_PROVIDER);
+            startBarometer();
+            altitudeTicker = new Runnable() {
+                public void run() {
+                    if (!altimeterRunning) return;
+                    sendAltitudeStatus();
+                    altitudeHandler.postDelayed(this, 1000);
+                }
+            };
+            altitudeHandler.post(altitudeTicker);
+            sendAltitudeStatus();
         } catch (SecurityException e) {
             notifyJs("onNativeAltitudeError", "没有定位权限");
         } catch (Throwable e) {
@@ -757,45 +825,182 @@ public class MainActivity extends Activity {
         }
     }
 
+    private Location bestLastKnownAltitude() {
+        try {
+            Location best = null;
+            String[] providers = new String[]{LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER};
+            for (String provider : providers) {
+                try {
+                    Location loc = locationManager.getLastKnownLocation(provider);
+                    if (loc == null || !loc.hasAltitude()) continue;
+                    if (System.currentTimeMillis() - loc.getTime() > 30L * 60 * 1000) continue;
+                    if (best == null || loc.getTime() > best.getTime()) best = loc;
+                } catch (Throwable ignored) { }
+            }
+            return best;
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    private void requestSingleAltitudeFix(final String provider) {
+        if (provider == null || locationManager == null) return;
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                locationManager.getCurrentLocation(provider, null, getMainExecutor(),
+                        new java.util.function.Consumer<Location>() {
+                            @Override
+                            public void accept(Location location) {
+                                if (location != null) sendAltitude(location);
+                            }
+                        });
+            } else {
+                locationManager.requestSingleUpdate(provider, altitudeListener, Looper.getMainLooper());
+            }
+        } catch (Throwable ignored) { }
+    }
+
     private void refreshAltitudeInternal() {
         try {
             if (locationManager == null) locationManager = (LocationManager) getSystemService(LOCATION_SERVICE);
             if (locationManager == null) return;
-            Location last = null;
-            if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
-                    == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                last = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
-                if (last == null) last = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+            Location last = bestLastKnownAltitude();
+            if (last != null) {
+                sendAltitude(last);
+                toast("已读取最近一次定位");
+                return;
             }
-            if (last != null) sendAltitude(last);
-            else notifyJs("onNativeAltitudeError", "还没有定位数据，请到室外等待");
+            if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                notifyJs("onNativeAltitudeError", "没有定位权限");
+                return;
+            }
+            if (!altimeterRunning) {
+                try { locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 0, 0, altitudeListener, Looper.getMainLooper()); } catch (Throwable ignored) { }
+            }
+            requestSingleAltitudeFix(LocationManager.GPS_PROVIDER);
+            notifyJs("onNativeAltitudeStatus", altitudeStatusJson());
+            toast("正在刷新 GPS 海拔");
         } catch (Throwable e) {
             notifyJs("onNativeAltitudeError", "刷新海拔失败");
         }
     }
 
+    private String altitudeStatusJson() {
+        try {
+            long elapsed = altitudeStartAt > 0 ? Math.max(0, (System.currentTimeMillis() - altitudeStartAt) / 1000) : 0;
+            int etaMin, etaMax;
+            String hint;
+            if (altitudeFixed) {
+                etaMin = 0; etaMax = 0; hint = "已锁定海拔";
+            } else if (altitudeLastFixAt > 0) {
+                etaMin = 2; etaMax = 5; hint = "正在更新海拔";
+            } else if (altitudeSats >= 6) {
+                etaMin = 3; etaMax = 8; hint = "卫星信号良好，正在解算";
+            } else if (altitudeSats >= 3) {
+                etaMin = 8; etaMax = 20; hint = "已看到卫星，正在等待定位";
+            } else if (altitudeSats >= 1) {
+                etaMin = 15; etaMax = 40; hint = "卫星较少，请到开阔处";
+            } else {
+                etaMin = 15; etaMax = 60; hint = "正在搜索 GPS 卫星";
+            }
+            JSONObject o = new JSONObject();
+            o.put("state", altitudeFixed ? "fixed" : "searching");
+            o.put("elapsed", elapsed);
+            o.put("sats", altitudeSats);
+            o.put("used", altitudeSatsUsed);
+            o.put("etaMin", etaMin);
+            o.put("etaMax", etaMax);
+            o.put("provider", altitudeProvider);
+            o.put("hint", hint);
+            return o.toString();
+        } catch (Throwable e) {
+            return "{}";
+        }
+    }
+
+    private void sendAltitudeStatus() {
+        try { notifyJs("onNativeAltitudeStatus", altitudeStatusJson()); } catch (Throwable ignored) { }
+    }
+
     private void sendAltitude(Location location) {
-        if (location == null || !location.hasAltitude()) {
-            notifyJs("onNativeAltitude", "NaN", "", location == null ? "" : location.getProvider());
+        if (location == null) return;
+        sendLocationInfo(location);
+        altitudeProvider = location.getProvider() == null ? "GPS" : location.getProvider();
+        if (!location.hasAltitude()) {
+            sendAltitudeStatus();
             return;
         }
+        altitudeLastFixAt = System.currentTimeMillis();
+        altitudeFixed = true;
         float accuracy = -1;
         if (Build.VERSION.SDK_INT >= 26) {
             if (location.hasVerticalAccuracy()) accuracy = location.getVerticalAccuracyMeters();
         } else {
             accuracy = location.getAccuracy();
         }
+        long ts = location.getTime() > 0 ? location.getTime() : System.currentTimeMillis();
         notifyJs("onNativeAltitude",
                 String.valueOf(location.getAltitude()),
                 accuracy >= 0 ? String.valueOf(accuracy) : "",
-                location.getProvider() == null ? "GPS" : location.getProvider(),
-                String.valueOf(System.currentTimeMillis()));
+                altitudeProvider,
+                String.valueOf(ts));
+        sendAltitudeStatus();
+    }
+
+    private void startBarometer() {
+        try {
+            if (sensorManager == null) sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
+            if (sensorManager == null) { notifyJs("onNativeBarometerStatus", "0"); return; }
+            pressureSensor = sensorManager.getDefaultSensor(Sensor.TYPE_PRESSURE);
+            if (pressureSensor == null) {
+                notifyJs("onNativeBarometerStatus", "0");
+                return;
+            }
+            sensorManager.registerListener(pressureListener, pressureSensor, SensorManager.SENSOR_DELAY_UI);
+            notifyJs("onNativeBarometerStatus", "1");
+        } catch (Throwable e) {
+            notifyJs("onNativeBarometerStatus", "0");
+        }
+    }
+
+    private void stopBarometer() {
+        try {
+            if (sensorManager != null) sensorManager.unregisterListener(pressureListener);
+        } catch (Throwable ignored) { }
+        pressureSensor = null;
+    }
+
+    private void sendLocationInfo(Location location) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("lat", location.getLatitude());
+            o.put("lon", location.getLongitude());
+            o.put("alt", location.hasAltitude() ? location.getAltitude() : 0);
+            o.put("speed", location.hasSpeed() ? location.getSpeed() : 0);
+            o.put("bearing", location.hasBearing() ? location.getBearing() : 0);
+            o.put("accuracy", location.hasAccuracy() ? location.getAccuracy() : -1);
+            o.put("provider", location.getProvider() == null ? "" : location.getProvider());
+            o.put("time", location.getTime());
+            notifyJs("onNativeLocationInfo", o.toString());
+        } catch (Throwable ignored) { }
     }
 
     private void stopAltimeterInternal() {
         altimeterRunning = false;
+        altitudeFixed = false;
+        altitudeStartAt = 0;
+        stopBarometer();
         try {
-            if (locationManager != null) locationManager.removeUpdates(altitudeListener);
+            if (altitudeTicker != null) altitudeHandler.removeCallbacks(altitudeTicker);
+            altitudeTicker = null;
+            if (locationManager != null) {
+                locationManager.removeUpdates(altitudeListener);
+                if (gnssCallback != null) {
+                    locationManager.unregisterGnssStatusCallback(gnssCallback);
+                    gnssCallback = null;
+                }
+            }
         } catch (Throwable ignored) {
         }
     }
