@@ -2206,6 +2206,25 @@ $('#navPin').onclick = ()=>{
   }, true);
 })();
 
+/* 无拖动的替代操作：Alt+左右方向键移动当前选项卡 */
+document.addEventListener('keydown', e=>{
+  if(!e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+  const active = document.querySelector('.seg button.on');
+  if(!active) return;
+  const parent = active.parentNode;
+  if(e.key === 'ArrowLeft' && active.previousElementSibling){
+    parent.insertBefore(active, active.previousElementSibling);
+  }else if(e.key === 'ArrowRight' && active.nextElementSibling){
+    parent.insertBefore(active.nextElementSibling, active);
+  }else{
+    return;
+  }
+  appCfg.navOrder = navButtonList().map(b=>b.dataset.view);
+  saveCfg();
+  toast('已移动选项卡');
+  e.preventDefault();
+});
+
 (function initBackTop(){
   const btn = $('#backTop');
   if(!btn) return;
@@ -6403,7 +6422,17 @@ window.onNativeP2PError = function(message){
   p2pFailed(message);
 };
 
-$('#btOpen').onclick = ()=>{
+async function ensureP2PWarning(){
+  if(safeLS.get('p2p-warning-v1')) return true;
+  const ok = await confirmDanger(
+    'P2P 下载提示',
+    'P2P 会连接 Tracker、DHT 和 Peer，你的 IP 可能对对方可见；请只下载你有权获取的内容。P2P 需要保持 App 前台，锁屏或清理后台可能中断。',
+    '我已了解，继续'
+  );
+  if(ok) safeLS.set('p2p-warning-v1', '1');
+  return ok;
+}
+$('#btOpen').onclick = async ()=>{
   const magnet = $('#btMagnet').value.trim();
   const status = $('#btStatus');
   if(!looksLikeMagnet(magnet)){
@@ -6415,6 +6444,7 @@ $('#btOpen').onclick = ()=>{
     toast('当前环境不支持内置 P2P');
     return;
   }
+  if(!(await ensureP2PWarning())) return;
   try{
     $('#btOpen').disabled = true;
     $('#btCancel').style.display = 'block';
@@ -6427,8 +6457,9 @@ $('#btOpen').onclick = ()=>{
     p2pFailed('启动失败：' + (e.message||e));
   }
 };
-$('#btPick').onclick = ()=>{
+$('#btPick').onclick = async ()=>{
   if(window.AndroidBridge && AndroidBridge.pickTorrentP2P){
+    if(!(await ensureP2PWarning())) return;
     try{
       $('#btOpen').disabled = true;
       $('#btCancel').style.display = 'block';
@@ -6488,6 +6519,21 @@ window.onNativeCompassError = function(message){
   toast(message || '指南针不可用');
   stopCompass();
 };
+window.onNativeCompassAccuracy = function(accuracy){
+  const dir = $('#compassDir');
+  if(!dir) return;
+  if(Number(accuracy) <= 1){
+    dir.textContent = '磁力计精度低 · 请拿手机画 8 字校准';
+  }
+};
+window.onNativeSensorsPaused = function(){
+  compassOn = false;
+  altimeterOn = false;
+  const c = $('#compassToggle'); if(c) c.textContent = '开启指南针';
+  const a = $('#altitudeToggle'); if(a) a.textContent = '开启定位';
+  const cd = $('#compassDir'); if(cd) cd.textContent = '切到后台，指南针已暂停';
+  const am = $('#altitudeMeta'); if(am) am.textContent = '切到后台，定位已暂停';
+};
 function stopCompass(){
   const toggle = $('#compassToggle');
   if(compassFallback){
@@ -6546,7 +6592,7 @@ $('#compassToggle').onclick = startCompass;
 let altimeterOn = false;
 let altimeterWatch = null;
 
-function setAltitude(value, accuracy, provider){
+function setAltitude(value, accuracy, provider, timestamp){
   const val = Number(value);
   const valueEl = $('#altitudeValue');
   const metaEl = $('#altitudeMeta');
@@ -6559,11 +6605,16 @@ function setAltitude(value, accuracy, provider){
   if(metaEl){
     let text = (provider || 'GPS') + ' 海拔';
     if(accuracy !== '' && accuracy != null && isFinite(Number(accuracy))) text += ' · 精度 ±' + Math.round(Number(accuracy)) + ' m';
+    const ts = Number(timestamp);
+    if(isFinite(ts) && ts > 0){
+      const d = new Date(ts);
+      text += ' · ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0');
+    }
     metaEl.textContent = text;
   }
 }
-window.onNativeAltitude = function(value, accuracy, provider){
-  setAltitude(value, accuracy, provider);
+window.onNativeAltitude = function(value, accuracy, provider, timestamp){
+  setAltitude(value, accuracy, provider, timestamp);
 };
 window.onNativeAltitudeError = function(message){
   toast(message || '定位失败');
@@ -7258,7 +7309,7 @@ function applyLanguage(){
    使用守则 / 首次安装与更新同意
    ========================================================= */
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.7';
+const APP_VERSION_FALLBACK = '3.8';
 
 function getAppVersionKey(){
   let version = '';

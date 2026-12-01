@@ -6,11 +6,13 @@ import android.app.AlertDialog;
 import android.app.ProgressDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ComponentName;
 import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.ServiceConnection;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.database.Cursor;
@@ -32,6 +34,7 @@ import android.os.Bundle;
 import android.os.Debug;
 import android.os.Environment;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.Looper;
 import android.os.Process;
 import android.os.StatFs;
@@ -98,7 +101,8 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePathCallback;
     private SharedPreferences prefs;
     private Bridge bridge;
-    private P2PManager p2pManager;
+    private P2PService.LocalBinder p2pBinder;
+    private boolean p2pBound = false;
     private SensorManager sensorManager;
     private Sensor accelerometer;
     private Sensor magnetometer;
@@ -217,22 +221,7 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         bridge = new Bridge();
         web.addJavascriptInterface(bridge, "AndroidBridge");
-        p2pManager = new P2PManager(this, new P2PManager.Callback() {
-            public void onState(String state) {
-                notifyJs("onNativeP2PState", state == null ? "" : state);
-            }
-            public void onProgress(int percent, long done, long total, long rate, int peers) {
-                notifyJs("onNativeP2PProgress",
-                        String.valueOf(percent), String.valueOf(done), String.valueOf(total),
-                        String.valueOf(rate), String.valueOf(peers));
-            }
-            public void onFinished(String name, String path) {
-                notifyJs("onNativeP2PFinished", name == null ? "" : name, path == null ? "" : path);
-            }
-            public void onError(String message) {
-                notifyJs("onNativeP2PError", message == null ? "P2P 下载失败" : message);
-            }
-        });
+        bindP2PService();
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -353,6 +342,52 @@ public class MainActivity extends Activity {
                 showLastCrashIfAny();
             }
         }, 1200);
+    }
+
+    private final ServiceConnection p2pConnection = new ServiceConnection() {
+        public void onServiceConnected(ComponentName name, IBinder service) {
+            p2pBinder = (P2PService.LocalBinder) service;
+            p2pBinder.setListener(new P2PService.Listener() {
+                public void onState(String state) {
+                    notifyJs("onNativeP2PState", state == null ? "" : state);
+                }
+                public void onProgress(int percent, long done, long total, long rate, int peers) {
+                    notifyJs("onNativeP2PProgress",
+                            String.valueOf(percent), String.valueOf(done), String.valueOf(total),
+                            String.valueOf(rate), String.valueOf(peers));
+                }
+                public void onFinished(String name, String path) {
+                    notifyJs("onNativeP2PFinished", name == null ? "" : name, path == null ? "" : path);
+                }
+                public void onError(String message) {
+                    notifyJs("onNativeP2PError", message == null ? "P2P 下载失败" : message);
+                }
+                public void onCancelled() {
+                    notifyJs("onNativeP2PState", "已取消");
+                }
+            });
+        }
+        public void onServiceDisconnected(ComponentName name) {
+            p2pBinder = null;
+        }
+    };
+
+    private void bindP2PService() {
+        try {
+            Intent intent = new Intent(this, P2PService.class);
+            p2pBound = bindService(intent, p2pConnection, BIND_AUTO_CREATE);
+        } catch (Throwable e) {
+            p2pBound = false;
+        }
+    }
+
+    private void stopP2PServiceIfIdle() {
+        try {
+            if (p2pBinder != null && !p2pBinder.isRunning()) {
+                stopService(new Intent(this, P2PService.class));
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     /** blob: downloads never reach DownloadListener inside a WebView, so hand them to Java. */
@@ -523,9 +558,9 @@ public class MainActivity extends Activity {
                     out = null;
                     in.close();
                     in = null;
-                    final P2PManager manager = p2pManager;
-                    if (manager == null) throw new IOException("P2P 引擎未就绪");
-                    manager.startTorrent(temp, queryDisplayName(uri));
+                    final P2PService.LocalBinder binder = p2pBinder;
+                    if (binder == null) throw new IOException("P2P 服务未就绪");
+                    binder.startTorrent(temp, queryDisplayName(uri));
                 } catch (final Throwable e) {
                     runOnUiThread(new Runnable() {
                         public void run() {
@@ -571,7 +606,11 @@ public class MainActivity extends Activity {
                     String.format(Locale.US, "%.1f", roll));
         }
 
-        public void onAccuracyChanged(Sensor sensor, int accuracy) { }
+        public void onAccuracyChanged(Sensor sensor, int accuracy) {
+            if (sensor != null && sensor.getType() == Sensor.TYPE_MAGNETIC_FIELD) {
+                notifyJs("onNativeCompassAccuracy", String.valueOf(accuracy));
+            }
+        }
     };
 
     private void startCompassInternal() {
@@ -665,7 +704,8 @@ public class MainActivity extends Activity {
         notifyJs("onNativeAltitude",
                 String.valueOf(location.getAltitude()),
                 accuracy >= 0 ? String.valueOf(accuracy) : "",
-                location.getProvider() == null ? "GPS" : location.getProvider());
+                location.getProvider() == null ? "GPS" : location.getProvider(),
+                String.valueOf(System.currentTimeMillis()));
     }
 
     private void stopAltimeterInternal() {
@@ -705,15 +745,29 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        boolean hadSensors = compassRunning || altimeterRunning;
+        stopCompassInternal();
+        stopAltimeterInternal();
+        if (hadSensors) notifyJs("onNativeSensorsPaused");
+    }
+
+    @Override
     protected void onDestroy() {
         dismissImportDialog();
         stopAlarmInternal();
         stopCompassInternal();
         stopAltimeterInternal();
-        if (p2pManager != null) {
-            p2pManager.shutdown();
-            p2pManager = null;
+        if (p2pBinder != null) {
+            try { p2pBinder.setListener(null); } catch (Throwable ignored) { }
         }
+        stopP2PServiceIfIdle();
+        if (p2pBound) {
+            try { unbindService(p2pConnection); } catch (Throwable ignored) { }
+            p2pBound = false;
+        }
+        p2pBinder = null;
         if (server != null) {
             server.stop();
         }
@@ -1074,7 +1128,8 @@ public class MainActivity extends Activity {
                         toast("请输入有效的磁力链接");
                         return;
                     }
-                    if (p2pManager != null) p2pManager.startMagnet(value);
+                    if (p2pBinder != null) p2pBinder.startMagnet(value);
+                    else toast("P2P 服务正在启动，请稍后再试");
                 }
             });
         }
@@ -1102,7 +1157,7 @@ public class MainActivity extends Activity {
         public void cancelP2P() {
             runOnUiThread(new Runnable() {
                 public void run() {
-                    if (p2pManager != null) p2pManager.cancel();
+                    if (p2pBinder != null) p2pBinder.cancel();
                 }
             });
         }
@@ -1110,7 +1165,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String getP2PDir() {
             try {
-                return p2pManager == null ? "" : p2pManager.getSaveDir().getAbsolutePath();
+                if (p2pBinder != null) return p2pBinder.getSaveDir();
+                File base = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                if (base == null) base = getFilesDir();
+                return new File(base, "menu-p2p").getAbsolutePath();
             } catch (Throwable e) {
                 return "";
             }

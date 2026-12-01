@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.7**（versionCode 28）
+> 当前版本：**3.8**（versionCode 29）
 >
-> Release APK：[`release/menu-v3.7-arm64.apk`](release/menu-v3.7-arm64.apk)
+> Release APK：[`release/menu-v3.8-arm64.apk`](release/menu-v3.8-arm64.apk)
 >
-> SHA-256：`0d6c97c54a36cc51c49544c9e33b13fbaad7e8a1b24e492a9745e6bfda839969`
+> SHA-256：`08b3280c678ae1e31880d9250de80ed8cd3a2db716e4b496596e628cedc3727e`
 >
-> 主包 arm64 约 6.68MB；32 位老设备用 `menu-v3.7-armv7.apk`；不确定架构用 `menu-v3.7-universal.apk`。v3.7 按 ABI 拆分后安装包从约 12MB 降到约 6.7MB。
+> 主包 arm64 约 6.68MB；32 位老设备用 `menu-v3.8-armv7.apk`；不确定架构用 `menu-v3.8-universal.apk`。v3.8 按 ABI 拆分后安装包从约 12MB 降到约 6.7MB。
 
 ## 截图
 
@@ -98,7 +98,9 @@
 - 显示百分比、速度、连接数、已下载/总大小
 - 支持取消 P2P 任务
 - 支持 arm64-v8a 和 armeabi-v7a
-- P2P 需要 App 保持前台；锁屏或清理后台可能被系统中断
+- P2P 使用前台服务和通知栏进度，切后台/锁屏时尽量保持任务
+- 通知栏支持查看进度和取消；Activity 被系统回收时服务仍可继续
+- P2P 首次使用会显示 IP/合法性提示
 - P2P 期间会与 Peer/Tracker 建立连接，可能上传少量分片；请只下载你有权获取的内容
 
 ### 菜谱书阅读库
@@ -130,7 +132,9 @@
 - 高度仪使用 GPS 海拔，显示海拔、精度和定位来源；需要定位权限
 - 计算器支持加减乘除、括号、退格和清空
 - 计算器使用自写解析器，不使用 eval，除零/格式错误会提示
-- 离开工具页会自动停止指南针和定位，减少耗电
+- 离开工具页或 App 切后台会自动停止指南针和定位，减少耗电
+- 指南针在磁力计精度低时提示画 8 字校准
+- 高度仪显示定位时间戳，避免误读旧数据
 
 ### 背景音乐播放器
 - 工具页内置 10 首**程序生成**的五声音阶氛围音（晨雾、灶火、山径、麦浪、雨檐、茶烟、归舟、星野、松风、年味）
@@ -181,7 +185,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v3.7-arm64.apk`](release/menu-v3.7-arm64.apk)
+1. 下载 [`release/menu-v3.8-arm64.apk`](release/menu-v3.8-arm64.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -253,7 +257,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v3.7-arm64.apk
+│  ├─ menu-v3.8-arm64.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -307,6 +311,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
+
 
 
 

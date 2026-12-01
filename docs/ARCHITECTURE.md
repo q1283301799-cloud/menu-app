@@ -239,3 +239,12 @@
 - 离开工具页停止传感器和定位
 
 
+
+
+## P2P 前台服务
+
+- P2PService 持有 P2PManager，bound + started 双重生命周期
+- P2P 开始时 startForeground，通知栏显示百分比/速度/连接/取消
+- Activity 销毁时 unbind，服务继续；任务完成/取消自动 stopSelf
+- 通知取消 PendingIntent 调用 LocalBinder.cancel
+- 仍使用 PARTIAL_WAKE_LOCK，最长 6 小时
