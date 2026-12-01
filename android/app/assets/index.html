@@ -560,6 +560,7 @@ body.terms-blocked{overflow:hidden}
 .stat-item .stat-num{font-size:20px;font-weight:700;margin-bottom:2px}
 .stat-item .stat-lbl{font-size:11px;color:var(--muted)}
 </style>
+<script src="vendor/fflate.umd.js"></script>
 </head>
 <body>
 
@@ -1230,7 +1231,7 @@ body.terms-blocked{overflow:hidden}
 
     <div class="card" style="margin-bottom:14px">
       <h4 style="margin-bottom:6px">菜谱书</h4>
-      <p class="hint" style="margin:0 0 10px">导入 TXT / Markdown / JSON 菜谱书，保存在本地书库中阅读。不会自动拆分成菜品；支持字号、纸白/米黄/夜间背景和翻页模式。</p>
+      <p class="hint" style="margin:0 0 10px">导入 TXT / Markdown / JSON / PDF / DOCX / EPUB / ODT / RTF / HTML 菜谱书，正文保存在本地书库阅读。PDF 为文字型 PDF，扫描版需先 OCR。</p>
       <div class="backup-info" id="bookDirInfo">正在读取菜谱书存放位置…</div>
       <div class="row" style="margin:10px 0">
         <button class="btn" id="bookPickDir" style="flex:1" type="button">选择存放位置</button>
@@ -1240,7 +1241,7 @@ body.terms-blocked{overflow:hidden}
         <button class="btn" id="bookPackageExport" style="flex:1" type="button">打包导出</button>
         <button class="btn" id="bookPackageImport" style="flex:1" type="button">导入菜谱包</button>
       </div>
-      <input type="file" id="bookFile" accept=".txt,.md,.markdown,.json,text/plain,application/json" style="display:none">
+      <input type="file" id="bookFile" accept=".txt,.md,.markdown,.json,.pdf,.docx,.epub,.odt,.rtf,.html,.htm,text/plain,application/json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/epub+zip,application/rtf" style="display:none">
       <input type="file" id="bookPackageFile" accept=".json,application/json" style="display:none">
       <div class="book-list" id="bookList"></div>
       <div class="tool-status" id="bookStatus"></div>
@@ -7219,26 +7220,35 @@ document.addEventListener('keydown', e=>{
 });
 
 async function importBookForReader(file){
-  if(file.size > 8 * 1024 * 1024) throw new Error('书籍文件超过 8MB');
-  if(!/\.(txt|md|markdown|json)$/i.test(file.name)) throw new Error('目前支持 TXT / MD / JSON；PDF、EPUB 暂不支持');
-  let text = await readFileText(file);
-  if(!text.trim()) throw new Error('文件内容为空');
+  if(file.size > 20 * 1024 * 1024) throw new Error('书籍文件超过 20MB');
   const ext = bookExt(file.name);
-  if(ext === 'json'){
-    try{ text = JSON.stringify(JSON.parse(text), null, 2); }catch(e){ /* 保留原文 */ }
+  const supported = ['txt','md','markdown','json','pdf','docx','epub','odt','rtf','html','htm'];
+  if(!supported.includes(ext)){
+    throw new Error('支持 TXT / MD / JSON / PDF / DOCX / EPUB / ODT / RTF / HTML；旧版 DOC 请另存为 DOCX');
   }
+  const text = await withLoading('正在解析 ' + ext.toUpperCase() + '…', async ()=>{
+    let value = await extractBookText(file, ext);
+    if(!value || !value.trim()) throw new Error('文件内容为空');
+    if(ext === 'json'){
+      try{ value = JSON.stringify(JSON.parse(value), null, 2); }catch(e){ /* 保留原文 */ }
+    }
+    return value;
+  });
   const id = uid();
   const size = new Blob([text]).size;
   await putBookContent(id, text, file.name);
+  const binary = ['pdf','docx','epub','odt','rtf','html','htm'].includes(ext);
+  const baseName = file.name.replace(/\.[^.]+$/,'') || file.name;
+  const saveName = binary ? baseName + '_' + ext + '.txt' : file.name;
   const meta = {
-    id, name:file.name, format:ext, path:nativeFolders.books ? nativeFolders.books + '/' + file.name : '系统下载/' + file.name,
-    size:file.size, contentSize:size, lastPage:0, lastScroll:0, importedAt:new Date().toISOString()
+    id, name:file.name, format:ext, path:nativeFolders.books ? nativeFolders.books + '/' + saveName : '系统下载/' + saveName,
+    size:file.size, contentSize:size, extracted:binary, lastPage:0, lastScroll:0, importedAt:new Date().toISOString()
   };
   state.books = state.books || [];
   state.books.push(meta);
   save();
   if(window.AndroidBridge && AndroidBridge.saveFileEx){
-    try{ AndroidBridge.saveFileEx(file.name, utf8ToBase64(text), 'books'); }catch(e){ log.warn('保存书籍失败: '+(e.message||e)); }
+    try{ AndroidBridge.saveFileEx(saveName, utf8ToBase64(text), 'books'); }catch(e){ log.warn('保存书籍失败: '+(e.message||e)); }
   }
   renderBooks();
   toast('已导入《' + file.name + '》，点击阅读');
@@ -7306,6 +7316,241 @@ function updateBookDirInfoLegacy(){
 function bookExt(name){
   const m = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/);
   return m ? m[1] : 'txt';
+}
+
+
+/* =========================================================
+   多格式书籍解析：TXT / MD / JSON / PDF / DOCX / EPUB / ODT / RTF / HTML
+   ========================================================= */
+let pdfJsPromise = null;
+function ensurePdfJs(){
+  if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if(pdfJsPromise) return pdfJsPromise;
+  pdfJsPromise = new Promise((resolve, reject)=>{
+    const script = document.createElement('script');
+    script.src = 'vendor/pdf.min.js';
+    script.onload = ()=>{
+      try{
+        if(!window.pdfjsLib) throw new Error('PDF 解析库未初始化');
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('vendor/pdf.worker.min.js', location.href).href;
+        resolve(window.pdfjsLib);
+      }catch(e){ reject(e); }
+    };
+    script.onerror = ()=>reject(new Error('PDF 解析库加载失败，请确认安装包完整'));
+    document.head.appendChild(script);
+  }).catch(e=>{ pdfJsPromise = null; throw e; });
+  return pdfJsPromise;
+}
+function readFileBuffer(file){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = ()=>resolve(new Uint8Array(reader.result || new ArrayBuffer(0)));
+    reader.onerror = ()=>reject(new Error('读取文件失败'));
+    reader.readAsArrayBuffer(file);
+  });
+}
+function zipEntries(bytes){
+  if(!window.fflate || !window.fflate.unzipSync) throw new Error('ZIP 解压库不可用');
+  return window.fflate.unzipSync(bytes);
+}
+function zipGet(files, path){
+  if(files[path]) return files[path];
+  const key = Object.keys(files).find(k=>k.toLowerCase() === String(path).toLowerCase());
+  return key ? files[key] : null;
+}
+function normalizeZipPath(path){
+  return String(path || '').replace(/\\/g,'/').replace(/^\.?\//,'');
+}
+function resolveZipPath(basePath, href){
+  try{
+    const u = new URL(decodeURI(String(href||'')), 'http://book.local/' + normalizeZipPath(basePath));
+    return normalizeZipPath(decodeURIComponent(u.pathname)).replace(/^\/+/,'');
+  }catch(e){
+    const dir = normalizeZipPath(basePath).split('/').slice(0,-1).join('/');
+    return normalizeZipPath((dir ? dir + '/' : '') + href);
+  }
+}
+function xmlTextOf(el){
+  return (el && el.textContent) ? el.textContent : '';
+}
+function htmlToBookText(source){
+  try{
+    const cleaned = String(source || '')
+      .replace(/<script[\s\S]*?<\/script>/gi,'')
+      .replace(/<style[\s\S]*?<\/style>/gi,'')
+      .replace(/<svg[\s\S]*?<\/svg>/gi,'');
+    const doc = new DOMParser().parseFromString(cleaned, 'text/html');
+    doc.querySelectorAll('br,p,div,h1,h2,h3,h4,h5,h6,li,tr,section,article').forEach(el=>{
+      el.appendChild(doc.createTextNode('\n'));
+    });
+    return cleanBookText(doc.body ? doc.body.textContent : cleaned.replace(/<[^>]+>/g,'\n'));
+  }catch(e){
+    return cleanBookText(String(source||'').replace(/<[^>]+>/g,'\n'));
+  }
+}
+function cleanBookText(text){
+  return String(text || '')
+    .replace(/\r/g,'')
+    .replace(/\u00a0/g,' ')
+    .replace(/[ \t]+\n/g,'\n')
+    .replace(/\n[ \t]+/g,'\n')
+    .replace(/\n{3,}/g,'\n\n')
+    .trim();
+}
+function extractDocxText(bytes){
+  const files = zipEntries(bytes);
+  const doc = zipGet(files, 'word/document.xml');
+  if(!doc) throw new Error('DOCX 缺少 word/document.xml，可能是旧版 DOC 文件');
+  const xml = new TextDecoder('utf-8').decode(doc);
+  let out = '';
+  try{
+    const dom = new DOMParser().parseFromString(xml, 'application/xml');
+    const walk = (node)=>{
+      if(!node) return;
+      if(node.nodeType === 3){ out += node.nodeValue || ''; return; }
+      if(node.nodeType !== 1) return;
+      const name = node.localName || node.nodeName;
+      if(name === 't'){ out += node.textContent || ''; return; }
+      if(name === 'tab'){ out += '\t'; return; }
+      if(name === 'br' || name === 'cr'){ out += '\n'; return; }
+      if(name === 'instrText' || name === 'delText') return;
+      for(let c=node.firstChild;c;c=c.nextSibling) walk(c);
+      if(name === 'p' || name === 'tr') out += '\n';
+      if(name === 'tc') out += '\t';
+    };
+    walk(dom.documentElement);
+  }catch(e){
+    out = xml.replace(/<w:tab[^>]*\/>/g,'\t').replace(/<w:br[^>]*\/>/g,'\n').replace(/<\/w:p>/g,'\n').replace(/<[^>]+>/g,'');
+  }
+  out = cleanBookText(out);
+  if(!out) throw new Error('DOCX 中没有可读取的文字');
+  return out;
+}
+function extractEpubText(bytes){
+  const files = zipEntries(bytes);
+  const container = zipGet(files, 'META-INF/container.xml');
+  let opfPath = '';
+  if(container){
+    try{
+      const cdoc = new DOMParser().parseFromString(new TextDecoder('utf-8').decode(container), 'application/xml');
+      const root = cdoc.querySelector('rootfile');
+      opfPath = root ? root.getAttribute('full-path') : '';
+    }catch(e){}
+  }
+  if(!opfPath){
+    opfPath = Object.keys(files).find(k=>/\.opf$/i.test(k)) || '';
+  }
+  let ordered = [];
+  if(opfPath){
+    const opfBytes = zipGet(files, opfPath);
+    if(opfBytes){
+      try{
+        const odoc = new DOMParser().parseFromString(new TextDecoder('utf-8').decode(opfBytes), 'application/xml');
+        const manifest = {};
+        odoc.querySelectorAll('manifest > item').forEach(item=>{
+          manifest[item.getAttribute('id')] = item.getAttribute('href');
+        });
+        odoc.querySelectorAll('spine > itemref').forEach(ref=>{
+          const href = manifest[ref.getAttribute('idref')];
+          if(href) ordered.push(resolveZipPath(opfPath, href));
+        });
+      }catch(e){}
+    }
+  }
+  if(!ordered.length){
+    ordered = Object.keys(files).filter(k=>/\.(xhtml|html|htm)$/i.test(k) && !/nav\.x?html?$/i.test(k)).sort();
+  }
+  const parts = [];
+  for(const path of ordered){
+    const data = zipGet(files, path);
+    if(!data) continue;
+    const text = htmlToBookText(new TextDecoder('utf-8').decode(data));
+    if(text) parts.push(text);
+    if(parts.join('\n').length > 5000000) break;
+  }
+  const out = cleanBookText(parts.join('\n\n'));
+  if(!out) throw new Error('EPUB 中没有可读取的正文');
+  return out;
+}
+function extractOdtText(bytes){
+  const files = zipEntries(bytes);
+  const content = zipGet(files, 'content.xml');
+  if(!content) throw new Error('ODT 缺少 content.xml');
+  const xml = new TextDecoder('utf-8').decode(content);
+  let out = '';
+  try{
+    const dom = new DOMParser().parseFromString(xml, 'application/xml');
+    const walk = (node)=>{
+      if(!node) return;
+      if(node.nodeType === 3){ out += node.nodeValue || ''; return; }
+      if(node.nodeType !== 1) return;
+      const name = node.localName || node.nodeName;
+      if(name === 's'){ out += ' '; return; }
+      if(name === 'tab'){ out += '\t'; return; }
+      if(name === 'line-break'){ out += '\n'; return; }
+      for(let c=node.firstChild;c;c=c.nextSibling) walk(c);
+      if(name === 'p' || name === 'h' || name === 'table-cell') out += '\n';
+    };
+    walk(dom.documentElement);
+  }catch(e){
+    out = xml.replace(/<text:p[^>]*>/g,'').replace(/<\/text:p>/g,'\n').replace(/<[^>]+>/g,'');
+  }
+  out = cleanBookText(out);
+  if(!out) throw new Error('ODT 中没有可读取的文字');
+  return out;
+}
+function extractRtfText(source){
+  let s = String(source || '');
+  s = s.replace(/\\'([0-9a-f]{2})/gi, (_,h)=>String.fromCharCode(parseInt(h,16)));
+  s = s.replace(/\\u(-?\d+)\??/g, (_,n)=>String.fromCharCode((Number(n)+65536)%65536));
+  s = s.replace(/\\par[d]?/gi,'\n').replace(/\\line/gi,'\n').replace(/\\tab/gi,'\t');
+  s = s.replace(/\\[a-z]+-?\d* ?/gi,'').replace(/[{}]/g,'');
+  s = cleanBookText(s);
+  if(!s) throw new Error('RTF 中没有可读取的文字');
+  return s;
+}
+async function extractPdfText(file){
+  const pdfjs = await withTimeout(ensurePdfJs(), 30000, 'PDF 解析库');
+  const bytes = await readFileBuffer(file);
+  const doc = await withTimeout(pdfjs.getDocument({ data:bytes, isEvalSupported:false, useSystemFonts:true }).promise, 60000, 'PDF 解析');
+  const pageCount = Math.min(doc.numPages || 0, 500);
+  const pages = [];
+  try{
+    for(let p=1;p<=pageCount;p++){
+      const page = await doc.getPage(p);
+      const content = await page.getTextContent();
+      let lines = [], line = [], lastY = null;
+      (content.items || []).forEach(item=>{
+        const str = item && item.str ? String(item.str) : '';
+        if(!str) return;
+        const y = item.transform && item.transform.length > 5 ? item.transform[5] : lastY;
+        if(lastY !== null && y !== null && Math.abs(y - lastY) > 4){
+          if(line.length){ lines.push(line.join('')); line = []; }
+        }
+        line.push(str);
+        lastY = y;
+        if(item.hasEOL && line.length){ lines.push(line.join('')); line = []; }
+      });
+      if(line.length) lines.push(line.join(''));
+      const text = cleanBookText(lines.join('\n'));
+      if(text) pages.push(text);
+    }
+  }finally{
+    try{ await doc.destroy(); }catch(e){}
+  }
+  const out = cleanBookText(pages.join('\n\n'));
+  if(!out) throw new Error('PDF 没有可提取文字，可能是扫描版或纯图片 PDF');
+  return out;
+}
+async function extractBookText(file, ext){
+  const e = String(ext || bookExt(file.name)).toLowerCase();
+  if(e === 'pdf') return await extractPdfText(file);
+  if(e === 'docx') return extractDocxText(await readFileBuffer(file));
+  if(e === 'epub') return extractEpubText(await readFileBuffer(file));
+  if(e === 'odt') return extractOdtText(await readFileBuffer(file));
+  if(e === 'rtf') return extractRtfText(await readFileText(file));
+  if(e === 'html' || e === 'htm') return htmlToBookText(await readFileText(file));
+  return await readFileText(file);
 }
 
 function utf8ToBase64(str){
@@ -9450,7 +9695,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.28';
+const APP_VERSION_FALLBACK = '3.29';
 
 function getAppVersionKey(){
   let version = '';

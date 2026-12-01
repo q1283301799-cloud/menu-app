@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.28**（versionCode 49）
+> 当前版本：**3.29**（versionCode 50）
 >
-> Release APK：[`release/menu-v3.28-arm64.apk`](release/menu-v3.28-arm64.apk)
+> Release APK：[`release/menu-v3.29-arm64.apk`](release/menu-v3.29-arm64.apk)
 >
-> SHA-256：`b599ac5b4c2dc30b7c926512b66a711498ba5d9e9dc27bd11165fd387e07af04`
+> SHA-256：`ff16743c4dd0a8c0c587ce4a31d12e743b32856bf2b62649b32208b719041ba5`
 >
-> 主包 arm64 约 6.72MB；32 位老设备用 `menu-v3.28-armv7.apk`；不确定架构用 `menu-v3.28-universal.apk`。内置音乐已移除，音乐包单独下载。
+> 主包 arm64 约 7.15MB；32 位老设备用 `menu-v3.29-armv7.apk`；不确定架构用 `menu-v3.29-universal.apk`。内置音乐已移除，音乐包单独下载。
 
 ## 截图
 
@@ -120,8 +120,11 @@
 - P2P 期间会与 Peer/Tracker 建立连接，可能上传少量分片；请只下载你有权获取的内容
 
 ### 菜谱书阅读库
-- 数据页「菜谱书」导入 TXT / Markdown / JSON 菜谱书
-- **只保存原文供本地阅读，不再自动拆分成菜品**
+- 数据页「菜谱书」导入 TXT / Markdown / JSON / PDF / DOCX / EPUB / ODT / RTF / HTML
+- **只保存提取后的正文供本地阅读，不再自动拆分成菜品**
+- PDF 为文字型 PDF；扫描版是图片，需要先 OCR
+- 旧版 `.doc` 请先另存为 `.docx`
+- 二进制格式（PDF/DOCX/EPUB 等）会保存提取后的 `.txt` 副本，原文件不写入书库
 - 正文存放在 IndexedDB，书籍列表和大文本不占用 localStorage
 - 支持字号 14–28、纸白 / 米黄 / 夜间阅读背景
 - 支持「翻页」和「滚动」两种阅读模式
@@ -131,7 +134,7 @@
 - 「打包导出」把书籍元数据和正文写成 `.json` 菜谱书库包
 - 「导入菜谱书库」合并书籍正文，不自动生成菜品
 - 旧版拆出的菜品会保留，不会自动删除
-- PDF / EPUB 暂不支持；需要支持可后续加 EPUB 文本提取
+- PDF 使用 PDF.js 提取文字，EPUB/DOCX/ODT 使用 ZIP + XML 解析，全部离线处理
 
 ### 顶部导航 / 设置
 - 主导航 8 项：菜品、摇菜、三餐、周计划、购物、计时、备忘、工具
@@ -252,7 +255,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v3.28-arm64.apk`](release/menu-v3.28-arm64.apk)
+1. 下载 [`release/menu-v3.29-arm64.apk`](release/menu-v3.29-arm64.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -324,7 +327,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v3.28-arm64.apk
+│  ├─ menu-v3.29-arm64.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -378,6 +381,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
 
 
 

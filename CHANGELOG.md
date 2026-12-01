@@ -1,5 +1,17 @@
 # 更新记录
 
+## v3.29 — 2026-12-01
+
+- 菜谱书阅读库支持 PDF / DOCX / EPUB / ODT / RTF / HTML
+- PDF 通过 PDF.js 离线提取文字（扫描版需 OCR）
+- DOCX 解析 word/document.xml 段落和文字
+- EPUB 按 OPF spine 顺序提取章节
+- ODT 解析 content.xml；RTF/HTML 基础文本提取
+- 二进制格式保存提取后的 .txt 副本，不再把文本伪装成原扩展名
+- 文件上限 8MB → 20MB
+- 测试：PDF 两页、DOCX 中文、EPUB 两章、ODT/RTF/HTML 提取与书库读取
+- APK 增加约 0.43MB（PDF.js + fflate 压缩后）
+
 ## v3.28 — 2026-12-01
 
 ### 稳定性
