@@ -1442,6 +1442,8 @@ body.terms-blocked{overflow:hidden}
         <span style="font-size:12px;color:var(--muted)" id="logCount">0 条</span>
       </div>
       <div class="log-box" id="logBox">暂无日志</div>
+      <div class="backup-info" id="errorHistoryInfo" style="margin-top:10px">错误历史：0 / 50（独立保存）</div>
+      <div class="log-box" id="errorHistoryBox" style="max-height:180px;margin-top:8px">暂无错误</div>
     </div>
   </section>
 </div>
@@ -1794,7 +1796,10 @@ function saveCfg(){
    ========================================================= */
 const LOG_KEY = 'menu-app-logs';
 const LOG_MAX = 300;
+const ERROR_LOG_KEY = 'menu-app-errors';
+const ERROR_HISTORY_MAX = 50;
 let logs = [];
+let errorHistory = [];
 let currentPage = 'lib';
 let currentAction = '';
 
@@ -1803,6 +1808,11 @@ try {
   if(raw) logs = JSON.parse(raw) || [];
 }catch(e){ logs = []; }
 if(!Array.isArray(logs)) logs = [];
+try {
+  const raw = safeLS.get(ERROR_LOG_KEY);
+  if(raw) errorHistory = JSON.parse(raw) || [];
+}catch(e){ errorHistory = []; }
+if(!Array.isArray(errorHistory)) errorHistory = [];
 
 function cleanOldLogs(){
   const days = Math.max(1, Math.min(30, appCfg.logDays || 7));
@@ -1831,6 +1841,12 @@ function addLog(level, msg, extra){
   logs.push(entry);
   if(logs.length > LOG_MAX) logs = logs.slice(-LOG_MAX);
   safeLS.set(LOG_KEY, JSON.stringify(logs));
+  if(level === 'error'){
+    errorHistory.push(entry);
+    if(errorHistory.length > ERROR_HISTORY_MAX) errorHistory = errorHistory.slice(-ERROR_HISTORY_MAX);
+    safeLS.set(ERROR_LOG_KEY, JSON.stringify(errorHistory));
+    if(currentPage === 'data') renderErrorHistory();
+  }
   if(currentPage === 'data') renderLogs();
 }
 
@@ -6873,12 +6889,30 @@ function renderLogs(){
     if(l.level === 'debug' && !appCfg.debugLog) return false;
     return true;
   });
-  if(!filtered.length){ box.innerHTML = '暂无日志'; $('#logCount').textContent = '0 条'; return; }
+  if(!filtered.length){ box.innerHTML = '暂无日志'; $('#logCount').textContent = '0 条'; renderErrorHistory(); return; }
   $('#logCount').textContent = filtered.length + ' 条';
   box.innerHTML = filtered.slice().reverse().map(l=>`
     <div class="log-line">
       <span class="log-time">${esc(l.t)}</span>
       <span class="log-type ${esc(l.level)}">${esc((l.level||'').toUpperCase())}</span>
+      <span class="log-msg">${esc(l.msg)}</span>
+      ${l.extra && l.extra.stack ? `<div class="log-stack">${esc(l.extra.stack)}</div>` : ''}
+    </div>`).join('');
+  renderErrorHistory();
+}
+function renderErrorHistory(){
+  const box = $('#errorHistoryBox');
+  const info = $('#errorHistoryInfo');
+  if(!box) return;
+  if(info) info.textContent = '错误历史：' + errorHistory.length + ' / ' + ERROR_HISTORY_MAX + '（独立保存）';
+  if(!errorHistory.length){
+    box.innerHTML = '暂无错误';
+    return;
+  }
+  box.innerHTML = errorHistory.slice().reverse().map(l=>`
+    <div class="log-line">
+      <span class="log-time">${esc(l.t)}</span>
+      <span class="log-type error">ERROR</span>
       <span class="log-msg">${esc(l.msg)}</span>
       ${l.extra && l.extra.stack ? `<div class="log-stack">${esc(l.extra.stack)}</div>` : ''}
     </div>`).join('');
@@ -6888,9 +6922,11 @@ $('#logClear').onclick = async ()=>{
   const ok = await confirmDanger('清空日志', '会清空所有已记录的日志，确定继续？', '清空');
   if(!ok) return;
   logs = [];
+  errorHistory = [];
   safeLS.remove(LOG_KEY);
+  safeLS.remove(ERROR_LOG_KEY);
   renderLogs();
-  toast('日志已清空');
+  toast('日志和错误历史已清空');
 };
 $('#logCopy').onclick = async ()=>{
   const filtered = logs.filter(l=>l.level !== 'debug' || appCfg.debugLog);
@@ -7892,9 +7928,38 @@ function readFileBuffer(file){
     reader.readAsArrayBuffer(file);
   });
 }
-function zipEntries(bytes){
-  if(!window.fflate || !window.fflate.unzipSync) throw new Error('ZIP 解压库不可用');
-  return window.fflate.unzipSync(bytes);
+let fflatePromise = null;
+async function ensureFflate(){
+  if(window.fflate) return window.fflate;
+  if(fflatePromise) return fflatePromise;
+  fflatePromise = (async ()=>{
+    let lastError = null;
+    try{
+      await loadPdfScript('vendor/fflate.umd.js', 12000);
+      if(window.fflate) return window.fflate;
+      throw new Error('ZIP 库未初始化');
+    }catch(e){
+      lastError = e;
+      log.warn('ZIP 库直连失败，尝试原生资源回退: ' + (e.message || e));
+    }
+    if(window.AndroidBridge && AndroidBridge.getAssetBase64){
+      try{
+        const b64 = AndroidBridge.getAssetBase64('vendor/fflate.umd.js');
+        if(!b64) throw new Error('安装包内 ZIP 库缺失');
+        const url = URL.createObjectURL(base64ToJsBlob(b64, 'application/javascript'));
+        await loadPdfScript(url, 12000);
+        if(window.fflate) return window.fflate;
+        throw new Error('ZIP 库未初始化');
+      }catch(e){ lastError = e; }
+    }
+    throw new Error('ZIP 解压库不可用：' + (lastError && lastError.message ? lastError.message : '请确认安装包完整'));
+  })().catch(e=>{ fflatePromise = null; throw e; });
+  return fflatePromise;
+}
+async function zipEntries(bytes){
+  const lib = await ensureFflate();
+  if(!lib.unzipSync) throw new Error('ZIP 解压库不可用');
+  return lib.unzipSync(bytes);
 }
 function zipGet(files, path){
   if(files[path]) return files[path];
@@ -7937,8 +8002,8 @@ function cleanBookText(text){
     .replace(/\n{3,}/g,'\n\n')
     .trim();
 }
-function extractDocxText(bytes){
-  const files = zipEntries(bytes);
+async function extractDocxText(bytes){
+  const files = await zipEntries(bytes);
   const doc = zipGet(files, 'word/document.xml');
   if(!doc) throw new Error('DOCX 缺少 word/document.xml，可能是旧版 DOC 文件');
   const xml = new TextDecoder('utf-8').decode(doc);
@@ -7966,8 +8031,8 @@ function extractDocxText(bytes){
   if(!out) throw new Error('DOCX 中没有可读取的文字');
   return out;
 }
-function extractEpubText(bytes){
-  const files = zipEntries(bytes);
+async function extractEpubText(bytes){
+  const files = await zipEntries(bytes);
   const container = zipGet(files, 'META-INF/container.xml');
   let opfPath = '';
   if(container){
@@ -8012,8 +8077,8 @@ function extractEpubText(bytes){
   if(!out) throw new Error('EPUB 中没有可读取的正文');
   return out;
 }
-function extractOdtText(bytes){
-  const files = zipEntries(bytes);
+async function extractOdtText(bytes){
+  const files = await zipEntries(bytes);
   const content = zipGet(files, 'content.xml');
   if(!content) throw new Error('ODT 缺少 content.xml');
   const xml = new TextDecoder('utf-8').decode(content);
@@ -9967,7 +10032,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.39';
+const APP_VERSION_FALLBACK = '3.40';
 
 function getAppVersionKey(){
   let version = '';
