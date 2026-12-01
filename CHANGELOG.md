@@ -1,5 +1,15 @@
 # 更新记录
 
+## v3.22 — 2026-12-01
+
+- 找到音乐加载失败根因：MP3 实际输出为 22050Hz MPEG-2，部分 Android 解码器不支持
+- LAME 增加 `set_out_sample_rate(44100)`，10 首 MP3 全部为 44.1kHz MPEG-1 Layer III
+- 原生缓存升级为 `builtin_v5_`，避免旧 22050Hz 缓存
+- HTMLAudio 版本查询参数升级，避开旧缓存
+- 修复删除音乐 `currentMusicId` 未定义
+- 测试：10 首列表、播放、切歌、删除、控制台零错误
+- 未真机验证：Android 扬声器/耳机输出
+
 ## v3.21 — 2026-12-01
 
 - 修复删除本地音乐时 `currentMusicId is not defined` 的未捕获 Promise 错误

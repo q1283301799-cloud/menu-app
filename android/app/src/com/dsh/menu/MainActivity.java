@@ -1315,7 +1315,7 @@ public class MainActivity extends Activity {
             try {
                 if (assetPath == null || !assetPath.startsWith("music/")) return false;
                 String fileName = assetPath.substring("music/".length()).replaceAll("[^a-zA-Z0-9._-]", "_");
-                File cache = new File(getCacheDir(), "builtin_v4_" + fileName);
+                File cache = new File(getCacheDir(), "builtin_v5_" + fileName);
                 if (!cache.exists() || cache.length() == 0) {
                     InputStream is = getAssets().open(assetPath);
                     FileOutputStream fos = new FileOutputStream(cache);
