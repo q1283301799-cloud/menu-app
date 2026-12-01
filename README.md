@@ -1,4 +1,4 @@
-# Menu · 菜单
+﻿# Menu · 菜单
 
 一个**本地优先**的 Android 菜品、菜单、采购和烹饪计时应用。界面是一个单文件 WebView 应用，外层使用原生 `WebView + LocalServer`，视频播放、SAF 文件夹选择、自定义铃声等能力通过 `AndroidBridge` 调用原生实现。
 
@@ -8,11 +8,11 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**2.5**（versionCode 16）
+> 当前版本：**2.6**（versionCode 17）
 >
-> Release APK：[`release/menu-v2.5.apk`](release/menu-v2.5.apk)
+> Release APK：[`release/menu-v2.6.apk`](release/menu-v2.6.apk)
 >
-> SHA-256：`8567743abfe31ecd6e9467a6be7349560eeb4de42c182ab2620f80926aede141`
+> SHA-256：`6eb1f7adb10f9cd1fdaa8cc3b295732fe83dde1b5ab424004f0660e19b514f20`
 
 ## 截图
 
@@ -77,7 +77,11 @@
 - **不会删除**菜品、图片原文件、视频原文件、备忘录或备份
 - Android 不允许安全强制清理其他 App 的 RAM，页面会明确说明限制
 - 自定义下载：URL + 自定义文件名 + 可选 SAF 保存目录
+- **多线程分段下载**：可选 1/2/4/6/8 线程，基于 HTTP Range 并发拉取
+- 自动探测 `Content-Length` / `Content-Range`；服务器不支持分段时自动回退单线程
+- 实时进度、速度、取消下载；分段失败自动回退
 - 未选目录时保存到 App 的 `Downloads/menu-downloads`，支持打开目录
+- 多线程不保证一定更快，取决于服务器限速和网络质量
 
 ### 语言切换
 - 数据页「界面语言」：简体中文 / English (Beta)
@@ -105,7 +109,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v2.5.apk`](release/menu-v2.5.apk)
+1. 下载 [`release/menu-v2.6.apk`](release/menu-v2.6.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -127,8 +131,8 @@ $env:ANDROID_HOME = "C:\Users\you\AppData\Local\Android\Sdk"
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 
 powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
-  -VersionCode 16 `
-  -VersionName "2.5"
+  -VersionCode 17 `
+  -VersionName "2.6"
 ```
 
 或双击 `android\build.cmd`。
@@ -146,8 +150,8 @@ $env:MENU_KEY_PASS = "your-key-pass"
 powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
   -Keystore "D:\keys\menu-release.jks" `
   -KeyAlias "menu" `
-  -VersionCode 16 `
-  -VersionName "2.5"
+  -VersionCode 17 `
+  -VersionName "2.6"
 ```
 
 更多参数、签名和排错见 [`docs/BUILD.md`](docs/BUILD.md)。
@@ -177,7 +181,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v2.5.apk
+│  ├─ menu-v2.6.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -231,6 +235,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
+
 
 
 

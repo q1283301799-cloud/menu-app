@@ -1,4 +1,4 @@
-# 架构说明
+﻿# 架构说明
 
 ## 总览
 
@@ -130,7 +130,7 @@
 - `getMemoryInfo()` 使用 `ActivityManager.MemoryInfo`、`getProcessMemoryInfo`、`StatFs` 和缓存目录大小
 - `clearCache()` 只清 `cacheDir`、`externalCacheDir` 和 WebView 缓存，不碰用户数据
 - Android 不允许安全清理其他 App 的 RAM；UI 明确说明
-- `downloadFile` 在后台线程用 `HttpURLConnection` 下载到临时文件，再复制到 SAF 或 `menu-downloads`
+- `downloadFile(url,name,threads)` 先探测 Content-Length / Content-Range，再按 1–8 段并发 Range 写入临时文件；失败回退单线程\n- 下载完成后复制到 SAF 或 `menu-downloads`，进度/速度/取消通过回调通知页面
 - 语言：`appCfg.lang` 为 `zh-CN` / `en`；English Beta 用文本字典 + MutationObserver 覆盖页面与新渲染节点
 
 ## 随机菜单算法
@@ -178,6 +178,8 @@
 7. `apksigner` 签名
 
 详见 [`BUILD.md`](BUILD.md)。
+
+
 
 
 

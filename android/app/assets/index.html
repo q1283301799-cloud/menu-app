@@ -155,6 +155,9 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .tool-stat b{display:block;font-size:17px;font-weight:600;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tool-stat span{font-size:11px;color:var(--faint)}
 .tool-status{font-size:12px;color:var(--muted);margin:8px 0 0;word-break:break-all}
+.tool-progress{height:8px;border-radius:4px;background:#eee9e0;overflow:hidden;margin-top:10px}
+[data-theme="dark"] .tool-progress{background:#333}
+.tool-progress>div{height:100%;width:0;background:var(--text);border-radius:4px;transition:width .2s}
 .result{min-height:110px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:20px}
 .rcard{background:#f5f4f1;border-radius:var(--r);padding:16px 28px;text-align:center;animation:pop .3s ease-out}
 [data-theme="dark"] .rcard{background:#2a2a2a}
@@ -683,12 +686,26 @@ body.terms-blocked{overflow:hidden}
       <label>文件名
         <input type="text" id="dlName" maxlength="120" placeholder="留空自动从地址提取">
       </label>
+      <label>下载线程
+        <select id="dlThreads">
+          <option value="1">1 线程（兼容）</option>
+          <option value="2">2 线程</option>
+          <option value="4" selected>4 线程（推荐）</option>
+          <option value="6">6 线程</option>
+          <option value="8">8 线程（最快）</option>
+        </select>
+      </label>
       <div class="backup-info" id="dlDirInfo">正在读取下载目录…</div>
       <div class="row" style="margin:10px 0">
         <button class="btn" id="dlPickDir" style="flex:1" type="button">选择保存目录</button>
         <button class="btn" id="dlOpenDir" style="flex:0 0 auto" type="button">打开目录</button>
       </div>
       <button class="btn primary block" id="dlStart" type="button">开始下载</button>
+      <div id="dlProgressWrap" style="display:none">
+        <div class="tool-progress"><div id="dlProgressBar"></div></div>
+        <div class="tool-status" id="dlProgressText"></div>
+      </div>
+      <button class="btn danger block" id="dlCancel" type="button" style="display:none;margin-top:8px">取消下载</button>
       <div class="tool-status" id="dlStatus"></div>
       <p class="hint" style="margin:8px 0 0">
         支持 http/https。未选择目录时保存到 App 的 Downloads/menu-downloads；下载在本机完成，不经过开发者服务器。
@@ -4753,11 +4770,38 @@ window.onNativeCacheCleared = function(beforeJson, afterJson){
   }
 };
 
+let dlLastDone = 0;
+let dlLastTime = 0;
+
+window.onNativeDownloadProgress = function(done, total, percent){
+  const d = Number(done) || 0;
+  const t = Number(total) || 0;
+  const p = Math.max(0, Math.min(100, Number(percent) || 0));
+  const bar = $('#dlProgressBar');
+  const text = $('#dlProgressText');
+  if(bar) bar.style.width = p + '%';
+  const now = Date.now();
+  let speed = 0;
+  if(dlLastTime && now > dlLastTime){
+    speed = Math.max(0, (d - dlLastDone) * 1000 / (now - dlLastTime));
+  }
+  dlLastDone = d;
+  dlLastTime = now;
+  if(text){
+    text.textContent = p + '% · ' + fmtSize(d) + (t > 0 ? ' / ' + fmtSize(t) : '') +
+      (speed > 0 ? ' · ' + fmtSize(speed) + '/s' : '');
+  }
+};
+
 window.onNativeDownloadDone = function(ok, path, name, error){
   const btn = $('#dlStart');
   if(btn) btn.disabled = false;
+  const cancelBtn = $('#dlCancel');
+  if(cancelBtn) cancelBtn.style.display = 'none';
   const status = $('#dlStatus');
   if(ok === '1' || ok === 'true' || ok === true){
+    const bar = $('#dlProgressBar');
+    if(bar) bar.style.width = '100%';
     const text = '下载完成：' + (path || name || '');
     if(status) status.textContent = text;
     toast('下载完成：' + (name || ''));
@@ -4805,14 +4849,23 @@ $('#dlStart').onclick = ()=>{
   const url = $('#dlUrl').value.trim();
   if(!/^https?:\/\//i.test(url)){ toast('请输入有效的 http/https 下载地址'); return; }
   const name = $('#dlName').value.trim() || downloadFileNameFromUrl(url);
+  const threads = Number($('#dlThreads').value) || 4;
   const status = $('#dlStatus');
   if(window.AndroidBridge && AndroidBridge.downloadFile){
     $('#dlStart').disabled = true;
+    $('#dlCancel').style.display = 'block';
+    $('#dlCancel').disabled = false;
+    $('#dlProgressWrap').style.display = 'block';
+    $('#dlProgressBar').style.width = '0%';
+    $('#dlProgressText').textContent = '准备下载…';
     if(status) status.textContent = '下载中…';
+    dlLastDone = 0;
+    dlLastTime = 0;
     try{
-      AndroidBridge.downloadFile(url, name);
+      AndroidBridge.downloadFile(url, name, threads);
     }catch(e){
       $('#dlStart').disabled = false;
+      $('#dlCancel').style.display = 'none';
       if(status) status.textContent = '下载失败：' + (e.message || e);
       toast('下载失败');
     }
@@ -4828,6 +4881,17 @@ $('#dlStart').onclick = ()=>{
       toast('已交给浏览器下载');
     }catch(e){
       toast('下载失败');
+    }
+  }
+};
+$('#dlCancel').onclick = ()=>{
+  if(window.AndroidBridge && AndroidBridge.cancelDownload){
+    try{
+      AndroidBridge.cancelDownload();
+      $('#dlCancel').disabled = true;
+      $('#dlStatus').textContent = '取消中…';
+    }catch(e){
+      toast('取消失败');
     }
   }
 };
@@ -5022,7 +5086,7 @@ function applyLanguage(){
    使用守则 / 首次安装与更新同意
    ========================================================= */
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '2.5';
+const APP_VERSION_FALLBACK = '2.6';
 
 function getAppVersionKey(){
   let version = '';

@@ -55,13 +55,17 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLDecoder;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.json.JSONObject;
 
@@ -88,6 +92,10 @@ public class MainActivity extends Activity {
     private String pendingFolderKind;
     private ProgressDialog importDialog;
     private volatile MediaPlayer alarmPlayer;
+    private volatile boolean downloadCancelled = false;
+    private volatile long lastDownloadNotify = 0;
+    private final List<HttpURLConnection> activeDownloads =
+            Collections.synchronizedList(new ArrayList<HttpURLConnection>());
     private volatile int alarmToken = 0;
     private final Handler alarmHandler = new Handler(Looper.getMainLooper());
     private final Runnable alarmStopRunnable = new Runnable() {
@@ -650,8 +658,19 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void downloadFile(final String url, final String name) {
-            downloadFileInternal(url, name);
+        public void downloadFile(final String url, final String name, final int threads) {
+            downloadFileInternal(url, name, threads);
+        }
+
+        @JavascriptInterface
+        public void cancelDownload() {
+            downloadCancelled = true;
+            synchronized (activeDownloads) {
+                for (HttpURLConnection conn : activeDownloads) {
+                    try { conn.disconnect(); } catch (Exception ignored) { }
+                }
+                activeDownloads.clear();
+            }
         }
 
         @JavascriptInterface
@@ -1394,74 +1413,214 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    private void downloadFileInternal(final String url, final String name) {
+    private static class DownloadProbe {
+        boolean range;
+        long size;
+    }
+
+    private DownloadProbe probeDownload(String url) {
+        DownloadProbe probe = new DownloadProbe();
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setInstanceFollowRedirects(true);
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(15000);
+            conn.setRequestProperty("User-Agent", "MenuApp/2.6");
+            conn.setRequestProperty("Accept-Encoding", "identity");
+            conn.setRequestProperty("Range", "bytes=0-0");
+            activeDownloads.add(conn);
+            int code = conn.getResponseCode();
+            if (code == 206) {
+                String cr = conn.getHeaderField("Content-Range");
+                if (cr != null && cr.lastIndexOf('/') >= 0) {
+                    probe.size = Long.parseLong(cr.substring(cr.lastIndexOf('/') + 1).trim());
+                    probe.range = probe.size > 0;
+                }
+            } else if (code == 200) {
+                probe.size = conn.getContentLengthLong();
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (conn != null) { conn.disconnect(); activeDownloads.remove(conn); }
+        }
+        return probe;
+    }
+
+    private void downloadFileInternal(final String url, final String name, final int threads) {
         if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) {
             notifyDownload(false, "", "", "只支持 http/https 地址");
             return;
         }
+        downloadCancelled = false;
+        lastDownloadNotify = 0;
+        final int count = Math.max(1, Math.min(8, threads));
         final String safe = sanitizeFileName(
                 (name == null || name.trim().isEmpty()) ? downloadNameFromUrl(url) : name,
                 ".bin");
         new Thread(new Runnable() {
             public void run() {
                 File temp = null;
-                HttpURLConnection conn = null;
-                InputStream in = null;
-                FileOutputStream out = null;
                 try {
-                    conn = (HttpURLConnection) new URL(url).openConnection();
-                    conn.setInstanceFollowRedirects(true);
-                    conn.setConnectTimeout(30000);
-                    conn.setReadTimeout(60000);
-                    conn.setRequestProperty("User-Agent", "MenuApp/2.4");
-                    int code = conn.getResponseCode();
-                    if (code < 200 || code >= 300) throw new IOException("HTTP " + code);
+                    DownloadProbe probe = probeDownload(url);
                     temp = new File(getCacheDir(), "download_" + UUID.randomUUID().toString() + ".tmp");
-                    in = new BufferedInputStream(conn.getInputStream());
-                    out = new FileOutputStream(temp);
-                    byte[] buf = new byte[64 * 1024];
-                    int n;
-                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                    out.close();
-                    out = null;
-                    in.close();
-                    in = null;
-
-                    String folderUri = prefs.getString("folder_download", "");
-                    String path;
-                    if (!folderUri.isEmpty()) {
-                        copyFileToTree(Uri.parse(folderUri), safe, temp);
-                        path = prefs.getString("folder_name_download", "所选文件夹") + "/" + safe;
-                    } else {
-                        File base = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
-                        if (base == null) base = getFilesDir();
-                        File dir = new File(base, "menu-downloads");
-                        if (!dir.exists()) dir.mkdirs();
-                        File dest = new File(dir, safe);
-                        if (!temp.renameTo(dest)) {
-                            FileInputStream fin = new FileInputStream(temp);
-                            FileOutputStream fout = new FileOutputStream(dest);
-                            byte[] copy = new byte[64 * 1024];
-                            int m;
-                            while ((m = fin.read(copy)) > 0) fout.write(copy, 0, m);
-                            fin.close();
-                            fout.close();
+                    boolean segmented = probe.range && probe.size > 1024 * 1024 && count > 1;
+                    if (segmented) {
+                        try {
+                            downloadSegmented(url, temp, probe.size, count);
+                        } catch (Exception e) {
+                            if (downloadCancelled) throw e;
+                            // 服务器不支持并发 Range 时回退单线程
+                            if (temp.exists()) temp.delete();
+                            downloadSingle(url, temp, probe.size);
                         }
-                        path = dest.getAbsolutePath();
+                    } else {
+                        downloadSingle(url, temp, probe.size);
                     }
-                    temp.delete();
+                    if (downloadCancelled) throw new IOException("已取消");
+                    String path = saveDownloadedFile(temp, safe);
                     temp = null;
                     notifyDownload(true, path, safe, "");
                 } catch (Exception e) {
-                    notifyDownload(false, "", safe, e.getMessage());
+                    String message = downloadCancelled ? "已取消" : (e.getMessage() == null ? "下载失败" : e.getMessage());
+                    notifyDownload(false, "", safe, message);
                 } finally {
-                    try { if (in != null) in.close(); } catch (Exception ignored) { }
-                    try { if (out != null) out.close(); } catch (Exception ignored) { }
-                    if (conn != null) conn.disconnect();
                     if (temp != null) temp.delete();
                 }
             }
         }).start();
+    }
+
+    private void downloadSingle(String url, File temp, long expectedSize) throws IOException {
+        HttpURLConnection conn = null;
+        InputStream in = null;
+        FileOutputStream out = null;
+        try {
+            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setInstanceFollowRedirects(true);
+            conn.setConnectTimeout(30000);
+            conn.setReadTimeout(60000);
+            conn.setRequestProperty("User-Agent", "MenuApp/2.6");
+            conn.setRequestProperty("Accept-Encoding", "identity");
+            activeDownloads.add(conn);
+            int code = conn.getResponseCode();
+            if (code < 200 || code >= 300) throw new IOException("HTTP " + code);
+            long total = expectedSize > 0 ? expectedSize : conn.getContentLengthLong();
+            in = new BufferedInputStream(conn.getInputStream());
+            out = new FileOutputStream(temp);
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            long done = 0;
+            while ((n = in.read(buf)) > 0) {
+                if (downloadCancelled) throw new IOException("已取消");
+                out.write(buf, 0, n);
+                done += n;
+                notifyDownloadProgress(done, total);
+            }
+            out.flush();
+            notifyDownloadProgress(total > 0 ? total : done, total > 0 ? total : done);
+        } finally {
+            try { if (in != null) in.close(); } catch (Exception ignored) { }
+            try { if (out != null) out.close(); } catch (Exception ignored) { }
+            if (conn != null) { conn.disconnect(); activeDownloads.remove(conn); }
+        }
+    }
+
+    private void downloadSegmented(final String url, final File temp, final long size, final int count) throws Exception {
+        RandomAccessFile raf = new RandomAccessFile(temp, "rw");
+        raf.setLength(size);
+        raf.close();
+
+        final AtomicLong done = new AtomicLong(0);
+        final AtomicReference<String> error = new AtomicReference<>();
+        List<Thread> workers = new ArrayList<>();
+        long part = Math.max(1, size / count);
+
+        for (int i = 0; i < count; i++) {
+            final long start = i * part;
+            final long end = (i == count - 1) ? size - 1 : Math.min(size - 1, (i + 1) * part - 1);
+            if (start >= size) break;
+            Thread worker = new Thread(new Runnable() {
+                public void run() {
+                    HttpURLConnection conn = null;
+                    RandomAccessFile out = null;
+                    InputStream in = null;
+                    try {
+                        conn = (HttpURLConnection) new URL(url).openConnection();
+                        conn.setInstanceFollowRedirects(true);
+                        conn.setConnectTimeout(30000);
+                        conn.setReadTimeout(60000);
+                        conn.setRequestProperty("User-Agent", "MenuApp/2.6");
+                        conn.setRequestProperty("Accept-Encoding", "identity");
+                        conn.setRequestProperty("Range", "bytes=" + start + "-" + end);
+                        activeDownloads.add(conn);
+                        int code = conn.getResponseCode();
+                        if (code != 206) throw new IOException("服务器不支持分段下载 (HTTP " + code + ")");
+                        out = new RandomAccessFile(temp, "rw");
+                        out.seek(start);
+                        in = new BufferedInputStream(conn.getInputStream());
+                        byte[] buf = new byte[64 * 1024];
+                        int n;
+                        while ((n = in.read(buf)) > 0) {
+                            if (downloadCancelled) throw new IOException("已取消");
+                            out.write(buf, 0, n);
+                            notifyDownloadProgress(done.addAndGet(n), size);
+                        }
+                    } catch (Exception e) {
+                        if (!downloadCancelled) error.compareAndSet(null, e.getMessage());
+                    } finally {
+                        try { if (in != null) in.close(); } catch (Exception ignored) { }
+                        try { if (out != null) out.close(); } catch (Exception ignored) { }
+                        if (conn != null) { conn.disconnect(); activeDownloads.remove(conn); }
+                    }
+                }
+            });
+            workers.add(worker);
+            worker.start();
+        }
+
+        for (Thread worker : workers) worker.join();
+        if (downloadCancelled) throw new IOException("已取消");
+        if (error.get() != null) throw new IOException(error.get());
+        if (done.get() < size) throw new IOException("分段下载不完整");
+        notifyDownloadProgress(size, size);
+    }
+
+    private String saveDownloadedFile(File temp, String safe) throws IOException {
+        String folderUri = prefs.getString("folder_download", "");
+        if (!folderUri.isEmpty()) {
+            copyFileToTree(Uri.parse(folderUri), safe, temp);
+            return prefs.getString("folder_name_download", "所选文件夹") + "/" + safe;
+        }
+        File base = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+        if (base == null) base = getFilesDir();
+        File dir = new File(base, "menu-downloads");
+        if (!dir.exists()) dir.mkdirs();
+        File dest = new File(dir, safe);
+        if (!temp.renameTo(dest)) {
+            FileInputStream fin = new FileInputStream(temp);
+            FileOutputStream fout = new FileOutputStream(dest);
+            byte[] copy = new byte[64 * 1024];
+            int m;
+            while ((m = fin.read(copy)) > 0) fout.write(copy, 0, m);
+            fin.close();
+            fout.close();
+        }
+        return dest.getAbsolutePath();
+    }
+
+    private void notifyDownloadProgress(long done, long total) {
+        long now = System.currentTimeMillis();
+        if (now - lastDownloadNotify < 350 && done < total) return;
+        lastDownloadNotify = now;
+        final String d = String.valueOf(done);
+        final String t = String.valueOf(total);
+        final String p = String.valueOf(total > 0 ? Math.min(100, done * 100 / total) : 0);
+        runOnUiThread(new Runnable() {
+            public void run() {
+                notifyJs("onNativeDownloadProgress", d, t, p);
+            }
+        });
     }
 
     private String downloadNameFromUrl(String url) {
