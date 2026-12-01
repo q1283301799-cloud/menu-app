@@ -858,7 +858,7 @@ body.terms-blocked{overflow:hidden}
     <div class="card" style="margin-top:12px">
       <h4 style="margin-bottom:6px">背景音乐</h4>
       <div class="music-now" id="musicTitle">晨雾</div>
-      <div class="tool-status" id="musicMeta" style="margin:2px 0 10px">内置氛围 · 程序生成</div>
+      <div class="tool-status" id="musicMeta" style="margin:2px 0 10px">内置原创 · 原创编曲 · 循环</div>
       <div class="music-controls">
         <button class="btn" id="musicPrev" type="button">⏮</button>
         <button class="btn primary" id="musicPlay" type="button">▶ 播放</button>
@@ -6796,16 +6796,10 @@ $$('#calcKeys [data-calc]').forEach(btn=>{
    背景音乐：10 首程序生成氛围音 + 自定义本地音频
    ========================================================= */
 const BUILTIN_MUSIC = [
-  { name:'晨雾', root:261.63, beat:1.45, notes:[0,2,4,7,9,7,4,2,0,-3,0,4,7,9,12,7] },
-  { name:'灶火', root:196.00, beat:1.25, notes:[0,4,7,9,7,4,0,-5,0,4,7,12,9,7,4,0] },
-  { name:'山径', root:293.66, beat:1.6, notes:[0,2,5,7,9,7,5,2,0,2,5,9,12,9,5,2] },
-  { name:'麦浪', root:220.00, beat:1.35, notes:[0,4,7,11,9,7,4,0,-3,4,7,9,11,9,7,4] },
-  { name:'雨檐', root:329.63, beat:1.8, notes:[0,3,5,7,10,7,5,3,0,-2,3,5,7,10,12,7] },
-  { name:'茶烟', root:261.63, beat:1.15, notes:[0,2,4,7,9,12,9,7,4,2,0,-3,-5,0,2,4] },
-  { name:'归舟', root:196.00, beat:1.7, notes:[0,4,7,12,9,7,4,0,-5,-3,0,4,7,9,7,4] },
-  { name:'星野', root:293.66, beat:1.9, notes:[0,2,7,9,12,9,7,2,0,-5,2,7,9,12,14,9] },
-  { name:'松风', root:220.00, beat:1.5, notes:[0,3,7,10,12,10,7,3,0,-2,3,7,10,12,10,7] },
-  { name:'年味', root:261.63, beat:1.2, notes:[0,4,7,12,11,9,7,4,0,2,4,7,9,12,9,7] }
+  { name:'晨雾', file:'music/dawn.mp3' },
+  { name:'灶火', file:'music/hearth.mp3' },
+  { name:'归舟', file:'music/homeward.mp3' },
+  { name:'星野', file:'music/starry.mp3' }
 ];
 
 let musicDBPromise = null;
@@ -6867,7 +6861,7 @@ function stopMusicSource(){
   musicPlaying = false;
 }
 function musicMetaText(){
-  if(musicMode === 'builtin') return '内置氛围 · 程序生成 · 循环';
+  if(musicMode === 'builtin') return '内置原创 · 原创编曲 · 循环';
   const track = (state.music||[]).find(m=>m.id===musicCurrentId());
   return track ? ('本地音频 · ' + (track.format||'audio').toUpperCase() + ' · ' + fmtSize(track.size)) : '本地音频';
 }
@@ -6967,17 +6961,12 @@ async function playMusic(){
       musicAudio.volume = (+$('#musicVolume')?.value || 55) / 100;
       await musicAudio.play();
     }else{
-      if(!track) throw new Error('曲目不存在');
-      const ctx = await ensureMusicCtx();
-      const buffer = makeBuiltinBuffer(ctx, track);
-      musicSource = ctx.createBufferSource();
-      musicSource.buffer = buffer;
-      musicSource.loop = true;
-      musicGain = ctx.createGain();
-      musicGain.gain.value = (+$('#musicVolume')?.value || 55) / 100;
-      musicSource.connect(musicGain);
-      musicGain.connect(ctx.destination);
-      musicSource.start();
+      if(!track || !track.file) throw new Error('内置音频不存在');
+      musicUrl = track.file;
+      musicAudio = new Audio(musicUrl);
+      musicAudio.loop = true;
+      musicAudio.volume = (+$('#musicVolume')?.value || 55) / 100;
+      await musicAudio.play();
     }
     musicPlaying = true;
     updateMusicUI();
@@ -7309,7 +7298,7 @@ function applyLanguage(){
    使用守则 / 首次安装与更新同意
    ========================================================= */
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.8';
+const APP_VERSION_FALLBACK = '3.9';
 
 function getAppVersionKey(){
   let version = '';
@@ -7442,6 +7431,7 @@ function ensureTermsConsent(){
     updateBookDirInfo();
     updateMusicDirInfo();
     renderMusicList();
+    updateMusicUI();
     renderMemos();
     refreshToolInfo();
     initRandomSettings();

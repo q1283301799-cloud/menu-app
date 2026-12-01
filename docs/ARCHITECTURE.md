@@ -248,3 +248,4 @@
 - Activity 销毁时 unbind，服务继续；任务完成/取消自动 stopSelf
 - 通知取消 PendingIntent 调用 LocalBinder.cancel
 - 仍使用 PARTIAL_WAKE_LOCK，最长 6 小时
+

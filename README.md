@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.8**（versionCode 29）
+> 当前版本：**3.9**（versionCode 30）
 >
-> Release APK：[`release/menu-v3.8-arm64.apk`](release/menu-v3.8-arm64.apk)
+> Release APK：[`release/menu-v3.9-arm64.apk`](release/menu-v3.9-arm64.apk)
 >
-> SHA-256：`08b3280c678ae1e31880d9250de80ed8cd3a2db716e4b496596e628cedc3727e`
+> SHA-256：`2556490fd4308b8778cdd2b891c9095eb87c6501df4fe5610060f7f207726de7`
 >
-> 主包 arm64 约 6.68MB；32 位老设备用 `menu-v3.8-armv7.apk`；不确定架构用 `menu-v3.8-universal.apk`。v3.8 按 ABI 拆分后安装包从约 12MB 降到约 6.7MB。
+> 主包 arm64 约 8.23MB；32 位老设备用 `menu-v3.9-armv7.apk`；不确定架构用 `menu-v3.9-universal.apk`。内置 4 首原创音乐约 1.54MB，因此比 v3.8 略大。
 
 ## 截图
 
@@ -137,12 +137,13 @@
 - 高度仪显示定位时间戳，避免误读旧数据
 
 ### 背景音乐播放器
-- 工具页内置 10 首**程序生成**的五声音阶氛围音（晨雾、灶火、山径、麦浪、雨檐、茶烟、归舟、星野、松风、年味）
-- 内置曲目不是《舌尖上的中国》版权音乐，不包含任何版权音频
+- 工具页内置 4 首原创编曲：晨雾、灶火、归舟、星野
+- 音频为项目原创合成，不使用《舌尖上的中国》或任何第三方版权音乐
 - 支持上一首/下一首、播放/暂停、音量
 - 支持添加本地 MP3 / M4A / WAV 等音频
 - 可选择 SAF 文件夹作为音乐原文件保存目录
 - 自定义音频数据保存在 IndexedDB，metadata 保存在本机
+- 用于生成内置曲目的脚本在 `tools/compose_music.py`
 - 不是后台服务，App 被系统回收时播放会停止
 
 ### 背景与外观
@@ -185,7 +186,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v3.8-arm64.apk`](release/menu-v3.8-arm64.apk)
+1. 下载 [`release/menu-v3.9-arm64.apk`](release/menu-v3.9-arm64.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -257,7 +258,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v3.8-arm64.apk
+│  ├─ menu-v3.9-arm64.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -311,6 +312,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
 
 
 

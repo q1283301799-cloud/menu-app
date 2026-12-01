@@ -265,6 +265,10 @@ final class LocalServer implements Runnable {
         if (s.endsWith(".svg")) return "image/svg+xml";
         if (s.endsWith(".ico")) return "image/x-icon";
         if (s.endsWith(".mp4") || s.endsWith(".m4v")) return "video/mp4";
+        if (s.endsWith(".mp3")) return "audio/mpeg";
+        if (s.endsWith(".ogg") || s.endsWith(".oga")) return "audio/ogg";
+        if (s.endsWith(".wav")) return "audio/wav";
+        if (s.endsWith(".m4a")) return "audio/mp4";
         if (s.endsWith(".webm")) return "video/webm";
         if (s.endsWith(".mov")) return "video/quicktime";
         if (s.endsWith(".woff2")) return "font/woff2";
