@@ -1717,9 +1717,6 @@ function getDeviceInfo(){
   };
 }
 const DEVICE_INFO = getDeviceInfo();
-const IS_DEBUG = (()=>{
-  try{ return localStorage.getItem('menu-app-debug') === '1'; }catch(e){ return false; }
-})();
 
 /* =========================================================
    安全 localStorage
@@ -1790,10 +1787,6 @@ try {
 }
 function saveCfg(){
   safeLS.set(CFG_KEY, JSON.stringify(appCfg));
-}
-function updateCfg(patch){
-  Object.assign(appCfg, patch);
-  saveCfg();
 }
 
 /* =========================================================
@@ -2098,9 +2091,10 @@ function onAppShow(){
     try{ musicAudio.play().catch(()=>{}); }catch(e){}
   }
   try{
-    renderMeals();
-    renderWeek();
-    renderDishes();
+    if(currentPage === 'lib') renderDishes();
+    else if(currentPage === 'plan') renderMeals();
+    else if(currentPage === 'week') renderWeek();
+    else if(currentPage === 'shop') renderShopping();
   }catch(e){ log.warn('前台刷新失败: ' + (e.message||e)); }
 }
 document.addEventListener('visibilitychange', ()=>{
@@ -2225,41 +2219,6 @@ function sanitizeString(s, maxLen){
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
     .slice(0, maxLen);
 }
-function sanitizeDishInput(d){
-  if(!d || typeof d !== 'object') return null;
-  return {
-    id: typeof d.id === 'string' ? d.id.replace(/[^a-zA-Z0-9_-]/g,'').slice(0,50) : '',
-    name: sanitizeString(d.name, 100).trim(),
-    cat: sanitizeString(d.cat, 20).trim() || '未分类',
-    tags: Array.isArray(d.tags) ? d.tags.map(t=>sanitizeString(t, 20)).filter(Boolean).slice(0,20) : [],
-    images: Array.isArray(d.images) ? d.images.filter(x=>typeof x === 'string' && /^(data:image\/|https?:\/\/)/i.test(x)).slice(0,20) : [],
-    url: typeof d.url === 'string' && /^https?:\/\//i.test(d.url) ? d.url.slice(0, 2000) : '',
-    steps: sanitizeString(d.steps, 10000),
-    video: d.video && typeof d.video === 'object' && typeof d.video.data === 'string' && /^data:video\//.test(d.video.data) ? {
-      name: sanitizeString(d.video.name, 200),
-      size: Number.isFinite(d.video.size) ? d.video.size : 0,
-      data: d.video.data
-    } : null,
-    rating: Number.isFinite(d.rating) ? Math.max(0, Math.min(5, Math.round(d.rating))) : 0,
-    favorite: !!d.favorite,
-    servings: Number.isFinite(d.servings) ? Math.max(1, Math.min(20, Math.round(d.servings))) : 2,
-    cookMinutes: Number.isFinite(d.cookMinutes) ? Math.max(0, Math.min(600, Math.round(d.cookMinutes))) : 0,
-    difficulty: ['easy','medium','hard'].includes(d.difficulty) ? d.difficulty : 'easy',
-    cookCount: Number.isFinite(d.cookCount) ? Math.max(0, Math.round(d.cookCount)) : 0,
-    lastCookedAt: sanitizeString(d.lastCookedAt || '', 40),
-    ingredients: Array.isArray(d.ingredients)
-      ? d.ingredients
-          .filter(i=>i && typeof i.name === 'string' && i.name.trim())
-          .map(i=>({
-            name: sanitizeString(i.name, 50).trim(),
-            amount: sanitizeString(i.amount, 30).trim()
-          }))
-          .filter(i=>i.name)
-          .slice(0,50)
-      : []
-  };
-}
-
 /* =========================================================
    环境检测
    ========================================================= */
@@ -3300,6 +3259,9 @@ window.onNativeFontsImported = function(json){
 };
 let fontWatchTimer = null;
 let fontWatchBusy = false;
+function stopFontWatch(){
+  if(fontWatchTimer){ clearInterval(fontWatchTimer); fontWatchTimer = null; }
+}
 function startFontWatch(){
   if(fontWatchTimer || !(window.AndroidBridge && AndroidBridge.refreshFontFolder)) return;
   fontWatchTimer = setInterval(()=>{
@@ -4979,21 +4941,6 @@ function openPicker(mealKey){
 }
 $('#autoBtn').onclick = randomToday;
 $('#mealRandomBtn').onclick = randomToday;
-function pickDishes(n){
-  const pool = shuffle(state.dishes);
-  const out = [], used = new Set();
-  for(const d of pool){
-    if(out.length >= n) break;
-    if(used.has(d.cat)) continue;
-    out.push(d.id); used.add(d.cat);
-  }
-  for(const d of pool){
-    if(out.length >= n) break;
-    if(!out.includes(d.id)) out.push(d.id);
-  }
-  return out;
-}
-
 /* =========================================================
    一周计划
    ========================================================= */
@@ -7731,13 +7678,17 @@ $$('#reader [data-reader-theme]').forEach(btn=>{
     if(Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)) readerTurn(dx < 0 ? 1 : -1);
   }, {passive:true});
 })();
+let readerResizeTimer = null;
 window.addEventListener('resize', ()=>{
-  if(readerState.open){
+  if(!readerState.open) return;
+  if(readerResizeTimer) clearTimeout(readerResizeTimer);
+  readerResizeTimer = setTimeout(()=>{
+    readerResizeTimer = null;
     requestAnimationFrame(()=>{
       paginateReader();
       renderReader();
     });
-  }
+  }, 150);
 });
 document.addEventListener('keydown', e=>{
   if(!readerState.open) return;
@@ -7904,9 +7855,6 @@ function resolveZipPath(basePath, href){
     const dir = normalizeZipPath(basePath).split('/').slice(0,-1).join('/');
     return normalizeZipPath((dir ? dir + '/' : '') + href);
   }
-}
-function xmlTextOf(el){
-  return (el && el.textContent) ? el.textContent : '';
 }
 function htmlToBookText(source){
   try{
@@ -8105,48 +8053,6 @@ function readFileText(file){
     reader.onerror = ()=>reject(new Error('读取文件失败'));
     reader.readAsText(file, 'UTF-8');
   });
-}
-
-async function importBookPackageFile(file){
-  try{
-    if(file.size > 12 * 1024 * 1024) throw new Error('菜谱包超过 12MB');
-    const text = await readFileText(file);
-    const pkg = JSON.parse(text);
-    if(!pkg || pkg.type !== 'recipe-book-package' || !Array.isArray(pkg.books) || !Array.isArray(pkg.dishes)){
-      throw new Error('不是有效的菜谱包');
-    }
-    const ok = await confirmDanger('导入菜谱包', `包含 ${pkg.books.length} 本菜谱书、${pkg.dishes.length} 道菜，将合并到当前菜品库。`, '合并导入');
-    if(!ok) return;
-    const bookIds = new Set((state.books||[]).map(b=>b.id));
-    state.books = state.books || [];
-    let addedBooks = 0, addedDishes = 0;
-    pkg.books.forEach(b=>{
-      if(!b || !b.id || !b.name || bookIds.has(b.id)) return;
-      state.books.push({
-        id:sanitizeString(b.id,50), name:sanitizeString(b.name,120), format:sanitizeString(b.format||'txt',12),
-        path:sanitizeString(b.path||'菜谱包导入',500), size:Number.isFinite(b.size)?b.size:0,
-        recipeCount:Number.isFinite(b.recipeCount)?b.recipeCount:0, importedAt:sanitizeString(b.importedAt||'',40)
-      });
-      bookIds.add(b.id); addedBooks++;
-    });
-    pkg.dishes.forEach(d=>{
-      const fixed = validateDish(d);
-      if(!fixed) return;
-      const dup = state.dishes.some(x=>x.id===fixed.id || (x.name===fixed.name && x.steps===fixed.steps));
-      if(dup) return;
-      state.dishes.push(fixed);
-      if(!state.cats.includes(fixed.cat)) state.cats.push(fixed.cat);
-      addedDishes++;
-    });
-    save();
-    renderDishes();
-    renderFilterChips();
-    renderBooks();
-    toast(`菜谱包导入完成：${addedBooks} 本书、${addedDishes} 道菜`);
-  }catch(e){
-    toast('菜谱包导入失败：' + (e.message||e));
-    log.error('菜谱包导入失败: ' + (e.message||e));
-  }
 }
 
 $('#bookPickDir').onclick = ()=>{
@@ -8978,7 +8884,6 @@ function renderMusicList(){
     initMusicSwipe(el, t);
   });
 }
-let musicSwipeMoved = false;
 function initMusicSwipe(el, track){
   let startX = 0, startY = 0, dx = 0, active = false;
   el.addEventListener('pointerdown', e=>{
@@ -9506,11 +9411,6 @@ $('#musicFloat').addEventListener('click', (e)=>{
 /* =========================================================
    工具二级标签 / 设置齿轮 / 本机硬件信息
    ========================================================= */
-const GITHUB_PROJECT_URL = 'https://github.com/q1283301799-cloud/menu-app';
-function i18nText(key){
-  const dict = LANG_DICTS[appCfg.lang];
-  return dict && dict[key] ? dict[key] : key;
-}
 function initToolsGroups(){
   const cards = $$('#v-tools > .card');
   const groups = ['device','device','network','network','utility','utility','utility','music'];
@@ -9653,6 +9553,7 @@ function closeSettings(){
   const overlay = $('#settingsOverlay');
   if(overlay) overlay.classList.remove('open');
   document.body.classList.remove('settings-open');
+  if(typeof stopFontWatch === 'function') stopFontWatch();
 }
 $('#settingsClose').onclick = closeSettings;
 $('#settingsOverlay').addEventListener('click', e=>{
@@ -10009,7 +9910,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.37';
+const APP_VERSION_FALLBACK = '3.38';
 
 function getAppVersionKey(){
   let version = '';

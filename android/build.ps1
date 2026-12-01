@@ -4,8 +4,8 @@ param(
     [string]$JdkHome = $env:JAVA_HOME,
     [string]$BuildTools = "",
     [string]$Platform = "",
-    [int]$VersionCode = 58,
-    [string]$VersionName = "3.37",
+    [int]$VersionCode = 59,
+    [string]$VersionName = "3.38",
     [string]$Keystore = "",
     [string]$KeyAlias = "menu",
     [string]$StorePass = $env:MENU_STORE_PASS,
@@ -188,6 +188,7 @@ function Build-AbiApk([string]$abi, [string]$otherAbi, [string]$fileName) {
 }
 Build-AbiApk "arm64-v8a" "armeabi-v7a" "menu-arm64.apk"
 Build-AbiApk "armeabi-v7a" "arm64-v8a" "menu-armv7.apk"
+
 
 
 
