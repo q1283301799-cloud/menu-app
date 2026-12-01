@@ -35,7 +35,7 @@ h1{font-size:26px;font-weight:600;letter-spacing:-.02em}
 .sub{color:var(--muted);font-size:13px;margin-top:4px}
 .theme-toggle{border:1px solid var(--line2);background:var(--card);border-radius:10px;width:40px;height:40px;font-size:18px;cursor:pointer;flex:0 0 auto;display:flex;align-items:center;justify-content:center;position:relative;z-index:3;color:var(--text)}
 .seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:#f0efec;border-radius:12px;padding:4px;margin-bottom:24px;position:relative;z-index:3}
-@media (min-width:720px){.seg{grid-template-columns:repeat(9,minmax(0,1fr))}}
+@media (min-width:720px){.seg{grid-template-columns:repeat(10,minmax(0,1fr))}}
 [data-theme="dark"] .seg{background:#2a2a2a}
 .seg button{min-width:0;border:0;background:none;padding:9px 4px;border-radius:9px;font-size:12.5px;font-weight:500;color:var(--muted);cursor:pointer;font-family:inherit;transition:.15s;position:relative;z-index:3;white-space:nowrap}
 .seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.07)}
@@ -457,7 +457,7 @@ body.terms-blocked{overflow:hidden}
   <header>
     <div class="title-wrap">
       <h1>菜单</h1>
-      <p class="sub">菜品 · 摇菜 · 三餐 · 周计划 · 购物 · 计时 · 备忘 · 工具</p>
+      <p class="sub">菜品 · 摇菜 · 三餐 · 周计划 · 购物 · 计时 · 备忘 · 工具 · 外观</p>
     </div>
     <button class="theme-toggle" id="themeToggle" title="切换深色模式">🌙</button>
   </header>
@@ -473,6 +473,7 @@ body.terms-blocked{overflow:hidden}
     <button data-view="timer">计时</button>
     <button data-view="memo">备忘</button>
     <button data-view="tools">工具</button>
+    <button data-view="appearance">外观</button>
     <button data-view="data">数据</button>
   </nav>
 
@@ -486,25 +487,6 @@ body.terms-blocked{overflow:hidden}
       <button class="chip fav-chip" id="favChip">★ 只看收藏</button>
     </div>
     <div class="grid" id="dishGrid"></div>
-    <div class="manage">
-      <h4>背景与外观</h4>
-      <div class="bg-preview" id="bgPreview">尚未设置背景图</div>
-      <div class="bg-actions">
-        <button class="btn" id="bgUploadBtn">选择背景图</button>
-        <button class="btn danger" id="bgClearBtn">移除背景</button>
-      </div>
-      <input type="file" id="bgFile" accept="image/*" hidden>
-      <div class="bg-controls" style="margin-top:18px">
-        <div class="ctrl">
-          <div class="ctrl-head"><span>背景透明度</span><span id="opacityVal">25%</span></div>
-          <input type="range" id="opacitySlider" min="0" max="100" value="25">
-        </div>
-        <div class="ctrl">
-          <div class="ctrl-head"><span>磨砂模糊</span><span id="blurVal">18px</span></div>
-          <input type="range" id="blurSlider" min="0" max="40" value="18">
-        </div>
-      </div>
-    </div>
   </section>
 
   <section class="view" id="v-rand">
@@ -744,6 +726,39 @@ body.terms-blocked{overflow:hidden}
       <p class="hint" style="margin:8px 0 0">
         支持 http/https。未选择目录时保存到 App 的 Downloads/menu-downloads；下载在本机完成，不经过开发者服务器。
       </p>
+    </div>
+  </section>
+
+  <section class="view" id="v-appearance">
+    <div class="card" style="margin-bottom:14px">
+      <h4>背景图</h4>
+      <div class="bg-preview" id="bgPreview" style="height:140px">尚未设置背景图</div>
+      <div class="bg-actions">
+        <button class="btn" id="bgUploadBtn">选择背景图</button>
+        <button class="btn danger" id="bgClearBtn">移除背景</button>
+      </div>
+      <input type="file" id="bgFile" accept="image/*" hidden>
+      <p class="hint" style="margin:10px 0 0">背景图只保存在本机，不会上传。</p>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <h4>背景效果</h4>
+      <div class="bg-controls">
+        <div class="ctrl">
+          <div class="ctrl-head"><span>背景透明度</span><span id="opacityVal">25%</span></div>
+          <input type="range" id="opacitySlider" min="0" max="100" value="25">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span>磨砂模糊</span><span id="blurVal">18px</span></div>
+          <input type="range" id="blurSlider" min="0" max="40" value="18">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h4>明暗模式</h4>
+      <p class="hint" style="margin:0 0 10px">深色模式会同步影响整个 App；菜谱阅读器还可以单独选择纸白、米黄或夜间背景。</p>
+      <button class="btn primary block" id="appearanceTheme" type="button">切换深色 / 浅色</button>
     </div>
   </section>
 
@@ -1778,7 +1793,10 @@ function save(){
    ========================================================= */
 function applyTheme(theme){
   document.documentElement.setAttribute('data-theme', theme);
-  $('#themeToggle').textContent = theme === 'dark' ? '☀️' : '🌙';
+  const toggle = $('#themeToggle');
+  if(toggle) toggle.textContent = theme === 'dark' ? '☀️' : '🌙';
+  const appearanceBtn = $('#appearanceTheme');
+  if(appearanceBtn) appearanceBtn.textContent = theme === 'dark' ? '切换到浅色模式' : '切换到深色模式';
 }
 function applyAnim(){
   if(!appCfg.anim){
@@ -1788,11 +1806,12 @@ function applyAnim(){
   }
 }
 function applyBg(){
-  const bg = appCfg.bg;
+  const bg = appCfg.bg || { image:'', opacity:0.25, blur:18 };
   const layer = $('#bgLayer');
   const opacityVal = $('#opacityVal');
   const blurVal = $('#blurVal');
   const preview = $('#bgPreview');
+  if(!layer || !opacityVal || !blurVal || !preview) return;
   if(bg.image){
     layer.style.backgroundImage = `url("${bg.image}")`;
     layer.style.opacity = bg.opacity;
@@ -1819,6 +1838,7 @@ $('#themeToggle').onclick = ()=>{
   saveCfg();
   applyTheme(appCfg.theme);
 };
+$('#appearanceTheme').onclick = ()=>$('#themeToggle').click();
 
 /* 背景操作（使用配置持久化） */
 $('#bgUploadBtn').onclick = ()=>$('#bgFile').click();
@@ -6061,7 +6081,7 @@ function applyLanguage(){
    使用守则 / 首次安装与更新同意
    ========================================================= */
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.0';
+const APP_VERSION_FALLBACK = '3.1';
 
 function getAppVersionKey(){
   let version = '';

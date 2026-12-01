@@ -1,4 +1,4 @@
-# Menu · 菜单
+﻿# Menu · 菜单
 
 一个**本地优先**的 Android 菜品、菜单、采购和烹饪计时应用。界面是一个单文件 WebView 应用，外层使用原生 `WebView + LocalServer`，视频播放、SAF 文件夹选择、自定义铃声等能力通过 `AndroidBridge` 调用原生实现。
 
@@ -8,11 +8,11 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.0**（versionCode 21）
+> 当前版本：**3.1**（versionCode 22）
 >
-> Release APK：[`release/menu-v3.0.apk`](release/menu-v3.0.apk)
+> Release APK：[`release/menu-v3.1.apk`](release/menu-v3.1.apk)
 >
-> SHA-256：`15c99fe0647e2a44abfd5a99523872d07300585f8ced78b5e5b6823bb1b1067d`
+> SHA-256：`89354b80a2c91d695de7e0d47066abc7de5d8b759187455fba7f750623212b06`
 
 ## 截图
 
@@ -98,10 +98,17 @@
 - 旧版拆出的菜品会保留，不会自动删除
 - PDF / EPUB 暂不支持；需要支持可后续加 EPUB 文本提取
 
-### 顶部导航
+### 顶部导航 / 背景与外观
 - 顶部选项由单行挤压改为自适应两行网格
-- 手机 5 列 × 2 行，宽屏 9 列单行
+- 手机 5 列 × 2 行，宽屏 10 列单行
 - 每个选项保留独立点击区域，不再挤在一起
+- 「背景与外观」已拆成独立选项卡：
+  - 选择/移除背景图
+  - 背景透明度 0–100%
+  - 磨砂模糊 0–40px
+  - 深色 / 浅色模式切换
+- 背景图只保存在本机，不上传
+- 外观设置持久化，重新打开 App 后恢复
 
 ### 语言切换
 - 数据页「界面语言」：简体中文 / English (Beta)
@@ -138,7 +145,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v3.0.apk`](release/menu-v3.0.apk)
+1. 下载 [`release/menu-v3.1.apk`](release/menu-v3.1.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -160,8 +167,8 @@ $env:ANDROID_HOME = "C:\Users\you\AppData\Local\Android\Sdk"
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
 
 powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
-  -VersionCode 21 `
-  -VersionName "3.0"
+  -VersionCode 22 `
+  -VersionName "3.1"
 ```
 
 或双击 `android\build.cmd`。
@@ -179,8 +186,8 @@ $env:MENU_KEY_PASS = "your-key-pass"
 powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
   -Keystore "D:\keys\menu-release.jks" `
   -KeyAlias "menu" `
-  -VersionCode 21 `
-  -VersionName "3.0"
+  -VersionCode 22 `
+  -VersionName "3.1"
 ```
 
 更多参数、签名和排错见 [`docs/BUILD.md`](docs/BUILD.md)。
@@ -210,7 +217,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v3.0.apk
+│  ├─ menu-v3.1.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -264,6 +271,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
+
 
 
 
