@@ -7953,6 +7953,8 @@ let musicDBPromise = null;
 let musicAudio = null;
 let musicUrl = null;
 let musicLoadedKey = '';
+let nativeMusicActive = false;
+let nativeMusicPaused = false;
 let musicPlaying = false;
 let musicMode = 'builtin';
 let musicIndex = 0;
@@ -8004,6 +8006,11 @@ async function deleteMusicData(id){
   }catch(e){ log.warn('删除本地音乐数据失败: ' + (e.message||e)); }
 }
 function stopMusicSource(){
+  try{
+    if(nativeMusicActive && window.AndroidBridge && AndroidBridge.stopBuiltinMusic) AndroidBridge.stopBuiltinMusic();
+  }catch(e){}
+  nativeMusicActive = false;
+  nativeMusicPaused = false;
   musicPlaying = false;
   if(musicAudio){
     try{ musicAudio.pause(); }catch(e){}
@@ -8129,6 +8136,9 @@ function openMusicActions(track){
 }
 async function playMusic(){
   const key = currentMusicKey();
+  if(nativeMusicActive && musicMode === 'builtin' && nativeMusicPaused){
+    try{ AndroidBridge.resumeBuiltinMusic(); musicPlaying = true; nativeMusicPaused = false; updateMusicUI(); return; }catch(e){}
+  }
   if(musicAudio && musicLoadedKey === key){
     try{
       await musicAudio.play();
@@ -8142,6 +8152,20 @@ async function playMusic(){
   const track = BUILTIN_MUSIC[musicIndex];
   stopMusicSource();
   musicPlaying = false;
+  if(musicMode === 'builtin' && window.AndroidBridge && AndroidBridge.playBuiltinMusic){
+    try{
+      const ok = AndroidBridge.playBuiltinMusic(track.file || '');
+      if(ok){
+        nativeMusicActive = true;
+        nativeMusicPaused = false;
+        try{ AndroidBridge.setBuiltinMusicVolume((+$('#musicVolume')?.value || 55) / 100); }catch(e){}
+        musicLoadedKey = key;
+        musicPlaying = true;
+        updateMusicUI();
+        return;
+      }
+    }catch(e){ log.warn('原生音乐播放失败，回退 WebView: ' + (e.message||e)); }
+  }
   try{
     if(musicMode === 'custom'){
       const item = (state.music||[])[musicIndex];
@@ -8194,6 +8218,13 @@ async function playMusic(){
   }
 }
 function pauseMusic(){
+  if(nativeMusicActive && window.AndroidBridge && AndroidBridge.pauseBuiltinMusic){
+    try{ AndroidBridge.pauseBuiltinMusic(); }catch(e){}
+    nativeMusicPaused = true;
+    musicPlaying = false;
+    updateMusicUI();
+    return;
+  }
   if(musicAudio){ try{ musicAudio.pause(); }catch(e){} }
   musicPlaying = false;
   updateMusicUI();
@@ -8276,6 +8307,9 @@ $('#musicShuffle').onclick = ()=>{
 };
 $('#musicVolume').oninput = ()=>{
   const v = (+$('#musicVolume').value || 0) / 100;
+  if(nativeMusicActive && window.AndroidBridge && AndroidBridge.setBuiltinMusicVolume){
+    try{ AndroidBridge.setBuiltinMusicVolume(v); }catch(e){}
+  }
   if(musicAudio) musicAudio.volume = v;
 };
 let musicSleepTimer = null;
@@ -8883,7 +8917,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.17';
+const APP_VERSION_FALLBACK = '3.18';
 
 function getAppVersionKey(){
   let version = '';

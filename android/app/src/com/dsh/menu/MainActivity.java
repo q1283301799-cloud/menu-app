@@ -125,6 +125,7 @@ public class MainActivity extends Activity {
     private String pendingFolderKind;
     private ProgressDialog importDialog;
     private volatile MediaPlayer alarmPlayer;
+    private volatile MediaPlayer builtinMusicPlayer;
     private volatile boolean downloadCancelled = false;
     private volatile long lastDownloadNotify = 0;
     private static boolean crashHandlerInstalled = false;
@@ -777,6 +778,7 @@ public class MainActivity extends Activity {
         stopAlarmInternal();
         stopCompassInternal();
         stopAltimeterInternal();
+        stopBuiltinMusicInternal();
         if (p2pBinder != null) {
             try { p2pBinder.setListener(null); } catch (Throwable ignored) { }
         }
@@ -794,6 +796,15 @@ public class MainActivity extends Activity {
             web = null;
         }
         super.onDestroy();
+    }
+
+    private void stopBuiltinMusicInternal() {
+        MediaPlayer mp = builtinMusicPlayer;
+        builtinMusicPlayer = null;
+        if (mp != null) {
+            try { mp.stop(); } catch (Throwable ignored) { }
+            try { mp.release(); } catch (Throwable ignored) { }
+        }
     }
 
     private String safe(String value) {
@@ -1296,6 +1307,81 @@ public class MainActivity extends Activity {
                 return result.toString();
             } finally {
                 if (conn != null) conn.disconnect();
+            }
+        }
+
+        @JavascriptInterface
+        public boolean playBuiltinMusic(String assetPath) {
+            try {
+                if (assetPath == null || !assetPath.startsWith("music/")) return false;
+                String fileName = assetPath.substring("music/".length()).replaceAll("[^a-zA-Z0-9._-]", "_");
+                File cache = new File(getCacheDir(), "builtin_" + fileName);
+                if (!cache.exists() || cache.length() == 0) {
+                    InputStream is = getAssets().open(assetPath);
+                    FileOutputStream fos = new FileOutputStream(cache);
+                    byte[] buf = new byte[16384];
+                    int n;
+                    while ((n = is.read(buf)) > 0) fos.write(buf, 0, n);
+                    is.close();
+                    fos.close();
+                }
+                stopBuiltinMusicInternal();
+                MediaPlayer mp = new MediaPlayer();
+                mp.setDataSource(cache.getAbsolutePath());
+                mp.setLooping(true);
+                mp.setVolume(1f, 1f);
+                mp.prepare();
+                mp.start();
+                builtinMusicPlayer = mp;
+                return true;
+            } catch (Throwable e) {
+                stopBuiltinMusicInternal();
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public void pauseBuiltinMusic() {
+            try {
+                if (builtinMusicPlayer != null && builtinMusicPlayer.isPlaying()) builtinMusicPlayer.pause();
+            } catch (Throwable ignored) { }
+        }
+
+        @JavascriptInterface
+        public void resumeBuiltinMusic() {
+            try {
+                if (builtinMusicPlayer != null && !builtinMusicPlayer.isPlaying()) builtinMusicPlayer.start();
+            } catch (Throwable ignored) { }
+        }
+
+        @JavascriptInterface
+        public void stopBuiltinMusic() {
+            stopBuiltinMusicInternal();
+        }
+
+        @JavascriptInterface
+        public void setBuiltinMusicVolume(double value) {
+            try {
+                float v = (float) Math.max(0, Math.min(1, value));
+                if (builtinMusicPlayer != null) builtinMusicPlayer.setVolume(v, v);
+            } catch (Throwable ignored) { }
+        }
+
+        @JavascriptInterface
+        public boolean isBuiltinMusicPlaying() {
+            try {
+                return builtinMusicPlayer != null && builtinMusicPlayer.isPlaying();
+            } catch (Throwable e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public int getBuiltinMusicPosition() {
+            try {
+                return builtinMusicPlayer == null ? 0 : builtinMusicPlayer.getCurrentPosition();
+            } catch (Throwable e) {
+                return 0;
             }
         }
 
