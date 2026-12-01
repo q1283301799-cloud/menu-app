@@ -124,13 +124,52 @@ final class LocalServer implements Runnable {
                         "Content-Length: " + body.length + "\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
                 out.write(body);
             } else {
-                out.write(("HTTP/1.1 200 OK\r\nContent-Type: " + mime(assetPath) + "\r\n" +
-                        "Content-Length: " + data.length + "\r\n" +
-                        "Cache-Control: no-store\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
-                out.write(data);
+                serveAsset(out, assetPath, data, range);
             }
             out.flush();
         } catch (Exception ignored) {
+        }
+    }
+
+    private void serveAsset(OutputStream out, String assetPath, byte[] data, String range) throws IOException {
+        int total = data.length;
+        int start = 0;
+        int end = total - 1;
+        boolean partial = false;
+        if (range != null && range.startsWith("bytes=")) {
+            String spec = range.substring("bytes=".length()).split(",")[0].trim();
+            String[] bounds = spec.split("-", -1);
+            try {
+                if (bounds.length == 2) {
+                    if (!bounds[0].isEmpty()) {
+                        start = Integer.parseInt(bounds[0].trim());
+                        if (!bounds[1].isEmpty()) end = Integer.parseInt(bounds[1].trim());
+                    } else if (!bounds[1].isEmpty()) {
+                        int suffix = Integer.parseInt(bounds[1].trim());
+                        start = Math.max(0, total - suffix);
+                        end = total - 1;
+                    }
+                    partial = start >= 0 && start < total && end >= start;
+                    if (partial) end = Math.min(end, total - 1);
+                }
+            } catch (NumberFormatException ignored) {
+                partial = false;
+            }
+        }
+        if (partial) {
+            int length = end - start + 1;
+            out.write(("HTTP/1.1 206 Partial Content\r\nContent-Type: " + mime(assetPath) + "\r\n" +
+                    "Accept-Ranges: bytes\r\n" +
+                    "Content-Range: bytes " + start + "-" + end + "/" + total + "\r\n" +
+                    "Content-Length: " + length + "\r\n" +
+                    "Cache-Control: no-store\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+            out.write(data, start, length);
+        } else {
+            out.write(("HTTP/1.1 200 OK\r\nContent-Type: " + mime(assetPath) + "\r\n" +
+                    "Accept-Ranges: bytes\r\n" +
+                    "Content-Length: " + total + "\r\n" +
+                    "Cache-Control: no-store\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+            out.write(data);
         }
     }
 

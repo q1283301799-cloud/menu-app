@@ -219,6 +219,7 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(false);
         s.setSupportZoom(false);
         s.setTextZoom(100);
+        s.setMediaPlaybackRequiresUserGesture(false);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         }

@@ -961,6 +961,7 @@ body.terms-blocked{overflow:hidden}
         <button class="btn" id="musicNext" type="button">⏭</button>
       </div>
       <button class="btn block" id="musicFloatShow" type="button" style="display:none;margin-bottom:10px">显示悬浮唱片播放器</button>
+      <button class="btn block" id="musicShuffle" type="button" style="margin-bottom:10px">随机播放：关</button>
       <label>音量
         <input type="range" id="musicVolume" min="0" max="100" value="55">
       </label>
@@ -1495,6 +1496,7 @@ const DEFAULT_CFG = {
   navOrder: [],
   musicFloatVisible: true,
   musicFloatPos: null,
+  musicShuffle: false,
   toolsTab: 'all',
   bg: { image: '', opacity: 0.25, blur: 18 }
 };
@@ -7595,23 +7597,35 @@ async function playMusic(){
       musicAudio = new Audio(musicUrl);
     }else{
       if(!track || !track.file) throw new Error('内置音频不存在');
-      musicUrl = track.file;
+      try{
+        musicUrl = new URL(track.file, location.href).href;
+      }catch(e){
+        musicUrl = track.file;
+      }
       musicAudio = new Audio(musicUrl);
     }
-    musicAudio.loop = true;
-    musicAudio.volume = (+$('#musicVolume')?.value || 55) / 100;
-    musicAudio.onerror = ()=>{
+    const audioEl = musicAudio;
+    audioEl.loop = true;
+    audioEl.volume = (+$('#musicVolume')?.value || 55) / 100;
+    audioEl.onerror = ()=>{
+      if(musicAudio !== audioEl) return;
       musicPlaying = false;
       updateMusicUI();
       toast('音频加载失败');
     };
-    musicAudio.onpause = ()=>{
+    audioEl.onpause = ()=>{
+      if(musicAudio !== audioEl) return;
       if(musicPlaying){
         musicPlaying = false;
         updateMusicUI();
       }
     };
-    await musicAudio.play();
+    audioEl.onplay = ()=>{
+      if(musicAudio !== audioEl) return;
+      musicPlaying = true;
+      updateMusicUI();
+    };
+    await audioEl.play();
     musicLoadedKey = key;
     musicPlaying = true;
     updateMusicUI();
@@ -7638,29 +7652,74 @@ $('#musicPlay').onclick = ()=>{
   if(musicPlaying) pauseMusic();
   else playMusic();
 };
-$('#musicPrev').onclick = ()=>{
-  if(musicMode === 'builtin'){
-    musicIndex = (musicIndex - 1 + BUILTIN_MUSIC.length) % BUILTIN_MUSIC.length;
-  }else if(musicIndex > 0){
-    musicIndex--;
-  }else{
-    musicMode = 'builtin';
-    musicIndex = BUILTIN_MUSIC.length - 1;
+let musicShuffleHistory = [];
+function musicKeyOf(mode, index){ return mode + ':' + index; }
+function allMusicTracks(){
+  const list = BUILTIN_MUSIC.map((t,i)=>({ mode:'builtin', index:i, name:t.name }));
+  (state.music||[]).forEach((m,i)=>list.push({ mode:'custom', index:i, name:m.name }));
+  return list;
+}
+function updateMusicShuffleUI(){
+  const btn = $('#musicShuffle');
+  if(!btn) return;
+  btn.textContent = '随机播放：' + (appCfg.musicShuffle ? '开' : '关');
+  btn.classList.toggle('primary', !!appCfg.musicShuffle);
+}
+function randomMusicTrack(){
+  const list = allMusicTracks();
+  if(list.length <= 1) return list[0] || null;
+  const current = musicKeyOf(musicMode, musicIndex);
+  const pool = list.filter(t=>musicKeyOf(t.mode,t.index) !== current);
+  return pool[Math.floor(Math.random()*pool.length)] || list[0];
+}
+function stepMusic(direction){
+  if(!appCfg.musicShuffle){
+    if(direction < 0){
+      if(musicMode === 'builtin'){
+        musicIndex = (musicIndex - 1 + BUILTIN_MUSIC.length) % BUILTIN_MUSIC.length;
+      }else if(musicIndex > 0){
+        musicIndex--;
+      }else{
+        musicMode = 'builtin';
+        musicIndex = BUILTIN_MUSIC.length - 1;
+      }
+    }else{
+      if(musicMode === 'builtin'){
+        if(musicIndex < BUILTIN_MUSIC.length - 1) musicIndex++;
+        else if((state.music||[]).length){ musicMode='custom'; musicIndex=0; }
+        else musicIndex = 0;
+      }else if(musicIndex < (state.music||[]).length - 1){
+        musicIndex++;
+      }else{
+        musicMode = 'builtin';
+        musicIndex = 0;
+      }
+    }
+    selectMusic(musicMode, musicIndex, musicPlaying);
+    return;
   }
-  selectMusic(musicMode, musicIndex, musicPlaying);
-};
-$('#musicNext').onclick = ()=>{
-  if(musicMode === 'builtin'){
-    if(musicIndex < BUILTIN_MUSIC.length - 1) musicIndex++;
-    else if((state.music||[]).length){ musicMode='custom'; musicIndex=0; }
-    else musicIndex = 0;
-  }else if(musicIndex < (state.music||[]).length - 1){
-    musicIndex++;
-  }else{
-    musicMode = 'builtin';
-    musicIndex = 0;
+  let pick = null;
+  if(direction < 0 && musicShuffleHistory.length){
+    pick = musicShuffleHistory.pop();
   }
+  if(!pick){
+    if(direction > 0) musicShuffleHistory.push({ mode:musicMode, index:musicIndex });
+    pick = randomMusicTrack();
+  }
+  if(!pick) return;
+  musicMode = pick.mode;
+  musicIndex = pick.index;
+  if(musicShuffleHistory.length > 60) musicShuffleHistory = musicShuffleHistory.slice(-60);
   selectMusic(musicMode, musicIndex, musicPlaying);
+}
+$('#musicPrev').onclick = ()=>stepMusic(-1);
+$('#musicNext').onclick = ()=>stepMusic(1);
+$('#musicShuffle').onclick = ()=>{
+  appCfg.musicShuffle = !appCfg.musicShuffle;
+  musicShuffleHistory = [];
+  saveCfg();
+  updateMusicShuffleUI();
+  toast(appCfg.musicShuffle ? '已开启随机播放' : '已关闭随机播放');
 };
 $('#musicVolume').oninput = ()=>{
   const v = (+$('#musicVolume').value || 0) / 100;
@@ -8271,7 +8330,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.13';
+const APP_VERSION_FALLBACK = '3.14';
 
 function getAppVersionKey(){
   let version = '';
@@ -8406,6 +8465,7 @@ function ensureTermsConsent(){
     updateMusicDirInfo();
     renderMusicList();
     updateMusicUI();
+    updateMusicShuffleUI();
     renderMemos();
     refreshToolInfo();
     initToolsGroups();
