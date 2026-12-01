@@ -1,0 +1,266 @@
+package com.dsh.menu;
+
+import android.content.res.AssetManager;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.URLDecoder;
+import java.util.Locale;
+
+/**
+ * Serves the bundled web assets on 127.0.0.1 so the page runs on a real http origin.
+ * Also serves user video files from the app's media directory, with HTTP Range support
+ * so <video> and MediaPlayer can seek.
+ */
+final class LocalServer implements Runnable {
+
+    /**
+     * 固定端口非常重要：WebView 的 localStorage / IndexedDB 按 origin 隔离，
+     * 而 origin 包含端口。以前用 new ServerSocket(0) 每次启动端口都变，
+     * 结果就是每次打开 App 都像新安装一样，之前的数据全部看不到。
+     */
+    private static final int LOOPBACK_PORT = 18765;
+
+    private final AssetManager assets;
+    private final String entry;
+    private final File mediaDir;
+    private ServerSocket socket;
+    private Thread thread;
+    private volatile boolean running = true;
+
+    LocalServer(AssetManager assets, String entry, File mediaDir) {
+        this.assets = assets;
+        this.entry = entry;
+        this.mediaDir = mediaDir;
+    }
+
+    void start() throws IOException {
+        ServerSocket s = new ServerSocket();
+        s.setReuseAddress(true);
+        s.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), LOOPBACK_PORT), 8);
+        socket = s;
+        thread = new Thread(this, "asset-server");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    int getPort() {
+        return socket.getLocalPort();
+    }
+
+    void stop() {
+        running = false;
+        try {
+            if (socket != null) socket.close();
+        } catch (IOException ignored) {
+        }
+    }
+
+    @Override
+    public void run() {
+        while (running) {
+            Socket c = null;
+            try {
+                c = socket.accept();
+                handle(c);
+            } catch (IOException e) {
+                if (!running) return;
+            } finally {
+                if (c != null) {
+                    try { c.close(); } catch (IOException ignored) { }
+                }
+            }
+        }
+    }
+
+    private void handle(Socket c) {
+        try {
+            BufferedReader in = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
+            String requestLine = in.readLine();
+            if (requestLine == null) return;
+
+            String[] parts = requestLine.split(" ");
+            String method = parts.length >= 1 ? parts[0] : "GET";
+            String path = parts.length >= 2 ? parts[1] : "/";
+
+            String range = null;
+            String header;
+            while ((header = in.readLine()) != null && !header.isEmpty()) {
+                int colon = header.indexOf(':');
+                if (colon > 0 && header.substring(0, colon).trim().equalsIgnoreCase("Range")) {
+                    range = header.substring(colon + 1).trim();
+                }
+            }
+
+            if (path.equals("/") || path.isEmpty()) path = "/" + entry;
+            path = URLDecoder.decode(path, "UTF-8");
+            if (path.contains("..")) path = "/" + entry;
+
+            String assetPath = path.startsWith("/") ? path.substring(1) : path;
+            int q = assetPath.indexOf('?');
+            if (q >= 0) assetPath = assetPath.substring(0, q);
+
+            OutputStream out = c.getOutputStream();
+
+            if (assetPath.startsWith("media/")) {
+                serveMedia(out, assetPath.substring("media/".length()), range, method);
+                return;
+            }
+
+            byte[] data = readAsset(assetPath);
+            if (data == null) {
+                byte[] body = "Not Found".getBytes("UTF-8");
+                out.write(("HTTP/1.1 404 Not Found\r\nContent-Type: text/plain; charset=utf-8\r\n" +
+                        "Content-Length: " + body.length + "\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+                out.write(body);
+            } else {
+                out.write(("HTTP/1.1 200 OK\r\nContent-Type: " + mime(assetPath) + "\r\n" +
+                        "Content-Length: " + data.length + "\r\n" +
+                        "Cache-Control: no-store\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+                out.write(data);
+            }
+            out.flush();
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void serveMedia(OutputStream out, String name, String range, String method) throws IOException {
+        if (mediaDir == null || !name.matches("[A-Za-z0-9._-]+")) {
+            writeNotFound(out);
+            return;
+        }
+        File file = new File(mediaDir, name);
+        if (!file.isFile()) {
+            writeNotFound(out);
+            return;
+        }
+
+        long size = file.length();
+        long start = 0;
+        long end = size - 1;
+        boolean partial = false;
+
+        if (range != null && range.startsWith("bytes=")) {
+            try {
+                String spec = range.substring(6).trim();
+                int dash = spec.indexOf('-');
+                if (dash >= 0) {
+                    String a = spec.substring(0, dash).trim();
+                    String b = spec.substring(dash + 1).trim();
+                    if (a.isEmpty()) {
+                        long suffix = Long.parseLong(b);
+                        start = Math.max(0, size - suffix);
+                    } else {
+                        start = Long.parseLong(a);
+                        if (!b.isEmpty()) end = Long.parseLong(b);
+                    }
+                    end = Math.min(end, size - 1);
+                    if (start < 0 || start > end || start >= size) {
+                        out.write(("HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */" + size +
+                                "\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+                        out.flush();
+                        return;
+                    }
+                    partial = true;
+                }
+            } catch (Exception ignored) {
+                partial = false;
+                start = 0;
+                end = size - 1;
+            }
+        }
+
+        long length = end - start + 1;
+        String mime = mime(name);
+        String header = "HTTP/1.1 " + (partial ? "206 Partial Content" : "200 OK") + "\r\n" +
+                "Content-Type: " + mime + "\r\n" +
+                "Content-Length: " + length + "\r\n" +
+                "Accept-Ranges: bytes\r\n" +
+                (partial ? "Content-Range: bytes " + start + "-" + end + "/" + size + "\r\n" : "") +
+                "Cache-Control: no-store\r\n" +
+                "Connection: close\r\n\r\n";
+        out.write(header.getBytes("UTF-8"));
+
+        if ("HEAD".equalsIgnoreCase(method)) {
+            out.flush();
+            return;
+        }
+
+        FileInputStream fis = new FileInputStream(file);
+        try {
+            long skip = start;
+            while (skip > 0) {
+                long n = fis.skip(skip);
+                if (n <= 0) break;
+                skip -= n;
+            }
+            byte[] buf = new byte[8192];
+            long remaining = length;
+            while (remaining > 0) {
+                int read = fis.read(buf, 0, (int) Math.min(buf.length, remaining));
+                if (read < 0) break;
+                out.write(buf, 0, read);
+                remaining -= read;
+            }
+            out.flush();
+        } finally {
+            fis.close();
+        }
+    }
+
+    private void writeNotFound(OutputStream out) throws IOException {
+        byte[] body = "Not Found".getBytes("UTF-8");
+        out.write(("HTTP/1.1 404 Not Found\r\nContent-Type: text/plain; charset=utf-8\r\n" +
+                "Content-Length: " + body.length + "\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+        out.write(body);
+        out.flush();
+    }
+
+    private byte[] readAsset(String path) {
+        InputStream is = null;
+        try {
+            is = assets.open(path);
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = is.read(buf)) > 0) {
+                bos.write(buf, 0, n);
+            }
+            return bos.toByteArray();
+        } catch (IOException e) {
+            return null;
+        } finally {
+            if (is != null) {
+                try { is.close(); } catch (IOException ignored) { }
+            }
+        }
+    }
+
+    private static String mime(String p) {
+        String s = p.toLowerCase(Locale.US);
+        if (s.endsWith(".html") || s.endsWith(".htm")) return "text/html; charset=utf-8";
+        if (s.endsWith(".js")) return "application/javascript; charset=utf-8";
+        if (s.endsWith(".css")) return "text/css; charset=utf-8";
+        if (s.endsWith(".json")) return "application/json; charset=utf-8";
+        if (s.endsWith(".png")) return "image/png";
+        if (s.endsWith(".jpg") || s.endsWith(".jpeg")) return "image/jpeg";
+        if (s.endsWith(".webp")) return "image/webp";
+        if (s.endsWith(".svg")) return "image/svg+xml";
+        if (s.endsWith(".ico")) return "image/x-icon";
+        if (s.endsWith(".mp4") || s.endsWith(".m4v")) return "video/mp4";
+        if (s.endsWith(".webm")) return "video/webm";
+        if (s.endsWith(".mov")) return "video/quicktime";
+        if (s.endsWith(".woff2")) return "font/woff2";
+        return "application/octet-stream";
+    }
+}

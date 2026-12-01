@@ -1,0 +1,50 @@
+# 发布检查清单
+
+每发布一个版本，按顺序确认：
+
+## 版本与守则
+
+- [ ] `android/app/AndroidManifest.xml` 的 `versionCode` / `versionName` 已递增
+- [ ] `android/build.ps1` 默认 `VersionCode` / `VersionName` 已同步
+- [ ] `README.md`、`CHANGELOG.md` 版本号已更新
+- [ ] 如果修改了使用守则正文，`index.html` 的 `TERMS_VERSION` 已递增
+- [ ] 守则版本与 `docs/TERMS.md`、`docs/PRIVACY.md` 一致
+
+## 构建
+
+- [ ] 使用目标 keystore 构建，确认签名证书指纹符合预期
+- [ ] `aapt2 dump badging` 检查包名、versionCode、versionName
+- [ ] `apksigner verify --print-certs` 通过
+- [ ] `Get-FileHash -Algorithm SHA256` 记录哈希
+
+## 功能回归
+
+- [ ] 首次安装：使用守则弹出，未同意不能进入
+- [ ] 版本更新：使用守则再次弹出
+- [ ] 拒绝守则：应用退出
+- [ ] 添加菜品、编辑、删除
+- [ ] 随机菜单：总餐品数 + 分类权重
+- [ ] 加入早餐/午餐/晚餐去重
+- [ ] 多计时器添加、暂停、继续、删除
+- [ ] 到点循环响铃，「停止铃声」可打断
+- [ ] 系统铃声/自定义音频/试听/恢复默认
+- [ ] 备份/导出文件夹选择与写入
+- [ ] 视频导入、播放、拖动进度、删除
+- [ ] 旧视频 base64 迁移
+- [ ] 退出/重开数据仍存在
+
+## 仓库
+
+- [ ] 没有提交 `*.jks`、`*.keystore`、密码、个人路径
+- [ ] `android/build/`、`android/menu.apk` 未提交
+- [ ] `release/` 中 APK 与 `SHA256SUMS.txt` 一致
+- [ ] README 截图与实际 UI 一致
+- [ ] `git status` 无意外文件
+
+## GitHub Release
+
+- [ ] Tag 形如 `v2.1`
+- [ ] 上传 `menu-v2.1.apk`
+- [ ] Release Notes 来自 `CHANGELOG.md`
+- [ ] 附 SHA-256
+- [ ] 说明签名与升级限制

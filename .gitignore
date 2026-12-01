@@ -1,0 +1,38 @@
+# Build outputs
+android/build/
+android/menu.apk
+android/menu.apk.idsig
+android/**/bin/
+android/**/obj/
+
+# Signing material — never commit
+android/keystore/
+*.jks
+*.keystore
+*.p12
+*.pfx
+
+# Local SDK / JDK copies
+android/tools/
+tools/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*~
+
+# Logs / temporary
+*.log
+*.tmp
+*.bak
+*.orig
+.venv/
+node_modules/
+
+# Keep the published release APK
+!release/
+!release/*.apk

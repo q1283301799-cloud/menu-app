@@ -1,0 +1,3915 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>菜单</title>
+<link rel="icon" href="data:,">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#fafaf9; --card:#fff; --line:#ebe9e5; --line2:#e3e0db;
+  --text:#171717; --muted:#8f8c85; --faint:#c4c1b9;
+  --r:14px; --bg-opacity:0.25; --bg-blur:18px;
+  --danger:#c0392b; --ok:#4caf50; --warn:#f5a623;
+}
+[data-theme="dark"]{
+  --bg:#141414; --card:#1e1e1e; --line:#2a2a2a; --line2:#333;
+  --text:#f0f0f0; --muted:#8a8a8a; --faint:#5a5a5a;
+}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--text);font-size:15px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;min-height:100vh;position:relative;overflow-x:hidden;
+  transition:background .2s,color .2s;
+}
+.bg-layer{position:fixed;inset:0;z-index:0;background-size:cover;background-position:center;background-repeat:no-repeat;opacity:var(--bg-opacity);transition:opacity .2s;pointer-events:none}
+.bg-blur{position:fixed;inset:0;z-index:1;backdrop-filter:blur(var(--bg-blur));-webkit-backdrop-filter:blur(var(--bg-blur));background:rgba(250,250,249,.55);pointer-events:none;transition:background .2s}
+[data-theme="dark"] .bg-blur{background:rgba(20,20,20,.6)}
+.wrap{position:relative;z-index:2;max-width:720px;margin:0 auto;padding:28px 18px 60px}
+header{margin-bottom:22px;display:flex;align-items:flex-start;gap:12px}
+header .title-wrap{flex:1}
+h1{font-size:26px;font-weight:600;letter-spacing:-.02em}
+.sub{color:var(--muted);font-size:13px;margin-top:4px}
+.theme-toggle{border:1px solid var(--line2);background:var(--card);border-radius:10px;width:40px;height:40px;font-size:18px;cursor:pointer;flex:0 0 auto;display:flex;align-items:center;justify-content:center;position:relative;z-index:3;color:var(--text)}
+.seg{display:flex;background:#f0efec;border-radius:12px;padding:3px;margin-bottom:24px;position:relative;z-index:3;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+[data-theme="dark"] .seg{background:#2a2a2a}
+.seg button{flex:1;border:0;background:none;padding:9px 4px;border-radius:9px;font-size:12.5px;font-weight:500;color:var(--muted);cursor:pointer;font-family:inherit;transition:.15s;position:relative;z-index:3;white-space:nowrap}
+.seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.07)}
+[data-theme="dark"] .seg button.on{background:#3a3a3a}
+.view{display:none;position:relative;z-index:2}
+.view.on{display:block}
+.bar{display:flex;gap:10px;margin-bottom:14px;position:relative;z-index:3;flex-wrap:wrap}
+.bar > input[type=search],.bar > input[type=text]{flex:1 1 0;width:auto;min-width:0}
+.hint{color:var(--faint);font-size:12px;font-weight:400;margin-left:6px}
+.empty{color:var(--faint);font-size:14px}
+.block{width:100%;display:block}
+input[type=text],input[type=search],input[type=date],input[type=number],select,textarea{width:100%;padding:11px 13px;border:1px solid var(--line2);border-radius:10px;font-size:15px;font-family:inherit;color:var(--text);background:var(--card);outline:none;transition:border-color .15s;position:relative;z-index:3}
+input:focus,select:focus,textarea:focus{border-color:var(--text)}
+textarea{resize:vertical;line-height:1.6}
+input[type=date]{-webkit-appearance:none;appearance:none}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--text);cursor:pointer;position:relative;z-index:3}
+input[type=file]{font-size:13px;position:relative;z-index:3}
+input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer;position:relative;z-index:3}
+.btn{padding:11px 18px;border-radius:10px;border:1px solid var(--line2);background:var(--card);color:var(--text);font-size:14px;font-weight:500;font-family:inherit;cursor:pointer;transition:.12s;white-space:nowrap;position:relative;z-index:3;min-height:42px}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--text);border-color:var(--text);color:var(--bg)}
+.btn.danger{color:var(--danger)}
+.btn.ok{color:var(--ok)}
+.btn.icon{width:44px;height:44px;padding:0;font-size:19px;flex:0 0 auto;border-radius:12px}
+.btn.sm{padding:7px 12px;font-size:13px;min-height:32px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;margin-bottom:18px;scrollbar-width:none;position:relative;z-index:3}
+.chips::-webkit-scrollbar{display:none}
+.chip{padding:7px 15px;border-radius:20px;border:0;background:#f1f0ed;color:#6b6862;font-size:13px;font-family:inherit;cursor:pointer;white-space:nowrap;transition:.15s;position:relative;z-index:3;min-height:32px}
+[data-theme="dark"] .chip{background:#2a2a2a;color:#aaa}
+.chip.on{background:var(--text);color:var(--bg)}
+.chip.fav-chip{border:1px solid var(--warn);color:var(--warn)}
+.chip.fav-chip.on{background:var(--warn);color:#fff;border-color:var(--warn)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 14px;position:relative;z-index:2}
+.dish{cursor:pointer;position:relative;z-index:2}
+.cover{position:relative;aspect-ratio:1;border-radius:var(--r);overflow:hidden;background:#f1f0ed;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:26px;color:#d5d2ca;transition:.2s}
+[data-theme="dark"] .cover{background:#2a2a2a;border-color:#333}
+.dish:active .cover{transform:scale(.97)}
+.cover img{width:100%;height:100%;object-fit:cover}
+.cover .vbadge{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.72);color:#fff;font-size:10px;padding:2px 7px;border-radius:6px;letter-spacing:.02em}
+.cover .fav-badge{position:absolute;left:6px;top:6px;background:rgba(255,193,7,.9);color:#333;font-size:11px;padding:2px 6px;border-radius:6px;font-weight:600}
+.dish h4{font-size:14px;font-weight:500;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dish p{font-size:12px;color:var(--muted);margin-top:1px;display:flex;align-items:center;gap:4px}
+.dish .stars{color:var(--warn);font-size:11px}
+.grid .empty{grid-column:1/-1;text-align:center;padding:50px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;position:relative;z-index:2}
+.lbl{font-size:13px;color:var(--muted);margin-bottom:10px;display:block}
+.row{display:flex;align-items:center;gap:12px;margin:16px 0;position:relative;z-index:3;flex-wrap:wrap}
+.stepper{display:flex;align-items:center;border:1px solid var(--line2);border-radius:10px;overflow:hidden;position:relative;z-index:3}
+.stepper button{width:36px;height:36px;border:0;background:var(--card);font-size:17px;color:var(--text);cursor:pointer;font-family:inherit;position:relative;z-index:3}
+.stepper button:active{background:#f5f4f1}
+[data-theme="dark"] .stepper button:active{background:#333}
+.stepper span{width:38px;text-align:center;font-size:14px;font-weight:500}
+.weight-box{display:flex;flex-direction:column;gap:8px;margin:8px 0 10px;position:relative;z-index:3}
+.weight-row{display:flex;align-items:center;gap:10px}
+.weight-row .wname{flex:1;min-width:0;font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.weight-row input{width:82px;flex:0 0 auto;padding:7px 9px;text-align:right}
+.weight-head{display:flex;align-items:center;gap:8px;margin:12px 0 4px}
+.result{min-height:110px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:20px}
+.rcard{background:#f5f4f1;border-radius:var(--r);padding:16px 28px;text-align:center;animation:pop .3s ease-out}
+[data-theme="dark"] .rcard{background:#2a2a2a}
+.rcard b{display:block;font-size:17px;font-weight:600}
+.rcard span{font-size:12px;color:var(--muted)}
+.rcard.roll{font-size:17px;font-weight:600;color:#9b9890;background:#f5f4f1}
+[data-theme="dark"] .rcard.roll{background:#2a2a2a;color:#666}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+.meal{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:10px;position:relative;z-index:2}
+.meal-head{display:flex;align-items:center;gap:8px;margin-bottom:12px;position:relative;z-index:3;flex-wrap:wrap}
+.meal-head b{font-size:14px;font-weight:600}
+.sp{flex:1}
+.mini{border:0;background:#f4f3f0;color:#6b6862;border-radius:8px;padding:5px 11px;font-size:12px;font-family:inherit;cursor:pointer;position:relative;z-index:3;min-height:32px}
+[data-theme="dark"] .mini{background:#2a2a2a;color:#aaa}
+.mini:active{background:#eae9e5}
+[data-theme="dark"] .mini:active{background:#333}
+.pills{display:flex;flex-wrap:wrap;gap:8px;position:relative;z-index:3}
+.pill{display:inline-flex;align-items:center;gap:6px;background:#f5f4f1;border-radius:9px;padding:6px 6px 6px 12px;font-size:13.5px;cursor:pointer;position:relative;z-index:3}
+[data-theme="dark"] .pill{background:#2a2a2a}
+.pill .x{border:0;background:none;color:var(--faint);font-size:15px;line-height:1;cursor:pointer;padding:2px 5px;font-family:inherit;position:relative;z-index:3}
+.pill .x:active{color:var(--danger)}
+.modal{position:fixed;inset:0;background:rgba(20,18,15,.32);z-index:50;display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+[data-theme="dark"] .modal{background:rgba(0,0,0,.6)}
+.terms-gate{
+  position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
+  padding:18px;background:rgba(15,14,12,.72);backdrop-filter:blur(5px);
+}
+.terms-gate[hidden]{display:none}
+.terms-card{
+  width:min(560px,100%);max-height:calc(100vh - 36px);display:flex;flex-direction:column;
+  background:var(--card);color:var(--text);border:1px solid var(--line);
+  border-radius:18px;overflow:hidden;box-shadow:0 20px 70px rgba(0,0,0,.35);
+}
+.terms-head{padding:18px 20px 10px}
+.terms-kicker{font-size:11px;letter-spacing:.14em;color:var(--muted);font-weight:600}
+.terms-head h2{margin:6px 0 4px;font-size:20px}
+.terms-version{font-size:12px;color:var(--muted);margin:0;word-break:break-all}
+.terms-scroll{overflow:auto;padding:0 20px 14px;font-size:13px;line-height:1.7;color:var(--muted);-webkit-overflow-scrolling:touch}
+.terms-scroll h3{color:var(--text);font-size:14px;margin:14px 0 6px}
+.terms-scroll p{margin:0 0 8px}
+.terms-scroll ul{margin:0 0 8px;padding-left:18px}
+.terms-scroll li{margin:0 0 4px}
+.terms-check{display:flex;gap:9px;align-items:flex-start;padding:12px 20px;border-top:1px solid var(--line);font-size:13px;line-height:1.5;cursor:pointer}
+.terms-check input{margin-top:2px;flex:0 0 auto}
+.terms-hint{padding:0 20px 8px;color:var(--danger);font-size:12px;margin:0}
+.terms-actions{display:flex;gap:10px;padding:12px 20px 18px}
+.terms-actions .btn{flex:1}
+body.terms-blocked{overflow:hidden}
+.modal.show{display:flex}
+.sheet{background:var(--card);border-radius:22px;width:100%;max-width:460px;max-height:88vh;overflow-y:auto;padding:24px;animation:pop .22s ease-out;-webkit-overflow-scrolling:touch;position:relative;z-index:51}
+.sheet h3{font-size:19px;font-weight:600;margin-bottom:16px;letter-spacing:-.01em}
+.sheet label{display:block;font-size:13px;color:var(--muted);margin-bottom:14px}
+.sheet label > input,.sheet label > select,.sheet label > textarea{margin-top:6px;color:var(--text);font-size:15px}
+.actions{display:flex;gap:10px;margin-top:22px;position:relative;z-index:52;flex-wrap:wrap}
+.actions .btn{flex:1}
+.uploader{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px;position:relative;z-index:3}
+.up-item{position:relative;aspect-ratio:1;border-radius:11px;overflow:hidden;background:#f1f0ed}
+[data-theme="dark"] .up-item{background:#2a2a2a}
+.up-item img{width:100%;height:100%;object-fit:cover}
+.up-item.setcover{cursor:pointer}
+.up-del{position:absolute;top:4px;right:4px;width:21px;height:21px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:13px;line-height:21px;cursor:pointer;padding:0;font-family:inherit;z-index:4}
+.up-flag{position:absolute;left:5px;bottom:5px;background:rgba(0,0,0,.72);color:#fff;font-size:10px;padding:1px 6px;border-radius:5px;letter-spacing:.02em}
+.up-add{aspect-ratio:1;border:1px dashed var(--line2);border-radius:11px;display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:22px;cursor:pointer;background:var(--card);position:relative;z-index:3}
+.up-add:active{background:#f5f4f1}
+[data-theme="dark"] .up-add:active{background:#333}
+.detail-cover{border-radius:var(--r);overflow:hidden;aspect-ratio:16/10;background:#f1f0ed;margin-bottom:16px}
+[data-theme="dark"] .detail-cover{background:#2a2a2a}
+.detail-cover img{width:100%;height:100%;object-fit:cover}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tag{font-size:12px;padding:3px 9px;border-radius:7px;background:#f2f1ee;color:#6b6862}
+[data-theme="dark"] .tag{background:#2a2a2a;color:#aaa}
+.tag.cat{background:var(--text);color:var(--bg)}
+.link{display:inline-block;font-size:14px;color:var(--text);text-decoration:none;border-bottom:1px solid var(--text);padding-bottom:1px;margin-bottom:14px;position:relative;z-index:3}
+.steps{white-space:pre-wrap;background:#fafaf8;border-radius:11px;padding:14px;font-size:13.5px;line-height:1.75;font-family:inherit;color:#3a3833;margin-bottom:6px}
+[data-theme="dark"] .steps{background:#252525;color:#ccc}
+.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px}
+.video-box{border-radius:var(--r);overflow:hidden;background:#000;margin-bottom:14px}
+.video-box video{width:100%;max-height:280px;display:block;object-fit:contain;background:#000}
+.video-edit{border:1px dashed var(--line2);border-radius:11px;padding:14px;background:var(--card);margin-bottom:18px;position:relative;z-index:3}
+.video-edit .vname{font-size:13px;color:var(--text);word-break:break-all;margin-bottom:10px}
+.video-edit .vname .none{color:var(--faint)}
+.video-edit .vrow{display:flex;gap:8px;flex-wrap:wrap}
+.picklist{display:flex;flex-direction:column;gap:7px;max-height:54vh;overflow-y:auto;-webkit-overflow-scrolling:touch;position:relative;z-index:52}
+.pick{display:flex;justify-content:space-between;align-items:center;padding:13px 15px;border:1px solid var(--line);border-radius:11px;background:var(--card);font-size:14.5px;font-family:inherit;color:var(--text);cursor:pointer;text-align:left;position:relative;z-index:52;gap:8px}
+.pick:active{background:#f7f6f4;border-color:var(--line2)}
+[data-theme="dark"] .pick:active{background:#2a2a2a}
+.pick em{font-style:normal;font-size:12px;color:var(--muted)}
+.pick .pick-info{flex:1;min-width:0}
+.pick .pick-info .pick-name{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pick .fav-mark{color:var(--warn);font-size:12px}
+.manage{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:26px;position:relative;z-index:2}
+.manage h4{font-size:14px;font-weight:600;margin-bottom:12px}
+.manage .row{margin:0;gap:10px}
+.manage .btn{flex:1;justify-content:center}
+.bg-preview{width:100%;height:80px;border-radius:11px;background:#f1f0ed;margin-bottom:14px;background-size:cover;background-position:center;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:12px;position:relative;z-index:3}
+[data-theme="dark"] .bg-preview{background:#2a2a2a}
+.bg-controls{display:flex;flex-direction:column;gap:16px;margin-bottom:8px;position:relative;z-index:3}
+.bg-controls .ctrl{display:flex;flex-direction:column;gap:8px}
+.bg-controls .ctrl-head{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.bg-controls .ctrl-head span:last-child{color:var(--text);font-weight:500}
+.bg-actions{display:flex;gap:10px;margin-top:16px;position:relative;z-index:3}
+.bg-actions .btn{flex:1}
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:16px;position:relative;z-index:3}
+.week-day{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;cursor:pointer;transition:.15s;position:relative;z-index:3}
+.week-day:active{transform:scale(.97)}
+.week-day.today{border-color:var(--text)}
+.week-day .wd-name{font-size:11px;color:var(--muted);margin-bottom:2px}
+.week-day .wd-date{font-size:12px;font-weight:600}
+.week-day .wd-count{font-size:10px;color:var(--faint);margin-top:2px}
+.week-day.has-plan .wd-count{color:var(--ok);font-weight:500}
+.week-day.sel{background:var(--text);color:var(--bg)}
+.week-day.sel .wd-name,.week-day.sel .wd-date,.week-day.sel .wd-count{color:var(--bg)}
+.shopping-cat{margin-bottom:16px;position:relative;z-index:3}
+.shopping-cat h5{font-size:13px;font-weight:600;margin-bottom:8px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.shopping-item{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--card);border:1px solid var(--line);border-radius:9px;margin-bottom:6px;cursor:pointer;transition:.12s;position:relative;z-index:3}
+.shopping-item.checked{opacity:.5;text-decoration:line-through}
+.shopping-item input[type=checkbox]{width:18px;height:18px;accent-color:var(--text)}
+.shopping-item .si-name{flex:1;font-size:14px}
+.shopping-item .si-amount{font-size:12px;color:var(--muted);white-space:nowrap}
+.star-row{display:flex;gap:4px;font-size:24px;cursor:pointer;position:relative;z-index:3;margin:6px 0}
+.star-row .star{color:#ddd;transition:.1s;user-select:none}
+[data-theme="dark"] .star-row .star{color:#444}
+.star-row .star.on{color:var(--warn)}
+.star-row .star:active{transform:scale(1.15)}
+.timer-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;position:relative;z-index:2;text-align:center;margin-bottom:14px}
+.timer-display{font-size:56px;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums;margin:8px 0 4px;font-family:ui-monospace,Consolas,monospace}
+.timer-label{font-size:13px;color:var(--muted);margin-bottom:16px}
+.timer-presets{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:16px}
+.timer-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.timer-actions .btn{flex:0 0 auto;min-width:80px}
+.ring-banner{
+  position:fixed;left:50%;bottom:24px;transform:translateX(-50%);
+  z-index:101;display:none;align-items:center;gap:12px;
+  max-width:calc(100vw - 28px);padding:12px 14px;border-radius:14px;
+  background:var(--text);color:var(--bg);box-shadow:0 8px 30px rgba(0,0,0,.25);
+}
+.ring-banner.show{display:flex}
+.ring-banner .ring-text{
+  font-size:14px;font-weight:600;min-width:0;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;
+}
+.ring-banner .btn{flex:0 0 auto;background:var(--bg);color:var(--text);border-color:transparent;min-height:34px;padding:7px 12px;font-size:13px}
+.timer-running .timer-display{color:var(--warn)}
+.timer-done .timer-display{color:var(--ok);animation:pop .4s}
+.timer-list{position:relative;z-index:3}
+.timer-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:9px;margin-bottom:6px}
+.timer-item .ti-name{flex:1;font-size:14px}
+.timer-item .ti-time{font-size:13px;font-family:ui-monospace,Consolas,monospace;color:var(--muted)}
+.timer-item .ti-time.run{color:var(--warn);font-weight:600}
+.timer-item .ti-time.done{color:var(--ok);font-weight:600}
+.backup-info{font-size:12px;color:var(--muted);padding:8px 12px;background:#f9f8f5;border-radius:9px;margin-top:10px;position:relative;z-index:3;word-break:break-all}
+[data-theme="dark"] .backup-info{background:#252525}
+.backup-info.err{color:var(--danger)}
+.log-box{max-height:300px;overflow-y:auto;background:#1e1e1e;color:#ddd;border-radius:11px;padding:14px;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.6;position:relative;z-index:3}
+.log-line{padding:2px 0;border-bottom:1px solid #2a2a2a;display:flex;gap:8px;flex-wrap:wrap}
+.log-line:last-child{border-bottom:0}
+.log-line .log-time{color:#666;flex:0 0 auto}
+.log-line .log-type{font-weight:600;flex:0 0 auto}
+.log-line .log-type.debug{color:#888}
+.log-line .log-type.info{color:#64b5f6}
+.log-line .log-type.warn{color:var(--warn)}
+.log-line .log-type.error{color:#ff6b6b}
+.log-line .log-msg{flex:1;word-break:break-all;color:#bbb}
+.log-line .log-stack{width:100%;color:#777;font-size:11px;padding-left:20px;white-space:pre-wrap}
+.toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:rgba(23,23,23,.9);color:#fff;padding:10px 20px;border-radius:11px;font-size:14px;z-index:99;animation:pop .2s;white-space:nowrap;pointer-events:none}
+.env-warn{background:#fff3e0;color:#b26a00;border:1px solid #ffcc80;border-radius:11px;padding:10px 14px;font-size:13px;margin-bottom:14px;position:relative;z-index:3;line-height:1.6}
+[data-theme="dark"] .env-warn{background:#2a2010;color:#e0a040;border-color:#5a4010}
+.crash-fallback{position:fixed;inset:0;background:rgba(20,18,15,.55);z-index:100;display:none;align-items:center;justify-content:center;padding:16px}
+.crash-fallback.show{display:flex}
+.crash-box{background:var(--card);border-radius:18px;padding:24px;max-width:360px;text-align:center}
+.crash-box h3{font-size:17px;margin-bottom:10px}
+.crash-box p{font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.6}
+
+/* 加载遮罩 */
+.loading-overlay{position:fixed;inset:0;background:rgba(20,18,15,.45);z-index:98;display:none;align-items:center;justify-content:center;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.loading-overlay.show{display:flex}
+.loading-box{background:var(--card);border-radius:16px;padding:24px 32px;text-align:center;min-width:180px}
+.spinner{width:32px;height:32px;border:3px solid var(--line2);border-top-color:var(--text);border-radius:50%;margin:0 auto 12px;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-size:13px;color:var(--muted)}
+
+/* 错误页 */
+.error-page{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:40px 20px;text-align:center;position:relative;z-index:2}
+.error-page .err-icon{font-size:40px;margin-bottom:12px}
+.error-page h4{font-size:16px;margin-bottom:8px}
+.error-page p{font-size:13px;color:var(--muted);margin-bottom:18px;line-height:1.6}
+
+/* 设置页统计 */
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+.stat-item{background:#f9f8f5;border-radius:10px;padding:12px;text-align:center;position:relative;z-index:3}
+[data-theme="dark"] .stat-item{background:#252525}
+.stat-item .stat-num{font-size:20px;font-weight:700;margin-bottom:2px}
+.stat-item .stat-lbl{font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div class="terms-gate" id="termsGate" hidden>
+  <div class="terms-card" role="dialog" aria-modal="true" aria-labelledby="termsTitle">
+    <div class="terms-head">
+      <div class="terms-kicker">MENU · 使用前必读</div>
+      <h2 id="termsTitle">使用守则与隐私声明</h2>
+      <p class="terms-version" id="termsVersion">当前版本</p>
+    </div>
+    <div class="terms-scroll">
+      <p>欢迎使用「菜单」。在开始使用前，请完整阅读并同意以下守则与声明。不同意将无法进入应用。</p>
+
+      <h3>一、使用守则</h3>
+      <ul>
+        <li>本应用用于个人菜品、菜单、购物清单和烹饪计时的记录与管理。</li>
+        <li>不得利用本应用制作、存储、传播违法、侵权、暴力、色情、诈骗或其他不当内容。</li>
+        <li>你导入的图片、视频、文字和音频必须是你有权使用的素材；因素材侵权产生的责任由你自行承担。</li>
+        <li>不得对本应用进行逆向工程、破解、恶意篡改，或以自动化方式批量抓取、攻击本应用。</li>
+        <li>请遵守你所在地区的法律法规以及所在平台的账号与内容规范。</li>
+      </ul>
+
+      <h3>二、数据与隐私</h3>
+      <ul>
+        <li>菜品、菜单、图片、视频、计时器设置等数据默认保存在本机，不会主动上传到开发者服务器。</li>
+        <li>本应用不接入广告 SDK、统计 SDK，不收集通讯录、定位、相机或麦克风权限；图片/视频通过系统文件选择器由你主动授权。</li>
+        <li>视频保存在 App 的私有外部目录；备份和导出只会写入你手动选择的文件夹。</li>
+        <li>卸载 App、清除应用数据或清除 WebView 存储会删除本地菜品、图片、视频和设置，请自行保留备份。</li>
+        <li>导出的 JSON 备份可能包含菜品文字和图片 base64；分享备份前请自行检查是否包含敏感信息。</li>
+      </ul>
+
+      <h3>三、免责声明</h3>
+      <ul>
+        <li>菜品步骤、食材用量、营养信息和计时结果仅供参考，不构成医疗、营养或食品安全建议。</li>
+        <li>食材新鲜度、过敏原、生熟程度、用火用电安全由你自行判断并负责；烹饪时请勿完全依赖本应用。</li>
+        <li>计时器依赖系统、WebView 和当前运行环境，可能被省电策略、锁屏或后台限制延迟；重要烹饪请同时使用独立计时器。</li>
+        <li>因误删、设备损坏、备份失败、系统升级、卸载或其他不可控原因造成的数据丢失或损失，开发者不承担间接或连带责任。</li>
+        <li>在法律允许的最大范围内，使用本应用产生的一切风险由使用者自行承担。</li>
+      </ul>
+
+      <h3>四、更新与同意</h3>
+      <p>本守则可能随版本更新调整。首次安装以及每次版本更新后，应用都会再次展示本页，只有点击「同意并继续」后才能使用。点击「不同意并退出」将关闭应用。</p>
+    </div>
+    <label class="terms-check">
+      <input type="checkbox" id="termsAgree">
+      <span>我已阅读并同意《使用守则与隐私声明》，理解数据保存在本机、计时器可能受系统限制。</span>
+    </label>
+    <p class="terms-hint" id="termsBlockedHint" hidden>必须同意本守则才能使用应用。你可以关闭应用后再次打开。</p>
+    <div class="terms-actions">
+      <button class="btn danger" id="termsDecline" type="button">不同意并退出</button>
+      <button class="btn primary" id="termsAccept" type="button" disabled>同意并继续</button>
+    </div>
+  </div>
+</div>
+
+<div class="bg-layer" id="bgLayer"></div>
+<div class="bg-blur" id="bgBlur"></div>
+
+<div class="wrap">
+  <header>
+    <div class="title-wrap">
+      <h1>菜单</h1>
+      <p class="sub">菜品 · 摇菜 · 三餐 · 周计划 · 购物 · 计时</p>
+    </div>
+    <button class="theme-toggle" id="themeToggle" title="切换深色模式">🌙</button>
+  </header>
+
+  <div id="envWarn"></div>
+
+  <nav class="seg">
+    <button class="on" data-view="lib">菜品</button>
+    <button data-view="rand">摇菜</button>
+    <button data-view="plan">三餐</button>
+    <button data-view="week">周计划</button>
+    <button data-view="shop">购物</button>
+    <button data-view="timer">计时</button>
+    <button data-view="data">数据</button>
+  </nav>
+
+  <section class="view on" id="v-lib">
+    <div class="bar">
+      <input type="search" id="search" placeholder="搜索菜名、标签或食材">
+      <button class="btn primary icon" id="addBtn">＋</button>
+    </div>
+    <div class="chips" id="catChips"></div>
+    <div class="chips" style="margin-top:-8px">
+      <button class="chip fav-chip" id="favChip">★ 只看收藏</button>
+    </div>
+    <div class="grid" id="dishGrid"></div>
+    <div class="manage">
+      <h4>背景与外观</h4>
+      <div class="bg-preview" id="bgPreview">尚未设置背景图</div>
+      <div class="bg-actions">
+        <button class="btn" id="bgUploadBtn">选择背景图</button>
+        <button class="btn danger" id="bgClearBtn">移除背景</button>
+      </div>
+      <input type="file" id="bgFile" accept="image/*" hidden>
+      <div class="bg-controls" style="margin-top:18px">
+        <div class="ctrl">
+          <div class="ctrl-head"><span>背景透明度</span><span id="opacityVal">25%</span></div>
+          <input type="range" id="opacitySlider" min="0" max="100" value="25">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span>磨砂模糊</span><span id="blurVal">18px</span></div>
+          <input type="range" id="blurSlider" min="0" max="40" value="18">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-rand">
+    <div class="card">
+      <span class="lbl">分类（不选＝全部）</span>
+      <div class="chips" id="randChips"></div>
+      <div class="row" style="margin:0 0 4px">
+        <span class="lbl" style="margin:0">总餐品数</span>
+        <div class="stepper">
+          <button id="minus">−</button><span id="randNum">5</span><button id="plus">＋</button>
+        </div>
+        <span class="hint" style="margin-left:auto">1–20 道</span>
+      </div>
+      <div class="weight-head">
+        <span class="lbl" style="margin:0">品类权重</span>
+        <span class="sp"></span>
+        <button class="mini" id="resetWeights" type="button">平均</button>
+      </div>
+      <div class="weight-box" id="weightBox"></div>
+      <p class="hint" style="margin:0 0 10px">按权重分配总餐品数；0 表示最低优先级，菜品不足时自动补足。</p>
+      <div class="row" style="margin-top:8px">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer">
+          <input type="checkbox" id="randFavOnly"> 只摇收藏
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer">
+          <input type="checkbox" id="randAvoidRecent" checked> 避开最近吃过
+        </label>
+      </div>
+      <button class="btn primary block" id="shakeBtn">生成随机菜单</button>
+      <div class="result" id="result"></div>
+      <div class="row" id="addRow" style="display:none;justify-content:center;margin-bottom:0">
+        <button class="mini" data-add="breakfast">加入早餐</button>
+        <button class="mini" data-add="lunch">加入午餐</button>
+        <button class="mini" data-add="dinner">加入晚餐</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-plan">
+    <div class="bar">
+      <input type="date" id="date">
+      <button class="btn primary" id="autoBtn">随机一天</button>
+    </div>
+    <div class="bar" style="margin-top:-6px">
+      <button class="btn" id="exportBtn" style="flex:1">↗ 导出菜单</button>
+      <button class="btn" id="importBtn" style="flex:1">↙ 导入菜单</button>
+    </div>
+    <div id="meals"></div>
+  </section>
+
+  <section class="view" id="v-week">
+    <div class="bar">
+      <button class="btn" id="weekPrev" style="flex:0 0 auto">‹ 上周</button>
+      <button class="btn" id="weekToday" style="flex:1">回到本周</button>
+      <button class="btn" id="weekNext" style="flex:0 0 auto">下周 ›</button>
+    </div>
+    <div class="bar" style="margin-top:-6px">
+      <button class="btn primary" id="weekRandom" style="flex:1">🎲 整周随机生成</button>
+      <button class="btn danger" id="weekClear" style="flex:0 0 auto">清空本周</button>
+    </div>
+    <div class="week-grid" id="weekGrid"></div>
+    <div id="weekDetail"></div>
+  </section>
+
+  <section class="view" id="v-shop">
+    <div class="card" style="margin-bottom:14px">
+      <span class="lbl">统计范围</span>
+      <div class="row" style="margin:0">
+        <select id="shopRange" style="flex:1">
+          <option value="today">今天的菜单</option>
+          <option value="week" selected>本周（周一至周日）</option>
+          <option value="next7">未来 7 天</option>
+        </select>
+        <button class="btn primary" id="shopRefresh" style="flex:0 0 auto">刷新</button>
+      </div>
+    </div>
+    <div id="shoppingList"></div>
+    <div class="row" style="margin-top:16px;justify-content:center">
+      <button class="btn" id="shopCopy">复制购物清单</button>
+      <button class="btn" id="shopClearChecked">清除已勾选</button>
+    </div>
+  </section>
+
+  <section class="view" id="v-timer">
+    <div class="timer-card" id="timerCard">
+      <div class="timer-label">做饭计时器</div>
+      <div class="timer-display" id="timerDisplay">00:00</div>
+      <div class="timer-label" id="timerName">未命名</div>
+      <div class="row" style="margin:0 0 12px;justify-content:center;gap:8px;flex-wrap:wrap">
+        <span class="hint" id="alarmSoundName">铃声：系统默认闹钟</span>
+        <button class="mini" id="pickAlarmSystem">系统铃声</button>
+        <button class="mini" id="pickAlarmFile">音频文件</button>
+        <button class="mini" id="testAlarm">试听</button>
+        <button class="mini" id="resetAlarm">默认</button>
+      </div>
+      <div class="timer-presets">
+        <button class="mini" data-preset="60">1 分钟</button>
+        <button class="mini" data-preset="180">3 分钟</button>
+        <button class="mini" data-preset="300">5 分钟</button>
+        <button class="mini" data-preset="600">10 分钟</button>
+        <button class="mini" data-preset="1800">30 分钟</button>
+        <button class="mini" data-preset="3600">1 小时</button>
+      </div>
+      <div class="row" style="margin:0 0 12px">
+        <input type="text" id="timerCustomName" placeholder="计时器名称，如 炖汤" style="flex:1">
+        <input type="number" id="timerCustomMin" placeholder="分钟" min="0" style="flex:0 0 90px">
+        <button class="btn sm" id="timerCustomStart" style="flex:0 0 auto">开始</button>
+      </div>
+      <div class="row" style="margin:0 0 12px">
+        <input type="text" id="multiName" placeholder="多计时器名称，如 蒸鱼" style="flex:1">
+        <input type="number" id="multiMin" placeholder="分钟" min="0" step="1" style="flex:0 0 90px">
+        <button class="btn sm primary" id="multiAdd" style="flex:0 0 auto">添加</button>
+      </div>
+      <p class="hint" style="margin:0 0 12px;text-align:center">可同时运行多个计时器；到点循环响铃，直到点「停止铃声」。</p>
+      <div class="timer-actions">
+        <button class="btn primary" id="timerStart">开始</button>
+        <button class="btn" id="timerPause">暂停</button>
+        <button class="btn danger" id="timerReset">重置</button>
+      </div>
+    </div>
+    <div class="lbl" style="margin:16px 0 8px">同时运行的计时器</div>
+    <div class="timer-list" id="timerList"></div>
+  </section>
+
+  <section class="view" id="v-data">
+    <div class="card" style="margin-bottom:14px">
+      <h4 style="margin-bottom:12px">偏好设置</h4>
+      <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text);cursor:pointer;margin-bottom:12px">
+        <input type="checkbox" id="cfgAnim"> 开启动画效果
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text);cursor:pointer;margin-bottom:12px">
+        <input type="checkbox" id="cfgDebugLog"> 记录调试日志（debug/info）
+      </label>
+      <label>日志保留天数
+        <input type="number" id="cfgLogDays" value="7" min="1" max="30">
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer">
+        <input type="checkbox" id="cfgConfirmDanger" checked> 高危操作二次确认
+      </label>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <h4 style="margin-bottom:12px">数据概览</h4>
+      <div class="stat-grid" id="statGrid"></div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <h4 style="margin-bottom:12px">自动备份</h4>
+      <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text);cursor:pointer;margin-bottom:12px">
+        <input type="checkbox" id="autoBackupToggle"> 开启自动备份（每次修改后触发）
+      </label>
+      <label>备份文件名前缀
+        <input type="text" id="backupPrefix" value="菜品库备份" placeholder="菜品库备份">
+      </label>
+      <label>保留历史版本数
+        <input type="number" id="backupKeep" value="5" min="1" max="50">
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer">
+        <input type="checkbox" id="backupIncludeMenu" checked> 备份时包含菜单计划
+      </label>
+
+      <span class="lbl" style="margin-top:16px">备份目录</span>
+      <div class="row" style="margin:0 0 10px">
+        <button class="btn" id="pickBackupDir" style="flex:1">选择备份文件夹</button>
+        <button class="btn danger" id="clearBackupDir" style="flex:0 0 auto">清除</button>
+      </div>
+      <div class="backup-info" id="backupDirInfo">未选择文件夹（将下载到默认下载目录）</div>
+
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" id="backupNow" style="flex:1">立即备份</button>
+        <button class="btn" id="backupShowList" style="flex:0 0 auto">查看版本</button>
+      </div>
+      <div class="backup-info" id="backupInfo">尚未备份</div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <h4 style="margin-bottom:12px">菜品库导出</h4>
+      <label>导出文件名
+        <input type="text" id="exportName" placeholder="菜品库_backup">
+      </label>
+      <span class="lbl" style="margin-top:12px">导出目录</span>
+      <div class="row" style="margin:0 0 10px">
+        <button class="btn" id="pickExportDir" style="flex:1">选择导出文件夹</button>
+        <button class="btn danger" id="clearExportDir" style="flex:0 0 auto">清除</button>
+      </div>
+      <div class="backup-info" id="exportDirInfo">未选择文件夹（将下载到默认下载目录）</div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" id="exportWithSettings" style="flex:1">导出菜品库</button>
+        <button class="btn" id="importDishesBtn" style="flex:0 0 auto">导入</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <h4 style="margin-bottom:12px">视频存储</h4>
+      <p class="hint" style="margin:0 0 10px">
+        视频以文件形式保存在手机，不占 localStorage；容量上限取决于手机剩余空间。
+      </p>
+      <div class="backup-info" id="videoDirInfo">正在读取视频目录…</div>
+      <div class="row" style="margin:12px 0 10px">
+        <button class="btn" id="pickVideoDir" style="flex:1">选择视频备份文件夹</button>
+        <button class="btn danger" id="clearVideoDir" style="flex:0 0 auto">清除</button>
+      </div>
+      <div class="row" style="margin:0">
+        <button class="btn" id="openVideoDir" style="flex:1">查看视频目录</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h4 style="margin-bottom:12px">报错日志</h4>
+      <div class="row" style="margin:0 0 10px">
+        <button class="btn sm" id="logRefresh">刷新</button>
+        <button class="btn sm" id="logClear">清空</button>
+        <button class="btn sm" id="logCopy">复制</button>
+        <button class="btn sm" id="logDownload">下载</button>
+        <span class="sp"></span>
+        <span style="font-size:12px;color:var(--muted)" id="logCount">0 条</span>
+      </div>
+      <div class="log-box" id="logBox">暂无日志</div>
+    </div>
+  </section>
+</div>
+
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="ring-banner" id="ringBanner">
+  <span class="ring-text" id="ringText">⏰ 计时结束</span>
+  <button class="btn" id="stopRing" type="button">停止铃声</button>
+</div>
+<div class="crash-fallback" id="crashFallback">
+  <div class="crash-box">
+    <h3>😵 程序出现异常</h3>
+    <p>已自动保存错误日志，您可以继续使用。如问题反复出现，请在「数据」页导出日志反馈。</p>
+    <div class="actions">
+      <button class="btn" id="crashViewLog">查看日志</button>
+      <button class="btn primary" id="crashDismiss">知道了</button>
+    </div>
+  </div>
+</div>
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-box">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loadingText">处理中...</div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* =========================================================
+   基础工具函数
+   ========================================================= */
+const $  = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const uid = ()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+function shuffle(list){
+  const arr = [...list];
+  for(let i=arr.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]] = [arr[j],arr[i]];
+  }
+  return arr;
+}
+const pad = n=>String(n).padStart(2,'0');
+
+/* =========================================================
+   时间工具库（统一日期逻辑）
+   ========================================================= */
+const TimeUtil = {
+  today(){
+    const d = new Date();
+    return this.format(d);
+  },
+  format(d){
+    return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  },
+  parse(dateStr){
+    return new Date(dateStr + 'T00:00:00');
+  },
+  addDays(dateStr, n){
+    const d = this.parse(dateStr);
+    d.setDate(d.getDate() + n);
+    return this.format(d);
+  },
+  yesterday(){
+    return this.addDays(this.today(), -1);
+  },
+  tomorrow(){
+    return this.addDays(this.today(), 1);
+  },
+  mondayOf(dateStr){
+    const d = this.parse(dateStr);
+    const day = d.getDay();
+    const diff = day === 0 ? -6 : 1 - day;
+    d.setDate(d.getDate() + diff);
+    return this.format(d);
+  },
+  compare(a, b){
+    return this.parse(a) - this.parse(b);
+  },
+  weekday(dateStr){
+    return ['日','一','二','三','四','五','六'][this.parse(dateStr).getDay()];
+  },
+  now(){
+    const d = new Date();
+    return `${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  },
+  nowShort(){
+    const d = new Date();
+    return `${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  },
+  nowFull(){
+    const d = new Date();
+    return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  },
+  isToday(dateStr){
+    return dateStr === this.today();
+  }
+};
+
+/* =========================================================
+   防抖 / 节流
+   ========================================================= */
+function debounce(fn, wait){
+  let timer = null;
+  return function(...args){
+    if(timer) clearTimeout(timer);
+    timer = setTimeout(()=>{ fn.apply(this, args); timer = null; }, wait);
+  };
+}
+function throttle(fn, wait){
+  let last = 0;
+  let timer = null;
+  return function(...args){
+    const now = Date.now();
+    const remaining = wait - (now - last);
+    if(remaining <= 0){
+      if(timer){ clearTimeout(timer); timer = null; }
+      last = now;
+      fn.apply(this, args);
+    }else if(!timer){
+      timer = setTimeout(()=>{
+        last = Date.now();
+        timer = null;
+        fn.apply(this, args);
+      }, remaining);
+    }
+  };
+}
+
+/* =========================================================
+   数字输入校验
+   ========================================================= */
+function validateNumberInput(val, opts){
+  opts = opts || {};
+  const { min = -Infinity, max = Infinity, allowEmpty = true, fieldName = '数值' } = opts;
+  if(val === '' || val === null || val === undefined){
+    if(allowEmpty) return { ok:true, value: null };
+    return { ok:false, msg: fieldName + '不能为空' };
+  }
+  const str = String(val).trim();
+  if(!/^-?\d+(\.\d+)?$/.test(str)){
+    return { ok:false, msg: fieldName + '必须是数字' };
+  }
+  const num = parseFloat(str);
+  if(!Number.isFinite(num)){
+    return { ok:false, msg: fieldName + '格式不正确' };
+  }
+  if(num < min) return { ok:false, msg: fieldName + '不能小于 ' + min };
+  if(num > max) return { ok:false, msg: fieldName + '不能大于 ' + max };
+  return { ok:true, value: num };
+}
+
+/* 输入框失焦自动格式化 */
+function bindNumberInput(inputEl, opts){
+  if(!inputEl) return;
+  inputEl.addEventListener('blur', ()=>{
+    const str = String(inputEl.value || '').trim();
+    if(str === '') return;
+    const v = validateNumberInput(str, opts);
+    if(v.ok && v.value !== null){
+      inputEl.value = v.value;
+    }else{
+      inputEl.value = '';
+    }
+  });
+}
+
+/* =========================================================
+   设备信息
+   ========================================================= */
+function getDeviceInfo(){
+  return {
+    ua: navigator.userAgent || '',
+    platform: navigator.platform || '',
+    lang: navigator.language || '',
+    screen: `${screen.width}x${screen.height}`,
+    dpr: window.devicePixelRatio || 1,
+    online: navigator.onLine
+  };
+}
+const DEVICE_INFO = getDeviceInfo();
+const IS_DEBUG = (()=>{
+  try{ return localStorage.getItem('menu-app-debug') === '1'; }catch(e){ return false; }
+})();
+
+/* =========================================================
+   安全 localStorage
+   ========================================================= */
+const safeLS = {
+  available: (()=>{
+    try{
+      const k = '__test__';
+      window.localStorage.setItem(k, '1');
+      window.localStorage.removeItem(k);
+      return true;
+    }catch(e){ return false; }
+  })(),
+  get(key){
+    if(!this.available) return null;
+    try{ return window.localStorage.getItem(key); }catch(e){ return null; }
+  },
+  set(key, val){
+    if(!this.available) return false;
+    try{ window.localStorage.setItem(key, val); return true; }catch(e){ return false; }
+  },
+  remove(key){
+    if(!this.available) return;
+    try{ window.localStorage.removeItem(key); }catch(e){}
+  }
+};
+
+/* =========================================================
+   配置持久化（独立存储，不和菜品数据混在一起）
+   ========================================================= */
+const CFG_KEY = 'menu-app-config';
+const DEFAULT_CFG = {
+  theme: 'light',
+  anim: true,
+  debugLog: false,
+  logDays: 7,
+  confirmDanger: true,
+  bg: { image: '', opacity: 0.25, blur: 18 }
+};
+
+let appCfg;
+try {
+  const raw = safeLS.get(CFG_KEY);
+  const parsed = raw ? JSON.parse(raw) : {};
+  appCfg = Object.assign({}, DEFAULT_CFG, parsed);
+  if(!appCfg.bg) appCfg.bg = Object.assign({}, DEFAULT_CFG.bg);
+}catch(e){
+  appCfg = JSON.parse(JSON.stringify(DEFAULT_CFG));
+}
+function saveCfg(){
+  safeLS.set(CFG_KEY, JSON.stringify(appCfg));
+}
+function updateCfg(patch){
+  Object.assign(appCfg, patch);
+  saveCfg();
+}
+
+/* =========================================================
+   分级日志（支持过滤、轮转、调试开关）
+   ========================================================= */
+const LOG_KEY = 'menu-app-logs';
+const LOG_MAX = 300;
+let logs = [];
+let currentPage = 'lib';
+let currentAction = '';
+
+try {
+  const raw = safeLS.get(LOG_KEY);
+  if(raw) logs = JSON.parse(raw) || [];
+}catch(e){ logs = []; }
+if(!Array.isArray(logs)) logs = [];
+
+function cleanOldLogs(){
+  const days = Math.max(1, Math.min(30, appCfg.logDays || 7));
+  const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+  const before = logs.length;
+  logs = logs.filter(l=>{
+    if(!l.t) return false;
+    const t = new Date(l.t.replace(/-/g,'/')).getTime();
+    return isNaN(t) ? true : t >= cutoff;
+  });
+  if(logs.length < before){
+    addLog('info', `日志轮转：清理 ${before - logs.length} 条超过 ${days} 天的日志`);
+  }
+}
+
+function addLog(level, msg, extra){
+  if(level === 'debug' && !appCfg.debugLog) return;
+  const entry = {
+    t: TimeUtil.now(),
+    level,
+    page: currentPage,
+    action: currentAction || '',
+    msg: String(msg).slice(0, 500),
+    extra: extra ? { ...extra, stack: extra.stack ? String(extra.stack).slice(0, 800) : undefined } : null
+  };
+  logs.push(entry);
+  if(logs.length > LOG_MAX) logs = logs.slice(-LOG_MAX);
+  safeLS.set(LOG_KEY, JSON.stringify(logs));
+  if(currentPage === 'data') renderLogs();
+}
+
+const log = {
+  debug: (m,e)=>addLog('debug', m, e),
+  info:  (m,e)=>addLog('info', m, e),
+  warn:  (m,e)=>addLog('warn', m, e),
+  error: (m,e)=>addLog('error', m, e)
+};
+
+/* 错误兜底 */
+let crashShown = false;
+function showCrashFallback(err){
+  if(crashShown) return;
+  crashShown = true;
+  const fb = $('#crashFallback');
+  if(fb) fb.classList.add('show');
+  setTimeout(()=>{ crashShown = false; }, 3000);
+}
+$('#crashDismiss').onclick = ()=>$('#crashFallback').classList.remove('show');
+$('#crashViewLog').onclick = ()=>{
+  $('#crashFallback').classList.remove('show');
+  const btn = $$('.seg button').find(b=>b.dataset.view==='data');
+  if(btn) btn.click();
+};
+
+/* =========================================================
+   Loading 加载状态
+   ========================================================= */
+let loadingCount = 0;
+function showLoading(text){
+  loadingCount++;
+  $('#loadingText').textContent = text || '处理中...';
+  $('#loadingOverlay').classList.add('show');
+}
+function hideLoading(){
+  loadingCount = Math.max(0, loadingCount - 1);
+  if(loadingCount === 0) $('#loadingOverlay').classList.remove('show');
+}
+async function withLoading(text, fn){
+  showLoading(text);
+  try{
+    return await fn();
+  }finally{
+    hideLoading();
+  }
+}
+
+/* =========================================================
+   全局异常捕获
+   ========================================================= */
+window.addEventListener('error', e=>{
+  // Android WebView 通过 evaluateJavascript 注入的脚本出错时，浏览器只会给
+  // "Script error." 且没有 filename/error 对象，属于无来源噪声，不该污染错误日志。
+  if(!e.filename && !e.error && (!e.message || e.message === 'Script error.')){
+    log.debug('忽略无来源脚本错误（通常来自 WebView 注入脚本）');
+    return;
+  }
+  const stack = (e.error && e.error.stack) ? e.error.stack.split('\n').slice(0,5).join('\n') : '';
+  log.error(
+    (e.message || '未知错误') + ' @ ' + (e.filename || '') + ':' + (e.lineno || ''),
+    { stack, action: currentAction, device: DEVICE_INFO, source: e.filename || '', line: e.lineno || 0, col: e.colno || 0 }
+  );
+  showCrashFallback(e.error);
+});
+window.addEventListener('unhandledrejection', e=>{
+  const reason = e.reason;
+  const msg = reason && reason.message ? reason.message : String(reason);
+  const stack = reason && reason.stack ? reason.stack.split('\n').slice(0,5).join('\n') : '';
+  log.error('Promise 未捕获: ' + msg, { stack, action: currentAction });
+  showCrashFallback(reason);
+});
+
+async function safeRun(label, fn){
+  const prevAction = currentAction;
+  currentAction = label;
+  try{
+    const result = await fn();
+    currentAction = prevAction;
+    return { ok: true, value: result };
+  }catch(e){
+    log.error(label + ' 失败: ' + (e.message || e), { stack: e.stack ? e.stack.split('\n').slice(0,5).join('\n') : '' });
+    toast('操作失败，已记录日志');
+    currentAction = prevAction;
+    return { ok: false, error: e };
+  }
+}
+
+function withTimeout(promise, ms, label){
+  return Promise.race([
+    promise,
+    new Promise((_, reject)=>setTimeout(()=>reject(new Error((label||'操作') + ' 超时')), ms))
+  ]);
+}
+
+/* =========================================================
+   APP 生命周期监听
+   ========================================================= */
+let appState = 'active';
+function onAppHide(){
+  if(appState === 'hidden') return;
+  appState = 'hidden';
+  log.info('APP 切到后台');
+  try{ save(); }catch(e){ log.warn('后台保存失败: ' + (e.message||e)); }
+}
+function onAppShow(){
+  if(appState === 'active') return;
+  appState = 'active';
+  log.info('APP 切回前台');
+  cleanOldLogs();
+  try{
+    renderMeals();
+    renderWeek();
+  }catch(e){ log.warn('前台刷新失败: ' + (e.message||e)); }
+}
+document.addEventListener('visibilitychange', ()=>{
+  if(document.hidden) onAppHide();
+  else onAppShow();
+});
+window.addEventListener('beforeunload', ()=>{
+  try{ save(); }catch(e){}
+});
+window.addEventListener('pagehide', ()=>{
+  try{ save(); }catch(e){}
+});
+
+/* =========================================================
+   toast / 弹窗 / 复制
+   ========================================================= */
+function toast(msg){
+  document.querySelectorAll('.toast').forEach(el=>el.remove());
+  const el=document.createElement('div');
+  el.className='toast'; el.textContent=msg;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),1800);
+}
+function openModal(html){ $('#sheet').innerHTML=html; $('#modal').classList.add('show'); }
+function closeModal(){ $('#modal').classList.remove('show'); }
+$('#modal').addEventListener('click', e=>{ if(e.target.id==='modal') closeModal(); });
+
+async function copyText(t){
+  try{
+    if(navigator.clipboard && window.isSecureContext){
+      await navigator.clipboard.writeText(t);
+      return true;
+    }
+  }catch(e){}
+  try{
+    const ta = document.createElement('textarea');
+    ta.value = t;
+    ta.setAttribute('readonly','');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, ta.value.length);
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  }catch(e){ return false; }
+}
+
+/* 二次确认工具 */
+function confirmDanger(title, msg, okText){
+  if(!appCfg.confirmDanger) return Promise.resolve(true);
+  return new Promise(resolve=>{
+    openModal(`
+      <h3>${esc(title)}</h3>
+      <p style="font-size:14px;color:var(--muted);margin-bottom:8px;line-height:1.6">${esc(msg)}</p>
+      <div class="actions">
+        <button class="btn" id="cdCancel">取消</button>
+        <button class="btn danger" id="cdOk">${esc(okText || '确定')}</button>
+      </div>
+    `);
+    $('#cdCancel').onclick = ()=>{ closeModal(); resolve(false); };
+    $('#cdOk').onclick = ()=>{ closeModal(); resolve(true); };
+  });
+}
+
+/* =========================================================
+   图片压缩 / 读取
+   ========================================================= */
+function compressImage(file, max=700, q=0.78){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=e=>{
+      const img=new Image();
+      img.onload=()=>{
+        let {width:w, height:h}=img;
+        const s=Math.min(1, max/Math.max(w,h));
+        w=Math.round(w*s); h=Math.round(h*s);
+        const c=document.createElement('canvas');
+        c.width=w; c.height=h;
+        c.getContext('2d').drawImage(img,0,0,w,h);
+        resolve(c.toDataURL('image/jpeg',q));
+      };
+      img.onerror=reject;
+      img.src=e.target.result;
+    };
+    reader.onerror=reject;
+    reader.readAsDataURL(file);
+  });
+}
+function readAsDataURL(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload = e=>resolve(e.target.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+function readFileAsText(file){
+  return new Promise((resolve,reject)=>{
+    const reader = new FileReader();
+    reader.onload = e=>resolve(e.target.result);
+    reader.onerror = reject;
+    reader.readAsText(file);
+  });
+}
+function fmtSize(bytes){
+  if(!bytes && bytes!==0) return '';
+  if(bytes < 1024*1024) return (bytes/1024).toFixed(0)+' KB';
+  return (bytes/1024/1024).toFixed(1)+' MB';
+}
+
+/* =========================================================
+   敏感输入过滤（导入 JSON 时清洗）
+   ========================================================= */
+function sanitizeString(s, maxLen){
+  if(typeof s !== 'string') return '';
+  maxLen = maxLen || 10000;
+  return s
+    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+    .slice(0, maxLen);
+}
+function sanitizeDishInput(d){
+  if(!d || typeof d !== 'object') return null;
+  return {
+    id: typeof d.id === 'string' ? d.id.replace(/[^a-zA-Z0-9_-]/g,'').slice(0,50) : '',
+    name: sanitizeString(d.name, 100).trim(),
+    cat: sanitizeString(d.cat, 20).trim() || '未分类',
+    tags: Array.isArray(d.tags) ? d.tags.map(t=>sanitizeString(t, 20)).filter(Boolean).slice(0,20) : [],
+    images: Array.isArray(d.images) ? d.images.filter(x=>typeof x === 'string' && /^data:image\//.test(x)).slice(0,20) : [],
+    url: typeof d.url === 'string' && /^https?:\/\//i.test(d.url) ? d.url.slice(0, 2000) : '',
+    steps: sanitizeString(d.steps, 10000),
+    video: d.video && typeof d.video === 'object' && typeof d.video.data === 'string' && /^data:video\//.test(d.video.data) ? {
+      name: sanitizeString(d.video.name, 200),
+      size: Number.isFinite(d.video.size) ? d.video.size : 0,
+      data: d.video.data
+    } : null,
+    rating: Number.isFinite(d.rating) ? Math.max(0, Math.min(5, Math.round(d.rating))) : 0,
+    favorite: !!d.favorite,
+    ingredients: Array.isArray(d.ingredients)
+      ? d.ingredients
+          .filter(i=>i && typeof i.name === 'string' && i.name.trim())
+          .map(i=>({
+            name: sanitizeString(i.name, 50).trim(),
+            amount: sanitizeString(i.amount, 30).trim()
+          }))
+          .filter(i=>i.name)
+          .slice(0,50)
+      : []
+  };
+}
+
+/* =========================================================
+   环境检测
+   ========================================================= */
+(function checkEnv(){
+  const warn = $('#envWarn');
+  if(!warn) return;
+  if(!safeLS.available){
+    warn.innerHTML = `<div class="env-warn">
+      ⚠️ 当前环境禁止访问 localStorage（常见于聊天窗口预览沙箱）。<br>
+      数据无法保存，刷新后会丢失。请把代码保存为 <code>菜单.html</code> 用浏览器打开，或部署到 <code>https://</code> 环境后使用。
+    </div>`;
+    log.warn('localStorage 不可用，降级为内存模式');
+  }
+})();
+
+/* =========================================================
+   状态 + 数据校验 + 版本迁移
+   ========================================================= */
+const KEY = 'menu-app-v6';
+const BG_KEY = 'menu-app-bg'; // 兼容旧版
+const THEME_KEY = 'menu-app-theme'; // 兼容旧版
+const BACKUP_KEY = 'menu-app-backup-config';
+const EXPORT_CFG_KEY = 'menu-app-export-config';
+const SHOP_CHECK_KEY = 'menu-app-shop-checked';
+const DATA_VERSION = 2;
+
+const DEF = {
+  version: DATA_VERSION,
+  cats:['汤类','主食类','菜类'],
+  dishes:[],
+  plans:{}
+};
+
+function safeParseJSON(raw, fallback){
+  if(!raw) return fallback;
+  try{
+    return JSON.parse(raw);
+  }catch(e){
+    log.error('JSON 解析失败: ' + (e.message||e));
+    return fallback;
+  }
+}
+
+function validateDish(d){
+  if(!d || typeof d !== 'object') return null;
+  if(!d.name || typeof d.name !== 'string' || !d.name.trim()) return null;
+  const fixed = {
+    id: typeof d.id === 'string' ? d.id.replace(/[^a-zA-Z0-9_-]/g,'').slice(0,50) : uid(),
+    name: sanitizeString(d.name, 100).trim(),
+    cat: sanitizeString(d.cat || '未分类', 20).trim() || '未分类',
+    tags: Array.isArray(d.tags) ? d.tags.map(t=>sanitizeString(t,20)).filter(Boolean).slice(0, 20) : [],
+    images: Array.isArray(d.images)
+      ? d.images.filter(x=>typeof x === 'string' && /^(data:image\/|https?:\/\/)/i.test(x)).slice(0, 20)
+      : [],
+    url: typeof d.url === 'string' && /^https?:\/\//i.test(d.url) ? d.url.slice(0, 2000) : '',
+    steps: sanitizeString(d.steps, 10000),
+    video: (()=>{
+      const v = d.video;
+      if(!v || typeof v !== 'object') return null;
+      const url = typeof v.url === 'string' && /^https?:\/\//i.test(v.url) ? v.url.slice(0, 2000) : '';
+      const data = typeof v.data === 'string' && /^data:video\//i.test(v.data) ? v.data : '';
+      if(!url && !data) return null;
+      const out = { name: sanitizeString(v.name || '视频', 200), size: Number.isFinite(v.size) ? v.size : 0 };
+      if(url) out.url = url;
+      else out.data = data;
+      return out;
+    })(),
+    rating: Number.isFinite(d.rating) ? Math.max(0, Math.min(5, Math.round(d.rating))) : 0,
+    favorite: !!d.favorite,
+    ingredients: Array.isArray(d.ingredients)
+      ? d.ingredients
+          .filter(i=>i && typeof i.name === 'string' && i.name.trim())
+          .map(i=>({ name: sanitizeString(i.name,50).trim(), amount: sanitizeString(i.amount || '',30).trim() }))
+          .filter(i=>i.name)
+          .slice(0, 50)
+      : []
+  };
+  return fixed;
+}
+
+function migrateAndValidate(raw){
+  let data;
+  if(typeof raw === 'string'){
+    data = safeParseJSON(raw, null);
+  }else{
+    data = raw;
+  }
+  if(!data || typeof data !== 'object'){
+    log.warn('数据为空或格式错误，使用默认数据');
+    return clone(DEF);
+  }
+
+  const v = data.version || 0;
+  log.debug('数据版本: ' + v + ' → ' + DATA_VERSION);
+
+  const out = {
+    version: DATA_VERSION,
+    cats: Array.isArray(data.cats) && data.cats.length
+      ? data.cats.filter(c=>typeof c === 'string' && c.trim()).map(c=>c.trim())
+      : clone(DEF.cats),
+    dishes: [],
+    plans: {}
+  };
+
+  if(Array.isArray(data.dishes)){
+    data.dishes.forEach(d=>{
+      const fixed = validateDish(d);
+      if(fixed) out.dishes.push(fixed);
+    });
+  }
+
+  if(data.plans && typeof data.plans === 'object'){
+    Object.keys(data.plans).forEach(date=>{
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+      const p = data.plans[date];
+      if(!p || typeof p !== 'object') return;
+      out.plans[date] = {
+        breakfast: Array.isArray(p.breakfast) ? p.breakfast.filter(x=>typeof x === 'string') : [],
+        lunch: Array.isArray(p.lunch) ? p.lunch.filter(x=>typeof x === 'string') : [],
+        dinner: Array.isArray(p.dinner) ? p.dinner.filter(x=>typeof x === 'string') : []
+      };
+    });
+  }
+
+  const validIds = new Set(out.dishes.map(d=>d.id));
+  Object.keys(out.plans).forEach(date=>{
+    ['breakfast','lunch','dinner'].forEach(k=>{
+      out.plans[date][k] = out.plans[date][k].filter(id=>validIds.has(id));
+    });
+  });
+
+  log.info(`数据加载完成：${out.dishes.length} 道菜，${Object.keys(out.plans).length} 天菜单`);
+  return out;
+}
+
+let state;
+let loadError = false;
+let dataLoaded = false;
+try{
+  let raw = safeLS.get(KEY);
+  if(!raw){
+    // 兼容旧版菜单 App 的数据键，避免升级后菜品全部消失
+    for(const legacyKey of ['menu-app-v5','menu-app-v4','menu-app-v3']){
+      const legacy = safeLS.get(legacyKey);
+      if(legacy){
+        raw = legacy;
+        log.info('发现旧版数据，迁移自 ' + legacyKey);
+        break;
+      }
+    }
+  }
+  dataLoaded = !!raw;
+  state = migrateAndValidate(raw);
+  // 旧版背景/主题单独存放，顺带迁移
+  try{
+    if(!appCfg.bg.image){
+      const oldBg = safeParseJSON(safeLS.get(BG_KEY), null);
+      if(oldBg && oldBg.image){
+        appCfg.bg = Object.assign({}, appCfg.bg, oldBg);
+        saveCfg();
+        log.info('已迁移旧版背景设置');
+      }
+    }
+    if(appCfg.theme === 'light'){
+      const oldTheme = safeLS.get(THEME_KEY);
+      if(oldTheme === 'dark' || oldTheme === 'light'){
+        appCfg.theme = oldTheme;
+        saveCfg();
+      }
+    }
+  }catch(e){ log.warn('旧版外观迁移失败: ' + (e.message||e)); }
+}catch(e){
+  log.error('加载数据异常，使用默认数据: ' + (e.message||e));
+  state = clone(DEF);
+  loadError = true;
+}
+
+function prunePlans(){
+  Object.keys(state.plans||{}).forEach(date=>{
+    const p = state.plans[date];
+    if(!p || typeof p !== 'object'){ delete state.plans[date]; return; }
+    ['breakfast','lunch','dinner'].forEach(k=>{
+      p[k] = [...new Set(Array.isArray(p[k]) ? p[k] : [])];
+    });
+    if(!p.breakfast.length && !p.lunch.length && !p.dinner.length) delete state.plans[date];
+  });
+}
+
+let saveTimer = null;
+const saveDebounced = debounce(()=>{
+  try{
+    prunePlans();
+    const ok = safeLS.set(KEY, JSON.stringify(state));
+    if(!ok && safeLS.available){
+      log.error('存储空间不足，保存失败');
+      toast('存储空间不足：请删减视频/图片或改用链接');
+    }else if(ok){
+      log.debug('数据已保存');
+    }
+  }catch(e){
+    log.error('保存失败: ' + (e.message||e));
+  }
+}, 300);
+
+function save(){
+  saveDebounced();
+  if(backupCfg.auto && safeLS.available){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(()=>{
+      safeRun('自动备份', ()=>autoBackup());
+    }, 1500);
+  }
+}
+
+/* =========================================================
+   配置应用（主题 / 背景 / 动画）
+   ========================================================= */
+function applyTheme(theme){
+  document.documentElement.setAttribute('data-theme', theme);
+  $('#themeToggle').textContent = theme === 'dark' ? '☀️' : '🌙';
+}
+function applyAnim(){
+  if(!appCfg.anim){
+    document.documentElement.style.setProperty('--anim-duration','0s');
+  }else{
+    document.documentElement.style.removeProperty('--anim-duration');
+  }
+}
+function applyBg(){
+  const bg = appCfg.bg;
+  const layer = $('#bgLayer');
+  const opacityVal = $('#opacityVal');
+  const blurVal = $('#blurVal');
+  const preview = $('#bgPreview');
+  if(bg.image){
+    layer.style.backgroundImage = `url("${bg.image}")`;
+    layer.style.opacity = bg.opacity;
+    preview.style.backgroundImage = `url("${bg.image}")`;
+    preview.textContent = '';
+  }else{
+    layer.style.backgroundImage = '';
+    layer.style.opacity = 0;
+    preview.style.backgroundImage = '';
+    preview.textContent = '尚未设置背景图';
+    preview.style.color = 'var(--faint)';
+  }
+  document.documentElement.style.setProperty('--bg-opacity', bg.opacity);
+  document.documentElement.style.setProperty('--bg-blur', bg.blur + 'px');
+  opacityVal.textContent = Math.round(bg.opacity * 100) + '%';
+  blurVal.textContent = bg.blur + 'px';
+  $('#opacitySlider').value = Math.round(bg.opacity * 100);
+  $('#blurSlider').value = bg.blur;
+}
+applyTheme(appCfg.theme || 'light');
+applyAnim();
+$('#themeToggle').onclick = ()=>{
+  appCfg.theme = appCfg.theme === 'dark' ? 'light' : 'dark';
+  saveCfg();
+  applyTheme(appCfg.theme);
+};
+
+/* 背景操作（使用配置持久化） */
+$('#bgUploadBtn').onclick = ()=>$('#bgFile').click();
+$('#bgFile').onchange = async e=>{
+  const f = e.target.files[0];
+  if(!f) return;
+  await withLoading('处理背景图...', async ()=>{
+    try{
+      const data = await withTimeout(compressImage(f, 1200, 0.8), 15000, '图片压缩');
+      appCfg.bg.image = data;
+      saveCfg();
+      applyBg();
+      toast('背景已更新');
+      log.info('背景图已更新');
+    }catch(err){
+      log.error('背景图读取失败: ' + (err.message||err));
+      toast('背景图读取失败');
+    }
+  });
+  e.target.value = '';
+};
+$('#bgClearBtn').onclick = ()=>{
+  appCfg.bg.image = '';
+  saveCfg();
+  applyBg();
+  toast('已移除背景图');
+  log.info('背景图已移除');
+};
+$('#opacitySlider').oninput = throttle(()=>{
+  appCfg.bg.opacity = +$('#opacitySlider').value / 100;
+  saveCfg();
+  applyBg();
+}, 50);
+$('#blurSlider').oninput = throttle(()=>{
+  appCfg.bg.blur = +$('#blurSlider').value;
+  saveCfg();
+  applyBg();
+}, 50);
+
+/* =========================================================
+   标签页切换
+   ========================================================= */
+$$('.seg button').forEach(btn=>{
+  btn.onclick=()=>{
+    currentPage = btn.dataset.view;
+    $$('.seg button').forEach(b=>b.classList.toggle('on', b===btn));
+    $$('.view').forEach(v=>v.classList.toggle('on', v.id==='v-'+btn.dataset.view));
+    if(btn.dataset.view==='rand') renderRandChips();
+    if(btn.dataset.view==='plan') renderMeals();
+    if(btn.dataset.view==='week') renderWeek();
+    if(btn.dataset.view==='shop') renderShopping();
+    if(btn.dataset.view==='timer') renderTimerList();
+    if(btn.dataset.view==='data'){ renderLogs(); loadBackupConfigUI(); loadExportConfigUI(); renderStats(); }
+    log.debug('切换到页面: ' + btn.dataset.view);
+  };
+});
+
+/* =========================================================
+   菜品库
+   ========================================================= */
+let filterCat = '';
+let filterFavOnly = false;
+
+function renderFilterChips(){
+  const el=$('#catChips');
+  const cats=['', ...state.cats];
+  el.innerHTML = cats.map(c=>{
+    const on = filterCat===c ? 'on' : '';
+    return `<button class="chip ${on}" data-cat="${esc(c)}">${c?esc(c):'全部'}</button>`;
+  }).join('');
+  $$('.chip', el).forEach(b=>{
+    b.onclick=()=>{ filterCat=b.dataset.cat; renderFilterChips(); renderDishes(); };
+  });
+  const favChip = $('#favChip');
+  if(favChip) favChip.classList.toggle('on', filterFavOnly);
+}
+function hasVideo(d){ return !!(d.video && (d.video.data || d.video.url)); }
+
+function renderDishes(){
+  try{
+    const kw = $('#search').value.trim().toLowerCase();
+    const list = state.dishes.filter(d=>{
+      if(filterCat && d.cat!==filterCat) return false;
+      if(filterFavOnly && !d.favorite) return false;
+      if(!kw) return true;
+      return (d.name||'').toLowerCase().includes(kw) ||
+             (d.tags||[]).some(t=>t.toLowerCase().includes(kw)) ||
+             (d.ingredients||[]).some(ing=>ing.name.toLowerCase().includes(kw));
+    });
+    const grid=$('#dishGrid');
+    if(!list.length){
+      let msg = '还没有菜品，点右上角 ＋ 添加';
+      if(state.dishes.length){
+        msg = filterFavOnly ? '还没有收藏菜品' : '没有匹配的菜品';
+      }
+      grid.innerHTML = `<div class="empty">${msg}</div>`;
+      return;
+    }
+    grid.innerHTML = list.map(d=>`
+      <div class="dish" data-id="${esc(d.id)}">
+        <div class="cover">
+          ${ d.images && d.images[0]
+              ? `<img src="${esc(d.images[0])}" alt="">`
+              : '<span>🍽</span>' }
+          ${ hasVideo(d) ? '<span class="vbadge">▶ 视频</span>' : '' }
+          ${ d.favorite ? '<span class="fav-badge">★</span>' : '' }
+        </div>
+        <h4>${esc(d.name)}</h4>
+        <p>
+          <span>${esc(d.cat || '未分类')}</span>
+          ${ d.rating ? `<span class="stars">${'★'.repeat(d.rating)}</span>` : '' }
+        </p>
+      </div>`).join('');
+    $$('.dish', grid).forEach(el=>{
+      el.onclick=()=>{
+        currentAction = '点击菜品: ' + (el.querySelector('h4')?.textContent || '');
+        openDetail(el.dataset.id);
+      };
+    });
+  }catch(e){
+    log.error('渲染菜品库失败: ' + (e.message||e));
+    $('#dishGrid').innerHTML = '<div class="empty">加载失败，请查看日志</div>';
+  }
+}
+$('#search').addEventListener('input', debounce(renderDishes, 200));
+$('#addBtn').onclick = ()=>openForm(null);
+$('#favChip').onclick = ()=>{
+  filterFavOnly = !filterFavOnly;
+  renderFilterChips();
+  renderDishes();
+};
+
+/* =========================================================
+   菜品详情
+   ========================================================= */
+function openDetail(id){
+  const d = state.dishes.find(x=>x.id===id);
+  if(!d){ toast('菜品不存在'); return; }
+  const url = /^https?:\/\//i.test(d.url||'') ? d.url : '';
+  const videoSrc = hasVideo(d) ? (d.video.url || d.video.data) : '';
+  const videoHtml = videoSrc ? `
+    <div class="video-box">
+      <video controls playsinline preload="metadata" src="${esc(videoSrc)}"></video>
+    </div>
+  ` : '';
+  const ingHtml = (d.ingredients||[]).length ? `
+    <div style="margin-bottom:14px">
+      <span class="lbl">食材</span>
+      <div class="tags">
+        ${d.ingredients.map(i=>`<span class="tag">${esc(i.name)}${i.amount?' · '+esc(i.amount):''}</span>`).join('')}
+      </div>
+    </div>
+  ` : '';
+  openModal(`
+    ${d.images && d.images.length ? `<div class="detail-cover"><img src="${esc(d.images[0])}"></div>` : ''}
+    <h3 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      ${esc(d.name)}
+      ${d.favorite ? '<span style="color:var(--warn);font-size:16px">★</span>' : ''}
+    </h3>
+    <div class="tags">
+      <span class="tag cat">${esc(d.cat||'未分类')}</span>
+      ${(d.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}
+    </div>
+    ${ingHtml}
+    ${videoHtml}
+    ${d.images && d.images.length>1
+      ? `<div class="thumbs">${d.images.slice(1).map(u=>`<img src="${esc(u)}">`).join('')}</div>`
+      : ''}
+    ${url ? `<a class="link" href="${esc(url)}" target="_blank" rel="noopener">打开教程链接 ↗</a>` : ''}
+    ${d.steps ? `<pre class="steps">${esc(d.steps)}</pre>` : ''}
+    ${!url && !d.steps && !(d.images&&d.images.length) && !hasVideo(d)
+      ? '<p class="empty" style="margin-bottom:6px">这道菜还没有教程内容</p>' : ''}
+    <div class="actions" style="flex-wrap:wrap">
+      <button class="btn" id="dFav">${d.favorite ? '取消收藏' : '收藏'}</button>
+      <button class="btn" id="dEdit">编辑</button>
+      <button class="btn danger" id="dDel">删除</button>
+    </div>
+  `);
+  $('#dFav').onclick = ()=>{
+    d.favorite = !d.favorite;
+    save(); closeModal(); renderDishes();
+    toast(d.favorite ? '已收藏' : '已取消收藏');
+    log.info((d.favorite?'收藏':'取消收藏') + '菜品: ' + d.name);
+  };
+  $('#dEdit').onclick = ()=>openForm(id);
+  $('#dDel').onclick = async ()=>{
+    const ok = await confirmDanger('删除菜品', `确定删除「${d.name}」？该菜品会从所有菜单中移除。`, '删除');
+    if(!ok) return;
+    if(d.video && d.video.url && window.AndroidBridge && AndroidBridge.deleteVideo){
+      try{ AndroidBridge.deleteVideo(d.video.url); }catch(e){}
+    }
+    state.dishes = state.dishes.filter(x=>x.id!==id);
+    Object.values(state.plans).forEach(p=>{
+      ['breakfast','lunch','dinner'].forEach(k=>{
+        if(p[k]) p[k] = p[k].filter(x=>x!==id);
+      });
+    });
+    save(); closeModal(); renderFilterChips(); renderDishes(); renderMeals();
+    toast('已删除');
+    log.info('删除菜品: ' + d.name);
+  };
+}
+
+/* =========================================================
+   添加 / 编辑菜品（含数字校验、失焦格式化、防抖保存）
+   ========================================================= */
+let editId = null;
+let tempImages = [];
+let tempVideo = null;
+let originalVideoUrl = '';
+
+window.onNativeVideoPicked = function(name, url, size){
+  if(!$('#vName')){
+    if(window.AndroidBridge && AndroidBridge.deleteVideo){ try{ AndroidBridge.deleteVideo(url); }catch(e){} }
+    return;
+  }
+  tempVideo = { name: name || '视频', size: Number(size) || 0, url };
+  renderVideoBox();
+  toast('视频已保存到手机');
+  log.info('视频已存入手机: ' + (name || url));
+};
+window.onNativeVideoMigrated = function(dishId, url, name, size){
+  migratingVideoIds.delete(dishId);
+  const d = state.dishes.find(x => x.id === dishId);
+  if(!d) return;
+  d.video = { name: name || '视频', size: Number(size) || 0, url };
+  save();
+  renderDishes();
+  log.info('旧视频已迁移到手机文件: ' + d.name);
+};
+
+const migratingVideoIds = new Set();
+
+function migrateVideosToNative(){
+  if(!window.AndroidBridge || !AndroidBridge.importVideoData) return;
+  const pending = state.dishes.filter(d => d.video && d.video.data && !d.video.url && !migratingVideoIds.has(d.id));
+  if(!pending.length) return;
+  let index = 0;
+  const next = ()=>{
+    if(index >= pending.length) return;
+    const d = pending[index++];
+    migratingVideoIds.add(d.id);
+    try{
+      AndroidBridge.importVideoData(d.id, d.video.name || '视频', d.video.data);
+    }catch(e){
+      migratingVideoIds.delete(d.id);
+      log.warn('旧视频迁移调用失败: ' + (e.message || e));
+    }
+    setTimeout(next, 300);
+  };
+  next();
+}
+let tempRating = 0;
+let tempFavorite = false;
+let tempIngredients = [];
+
+function openForm(id){
+  editId = id || null;
+  const d = id
+    ? state.dishes.find(x=>x.id===id)
+    : { name:'', cat:state.cats[0]||'', tags:[], images:[], url:'', steps:'', video:null, rating:0, favorite:false, ingredients:[] };
+
+  tempImages = [...(d.images||[])];
+  tempVideo  = d.video ? { ...d.video } : null;
+  originalVideoUrl = (d.video && d.video.url) ? d.video.url : '';
+  tempRating = d.rating || 0;
+  tempFavorite = !!d.favorite;
+  tempIngredients = clone(d.ingredients || []);
+
+  const catOpts = state.cats.map(c=>
+    `<option value="${esc(c)}" ${c===d.cat?'selected':''}>${esc(c)}</option>`
+  ).join('');
+
+  openModal(`
+    <h3>${id?'编辑菜品':'添加菜品'}</h3>
+    <span class="lbl">菜品图片<span class="hint">第一张作为封面</span></span>
+    <div class="uploader" id="upBox"></div>
+    <input type="file" id="fileInput" accept="image/*" multiple hidden>
+    <span class="lbl">教程视频</span>
+    <div class="video-edit">
+      <div class="vname" id="vName"></div>
+      <div class="vrow">
+        <button class="btn sm" id="vPick" type="button">选择视频</button>
+        <button class="btn sm danger" id="vClear" type="button" style="display:none">移除</button>
+      </div>
+      <input type="file" id="vFile" accept="video/*" hidden>
+    </div>
+    <label>菜名
+      <input type="text" id="fName" value="${esc(d.name)}" placeholder="例如 番茄炒蛋" maxlength="100">
+    </label>
+    <label>分类
+      <select id="fCat">
+        ${catOpts}
+        <option value="__new" ${state.cats.length?'':'selected'}>＋ 新建分类</option>
+      </select>
+    </label>
+    <label id="newCatLabel" style="display:${state.cats.length?'none':'block'}">新分类名称
+      <input type="text" id="fNewCat" placeholder="例如 甜点" maxlength="20">
+    </label>
+    <label>标签<span class="hint">用逗号分隔</span>
+      <input type="text" id="fTags" value="${esc((d.tags||[]).join(','))}" placeholder="快手, 下饭">
+    </label>
+    <label>评分</label>
+    <div class="star-row" id="formStars">
+      ${[1,2,3,4,5].map(i=>`<span class="star ${i<=tempRating?'on':''}" data-star="${i}">★</span>`).join('')}
+      <span style="font-size:13px;color:var(--muted);margin-left:8px" id="starText">${tempRating?tempRating+' 星':'未评分'}</span>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text);cursor:pointer">
+      <input type="checkbox" id="fFav" ${tempFavorite?'checked':''}> 收藏（摇菜时优先）
+    </label>
+    <span class="lbl" style="margin-top:16px">食材<span class="hint">用于购物清单汇总</span></span>
+    <div id="ingBox"></div>
+    <div class="row" style="margin-top:6px">
+      <input type="text" id="ingName" placeholder="食材名，如 番茄" style="flex:1" maxlength="50">
+      <input type="text" id="ingAmount" placeholder="用量，如 2个" style="flex:0 0 110px" maxlength="30">
+      <button class="btn sm" id="ingAdd" type="button">添加</button>
+    </div>
+    <label style="margin-top:16px">教程链接
+      <input type="text" id="fUrl" value="${esc(d.url||'')}" placeholder="https://…" maxlength="2000">
+    </label>
+    <label>图文教程 / 步骤
+      <textarea id="fSteps" rows="4" placeholder="1. 番茄切块&#10;2. 鸡蛋打散…" maxlength="10000">${esc(d.steps||'')}</textarea>
+    </label>
+    <div class="actions">
+      <button class="btn" id="fCancel">取消</button>
+      <button class="btn primary" id="fSave">保存</button>
+    </div>
+  `);
+  renderUploader();
+  renderVideoBox();
+  renderIngredientsInForm();
+
+  $('#fCat').onchange = ()=>{
+    $('#newCatLabel').style.display = $('#fCat').value==='__new' ? 'block' : 'none';
+    if($('#fCat').value==='__new') setTimeout(()=>$('#fNewCat').focus(),50);
+  };
+  $('#fileInput').onchange = async e=>{
+    const files = [...e.target.files];
+    await withLoading('处理图片...', async ()=>{
+      for(const f of files){
+        try {
+          tempImages.push(await withTimeout(compressImage(f), 15000, '图片压缩'));
+        }
+        catch(err){ log.error('图片读取失败: ' + (err.message||err)); toast('图片读取失败'); }
+      }
+      renderUploader();
+    });
+    e.target.value = '';
+  };
+  $('#vPick').onclick = ()=>{
+    if(window.AndroidBridge && AndroidBridge.pickVideo){
+      try{ AndroidBridge.pickVideo(); }catch(e){ toast('无法打开视频选择器'); }
+      return;
+    }
+    $('#vFile').click();
+  };
+  $('#vFile').onchange = async e=>{
+    const f = e.target.files[0];
+    if(!f) return;
+    if(f.size > 20*1024*1024){
+      if(!confirm('视频约 ' + fmtSize(f.size) + '，可能会超出本地存储上限。仍要添加吗？')) {
+        e.target.value=''; return;
+      }
+    }
+    await withLoading('读取视频...', async ()=>{
+      try{
+        const data = await withTimeout(readAsDataURL(f), 30000, '视频读取');
+        tempVideo = { name: f.name, size: f.size, data };
+        renderVideoBox();
+      }catch(err){ log.error('视频读取失败: ' + (err.message||err)); toast('视频读取失败'); }
+    });
+    e.target.value = '';
+  };
+  $('#vClear').onclick = ()=>{
+    if(tempVideo && tempVideo.url && window.AndroidBridge && AndroidBridge.deleteVideo){
+      try{ AndroidBridge.deleteVideo(tempVideo.url); }catch(e){}
+    }
+    tempVideo = null;
+    renderVideoBox();
+  };
+  $$('#formStars .star').forEach(st=>{
+    st.onclick = ()=>{
+      tempRating = +st.dataset.star;
+      $$('#formStars .star').forEach(s=>s.classList.toggle('on', +s.dataset.star <= tempRating));
+      $('#starText').textContent = tempRating + ' 星';
+    };
+  });
+  $('#ingAdd').onclick = ()=>{
+    const name = $('#ingName').value.trim();
+    const amount = $('#ingAmount').value.trim();
+    if(!name){ toast('请填写食材名'); return; }
+    if(tempIngredients.length >= 50){ toast('食材最多 50 条'); return; }
+    tempIngredients.push({ name: name.slice(0,50), amount: amount.slice(0,30) });
+    $('#ingName').value = '';
+    $('#ingAmount').value = '';
+    $('#ingName').focus();
+    renderIngredientsInForm();
+  };
+  $('#ingName').addEventListener('keydown', e=>{
+    if(e.key === 'Enter'){ e.preventDefault(); $('#ingAdd').click(); }
+  });
+  $('#ingAmount').addEventListener('keydown', e=>{
+    if(e.key === 'Enter'){ e.preventDefault(); $('#ingAdd').click(); }
+  });
+  $('#fCancel').onclick = ()=>{
+    if(tempVideo && tempVideo.url && tempVideo.url !== originalVideoUrl
+        && window.AndroidBridge && AndroidBridge.deleteVideo){
+      try{ AndroidBridge.deleteVideo(tempVideo.url); }catch(e){}
+    }
+    tempVideo = null;
+    originalVideoUrl = '';
+    closeModal();
+  };
+  $('#fSave').onclick = saveDish;
+}
+
+function validateDishForm(){
+  const name = $('#fName').value.trim();
+  if(!name) return { ok:false, msg:'请填写菜名' };
+  if(name.length > 100) return { ok:false, msg:'菜名太长（最多 100 字）' };
+  let cat = $('#fCat').value;
+  if(cat === '__new'){
+    cat = $('#fNewCat').value.trim();
+    if(!cat) return { ok:false, msg:'请输入新分类名称' };
+    if(cat.length > 20) return { ok:false, msg:'分类名称太长' };
+  }
+  const url = $('#fUrl').value.trim();
+  if(url && !/^https?:\/\//i.test(url)) return { ok:false, msg:'教程链接需以 http:// 或 https:// 开头' };
+  return { ok:true, name, cat, url };
+}
+
+function renderIngredientsInForm(){
+  const box = $('#ingBox');
+  if(!box) return;
+  if(!tempIngredients.length){
+    box.innerHTML = '<p class="empty" style="margin-bottom:8px">还没有食材</p>';
+    return;
+  }
+  box.innerHTML = tempIngredients.map((ing,i)=>`
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--card);border:1px solid var(--line);border-radius:9px;margin-bottom:6px">
+      <span style="flex:1;font-size:14px">${esc(ing.name)}</span>
+      <span style="font-size:12px;color:var(--muted)">${esc(ing.amount||'')}</span>
+      <button class="mini danger" data-rm-ing="${i}" style="border:0;background:none;color:var(--danger);cursor:pointer;font-size:13px">移除</button>
+    </div>`).join('');
+  $$('#ingBox [data-rm-ing]').forEach(b=>{
+    b.onclick = ()=>{
+      tempIngredients.splice(+b.dataset.rmIng, 1);
+      renderIngredientsInForm();
+    };
+  });
+}
+function renderVideoBox(){
+  const nameEl = $('#vName');
+  const clearBtn = $('#vClear');
+  if(!nameEl) return;
+  if(tempVideo){
+    nameEl.innerHTML = `<span>🎬 ${esc(tempVideo.name || '视频')}</span>
+      <span style="color:var(--faint)"> · ${fmtSize(tempVideo.size)}</span>`;
+    clearBtn.style.display = 'inline-block';
+  }else{
+    nameEl.innerHTML = '<span class="none">尚未添加视频</span>';
+    clearBtn.style.display = 'none';
+  }
+}
+function renderUploader(){
+  const box = $('#upBox');
+  if(!box) return;
+  box.innerHTML = tempImages.map((src,i)=>`
+    <div class="up-item ${i===0?'':'setcover'}" data-idx="${i}">
+      <img src="${src}" alt="">
+      ${i===0 ? '<span class="up-flag">封面</span>' : ''}
+      <button class="up-del" data-del="${i}">×</button>
+    </div>`).join('')
+    + `<div class="up-add" id="upAdd">＋</div>`;
+  $('#upAdd').onclick = ()=>$('#fileInput').click();
+  $$('#upBox [data-del]').forEach(btn=>{
+    btn.onclick = e=>{
+      e.stopPropagation();
+      tempImages.splice(+btn.dataset.del, 1);
+      renderUploader();
+    };
+  });
+  $$('#upBox .setcover').forEach(el=>{
+    el.onclick = e=>{
+      if(e.target.closest('[data-del]')) return;
+      const i = +el.dataset.idx;
+      const [img] = tempImages.splice(i,1);
+      tempImages.unshift(img);
+      renderUploader();
+    };
+  });
+}
+function saveDish(){
+  const saveBtn = $('#fSave');
+  if(saveBtn && saveBtn.disabled) return;
+  if(saveBtn) saveBtn.disabled = true;
+  const unlock = ()=>{ if(saveBtn) saveBtn.disabled = false; };
+
+  const v = validateDishForm();
+  if(!v.ok){ toast(v.msg); unlock(); return; }
+  let cat = v.cat;
+  if(cat === '__new'){
+    cat = $('#fNewCat').value.trim();
+    if(!state.cats.includes(cat)) state.cats.push(cat);
+  }
+  const tags = $('#fTags').value.split(/[,，、\s]+/).filter(Boolean).slice(0, 20);
+  const data = {
+    name: v.name.slice(0,100),
+    cat,
+    tags,
+    images: [...tempImages].slice(0, 20),
+    url: v.url,
+    steps: $('#fSteps').value.trim().slice(0, 10000),
+    video: tempVideo ? { ...tempVideo } : null,
+    rating: tempRating,
+    favorite: $('#fFav').checked,
+    ingredients: clone(tempIngredients).slice(0, 50)
+  };
+  if(editId){
+    const target = state.dishes.find(x=>x.id===editId);
+    if(target) Object.assign(target, data);
+    else state.dishes.push({ id: editId, ...data });
+  }else{
+    state.dishes.push({ id: uid(), ...data });
+  }
+  save(); closeModal();
+  if(originalVideoUrl && (!tempVideo || tempVideo.url !== originalVideoUrl)
+      && window.AndroidBridge && AndroidBridge.deleteVideo){
+    try{ AndroidBridge.deleteVideo(originalVideoUrl); }catch(e){}
+  }
+  originalVideoUrl = '';
+  renderFilterChips(); renderDishes(); renderMeals(); renderWeek();
+  toast(editId ? '已保存' : '已添加');
+  log.info((editId?'编辑':'新增') + '菜品: ' + data.name);
+}
+
+/* =========================================================
+   随机摇菜（防抖，避免疯狂点击）
+   ========================================================= */
+let randNum = 5;
+let pickedIds = [];
+
+function renderRandChips(){
+  const el = $('#randChips');
+  const checked = new Set($$('.chip.on', el).map(b=>b.dataset.cat));
+  el.innerHTML = state.cats.length
+    ? state.cats.map(c=>`<button class="chip ${checked.has(c)?'on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')
+    : '<span class="empty">暂无分类</span>';
+  $$('.chip', el).forEach(b=>{
+    b.onclick = ()=>b.classList.toggle('on');
+  });
+  renderWeights();
+}
+
+function renderWeights(){
+  const box = $('#weightBox');
+  if(!box) return;
+  if(!appCfg.catWeights || typeof appCfg.catWeights !== 'object') appCfg.catWeights = {};
+  if(!state.cats.length){
+    box.innerHTML = '<span class="empty">暂无分类</span>';
+    return;
+  }
+  box.innerHTML = state.cats.map(cat=>{
+    if(!Number.isFinite(Number(appCfg.catWeights[cat]))) appCfg.catWeights[cat] = 1;
+    return `<div class="weight-row">
+      <span class="wname">${esc(cat)}</span>
+      <input type="number" min="0" max="100" step="1" data-weight="${esc(cat)}" value="${Number(appCfg.catWeights[cat])}">
+    </div>`;
+  }).join('');
+  $$('#weightBox input[data-weight]').forEach(input=>{
+    input.onchange = ()=>{
+      const result = validateNumberInput(input.value, {
+        min: 0, max: 100, allowEmpty: false, fieldName: '权重'
+      });
+      if(!result.ok){
+        toast(result.msg);
+        input.value = appCfg.catWeights[input.dataset.weight] ?? 1;
+        return;
+      }
+      appCfg.catWeights[input.dataset.weight] = result.value;
+      saveCfg();
+    };
+  });
+}
+
+$('#resetWeights').onclick = ()=>{
+  appCfg.catWeights = {};
+  state.cats.forEach(cat=>{ appCfg.catWeights[cat] = 1; });
+  saveCfg();
+  renderWeights();
+  toast('已恢复平均权重');
+};
+
+$('#minus').onclick = ()=>{ randNum=Math.max(1,randNum-1); $('#randNum').textContent=randNum; };
+$('#plus').onclick  = ()=>{ randNum=Math.min(20,randNum+1); $('#randNum').textContent=randNum; };
+
+/**
+ * 按品类权重分配总餐品数：
+ * 1. 先按权重算出各分类配额（最大余数法）；
+ * 2. 分类菜品不足时，把缺口按剩余容量补给其他分类；
+ * 3. 仍有缺口则从全池补足，保证总道数。
+ */
+function pickWeightedMenu(pool, total, weights){
+  const target = Math.min(Math.max(1, Math.floor(total) || 1), pool.length);
+  if(!target) return [];
+  const groups = {};
+  pool.forEach(d=>{
+    const cat = d.cat || '未分类';
+    (groups[cat] = groups[cat] || []).push(d);
+  });
+  const cats = Object.keys(groups).filter(cat=>groups[cat].length);
+  if(!cats.length) return [];
+
+  let active = cats.map(cat=>({
+    cat,
+    weight: Math.max(0, Number(weights[cat]) || 0)
+  }));
+  let sum = active.reduce((s,e)=>s + e.weight, 0);
+  if(sum <= 0){
+    active = active.map(e=>({ ...e, weight: 1 }));
+    sum = active.length;
+  }
+
+  const exact = active.map(e=>target * e.weight / sum);
+  const quotas = exact.map(v=>Math.floor(v));
+  let assigned = quotas.reduce((s,v)=>s+v, 0);
+  const remainders = exact.map((v,i)=>({ i, frac: v - quotas[i] }))
+    .sort((a,b)=>b.frac - a.frac);
+  let k = 0;
+  while(assigned < target && remainders.length){
+    quotas[remainders[k % remainders.length].i]++;
+    assigned++;
+    k++;
+  }
+
+  const picked = [];
+  let leftover = 0;
+  active.forEach((entry, i)=>{
+    const group = shuffle(groups[entry.cat]);
+    const take = Math.min(quotas[i], group.length);
+    picked.push(...group.slice(0, take));
+    leftover += quotas[i] - take;
+  });
+
+  while(leftover > 0){
+    const used = new Set(picked.map(d=>d.id));
+    const candidates = [];
+    active.forEach(entry=>{
+      const remaining = groups[entry.cat].filter(d=>!used.has(d.id));
+      if(remaining.length) candidates.push(remaining);
+    });
+    if(!candidates.length) break;
+    const remaining = candidates[Math.floor(Math.random() * candidates.length)];
+    picked.push(remaining[Math.floor(Math.random() * remaining.length)]);
+    leftover--;
+  }
+
+  // 权重分类容量不够或 0 权重太多时，从全池补足总道数
+  if(picked.length < target){
+    const used = new Set(picked.map(d=>d.id));
+    const rest = shuffle(pool.filter(d=>!used.has(d.id)));
+    picked.push(...rest.slice(0, target - picked.length));
+  }
+  return shuffle(picked).slice(0, target);
+}
+
+function getRecentDishIds(days=3){
+  const ids = new Set();
+  try{
+    for(let i=0;i<days;i++){
+      const date = TimeUtil.addDays(TimeUtil.today(), -i);
+      const p = state.plans[date];
+      if(!p) continue;
+      ['breakfast','lunch','dinner'].forEach(k=>{
+        (p[k]||[]).forEach(id=>ids.add(id));
+      });
+    }
+  }catch(e){ log.warn('获取最近菜品失败: ' + (e.message||e)); }
+  return ids;
+}
+
+const shakeBtnHandler = async ()=>{
+  currentAction = '生成随机菜单';
+  await safeRun('生成随机菜单', async ()=>{
+    const cats = $$('#randChips .chip.on').map(b=>b.dataset.cat);
+    const favOnly = $('#randFavOnly').checked;
+    const avoidRecent = $('#randAvoidRecent').checked;
+    const recentIds = avoidRecent ? getRecentDishIds(3) : new Set();
+
+    let pool = state.dishes.filter(d=>{
+      if(cats.length && !cats.includes(d.cat)) return false;
+      if(favOnly && !d.favorite) return false;
+      return true;
+    });
+    if(avoidRecent && pool.length > 1){
+      const filtered = pool.filter(d=>!recentIds.has(d.id));
+      if(filtered.length) pool = filtered;
+    }
+    if(!pool.length){ toast('没有可摇的菜'); log.warn('摇菜池为空'); return; }
+
+    const chosen = pickWeightedMenu(pool, randNum, appCfg.catWeights || {});
+    if(!chosen.length){ toast('没有可摇的菜'); return; }
+    pickedIds = chosen.map(d=>d.id);
+
+    const res = $('#result');
+    $('#addRow').style.display = 'none';
+    let ticks = 0;
+    const timer = setInterval(()=>{
+      try{
+        const r = pool[Math.floor(Math.random()*pool.length)];
+        res.innerHTML = `<div class="rcard roll">${esc(r.name)}</div>`;
+        if(++ticks > 10){
+          clearInterval(timer);
+          res.innerHTML = chosen.map(d=>`
+            <div class="rcard">
+              <b>${esc(d.name)}</b>
+              <span>${esc(d.cat||'未分类')}${d.favorite?' ★':''}</span>
+            </div>`).join('');
+          $('#addRow').style.display = 'flex';
+          if(chosen.length < randNum) toast(`菜品不足，已生成 ${chosen.length} 道`);
+          log.info(`随机菜单（${chosen.length} 道）: ` + chosen.map(d=>d.name).join('、'));
+        }
+      }catch(e){
+        clearInterval(timer);
+        log.error('摇菜动画异常: ' + (e.message||e));
+        showCrashFallback(e);
+      }
+    }, 70);
+  });
+};
+$('#shakeBtn').onclick = throttle(shakeBtnHandler, 800);
+
+$('#addRow').addEventListener('click', e=>{
+  const b = e.target.closest('[data-add]');
+  if(!b || !pickedIds.length) return;
+  const date = $('#date').value || TimeUtil.today();
+  const p = getPlan(date);
+  const added = addToPlan(p, b.dataset.add, pickedIds);
+  save(); renderMeals(); renderWeek();
+  toast(added ? '已加入' + MEALS.find(m=>m[0]===b.dataset.add)[1] : '已经在里面了');
+  log.info('加入菜单: ' + b.dataset.add + ' · ' + added + ' 道');
+});
+
+/* =========================================================
+   一日三餐
+   ========================================================= */
+const MEALS = [['breakfast','早餐'],['lunch','午餐'],['dinner','晚餐']];
+
+function addToPlan(plan, key, ids){
+  let added = 0;
+  (ids || []).forEach(id=>{
+    if(!plan[key].includes(id)){ plan[key].push(id); added++; }
+  });
+  return added;
+}
+
+function getPlan(date){
+  if(!state.plans[date]) state.plans[date] = { breakfast:[], lunch:[], dinner:[] };
+  const p = state.plans[date];
+  p.breakfast = [...new Set(p.breakfast || [])];
+  p.lunch     = [...new Set(p.lunch     || [])];
+  p.dinner    = [...new Set(p.dinner    || [])];
+  return p;
+}
+function renderMeals(){
+  try{
+    const date = $('#date').value || TimeUtil.today();
+    $('#date').value = date;
+    const p = getPlan(date);
+    $('#meals').innerHTML = MEALS.map(([k,label])=>{
+      const ids = p[k];
+      const items = ids.length
+        ? ids.map((id,i)=>{
+            const d = state.dishes.find(x=>x.id===id);
+            if(!d) return '';
+            return `<span class="pill" data-detail="${id}">
+              ${esc(d.name)}${d.favorite?' ★':''}
+              <button class="x" data-rm="${k}:${i}">×</button>
+            </span>`;
+          }).join('')
+        : '<span class="empty">未安排</span>';
+      return `<div class="meal">
+        <div class="meal-head">
+          <b>${label}</b>
+          <span class="sp"></span>
+          <button class="mini" data-shake="${k}">摇一道</button>
+          <button class="mini" data-pick="${k}">＋ 点菜</button>
+        </div>
+        <div class="pills">${items}</div>
+      </div>`;
+    }).join('');
+  }catch(e){
+    log.error('渲染三餐失败: ' + (e.message||e));
+    $('#meals').innerHTML = '<p class="empty">加载失败，请查看日志</p>';
+  }
+}
+$('#date').onchange = ()=>{ renderMeals(); renderWeek(); };
+$('#meals').addEventListener('click', e=>{
+  const rm = e.target.closest('[data-rm]');
+  if(rm){
+    e.stopPropagation();
+    const [k, i] = rm.dataset.rm.split(':');
+    const p = getPlan($('#date').value || TimeUtil.today());
+    p[k].splice(+i, 1);
+    save(); renderMeals(); renderWeek();
+    log.info('移除菜单项: ' + k + ' 第 ' + (i+1) + ' 项');
+    return;
+  }
+  const sh = e.target.closest('[data-shake]');
+  if(sh){
+    if(!state.dishes.length){ toast('菜品库是空的'); return; }
+    const d = state.dishes[Math.floor(Math.random()*state.dishes.length)];
+    const p = getPlan($('#date').value || TimeUtil.today());
+    const added = addToPlan(p, sh.dataset.shake, [d.id]);
+    save(); renderMeals(); renderWeek();
+    toast(added ? '摇到：' + d.name : '已经在里面了');
+    log.info('单餐摇到: ' + d.name);
+    return;
+  }
+  const pk = e.target.closest('[data-pick]');
+  if(pk){ openPicker(pk.dataset.pick); return; }
+  const dt = e.target.closest('[data-detail]');
+  if(dt){ openDetail(dt.dataset.detail); }
+});
+function openPicker(mealKey){
+  const label = MEALS.find(m=>m[0]===mealKey)[1];
+  if(!state.dishes.length){
+    openModal(`<h3>加入${label}</h3><p class="empty">菜品库还是空的</p>
+      <div class="actions"><button class="btn" onclick="closeModal()">关闭</button></div>`);
+    return;
+  }
+  const sorted = [...state.dishes].sort((a,b)=>{
+    if(a.favorite !== b.favorite) return b.favorite - a.favorite;
+    return (b.rating||0) - (a.rating||0);
+  });
+  openModal(`
+    <h3>加入${label}</h3>
+    <div class="picklist">
+      ${sorted.map(d=>`
+        <button class="pick" data-id="${d.id}">
+          <span class="pick-info">
+            <span class="pick-name">
+              ${esc(d.name)}
+              ${d.favorite ? '<span class="fav-mark">★</span>' : ''}
+            </span>
+          </span>
+          <em>${esc(d.cat||'未分类')}${d.rating ? ' · ' + '★'.repeat(d.rating) : ''}</em>
+        </button>`).join('')}
+    </div>
+    <div class="actions">
+      <button class="btn" onclick="closeModal()">关闭</button>
+    </div>
+  `);
+  $$('#sheet .pick').forEach(b=>{
+    b.onclick = ()=>{
+      const p = getPlan($('#date').value || TimeUtil.today());
+      const added = addToPlan(p, mealKey, [b.dataset.id]);
+      save(); renderMeals(); renderWeek(); closeModal();
+      toast(added ? '已加入' + label : '已经在里面了');
+      log.info('点菜加入: ' + label + ' · ' + b.dataset.id);
+    };
+  });
+}
+$('#autoBtn').onclick = ()=>{
+  currentAction = '随机一天';
+  if(!state.dishes.length){ toast('菜品库是空的'); return; }
+  const date = $('#date').value || TimeUtil.today();
+  const p = getPlan(date);
+  p.breakfast = pickDishes(1);
+  p.lunch     = pickDishes(2);
+  p.dinner    = pickDishes(2);
+  save(); renderMeals(); renderWeek();
+  toast('已生成全天菜单');
+  log.info('随机全天菜单: ' + date);
+};
+function pickDishes(n){
+  const pool = shuffle(state.dishes);
+  const out = [], used = new Set();
+  for(const d of pool){
+    if(out.length >= n) break;
+    if(used.has(d.cat)) continue;
+    out.push(d.id); used.add(d.cat);
+  }
+  for(const d of pool){
+    if(out.length >= n) break;
+    if(!out.includes(d.id)) out.push(d.id);
+  }
+  return out;
+}
+
+/* =========================================================
+   一周计划
+   ========================================================= */
+let weekStart = TimeUtil.mondayOf(TimeUtil.today());
+function renderWeek(){
+  try{
+    const start = weekStart;
+    const days = [];
+    for(let i=0;i<7;i++){
+      const date = TimeUtil.addDays(start, i);
+      const p = state.plans[date] || { breakfast:[], lunch:[], dinner:[] };
+      const count = (p.breakfast||[]).length + (p.lunch||[]).length + (p.dinner||[]).length;
+      days.push({ date, count, wd: TimeUtil.weekday(date) });
+    }
+    const todayStr = TimeUtil.today();
+    $('#weekGrid').innerHTML = days.map(day=>`
+      <div class="week-day ${day.date===todayStr?'today':''} ${day.count>0?'has-plan':''}" data-date="${day.date}">
+        <div class="wd-name">周${day.wd}</div>
+        <div class="wd-date">${day.date.slice(5)}</div>
+        <div class="wd-count">${day.count ? day.count+'道' : '—'}</div>
+      </div>
+    `).join('');
+    $$('#weekGrid .week-day').forEach(el=>{
+      el.onclick = ()=>{
+        const date = el.dataset.date;
+        $('#date').value = date;
+        currentPage = 'plan';
+        $$('.seg button').forEach(b=>b.classList.toggle('on', b.dataset.view==='plan'));
+        $$('.view').forEach(v=>v.classList.toggle('on', v.id==='v-plan'));
+        renderMeals();
+      };
+    });
+    const summary = days.map(day=>{
+      const p = state.plans[day.date];
+      if(!p) return '';
+      const names = [];
+      ['breakfast','lunch','dinner'].forEach(k=>{
+        (p[k]||[]).forEach(id=>{
+          const d = state.dishes.find(x=>x.id===id);
+          if(d) names.push(d.name);
+        });
+      });
+      if(!names.length) return '';
+      return `<div class="meal" style="margin-bottom:8px">
+        <div class="meal-head" style="margin-bottom:6px">
+          <b>周${day.wd} ${day.date.slice(5)}</b>
+          <span class="sp"></span>
+          <span style="font-size:12px;color:var(--muted)">${names.length} 道</span>
+        </div>
+        <div class="pills">
+          ${names.map(n=>`<span class="pill" style="cursor:default;padding:5px 10px">${esc(n)}</span>`).join('')}
+        </div>
+      </div>`;
+    }).filter(Boolean).join('');
+    $('#weekDetail').innerHTML = summary
+      ? `<div class="lbl" style="margin:16px 0 8px">本周菜单摘要</div>${summary}`
+      : `<p class="empty" style="margin-top:20px;text-align:center">本周还没有安排菜单<br>点上方「整周随机生成」试试</p>`;
+  }catch(e){
+    log.error('渲染周计划失败: ' + (e.message||e));
+    $('#weekGrid').innerHTML = '<p class="empty">加载失败，请查看日志</p>';
+  }
+}
+$('#weekPrev').onclick = ()=>{ weekStart = TimeUtil.addDays(weekStart, -7); renderWeek(); };
+$('#weekNext').onclick = ()=>{ weekStart = TimeUtil.addDays(weekStart, 7); renderWeek(); };
+$('#weekToday').onclick = ()=>{ weekStart = TimeUtil.mondayOf(TimeUtil.today()); renderWeek(); };
+$('#weekRandom').onclick = async ()=>{
+  currentAction = '整周随机生成';
+  if(!state.dishes.length){ toast('菜品库是空的'); return; }
+  const ok = await confirmDanger('整周随机生成', '会覆盖本周已有的菜单安排，确定继续？', '生成');
+  if(!ok) return;
+  const start = weekStart;
+  for(let i=0;i<7;i++){
+    const date = TimeUtil.addDays(start, i);
+    const p = getPlan(date);
+    p.breakfast = pickDishes(1);
+    p.lunch     = pickDishes(2);
+    p.dinner    = pickDishes(2);
+  }
+  save(); renderWeek(); renderMeals();
+  toast('已生成整周菜单');
+  log.info('整周随机生成: ' + start + ' 起');
+};
+$('#weekClear').onclick = async ()=>{
+  currentAction = '清空本周';
+  const ok = await confirmDanger('清空本周菜单', '会清空本周所有三餐安排，确定继续？', '清空');
+  if(!ok) return;
+  const start = weekStart;
+  for(let i=0;i<7;i++){
+    const date = TimeUtil.addDays(start, i);
+    state.plans[date] = { breakfast:[], lunch:[], dinner:[] };
+  }
+  save(); renderWeek(); renderMeals();
+  toast('已清空本周');
+  log.info('清空本周菜单: ' + start + ' 起');
+};
+
+/* =========================================================
+   购物清单
+   ========================================================= */
+let shopChecked = {};
+try { shopChecked = safeParseJSON(safeLS.get(SHOP_CHECK_KEY), {}); }catch(e){ shopChecked = {}; }
+function saveShopChecked(){
+  safeLS.set(SHOP_CHECK_KEY, JSON.stringify(shopChecked));
+}
+function getShoppingRange(){
+  const range = $('#shopRange').value;
+  const dates = [];
+  if(range === 'today'){
+    dates.push(TimeUtil.today());
+  }else if(range === 'week'){
+    const start = TimeUtil.mondayOf(TimeUtil.today());
+    for(let i=0;i<7;i++) dates.push(TimeUtil.addDays(start, i));
+  }else if(range === 'next7'){
+    for(let i=0;i<7;i++) dates.push(TimeUtil.addDays(TimeUtil.today(), i));
+  }
+  return dates;
+}
+function collectIngredients(dates){
+  const map = {};
+  dates.forEach(date=>{
+    const p = state.plans[date];
+    if(!p) return;
+    ['breakfast','lunch','dinner'].forEach(k=>{
+      (p[k]||[]).forEach(id=>{
+        const d = state.dishes.find(x=>x.id===id);
+        if(!d || !d.ingredients) return;
+        d.ingredients.forEach(ing=>{
+          const name = (ing.name||'').trim();
+          if(!name) return;
+          if(!map[name]) map[name] = { amounts: new Set(), dishes: new Set() };
+          if(ing.amount) map[name].amounts.add(ing.amount);
+          map[name].dishes.add(d.name);
+        });
+      });
+    });
+  });
+  return map;
+}
+function renderShopping(){
+  try{
+    const dates = getShoppingRange();
+    const map = collectIngredients(dates);
+    const box = $('#shoppingList');
+    const names = Object.keys(map).sort((a,b)=>a.localeCompare(b,'zh'));
+    if(!names.length){
+      box.innerHTML = `<div class="card" style="text-align:center;padding:40px 20px">
+        <p class="empty">所选范围内还没有菜品食材</p>
+        <p class="hint" style="margin-top:8px">先在菜品编辑里添加「食材」，再往菜单里加入菜品</p>
+      </div>`;
+      return;
+    }
+    box.innerHTML = `<div class="card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+        <b style="font-size:15px">共 ${names.length} 种食材</b>
+        <span class="sp"></span>
+        <span style="font-size:12px;color:var(--muted)">${dates.length} 天范围</span>
+      </div>
+      ${names.map(name=>{
+        const info = map[name];
+        const checked = !!shopChecked[name];
+        const amountStr = [...info.amounts].join(' + ');
+        return `<div class="shopping-item ${checked?'checked':''}" data-name="${esc(name)}">
+          <input type="checkbox" ${checked?'checked':''} data-check="${esc(name)}">
+          <span class="si-name">${esc(name)}</span>
+          <span class="si-amount">${amountStr ? esc(amountStr) : ''}</span>
+        </div>`;
+      }).join('')}
+    </div>`;
+    $$('#shoppingList .shopping-item').forEach(el=>{
+      const name = el.dataset.name;
+      const cb = el.querySelector('input[type=checkbox]');
+      cb.onchange = ()=>{
+        shopChecked[name] = cb.checked;
+        saveShopChecked();
+        el.classList.toggle('checked', cb.checked);
+      };
+      el.onclick = (e)=>{
+        if(e.target === cb) return;
+        cb.checked = !cb.checked;
+        cb.onchange();
+      };
+    });
+  }catch(e){
+    log.error('渲染购物清单失败: ' + (e.message||e));
+    $('#shoppingList').innerHTML = '<p class="empty">加载失败，请查看日志</p>';
+  }
+}
+$('#shopRefresh').onclick = renderShopping;
+$('#shopRange').onchange = renderShopping;
+$('#shopCopy').onclick = async ()=>{
+  await safeRun('复制购物清单', async ()=>{
+    const dates = getShoppingRange();
+    const map = collectIngredients(dates);
+    const names = Object.keys(map).sort((a,b)=>a.localeCompare(b,'zh'));
+    if(!names.length){ toast('购物清单是空的'); return; }
+    const lines = [`【购物清单】${dates[0]}${dates.length>1?' ~ '+dates[dates.length-1]:''}`];
+    names.forEach(name=>{
+      const info = map[name];
+      const amountStr = [...info.amounts].join(' + ');
+      lines.push(`- ${name}${amountStr?'：'+amountStr:''}`);
+    });
+    const ok = await copyText(lines.join('\n'));
+    toast(ok ? '购物清单已复制' : '复制失败');
+  });
+};
+$('#shopClearChecked').onclick = ()=>{
+  const dates = getShoppingRange();
+  const map = collectIngredients(dates);
+  Object.keys(map).forEach(name=>{
+    if(shopChecked[name]) delete shopChecked[name];
+  });
+  saveShopChecked();
+  renderShopping();
+  toast('已清除勾选状态');
+  log.debug('清除购物清单勾选');
+};
+
+/* =========================================================
+   计时器（含资源释放）
+   ========================================================= */
+let mainTimer = {
+  total: 0, remaining: 0, running: false, done: false,
+  name: '未命名', intervalId: null
+};
+let multiTimers = [];
+
+function fmtTime(sec){
+  sec = Math.max(0, Math.floor(sec));
+  const m = Math.floor(sec/60);
+  const s = sec % 60;
+  return pad(m)+':'+pad(s);
+}
+function renderMainTimer(){
+  $('#timerDisplay').textContent = fmtTime(mainTimer.remaining);
+  $('#timerName').textContent = mainTimer.name || '未命名';
+  const card = $('#timerCard');
+  card.classList.toggle('timer-running', mainTimer.running);
+  card.classList.toggle('timer-done', mainTimer.done);
+}
+function tickMain(){
+  if(!mainTimer.running) return;
+  mainTimer.remaining -= 1;
+  if(mainTimer.remaining <= 0){
+    mainTimer.remaining = 0;
+    mainTimer.running = false;
+    mainTimer.done = true;
+    clearInterval(mainTimer.intervalId);
+    mainTimer.intervalId = null;
+    startRinging(mainTimer.name, 'main');
+    log.info('计时结束: ' + mainTimer.name);
+    toast('⏰ ' + mainTimer.name + ' 时间到！');
+  }
+  renderMainTimer();
+}
+function startMainTimer(sec, name){
+  if(!Number.isFinite(sec) || sec <= 0){ toast('时长无效'); return; }
+  if(sec > 24*3600){ toast('最长 24 小时'); return; }
+  if(mainTimer.intervalId) clearInterval(mainTimer.intervalId);
+  mainTimer.total = sec;
+  mainTimer.remaining = sec;
+  mainTimer.running = true;
+  mainTimer.done = false;
+  mainTimer.name = name || '未命名';
+  renderMainTimer();
+  mainTimer.intervalId = setInterval(tickMain, 1000);
+  log.info('开始计时: ' + name + ' · ' + sec + '秒');
+}
+function pauseMainTimer(){
+  mainTimer.running = false;
+  renderMainTimer();
+}
+function resetMainTimer(){
+  if(mainTimer.intervalId) clearInterval(mainTimer.intervalId);
+  mainTimer.intervalId = null;
+  mainTimer.running = false;
+  mainTimer.done = false;
+  mainTimer.remaining = mainTimer.total;
+  if(ringingIds.includes('main')) stopRinging();
+  renderMainTimer();
+}
+function beep(){
+  if(window.AndroidBridge && AndroidBridge.playAlarmSound){
+    try{
+      AndroidBridge.playAlarmSound();
+      return;
+    }catch(e){
+      log.warn('原生铃声播放失败，使用网页提示音: ' + (e.message||e));
+    }
+  }
+  try{
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.value = 880;
+    g.gain.setValueAtTime(0.3, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+    o.start(); o.stop(ctx.currentTime + 0.6);
+  }catch(e){ log.warn('提示音播放失败: ' + (e.message||e)); }
+}
+
+/* 计时结束循环响铃：原生 MediaPlayer 循环，网页环境用 Web Audio 循环 */
+let ringActive = false;
+let ringingIds = [];
+let ringWebInterval = null;
+let ringWebCtx = null;
+
+function startRinging(name, id){
+  const label = name || '计时器';
+  if(id && !ringingIds.includes(id)) ringingIds.push(id);
+  const text = $('#ringText');
+  if(text){
+    text.textContent = ringingIds.length > 1
+      ? `⏰ ${ringingIds.length} 个计时器时间到：${label}`
+      : `⏰ ${label} 时间到`;
+  }
+  $('#ringBanner')?.classList.add('show');
+
+  // 已经在响铃：只更新提示，不重复启动声音
+  if(ringActive) return;
+  ringActive = true;
+
+  if(window.AndroidBridge && AndroidBridge.playAlarmSound){
+    try{
+      AndroidBridge.playAlarmSound();
+      log.info('开始循环响铃: ' + label);
+      return;
+    }catch(e){
+      log.warn('原生铃声播放失败，使用网页循环音: ' + (e.message||e));
+    }
+  }
+  startWebRing();
+  log.info('开始循环响铃(网页): ' + label);
+}
+
+function startWebRing(){
+  stopWebRing();
+  try{
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if(!Ctx) return;
+    ringWebCtx = new Ctx();
+    const play = ()=>{
+      try{
+        const o = ringWebCtx.createOscillator();
+        const g = ringWebCtx.createGain();
+        o.connect(g); g.connect(ringWebCtx.destination);
+        o.frequency.value = 880;
+        g.gain.setValueAtTime(0.3, ringWebCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ringWebCtx.currentTime + 0.6);
+        o.start(); o.stop(ringWebCtx.currentTime + 0.6);
+      }catch(e){}
+    };
+    play();
+    ringWebInterval = setInterval(play, 1200);
+  }catch(e){
+    log.warn('网页循环音失败: ' + (e.message||e));
+  }
+}
+
+function stopWebRing(){
+  if(ringWebInterval){ clearInterval(ringWebInterval); ringWebInterval = null; }
+  if(ringWebCtx){ try{ ringWebCtx.close(); }catch(e){} ringWebCtx = null; }
+}
+
+function stopRinging(){
+  ringActive = false;
+  ringingIds = [];
+  $('#ringBanner')?.classList.remove('show');
+  if(window.AndroidBridge && AndroidBridge.stopAlarmSound){
+    try{ AndroidBridge.stopAlarmSound(); }catch(e){}
+  }
+  stopWebRing();
+  log.info('用户停止响铃');
+}
+
+$('#stopRing').onclick = stopRinging;
+
+function updateAlarmSoundName(){
+  const el = $('#alarmSoundName');
+  if(!el) return;
+  let name = '系统默认闹钟';
+  if(window.AndroidBridge && AndroidBridge.getAlarmSoundName){
+    try{ name = AndroidBridge.getAlarmSoundName() || name; }catch(e){}
+  }
+  el.textContent = '铃声：' + name;
+}
+window.onAlarmSoundPicked = function(name){
+  const el = $('#alarmSoundName');
+  if(el) el.textContent = '铃声：' + (name || '系统默认闹钟');
+  toast('铃声已设置：' + (name || '系统默认闹钟'));
+};
+$('#pickAlarmSystem').onclick = ()=>{
+  if(window.AndroidBridge && AndroidBridge.pickAlarmSound){
+    try{ AndroidBridge.pickAlarmSound(); }catch(e){ toast('无法打开系统铃声选择器'); }
+  }else{
+    toast('当前环境不支持系统铃声选择');
+  }
+};
+$('#pickAlarmFile').onclick = ()=>{
+  if(window.AndroidBridge && AndroidBridge.pickAlarmFile){
+    try{ AndroidBridge.pickAlarmFile(); }catch(e){ toast('无法打开音频选择器'); }
+  }else{
+    toast('当前环境不支持选择音频文件');
+  }
+};
+$('#testAlarm').onclick = ()=>{
+  if(window.AndroidBridge && AndroidBridge.playAlarmSound){
+    try{
+      AndroidBridge.playAlarmSound();
+      toast('试听中…');
+      setTimeout(()=>{
+        if(window.AndroidBridge && AndroidBridge.stopAlarmSound){
+          try{ AndroidBridge.stopAlarmSound(); }catch(e){}
+        }
+      }, 5000);
+    }catch(e){ toast('试听失败'); }
+  }else{
+    beep();
+  }
+};
+$('#resetAlarm').onclick = ()=>{
+  if(window.AndroidBridge && AndroidBridge.clearAlarmSound){
+    try{ AndroidBridge.clearAlarmSound(); }catch(e){}
+  }
+  updateAlarmSoundName();
+  toast('已恢复系统默认闹钟');
+};
+$$('.timer-presets .mini').forEach(b=>{
+  b.onclick = ()=>{
+    const sec = +b.dataset.preset;
+    startMainTimer(sec, '预设 ' + (sec>=60 ? (sec/60)+' 分钟' : sec+' 秒'));
+  };
+});
+$('#timerCustomStart').onclick = ()=>{
+  const min = +$('#timerCustomMin').value;
+  const name = $('#timerCustomName').value.trim() || '自定义计时';
+  if(!Number.isFinite(min) || min <= 0){ toast('请输入有效分钟数'); return; }
+  if(min > 1440){ toast('最长 24 小时'); return; }
+  startMainTimer(min*60, name);
+};
+$('#timerStart').onclick = ()=>{
+  if(mainTimer.remaining > 0 && !mainTimer.running){
+    mainTimer.running = true;
+    if(!mainTimer.intervalId) mainTimer.intervalId = setInterval(tickMain, 1000);
+    renderMainTimer();
+  }
+};
+$('#timerPause').onclick = pauseMainTimer;
+$('#timerReset').onclick = resetMainTimer;
+
+function startMultiTimer(t){
+  if(!t || t.done || t.intervalId) return;
+  t.running = true;
+  t.intervalId = setInterval(()=>{
+    if(!t.running) return;
+    t.remaining -= 1;
+    if(t.remaining <= 0){
+      t.remaining = 0;
+      t.running = false;
+      t.done = true;
+      clearInterval(t.intervalId);
+      t.intervalId = null;
+      startRinging(t.name, t.id);
+      log.info('计时结束: ' + t.name);
+      toast('⏰ ' + t.name + ' 时间到！');
+    }
+    renderTimerList();
+  }, 1000);
+}
+
+function addMultiTimer(name, minutes){
+  const min = Number(minutes);
+  if(!Number.isFinite(min) || min <= 0){ toast('请输入有效的计时分钟数'); return null; }
+  const sec = Math.round(min * 60);
+  if(sec > 24 * 3600){ toast('最长 24 小时'); return null; }
+  const t = {
+    id: uid(),
+    name: name || ('计时器 ' + (multiTimers.length + 1)),
+    total: sec,
+    remaining: sec,
+    running: false,
+    done: false,
+    intervalId: null
+  };
+  multiTimers.push(t);
+  startMultiTimer(t);
+  renderTimerList();
+  toast(`已添加计时器：${t.name}（${min} 分钟）`);
+  log.info(`添加多计时器: ${t.name} · ${sec}秒`);
+  return t;
+}
+
+function renderTimerList(){
+  const box = $('#timerList');
+  if(!box) return;
+  if(!multiTimers.length){
+    box.innerHTML = '<p class="empty" style="text-align:center;padding:16px 0">还没有额外计时器</p>';
+    return;
+  }
+  box.innerHTML = multiTimers.map(t=>`
+    <div class="timer-item">
+      <span class="ti-name">${esc(t.name)}</span>
+      <span class="ti-time ${t.running?'run':t.done?'done':''}">${fmtTime(t.remaining)}</span>
+      <button class="mini" data-mt-start="${t.id}" ${t.done?'disabled':''}>${t.done?'已完成':t.running?'暂停':'继续'}</button>
+      <button class="mini danger" data-mt-del="${t.id}">删除</button>
+    </div>`).join('');
+  $$('#timerList [data-mt-start]').forEach(b=>{
+    b.onclick = ()=>{
+      const t = multiTimers.find(x=>x.id===b.dataset.mtStart);
+      if(!t || t.done) return;
+      if(t.running){
+        t.running = false;
+        if(t.intervalId) clearInterval(t.intervalId);
+        t.intervalId = null;
+      }else{
+        startMultiTimer(t);
+      }
+      renderTimerList();
+    };
+  });
+  $$('#timerList [data-mt-del]').forEach(b=>{
+    b.onclick = ()=>{
+      const t = multiTimers.find(x=>x.id===b.dataset.mtDel);
+      if(t && t.intervalId) clearInterval(t.intervalId);
+      multiTimers = multiTimers.filter(x=>x.id!==b.dataset.mtDel);
+      if(t && ringingIds.includes(t.id)){
+        ringingIds = ringingIds.filter(x=>x!==t.id);
+        if(!ringingIds.length) stopRinging();
+      }
+      renderTimerList();
+    };
+  });
+}
+
+$('#multiAdd').onclick = ()=>{
+  const name = $('#multiName').value.trim();
+  const raw = $('#multiMin').value;
+  const min = Number(raw);
+  if(raw === '' || !Number.isFinite(min) || min <= 0){
+    toast('请输入有效分钟数');
+    return;
+  }
+  if(min > 1440){ toast('最长 24 小时'); return; }
+  if(addMultiTimer(name, min)){
+    $('#multiName').value = '';
+    $('#multiMin').value = '';
+  }
+};
+renderMainTimer();
+renderTimerList();
+
+/* 资源释放：页面卸载时清理所有定时器 */
+window.addEventListener('pagehide', ()=>{
+  if(mainTimer.intervalId){ clearInterval(mainTimer.intervalId); mainTimer.intervalId = null; }
+  multiTimers.forEach(t=>{ if(t.intervalId) clearInterval(t.intervalId); });
+});
+
+/* =========================================================
+   目录选择
+   ========================================================= */
+const DIR_SUPPORTED = typeof window.showDirectoryPicker === 'function';
+let backupDirHandle = null;
+let exportDirHandle = null;
+const nativeFolders = { backup:'', export:'', video:'' };
+
+function hasNativeFolderApi(){
+  return !!(window.AndroidBridge && AndroidBridge.pickFolder);
+}
+function readNativeFolderNames(){
+  if(!hasNativeFolderApi()) return;
+  ['backup','export','video'].forEach(kind=>{
+    try{ nativeFolders[kind] = AndroidBridge.getFolderName(kind) || ''; }catch(e){}
+  });
+}
+window.onNativeFolderPicked = function(kind, name){
+  nativeFolders[kind] = name || '';
+  updateBackupDirInfo();
+  updateExportDirInfo();
+  updateVideoDirInfo();
+  toast(name ? '已选择文件夹：' + name : '已取消文件夹选择');
+  if(kind) log.info('选择文件夹(' + kind + '): ' + (name || '取消'));
+};
+
+function updateBackupDirInfo(){
+  const el = $('#backupDirInfo');
+  if(!el) return;
+  el.classList.remove('err');
+  if(hasNativeFolderApi()){
+    el.textContent = nativeFolders.backup
+      ? `已选择：${nativeFolders.backup}（自动备份会写入此文件夹）`
+      : '未选择文件夹（会保存到系统下载目录）';
+    return;
+  }
+  if(!DIR_SUPPORTED){
+    el.textContent = '当前浏览器不支持选择文件夹，将下载到默认下载目录';
+    el.classList.add('err');
+    return;
+  }
+  el.textContent = backupDirHandle
+    ? `已选择：${backupDirHandle.name}（自动备份会写入此文件夹）`
+    : '未选择文件夹（将下载到默认下载目录）';
+}
+function updateExportDirInfo(){
+  const el = $('#exportDirInfo');
+  if(!el) return;
+  el.classList.remove('err');
+  if(hasNativeFolderApi()){
+    el.textContent = nativeFolders.export
+      ? `已选择：${nativeFolders.export}（导出会写入此文件夹）`
+      : '未选择文件夹（会保存到系统下载目录）';
+    return;
+  }
+  if(!DIR_SUPPORTED){
+    el.textContent = '当前浏览器不支持选择文件夹，将下载到默认下载目录';
+    el.classList.add('err');
+    return;
+  }
+  el.textContent = exportDirHandle
+    ? `已选择：${exportDirHandle.name}（导出会写入此文件夹）`
+    : '未选择文件夹（将下载到默认下载目录）';
+}
+function updateVideoDirInfo(){
+  const el = $('#videoDirInfo');
+  if(!el) return;
+  let appDir = '';
+  if(window.AndroidBridge && AndroidBridge.getVideoDir){
+    try{ appDir = AndroidBridge.getVideoDir() || ''; }catch(e){}
+  }
+  const parts = [];
+  if(appDir) parts.push('App 视频目录：' + appDir);
+  if(nativeFolders.video) parts.push('额外备份目录：' + nativeFolders.video);
+  if(!parts.length) parts.push('视频会以文件形式保存在手机，不占 localStorage（上限取决于手机剩余空间）');
+  el.textContent = parts.join('\n');
+}
+
+$('#pickBackupDir').onclick = async ()=>{
+  if(hasNativeFolderApi()){
+    try{ AndroidBridge.pickFolder('backup'); }catch(e){ toast('无法打开文件夹选择器'); }
+    return;
+  }
+  if(!DIR_SUPPORTED){ toast('当前浏览器不支持选择文件夹，请用 Chrome / Edge'); return; }
+  try{
+    const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+    backupDirHandle = handle;
+    updateBackupDirInfo();
+    toast('已选择备份文件夹：' + handle.name);
+    log.info('选择备份文件夹: ' + handle.name);
+  }catch(e){
+    if(e.name !== 'AbortError'){
+      log.error('选择备份文件夹失败: ' + (e.message||e));
+      toast('选择文件夹失败');
+    }
+  }
+};
+$('#clearBackupDir').onclick = ()=>{
+  backupDirHandle = null;
+  if(hasNativeFolderApi()){ try{ AndroidBridge.clearFolder('backup'); }catch(e){} }
+  nativeFolders.backup = '';
+  updateBackupDirInfo();
+  toast('已清除备份文件夹');
+};
+
+$('#pickExportDir').onclick = async ()=>{
+  if(hasNativeFolderApi()){
+    try{ AndroidBridge.pickFolder('export'); }catch(e){ toast('无法打开文件夹选择器'); }
+    return;
+  }
+  if(!DIR_SUPPORTED){ toast('当前浏览器不支持选择文件夹，请用 Chrome / Edge'); return; }
+  try{
+    const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+    exportDirHandle = handle;
+    updateExportDirInfo();
+    toast('已选择导出文件夹：' + handle.name);
+    log.info('选择导出文件夹: ' + handle.name);
+  }catch(e){
+    if(e.name !== 'AbortError'){
+      log.error('选择导出文件夹失败: ' + (e.message||e));
+      toast('选择文件夹失败');
+    }
+  }
+};
+$('#clearExportDir').onclick = ()=>{
+  exportDirHandle = null;
+  if(hasNativeFolderApi()){ try{ AndroidBridge.clearFolder('export'); }catch(e){} }
+  nativeFolders.export = '';
+  updateExportDirInfo();
+  toast('已清除导出文件夹');
+};
+
+$('#pickVideoDir').onclick = ()=>{
+  if(hasNativeFolderApi()){
+    try{ AndroidBridge.pickFolder('video'); }catch(e){ toast('无法打开文件夹选择器'); }
+    return;
+  }
+  toast('当前环境不支持选择文件夹');
+};
+$('#clearVideoDir').onclick = ()=>{
+  if(hasNativeFolderApi()){ try{ AndroidBridge.clearFolder('video'); }catch(e){} }
+  nativeFolders.video = '';
+  updateVideoDirInfo();
+  toast('已清除视频备份目录');
+};
+$('#openVideoDir').onclick = ()=>{
+  if(window.AndroidBridge && AndroidBridge.openVideoDir){
+    try{ AndroidBridge.openVideoDir(); }catch(e){ toast('无法打开视频目录'); }
+  }else{
+    toast('当前环境不支持');
+  }
+};
+
+function toBase64Utf8(str){
+  try{
+    const bytes = new TextEncoder().encode(str);
+    let binary = '';
+    const chunk = 0x8000;
+    for(let i=0;i<bytes.length;i+=chunk){
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  }catch(e){
+    return btoa(unescape(encodeURIComponent(str)));
+  }
+}
+
+async function writeFileSmart(fileName, json, dirHandle, kind){
+  if(window.AndroidBridge && AndroidBridge.saveFileEx){
+    try{
+      AndroidBridge.saveFileEx(fileName, toBase64Utf8(json), kind || 'export');
+      return { ok: true, mode: nativeFolders[kind] ? 'native' : 'native-download' };
+    }catch(e){
+      log.warn('原生保存失败，回退到下载: ' + (e.message||e));
+    }
+  }
+  if(dirHandle && DIR_SUPPORTED){
+    try{
+      const fileHandle = await dirHandle.getFileHandle(fileName, { create: true });
+      const writable = await fileHandle.createWritable();
+      await writable.write(json);
+      await writable.close();
+      return { ok: true, mode: 'dir' };
+    }catch(e){
+      log.warn('写入文件夹失败，回退到下载: ' + (e.message||e));
+    }
+  }
+  try{
+    const blob = new Blob([json], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+    return { ok: true, mode: 'download' };
+  }catch(e){
+    return { ok: false, error: e };
+  }
+}
+
+/* =========================================================
+   备份配置
+   ========================================================= */
+let backupCfg = { auto:false, prefix:'菜品库备份', keep:5, includeMenu:true };
+try {
+  const raw = safeLS.get(BACKUP_KEY);
+  if(raw) backupCfg = Object.assign(backupCfg, safeParseJSON(raw, {}));
+}catch(e){}
+function saveBackupCfg(){
+  safeLS.set(BACKUP_KEY, JSON.stringify(backupCfg));
+}
+function loadBackupConfigUI(){
+  if(!$('#autoBackupToggle')) return;
+  $('#autoBackupToggle').checked = !!backupCfg.auto;
+  $('#backupPrefix').value = backupCfg.prefix || '菜品库备份';
+  $('#backupKeep').value = backupCfg.keep || 5;
+  $('#backupIncludeMenu').checked = !!backupCfg.includeMenu;
+  updateBackupDirInfo();
+}
+function updateBackupInfo(){
+  try{
+    const raw = safeLS.get('menu-app-backup-history');
+    const hist = raw ? safeParseJSON(raw, []) : [];
+    if(!Array.isArray(hist) || !hist.length){ $('#backupInfo').textContent = '尚未备份'; return; }
+    const last = hist[hist.length-1];
+    $('#backupInfo').textContent = `已备份 ${hist.length} 个版本 · 最近：${last.time} · ${last.count} 道菜`;
+  }catch(e){}
+}
+$('#autoBackupToggle').onchange = ()=>{
+  backupCfg.auto = $('#autoBackupToggle').checked;
+  saveBackupCfg();
+  log.info('自动备份: ' + (backupCfg.auto ? '已开启' : '已关闭'));
+};
+$('#backupPrefix').onchange = ()=>{ backupCfg.prefix = $('#backupPrefix').value.trim() || '菜品库备份'; saveBackupCfg(); };
+$('#backupKeep').onchange = ()=>{ backupCfg.keep = Math.max(1, Math.min(50, +$('#backupKeep').value || 5)); saveBackupCfg(); };
+$('#backupIncludeMenu').onchange = ()=>{ backupCfg.includeMenu = $('#backupIncludeMenu').checked; saveBackupCfg(); };
+
+function buildBackupData(){
+  const data = {
+    type: 'menu-auto-backup',
+    version: DATA_VERSION,
+    exportedAt: new Date().toISOString(),
+    cats: clone(state.cats),
+    dishes: clone(state.dishes)
+  };
+  if(backupCfg.includeMenu) data.plans = clone(state.plans);
+  return data;
+}
+
+async function autoBackup(){
+  if(!backupCfg.auto) return;
+  const data = buildBackupData();
+  const json = JSON.stringify(data, null, 2);
+  const prefix = backupCfg.prefix || '菜品库备份';
+  const fileName = `${prefix}_${TimeUtil.today()}.json`;
+
+  const res = await withTimeout(
+    writeFileSmart(fileName, json, backupDirHandle, 'backup'),
+    30000, '备份写入'
+  ).catch(e=>({ ok:false, error: e }));
+
+  if(!res.ok){
+    log.error('自动备份失败: ' + (res.error && res.error.message || '未知'));
+    return;
+  }
+  try{
+    const raw = safeLS.get('menu-app-backup-history');
+    let hist = raw ? safeParseJSON(raw, []) : [];
+    if(!Array.isArray(hist)) hist = [];
+    hist.push({ time: TimeUtil.nowShort(), file: fileName, count: state.dishes.length, mode: res.mode });
+    if(hist.length > backupCfg.keep) hist = hist.slice(-backupCfg.keep);
+    safeLS.set('menu-app-backup-history', JSON.stringify(hist));
+    updateBackupInfo();
+  }catch(e){
+    log.warn('备份历史记录失败: ' + (e.message||e));
+  }
+  log.info(`自动备份完成（${res.mode === 'dir' || res.mode === 'native' ? '已写入所选文件夹' : '已下载'}）: ${fileName}`);
+}
+
+$('#backupNow').onclick = async ()=>{
+  await withLoading('备份中...', async ()=>{
+    await safeRun('手动备份', async ()=>{
+      const old = backupCfg.auto;
+      backupCfg.auto = true;
+      await autoBackup();
+      backupCfg.auto = old;
+      toast('已手动备份');
+    });
+  });
+};
+$('#backupShowList').onclick = ()=>{
+  try{
+    const raw = safeLS.get('menu-app-backup-history');
+    const hist = raw ? safeParseJSON(raw, []) : [];
+    if(!Array.isArray(hist) || !hist.length){
+      openModal(`<h3>备份版本</h3><p class="empty">还没有备份记录</p>
+        <div class="actions"><button class="btn" onclick="closeModal()">关闭</button></div>`);
+      return;
+    }
+    openModal(`<h3>备份版本（${hist.length}）</h3>
+      <div class="picklist">
+        ${hist.slice().reverse().map(h=>`
+          <div class="pick" style="cursor:default">
+            <span class="pick-info">
+              <span class="pick-name">${esc(h.file)}</span>
+            </span>
+            <em>${esc(h.time)} · ${h.count} 道 · ${h.mode === 'dir' || h.mode === 'native' ? '文件夹' : '下载'}</em>
+          </div>`).join('')}
+      </div>
+      <div class="actions"><button class="btn" onclick="closeModal()">关闭</button></div>
+    `);
+  }catch(e){ log.error('读取备份历史失败: ' + (e.message||e)); }
+};
+
+/* =========================================================
+   菜品库导出配置
+   ========================================================= */
+let exportCfg = { name:'菜品库_backup' };
+try {
+  const raw = safeLS.get(EXPORT_CFG_KEY);
+  if(raw) exportCfg = Object.assign(exportCfg, safeParseJSON(raw, {}));
+}catch(e){}
+function saveExportCfg(){
+  safeLS.set(EXPORT_CFG_KEY, JSON.stringify(exportCfg));
+}
+function loadExportConfigUI(){
+  if(!$('#exportName')) return;
+  $('#exportName').value = exportCfg.name || '菜品库_backup';
+  updateExportDirInfo();
+}
+$('#exportName').onchange = ()=>{ exportCfg.name = $('#exportName').value.trim() || '菜品库_backup'; saveExportCfg(); };
+
+function buildDishBundle(){
+  return {
+    type: 'menu-dish-library',
+    version: DATA_VERSION,
+    exportedAt: new Date().toISOString(),
+    cats: [...state.cats],
+    dishes: state.dishes.map(d=>clone(d))
+  };
+}
+function applyDishBundle(obj, mode){
+  if(!obj || !Array.isArray(obj.dishes)) throw new Error('bad format');
+  (obj.cats || []).forEach(c=>{
+    if(c && typeof c === 'string' && !state.cats.includes(c)) state.cats.push(c);
+  });
+  let created = 0, updated = 0;
+  obj.dishes.forEach(d=>{
+    const fixed = validateDish(d);
+    if(!fixed) return;
+    const exist = state.dishes.find(x=>x.name===fixed.name && (x.cat||'')===(fixed.cat||''));
+    if(exist){
+      if(mode === 'replace'){
+        Object.assign(exist, clone(fixed), { id: exist.id });
+        updated++;
+      }else{
+        if(!exist.video && fixed.video) exist.video = clone(fixed.video);
+        if((!exist.images || !exist.images.length) && fixed.images && fixed.images.length){
+          exist.images = clone(fixed.images);
+        }
+        if(!exist.steps && fixed.steps) exist.steps = fixed.steps;
+        if(!exist.url && fixed.url) exist.url = fixed.url;
+        if((!exist.tags || !exist.tags.length) && fixed.tags && fixed.tags.length){
+          exist.tags = clone(fixed.tags);
+        }
+        if((!exist.ingredients || !exist.ingredients.length) && fixed.ingredients && fixed.ingredients.length){
+          exist.ingredients = clone(fixed.ingredients);
+        }
+        if(!exist.rating && fixed.rating) exist.rating = fixed.rating;
+        if(!exist.favorite && fixed.favorite) exist.favorite = fixed.favorite;
+        updated++;
+      }
+    }else{
+      state.dishes.push({ ...clone(fixed), id: uid() });
+      created++;
+    }
+  });
+  save();
+  return { created, updated, total: state.dishes.length };
+}
+
+$('#exportWithSettings').onclick = async ()=>{
+  await withLoading('导出中...', async ()=>{
+    await safeRun('导出菜品库', async ()=>{
+      if(!state.dishes.length){ toast('菜品库还是空的'); return; }
+      const bundle = buildDishBundle();
+      const json = JSON.stringify(bundle, null, 2);
+      const name = (exportCfg.name || '菜品库_backup').replace(/[\\/:*?"<>|]/g, '_');
+      const fileName = name.endsWith('.json') ? name : name + '.json';
+
+      const res = await withTimeout(
+        writeFileSmart(fileName, json, exportDirHandle, 'export'),
+        30000, '导出写入'
+      ).catch(e=>({ ok:false, error: e }));
+
+      if(!res.ok){
+        log.error('导出失败: ' + (res.error && res.error.message || ''));
+        toast('导出失败，请查看日志');
+        return;
+      }
+      const copied = await copyText(json);
+      const where = res.mode === 'dir' || res.mode === 'native' ? '已写入所选文件夹' : '已下载到默认下载目录';
+      toast(copied
+        ? `已导出 ${state.dishes.length} 道菜（${where}），并复制到剪贴板`
+        : `已导出 ${state.dishes.length} 道菜（${where}）`);
+      log.info('导出菜品库: ' + fileName + ' · ' + where);
+    });
+  });
+};
+
+$('#importDishesBtn').onclick = ()=>{
+  openModal(`
+    <h3>导入菜品</h3>
+    <p class="lbl" style="margin-bottom:10px">选择之前导出的菜品库 JSON 文件。</p>
+    <label>导入方式
+      <select id="dishMode">
+        <option value="merge">合并（同名同分类补齐缺失内容）</option>
+        <option value="replace">替换（同名同分类被文件覆盖）</option>
+      </select>
+    </label>
+    <div class="actions">
+      <button class="btn primary" id="dishPick">选择文件并导入</button>
+    </div>
+    <div class="actions"><button class="btn" onclick="closeModal()">取消</button></div>
+    <input type="file" id="dishFile" accept=".json,application/json" hidden>
+  `);
+  $('#dishPick').onclick = ()=>$('#dishFile').click();
+  $('#dishFile').onchange = async e=>{
+    const f = e.target.files[0];
+    if(!f) return;
+    await withLoading('导入中...', async ()=>{
+      await safeRun('导入菜品库', async ()=>{
+        const text = await withTimeout(readFileAsText(f), 15000, '读取文件');
+        const obj = safeParseJSON(text, null);
+        if(!obj || (obj.type !== 'menu-dish-library' && !Array.isArray(obj.dishes))){
+          toast('不是菜品库文件'); return;
+        }
+        const mode = $('#dishMode').value;
+        const r = applyDishBundle(obj, mode);
+        renderFilterChips(); renderDishes(); renderRandChips(); renderMeals(); renderWeek();
+        closeModal();
+        toast(`导入完成：新增 ${r.created} 道，更新 ${r.updated} 道`);
+        log.info(`导入菜品库：新增 ${r.created} 道，更新 ${r.updated} 道`);
+      });
+    });
+    e.target.value = '';
+  };
+};
+
+/* =========================================================
+   菜单导出 / 导入
+   ========================================================= */
+function planToText(date, withCat){
+  const p = getPlan(date);
+  const lines = [`【菜单】${date}`];
+  MEALS.forEach(([k,label])=>{
+    const names = p[k].map(id=>{
+      const d = state.dishes.find(x=>x.id===id);
+      if(!d) return null;
+      return (withCat && d.cat) ? `${d.name}(${d.cat})` : d.name;
+    }).filter(Boolean);
+    lines.push(`${label}：${names.length ? names.join('、') : '—'}`);
+  });
+  return lines.join('\n');
+}
+const MEAL_ALIAS = [
+  ['早餐','breakfast'],['早饭','breakfast'],['早上','breakfast'],['早','breakfast'],
+  ['午餐','lunch'],['午饭','lunch'],['中餐','lunch'],['中午','lunch'],['中','lunch'],
+  ['晚餐','dinner'],['晚饭','dinner'],['晚上','dinner'],['晚','dinner']
+].sort((a,b)=>b[0].length-a[0].length);
+function parseDishToken(tok){
+  tok = tok.trim();
+  let m = tok.match(/^(.+?)\s*[（(]\s*([^）)]+)\s*[）)]$/);
+  if(m) return { name:m[1].trim(), cat:m[2].trim() };
+  m = tok.match(/^\[\s*([^\]]+)\s*\]\s*(.+)$/);
+  if(m) return { name:m[2].trim(), cat:m[1].trim() };
+  return { name:tok, cat:'' };
+}
+function pushTokens(arr, s){
+  s.split(/[、,，\/;；]+/).forEach(t=>{
+    t = t.trim();
+    if(!t || t==='—' || t==='-' || t==='无') return;
+    const { name, cat } = parseDishToken(t);
+    if(name) arr.push({ name, cat });
+  });
+}
+function parsePlanText(text){
+  const out = { breakfast:[], lunch:[], dinner:[] };
+  let current = null;
+  for(const raw of String(text||'').split(/\r?\n/)){
+    const line = raw.trim();
+    if(!line) continue;
+    if(/^【菜单】/.test(line)) continue;
+    if(/^#{1,6}\s/.test(line)) continue;
+    if(/^[-=]{3,}$/.test(line)) continue;
+    if(/^\d{4}[-/年]\d{1,2}[-/月]\d{1,2}日?\s*$/.test(line)) continue;
+
+    if(!/[：:]/.test(line)){
+      const bareKey = MEAL_ALIAS.find(([alias])=>{
+        const clean = line.replace(/[^\u4e00-\u9fa5]/g,'');
+        return clean === alias || (clean.length <= 3 && clean.endsWith(alias));
+      });
+      if(bareKey){ current = bareKey[1]; continue; }
+      pushTokens(out[current || 'lunch'], line);
+      continue;
+    }
+
+    const idx = line.search(/[：:]/);
+    if(idx > 0 && idx <= 6){
+      const head = line.slice(0, idx).replace(/[^\u4e00-\u9fa5]/g, '');
+      let matched = false;
+      for(const [alias, key] of MEAL_ALIAS){
+        if(head === alias || head.endsWith(alias)){
+          current = key;
+          pushTokens(out[key], line.slice(idx + 1).trim());
+          matched = true;
+          break;
+        }
+      }
+      if(matched) continue;
+    }
+    pushTokens(out[current || 'lunch'], line);
+  }
+  return out;
+}
+function applyTextImport(parsed, date, mode){
+  const p = getPlan(date);
+  const keys = ['breakfast','lunch','dinner'];
+  if(mode === 'replace') keys.forEach(k=>p[k]=[]);
+  let added = 0, created = 0;
+  keys.forEach(k=>{
+    (parsed[k]||[]).forEach(item=>{
+      const norm = s=>String(s||'').replace(/\s/g,'');
+      let d = state.dishes.find(x=>norm(x.name) === norm(item.name));
+      if(!d){
+        const cat = item.cat || '未分类';
+        if(!state.cats.includes(cat)) state.cats.push(cat);
+        d = { id: uid(), name: item.name.slice(0,100), cat, tags:[], images:[], url:'', steps:'', video:null, rating:0, favorite:false, ingredients:[] };
+        state.dishes.push(d);
+        created++;
+      }
+      if(!p[k].includes(d.id)){
+        p[k].push(d.id);
+        added++;
+      }
+    });
+  });
+  save();
+  return { added, created };
+}
+function buildMenuBundle(date){
+  const p = getPlan(date);
+  const ids = new Set([...p.breakfast, ...p.lunch, ...p.dinner]);
+  return {
+    type: 'menu-plan-bundle',
+    version: DATA_VERSION,
+    exportedAt: new Date().toISOString(),
+    date,
+    plan: {
+      breakfast: [...p.breakfast],
+      lunch: [...p.lunch],
+      dinner: [...p.dinner]
+    },
+    dishes: state.dishes.filter(d=>ids.has(d.id)).map(d=>clone(d))
+  };
+}
+function applyMenuBundle(obj, date, mode){
+  const idMap = {};
+  let created = 0;
+  (obj.dishes||[]).forEach(d=>{
+    const fixed = validateDish(d);
+    if(!fixed) return;
+    let exist = state.dishes.find(x=>x.id===fixed.id)
+             || state.dishes.find(x=>x.name===fixed.name && (x.cat||'')===(fixed.cat||''));
+    if(exist){
+      idMap[fixed.id] = exist.id;
+    }else{
+      const nid = uid();
+      state.dishes.push({ ...clone(fixed), id: nid });
+      if(fixed.cat && !state.cats.includes(fixed.cat)) state.cats.push(fixed.cat);
+      idMap[fixed.id] = nid;
+      created++;
+    }
+  });
+  const src = obj.plan || {};
+  const dst = getPlan(date);
+  const keys = ['breakfast','lunch','dinner'];
+  if(mode === 'replace') keys.forEach(k=>dst[k]=[]);
+  let added = 0;
+  keys.forEach(k=>{
+    (src[k]||[]).forEach(id=>{
+      const nid = idMap[id];
+      if(nid && !dst[k].includes(nid)){ dst[k].push(nid); added++; }
+    });
+  });
+  save();
+  return { added, created };
+}
+
+$('#exportBtn').onclick = ()=>{
+  const date = $('#date').value || TimeUtil.today();
+  const p = getPlan(date);
+  if(!p.breakfast.length && !p.lunch.length && !p.dinner.length){
+    toast('这天还没有菜单'); return;
+  }
+  openModal(`
+    <h3>导出菜单</h3>
+    <p class="lbl" style="margin-bottom:8px">${date}</p>
+    <textarea id="expText" rows="6" style="font-family:inherit"></textarea>
+    <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text);margin:12px 0 0">
+      <input type="checkbox" id="expWithCat"> 文本附带分类
+    </label>
+    <div class="actions">
+      <button class="btn" id="expCopy">复制文本</button>
+      <button class="btn" id="expShare">系统分享</button>
+    </div>
+    <p class="lbl" style="margin:22px 0 8px">或导出完整数据（含菜品图片、视频、教程）</p>
+    <button class="btn primary block" id="expJson">下载 JSON 文件</button>
+    <div class="actions"><button class="btn" onclick="closeModal()">关闭</button></div>
+  `);
+  const ta = $('#expText');
+  const fill = ()=> ta.value = planToText(date, $('#expWithCat').checked);
+  fill();
+  $('#expWithCat').onchange = fill;
+  $('#expCopy').onclick = async ()=>{
+    const ok = await copyText(ta.value);
+    toast(ok ? '已复制到剪贴板' : '复制失败，请长按手动复制');
+  };
+  $('#expShare').onclick = async ()=>{
+    const text = ta.value;
+    if(navigator.share){
+      try{ await navigator.share({ title:'今日菜单', text }); return; }
+      catch(e){ if(e && e.name === 'AbortError') return; }
+    }
+    const ok = await copyText(text);
+    toast(ok ? '已复制，可粘贴到任意 App' : '分享不可用，请手动复制');
+  };
+  $('#expJson').onclick = async ()=>{
+    await withLoading('导出中...', async ()=>{
+      await safeRun('导出菜单', async ()=>{
+        const bundle = buildMenuBundle(date);
+        const json = JSON.stringify(bundle, null, 2);
+        const fileName = `菜单_${date}.json`;
+        const res = await withTimeout(
+          writeFileSmart(fileName, json, exportDirHandle, 'export'),
+          30000, '菜单导出'
+        ).catch(e=>({ ok:false, error: e }));
+        if(!res.ok){ toast('导出失败，请查看日志'); log.error('菜单导出失败: ' + (res.error && res.error.message || '')); return; }
+        toast(res.mode === 'dir' || res.mode === 'native' ? '已写入所选文件夹' : '已下载 JSON 文件');
+      });
+    });
+  };
+};
+
+$('#importBtn').onclick = ()=>{
+  openModal(`
+    <h3>导入菜单</h3>
+    <p class="lbl" style="margin-bottom:8px">粘贴文本（如“早餐：番茄炒蛋”）</p>
+    <textarea id="impText" rows="6" placeholder="早餐：番茄炒蛋&#10;午餐：紫菜蛋花汤、米饭&#10;晚餐：红烧肉(菜类)"></textarea>
+    <label style="margin-top:14px">导入到日期
+      <input type="date" id="impDate" value="${$('#date').value || TimeUtil.today()}">
+    </label>
+    <label>导入方式
+      <select id="impMode">
+        <option value="merge">合并（追加到当天已有菜单）</option>
+        <option value="replace">替换（覆盖当天菜单）</option>
+      </select>
+    </label>
+    <div class="actions">
+      <button class="btn" id="impFileBtn">选 JSON 文件</button>
+      <button class="btn primary" id="impGo">导入文本</button>
+    </div>
+    <input type="file" id="impFileInput" accept=".json,application/json" hidden>
+    <div class="actions"><button class="btn" onclick="closeModal()">关闭</button></div>
+  `);
+  const afterImport = (msg)=>{
+    renderFilterChips(); renderDishes(); renderRandChips(); renderMeals(); renderWeek();
+    closeModal(); toast(msg);
+    log.info(msg);
+  };
+  const finishBundle = (obj)=>{
+    const date = $('#impDate').value || TimeUtil.today();
+    const mode = $('#impMode').value;
+    const r = applyMenuBundle(obj, date, mode);
+    afterImport(`已导入 ${r.added} 道菜${r.created ? '，新建 ' + r.created + ' 种' : ''}`);
+  };
+  $('#impGo').onclick = async ()=>{
+    await safeRun('导入菜单文本', async ()=>{
+      const txt = $('#impText').value.trim();
+      if(!txt){ toast('请先粘贴菜单文本'); return; }
+      if(txt.startsWith('{') && txt.endsWith('}')){
+        const obj = safeParseJSON(txt, null);
+        if(obj && (obj.type === 'menu-plan-bundle' || obj.plan)){
+          finishBundle(obj); return;
+        }
+      }
+      const parsed = parsePlanText(txt);
+      const total = parsed.breakfast.length + parsed.lunch.length + parsed.dinner.length;
+      if(!total){ toast('没有识别到菜品，请检查格式'); return; }
+      const date = $('#impDate').value || TimeUtil.today();
+      const mode = $('#impMode').value;
+      const r = applyTextImport(parsed, date, mode);
+      afterImport(`已导入 ${r.added} 道菜${r.created ? '，新建 ' + r.created + ' 种' : ''}`);
+    });
+  };
+  $('#impFileBtn').onclick = ()=>$('#impFileInput').click();
+  $('#impFileInput').onchange = async e=>{
+    const f = e.target.files[0];
+    if(!f) return;
+    await withLoading('导入中...', async ()=>{
+      await safeRun('导入菜单文件', async ()=>{
+        const text = await withTimeout(readFileAsText(f), 15000, '读取文件');
+        const obj = safeParseJSON(text, null);
+        if(obj && (obj.type === 'menu-plan-bundle' || (obj.plan && obj.dishes))){
+          finishBundle(obj);
+        }else{
+          toast('无法识别的文件格式');
+        }
+      });
+    });
+    e.target.value = '';
+  };
+};
+
+/* =========================================================
+   日志渲染与操作
+   ========================================================= */
+function renderLogs(){
+  const box = $('#logBox');
+  if(!box) return;
+  const filtered = logs.filter(l=>{
+    if(l.level === 'debug' && !appCfg.debugLog) return false;
+    return true;
+  });
+  if(!filtered.length){ box.innerHTML = '暂无日志'; $('#logCount').textContent = '0 条'; return; }
+  $('#logCount').textContent = filtered.length + ' 条';
+  box.innerHTML = filtered.slice().reverse().map(l=>`
+    <div class="log-line">
+      <span class="log-time">${esc(l.t)}</span>
+      <span class="log-type ${esc(l.level)}">${esc((l.level||'').toUpperCase())}</span>
+      <span class="log-msg">${esc(l.msg)}</span>
+      ${l.extra && l.extra.stack ? `<div class="log-stack">${esc(l.extra.stack)}</div>` : ''}
+    </div>`).join('');
+}
+$('#logRefresh').onclick = renderLogs;
+$('#logClear').onclick = async ()=>{
+  const ok = await confirmDanger('清空日志', '会清空所有已记录的日志，确定继续？', '清空');
+  if(!ok) return;
+  logs = [];
+  safeLS.remove(LOG_KEY);
+  renderLogs();
+  toast('日志已清空');
+};
+$('#logCopy').onclick = async ()=>{
+  const filtered = logs.filter(l=>l.level !== 'debug' || appCfg.debugLog);
+  if(!filtered.length){ toast('没有日志可复制'); return; }
+  const txt = filtered.map(l=>`[${l.t}] [${l.level}] [${l.page}] ${l.msg}`).join('\n');
+  const ok = await copyText(txt);
+  toast(ok ? '日志已复制' : '复制失败');
+};
+$('#logDownload').onclick = async ()=>{
+  const filtered = logs.filter(l=>l.level !== 'debug' || appCfg.debugLog);
+  if(!filtered.length){ toast('没有日志可导出'); return; }
+  await withLoading('导出日志...', async ()=>{
+    const json = JSON.stringify({
+      exportedAt: new Date().toISOString(),
+      dataVersion: DATA_VERSION,
+      debug: appCfg.debugLog,
+      device: DEVICE_INFO,
+      logs: filtered
+    }, null, 2);
+    const fileName = `日志_${TimeUtil.nowFull()}.json`;
+    const res = await withTimeout(
+      writeFileSmart(fileName, json, exportDirHandle, 'export'),
+      30000, '日志导出'
+    ).catch(e=>({ ok:false, error: e }));
+    if(!res.ok){ toast('日志导出失败'); return; }
+    toast('日志已导出');
+  });
+};
+
+/* =========================================================
+   偏好设置 UI 绑定
+   ========================================================= */
+function loadPrefsUI(){
+  if(!$('#cfgAnim')) return;
+  $('#cfgAnim').checked = !!appCfg.anim;
+  $('#cfgDebugLog').checked = !!appCfg.debugLog;
+  $('#cfgLogDays').value = appCfg.logDays || 7;
+  $('#cfgConfirmDanger').checked = !!appCfg.confirmDanger;
+}
+$('#cfgAnim').onchange = ()=>{
+  appCfg.anim = $('#cfgAnim').checked;
+  saveCfg();
+  applyAnim();
+  log.info('动画: ' + (appCfg.anim ? '开启' : '关闭'));
+};
+$('#cfgDebugLog').onchange = ()=>{
+  appCfg.debugLog = $('#cfgDebugLog').checked;
+  saveCfg();
+  log.info('调试日志: ' + (appCfg.debugLog ? '开启' : '关闭'));
+  renderLogs();
+};
+$('#cfgLogDays').onchange = ()=>{
+  const v = validateNumberInput($('#cfgLogDays').value, { min:1, max:30, allowEmpty:false, fieldName:'日志天数' });
+  if(!v.ok){ toast(v.msg); loadPrefsUI(); return; }
+  appCfg.logDays = v.value;
+  saveCfg();
+  cleanOldLogs();
+  renderLogs();
+};
+$('#cfgConfirmDanger').onchange = ()=>{
+  appCfg.confirmDanger = $('#cfgConfirmDanger').checked;
+  saveCfg();
+};
+
+/* =========================================================
+   数据概览
+   ========================================================= */
+function renderStats(){
+  const grid = $('#statGrid');
+  if(!grid) return;
+  const dishCount = state.dishes.length;
+  const favCount = state.dishes.filter(d=>d.favorite).length;
+  const planDays = Object.keys(state.plans).filter(date=>{
+    const p = state.plans[date];
+    return p && ((p.breakfast||[]).length + (p.lunch||[]).length + (p.dinner||[]).length > 0);
+  }).length;
+  const logCount = logs.length;
+  grid.innerHTML = `
+    <div class="stat-item"><div class="stat-num">${dishCount}</div><div class="stat-lbl">菜品总数</div></div>
+    <div class="stat-item"><div class="stat-num">${favCount}</div><div class="stat-lbl">收藏菜品</div></div>
+    <div class="stat-item"><div class="stat-num">${planDays}</div><div class="stat-lbl">已排菜单天数</div></div>
+    <div class="stat-item"><div class="stat-num">${logCount}</div><div class="stat-lbl">日志条数</div></div>
+  `;
+}
+
+/* =========================================================
+   使用守则 / 首次安装与更新同意
+   ========================================================= */
+const TERMS_VERSION = '2';
+const APP_VERSION_FALLBACK = '2.1';
+
+function getAppVersionKey(){
+  let version = '';
+  if(window.AndroidBridge && AndroidBridge.getAppVersion){
+    try{ version = AndroidBridge.getAppVersion() || ''; }catch(e){}
+  }
+  return version || APP_VERSION_FALLBACK;
+}
+
+function termsStorageKey(){
+  return 'menu-terms-accepted:' + getAppVersionKey() + ':v' + TERMS_VERSION;
+}
+
+function ensureTermsConsent(){
+  const gate = $('#termsGate');
+  if(!gate) return true;
+
+  let accepted = false;
+  try{ accepted = localStorage.getItem(termsStorageKey()) === 'yes'; }catch(e){}
+  if(accepted){
+    gate.hidden = true;
+    document.body.classList.remove('terms-blocked');
+    return true;
+  }
+
+  gate.hidden = false;
+  document.body.classList.add('terms-blocked');
+  const versionEl = $('#termsVersion');
+  if(versionEl){
+    versionEl.textContent = '当前版本：' + getAppVersionKey() + ' · 守则版本：v' + TERMS_VERSION;
+  }
+
+  const agree = $('#termsAgree');
+  const accept = $('#termsAccept');
+  const decline = $('#termsDecline');
+  const hint = $('#termsBlockedHint');
+  if(agree) agree.checked = false;
+  if(accept) accept.disabled = true;
+  if(hint) hint.hidden = true;
+
+  if(agree && accept){
+    agree.onchange = ()=>{ accept.disabled = !agree.checked; };
+  }
+  if(accept){
+    accept.onclick = ()=>{
+      if(!agree || !agree.checked) return;
+      try{
+        localStorage.setItem(termsStorageKey(), 'yes');
+      }catch(e){
+        toast('无法保存同意状态，请检查存储空间');
+        return;
+      }
+      gate.hidden = true;
+      document.body.classList.remove('terms-blocked');
+      // 重新走完整初始化，确保未同意前不会创建/渲染任何业务数据
+      location.reload();
+    };
+  }
+  if(decline){
+    decline.onclick = ()=>{
+      if(window.AndroidBridge && AndroidBridge.exitApp){
+        try{ AndroidBridge.exitApp(); return; }catch(e){}
+      }
+      if(hint) hint.hidden = false;
+    };
+  }
+  return false;
+}
+
+/* =========================================================
+   初始化
+   ========================================================= */
+(function init(){
+  try{
+    if(!ensureTermsConsent()) return;
+    $('#date').value = TimeUtil.today();
+
+    if(!dataLoaded){
+      state.dishes = [
+        { id:uid(), name:'番茄炒蛋', cat:'菜类', tags:['快手','下饭'],
+          images:[], url:'', steps:'1. 番茄切块，鸡蛋打散\n2. 热油炒蛋盛出\n3. 炒番茄出汁，倒回鸡蛋，加盐与少许糖',
+          video:null, rating:4, favorite:true,
+          ingredients:[{name:'番茄', amount:'2个'},{name:'鸡蛋', amount:'3个'},{name:'盐', amount:'适量'}] },
+        { id:uid(), name:'紫菜蛋花汤', cat:'汤类', tags:['简单'],
+          images:[], url:'', steps:'水开后下紫菜，淋入蛋液，加盐与香油即可',
+          video:null, rating:3, favorite:false,
+          ingredients:[{name:'紫菜', amount:'1小把'},{name:'鸡蛋', amount:'1个'},{name:'香油', amount:'几滴'}] },
+        { id:uid(), name:'米饭', cat:'主食类', tags:[],
+          images:[], url:'', steps:'', video:null, rating:0, favorite:false,
+          ingredients:[{name:'大米', amount:'2杯'}] }
+      ];
+      save();
+      log.info('首次启动，初始化示例数据');
+    }
+    if(dataLoaded && !safeLS.get(KEY)){
+      // 旧版数据迁移后落盘到 v6，避免下次启动重复迁移
+      save();
+    }
+
+    readNativeFolderNames();
+    cleanOldLogs();
+    renderFilterChips();
+    renderDishes();
+    renderRandChips();
+    renderMeals();
+    renderWeek();
+    renderShopping();
+    renderTimerList();
+    updateAlarmSoundName();
+    applyBg();
+    loadBackupConfigUI();
+    loadExportConfigUI();
+    loadPrefsUI();
+    updateVideoDirInfo();
+    bindNumberInput($('#cfgLogDays'), { min:1, max:30, allowEmpty:false, fieldName:'日志保留天数' });
+    bindNumberInput($('#backupKeep'), { min:1, max:50, allowEmpty:false, fieldName:'备份保留数' });
+    bindNumberInput($('#timerCustomMin'), { min:0, max:1440, allowEmpty:true, fieldName:'计时分钟' });
+    bindNumberInput($('#multiMin'), { min:0, max:1440, allowEmpty:true, fieldName:'多计时器分钟' });
+    updateBackupInfo();
+    renderStats();
+    renderLogs();
+
+    log.info('应用启动完成');
+    migrateVideosToNative();
+  }catch(e){
+    log.error('初始化失败: ' + (e.message||e), { stack: e.stack ? e.stack.split('\n').slice(0,5).join('\n') : '' });
+    showCrashFallback(e);
+  }
+})();
+</script>
+<script>
+(function(){
+  if(!window.AndroidBridge) return;
+  function enhanceNativeVideo(){
+    const sheet=document.getElementById('sheet');
+    if(!sheet) return;
+    const video=sheet.querySelector('video');
+    if(!video || sheet.querySelector('.native-video-btn')) return;
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.className='btn native-video-btn';
+    btn.textContent='▶ 用原生播放器全屏播放';
+    btn.style.cssText='width:100%;margin:0 0 14px;background:var(--text);color:var(--bg);border-color:var(--text)';
+    btn.onclick=function(){
+      try{
+        const src=video.getAttribute('src') || video.currentSrc || '';
+        if(!src){ alert('视频地址为空'); return; }
+        const title=(sheet.querySelector('h3')?.textContent || '视频').trim();
+        AndroidBridge.openVideo(title, src);
+      }catch(e){
+        alert('无法调用原生播放器：' + e);
+      }
+    };
+    const box=video.closest('.video-box');
+    if(box && box.parentNode) box.parentNode.insertBefore(btn, box.nextSibling);
+    else if(video.parentNode) video.parentNode.insertBefore(btn, video.nextSibling);
+  }
+  const observer=new MutationObserver(enhanceNativeVideo);
+  observer.observe(document.body,{childList:true,subtree:true});
+  document.addEventListener('DOMContentLoaded', enhanceNativeVideo);
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden){
+      document.querySelectorAll('video').forEach(function(v){ try{ v.pause(); }catch(e){} });
+    }
+  });
+
+  // 把原本由 MainActivity.evaluateJavascript 注入的 blob 下载钩子搬到页面里。
+  // 这样脚本是同源的，出错时能拿到真实堆栈，也不会再出现无来源的 Script error。
+  if(window.AndroidBridge && !window.__dshHook){
+    window.__dshHook = 1;
+    const origClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function(){
+      try{
+        if(this.href && this.href.indexOf('blob:') === 0 && this.download && window.AndroidBridge){
+          const self = this;
+          fetch(self.href).then(r=>r.blob()).then(b=>{
+            const fr = new FileReader();
+            fr.onload = function(){
+              let b64 = String(fr.result);
+              b64 = b64.substring(b64.indexOf(',') + 1);
+              try{ AndroidBridge.saveFile(self.download, b64); }catch(e){}
+            };
+            fr.onerror = function(){ try{ origClick.call(self); }catch(e){} };
+            fr.readAsDataURL(b);
+          }).catch(function(){ try{ origClick.call(self); }catch(e){} });
+          return;
+        }
+      }catch(e){}
+      return origClick.call(this);
+    };
+  }
+})();
+</script>
+</body>
+</html>

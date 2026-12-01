@@ -1,0 +1,1276 @@
+package com.dsh.menu;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.ProgressDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.ContentUris;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.database.Cursor;
+import android.graphics.Color;
+import android.media.AudioAttributes;
+import android.media.MediaPlayer;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.DocumentsContract;
+import android.provider.MediaStore;
+import android.provider.OpenableColumns;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.TextPaint;
+import android.text.method.LinkMovementMethod;
+import android.text.style.ClickableSpan;
+import android.util.Base64;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.Locale;
+import java.util.UUID;
+
+import org.json.JSONObject;
+
+public class MainActivity extends Activity {
+
+    private static final int REQ_FILE = 1001;
+    private static final int REQ_DIR = 1002;
+    private static final int REQ_VIDEO = 1003;
+    private static final int REQ_RINGTONE = 1004;
+    private static final int REQ_ALARM_FILE = 1005;
+    private static final String PREFS = "menu_prefs";
+    private static final String DOWNLOADS_ROOT_URI =
+            "content://com.android.providers.downloads.documents/root/downloads";
+
+    private WebView web;
+    private LocalServer server;
+    private ValueCallback<Uri[]> filePathCallback;
+    private SharedPreferences prefs;
+    private Bridge bridge;
+    private File mediaDir;
+    private String pendingFolderKind;
+    private ProgressDialog importDialog;
+    private volatile MediaPlayer alarmPlayer;
+    private volatile int alarmToken = 0;
+    private final Handler alarmHandler = new Handler(Looper.getMainLooper());
+    private final Runnable alarmStopRunnable = new Runnable() {
+        public void run() {
+            stopAlarmInternal();
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        web = new WebView(this);
+        web.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        web.setBackgroundColor(Color.parseColor("#FAFAF9"));
+        setContentView(web);
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(true);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(false);
+        s.setSupportZoom(false);
+        s.setTextZoom(100);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+        }
+
+        prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        bridge = new Bridge();
+        web.addJavascriptInterface(bridge, "AndroidBridge");
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                if (url != null && (url.startsWith("http://127.0.0.1") || url.startsWith("file:"))) {
+                    return false;
+                }
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                } catch (Exception ignored) {
+                }
+                return true;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                // 下载钩子已经移到页面内联脚本中（同源，错误可追踪），
+                // 不再通过 evaluateJavascript 注入，避免 Android WebView 报无来源的 Script error。
+            }
+        });
+
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                                             FileChooserParams params) {
+                if (filePathCallback != null) {
+                    filePathCallback.onReceiveValue(null);
+                }
+                filePathCallback = callback;
+
+                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+
+                String[] accept = (params == null) ? null : params.getAcceptTypes();
+                if (accept != null && accept.length > 0 && accept[0] != null) {
+                    String a = accept[0].toLowerCase();
+                    if (a.contains("image")) {
+                        intent.setType("image/*");
+                    } else if (a.contains("video")) {
+                        intent.setType("video/*");
+                    } else if (a.contains("json")) {
+                        intent.setType("application/json");
+                    }
+                }
+                try {
+                    startActivityForResult(Intent.createChooser(intent, "选择文件"), REQ_FILE);
+                } catch (Exception e) {
+                    filePathCallback = null;
+                    toast("没有可用的文件选择器");
+                    return false;
+                }
+                return true;
+            }
+        });
+
+        try {
+            File base = getExternalFilesDir(Environment.DIRECTORY_MOVIES);
+            if (base == null) base = getFilesDir();
+            mediaDir = new File(base, "menu-media");
+            if (!mediaDir.exists()) mediaDir.mkdirs();
+            server = new LocalServer(getAssets(), "index.html", mediaDir);
+            server.start();
+            web.loadUrl("http://127.0.0.1:" + server.getPort() + "/index.html");
+        } catch (Exception e) {
+            web.loadUrl("file:///android_asset/index.html");
+        }
+    }
+
+    /** blob: downloads never reach DownloadListener inside a WebView, so hand them to Java. */
+    private void injectDownloadHook() {
+        String js =
+            "(function(){try{" +
+            "if(window.__dshHook)return;window.__dshHook=1;" +
+            "var orig=HTMLAnchorElement.prototype.click;" +
+            "HTMLAnchorElement.prototype.click=function(){" +
+            " try{ if(this.href&&this.href.indexOf('blob:')===0&&this.download&&window.AndroidBridge){" +
+            "  var self=this;" +
+            "  fetch(this.href).then(function(r){return r.blob();}).then(function(b){" +
+            "   var fr=new FileReader();" +
+            "   fr.onload=function(){var b64=String(fr.result);b64=b64.substring(b64.indexOf(',')+1);" +
+            "    try{AndroidBridge.saveFile(self.download,b64);}catch(e){}}" +
+            "   fr.readAsDataURL(b);" +
+            "  }).catch(function(){orig.call(self);});" +
+            "  return;" +
+            " } }catch(e){} return orig.call(this); };" +
+            "}catch(e){}})();";
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
+            web.evaluateJavascript(js, null);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQ_DIR) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null && pendingFolderKind != null) {
+                Uri tree = data.getData();
+                try {
+                    getContentResolver().takePersistableUriPermission(tree,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                } catch (Exception ignored) {
+                }
+                String name = queryTreeName(tree);
+                prefs.edit()
+                        .putString("folder_" + pendingFolderKind, tree.toString())
+                        .putString("folder_name_" + pendingFolderKind, name)
+                        .apply();
+                notifyJs("onNativeFolderPicked", pendingFolderKind, name);
+            }
+            pendingFolderKind = null;
+            return;
+        }
+        if (requestCode == REQ_VIDEO) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                importPickedVideo(data.getData());
+            }
+            return;
+        }
+        if (requestCode == REQ_RINGTONE) {
+            if (resultCode == RESULT_OK && data != null) {
+                Uri picked = data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
+                if (picked != null) {
+                    String name = alarmTitle(picked);
+                    prefs.edit()
+                            .putString("alarm_uri", picked.toString())
+                            .putString("alarm_name", name)
+                            .remove("alarm_file")
+                            .apply();
+                    notifyJs("onAlarmSoundPicked", name);
+                } else {
+                    clearAlarmInternal();
+                    notifyJs("onAlarmSoundPicked", "系统默认闹钟");
+                }
+            }
+            return;
+        }
+        if (requestCode == REQ_ALARM_FILE) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                importAlarmFile(data.getData());
+            }
+            return;
+        }
+        if (requestCode == REQ_FILE) {
+            if (filePathCallback == null) {
+                super.onActivityResult(requestCode, resultCode, data);
+                return;
+            }
+            Uri[] results = null;
+            if (resultCode == Activity.RESULT_OK && data != null) {
+                if (data.getClipData() != null) {
+                    int n = data.getClipData().getItemCount();
+                    results = new Uri[n];
+                    for (int i = 0; i < n; i++) {
+                        results[i] = data.getClipData().getItemAt(i).getUri();
+                    }
+                } else if (data.getData() != null) {
+                    results = new Uri[]{data.getData()};
+                }
+            }
+            filePathCallback.onReceiveValue(results);
+            filePathCallback = null;
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web != null && web.canGoBack()) {
+            web.goBack();
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        dismissImportDialog();
+        stopAlarmInternal();
+        if (server != null) {
+            server.stop();
+        }
+        if (web != null) {
+            web.destroy();
+            web = null;
+        }
+        super.onDestroy();
+    }
+
+    private void toast(String msg) {
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+    }
+
+    /* ---------------------------------------------------------------
+       导出结果提示：显示文件名 + 可点击的文件夹路径
+       --------------------------------------------------------------- */
+
+    private void showSavedDialog(final String fileName, final String folder, final String fullPath) {
+        String msg = "文件：" + fileName + "\n\n"
+                + "位置：" + folder + "\n\n"
+                + "点击下面的路径可直接打开文件夹；导出文件只在手机上，想换设备请先传到手机里再导入。";
+
+        SpannableString ss = new SpannableString(msg);
+        int start = msg.indexOf(folder);
+        if (start >= 0) {
+            ss.setSpan(new ClickableSpan() {
+                @Override
+                public void onClick(View widget) {
+                    openFolder();
+                }
+
+                @Override
+                public void updateDrawState(TextPaint ds) {
+                    ds.setColor(0xFF1A73E8);
+                    ds.setUnderlineText(true);
+                }
+            }, start, start + folder.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("导出成功")
+                .setMessage(ss)
+                .setPositiveButton("打开文件夹", new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface d, int which) {
+                        openFolder();
+                    }
+                })
+                .setNeutralButton("复制路径", new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface d, int which) {
+                        copyToClipboard(fullPath);
+                        toast("路径已复制");
+                    }
+                })
+                .setNegativeButton("关闭", null)
+                .create();
+        dialog.show();
+
+        TextView tv = (TextView) dialog.findViewById(android.R.id.message);
+        if (tv != null) {
+            tv.setMovementMethod(LinkMovementMethod.getInstance());
+            tv.setTextSize(14f);
+        }
+    }
+
+    private void openFolder() {
+        // 1) Android 8+ 用 DocumentsUI 直接定位到「下载」目录
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW);
+                i.setDataAndType(Uri.parse(DOWNLOADS_ROOT_URI), "vnd.android.document/root");
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+        // 2) 退而求其次：调起文件管理器
+        try {
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+            i.setType("*/*");
+            startActivity(Intent.createChooser(i, "在文件管理器中查看「下载」"));
+            return;
+        } catch (Exception ignored) {
+        }
+        toast("没有可用的文件管理器，请手动打开「下载」目录");
+    }
+
+    private void copyToClipboard(String text) {
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(ClipData.newPlainText("路径", text));
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    public class Bridge {
+        @JavascriptInterface
+        public void saveFile(final String name, final String base64) {
+            String safe = (name == null || name.trim().isEmpty())
+                    ? "menu_" + UUID.randomUUID().toString().substring(0, 8) + ".json"
+                    : name.replaceAll("[\\\\/:*?\"<>|]", "_");
+
+            // 只有「菜品库导出」固定覆盖；「菜品库备份_日期」不能也被改名成 菜品库.json
+            boolean overwrite = safe.equals("菜品库.json") || safe.startsWith("菜品库_backup");
+            if (overwrite) {
+                safe = "菜品库.json";
+            }
+
+            final String fileName = safe;
+            String folder = "Download";
+            String fullPath = folder + "/" + safe;
+
+            try {
+                if (overwrite) {
+                    removeExisting("菜品库_backup");
+                    removeExisting("菜品库.json");
+                }
+                byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                boolean isJson = safe.toLowerCase().endsWith(".json");
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentValues cv = new ContentValues();
+                    cv.put(MediaStore.MediaColumns.DISPLAY_NAME, safe);
+                    cv.put(MediaStore.MediaColumns.MIME_TYPE,
+                            isJson ? "application/json" : "application/octet-stream");
+                    cv.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                    Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                    if (uri == null) throw new RuntimeException("无法创建文件");
+                    OutputStream os = getContentResolver().openOutputStream(uri);
+                    os.write(bytes);
+                    os.close();
+
+                    // 取真实绝对路径，拿不到就用 Download/文件名 兜底
+                    try {
+                        Cursor c = getContentResolver().query(uri,
+                                new String[]{MediaStore.MediaColumns.DATA}, null, null, null);
+                        if (c != null) {
+                            if (c.moveToFirst()) {
+                                String data = c.getString(0);
+                                if (data != null && data.length() > 0) {
+                                    fullPath = data;
+                                    int cut = data.lastIndexOf('/');
+                                    if (cut > 0) folder = data.substring(0, cut);
+                                }
+                            }
+                            c.close();
+                        }
+                    } catch (Exception ignored) {
+                    }
+                } else {
+                    File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                    if (dir == null) dir = new File(getFilesDir(), "downloads");
+                    if (!dir.exists()) dir.mkdirs();
+                    File out = new File(dir, safe);
+                    FileOutputStream fos = new FileOutputStream(out);
+                    fos.write(bytes);
+                    fos.close();
+                    fullPath = out.getAbsolutePath();
+                    folder = dir.getAbsolutePath();
+                }
+
+                final String fFolder = folder;
+                final String fPath = fullPath;
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        showSavedDialog(fileName, fFolder, fPath);
+                    }
+                });
+            } catch (Exception e) {
+                final String msg = "保存失败：" + e.getMessage();
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        toast(msg);
+                    }
+                });
+            }
+        }
+
+        /** 网页里「打开导出位置」按钮调用 */
+        @JavascriptInterface
+        public void openExportFolder() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    String folder = prefs.getString("folder_export", "");
+                    if (!folder.isEmpty()) {
+                        try {
+                            Uri tree = Uri.parse(folder);
+                            Intent intent = new Intent(Intent.ACTION_VIEW);
+                            intent.setDataAndType(tree, "vnd.android.document/root");
+                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                    | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            startActivity(intent);
+                            return;
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    openFolder();
+                }
+            });
+        }
+
+        /**
+         * 网页里的视频交给原生播放器：支持 http(s)、file/content URI 和 data:video base64。
+         * base64 会先落到 cacheDir，避免把超大字符串直接塞进 PlayerActivity。
+         */
+        @JavascriptInterface
+        public void openVideo(final String name, final String source) {
+            if (source == null || source.isEmpty()) return;
+            new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        String target = source;
+                        if (source.startsWith("data:video/")) {
+                            int comma = source.indexOf(',');
+                            if (comma < 0) throw new IllegalArgumentException("无效的视频 data URL");
+                            String meta = source.substring(5, comma);
+                            String ext = meta.contains("webm") ? ".webm"
+                                    : meta.contains("quicktime") ? ".mov" : ".mp4";
+                            byte[] bytes = Base64.decode(source.substring(comma + 1), Base64.DEFAULT);
+                            if (bytes.length > 200 * 1024 * 1024) {
+                                throw new IllegalArgumentException("视频超过 200MB");
+                            }
+                            File dir = new File(getCacheDir(), "native-videos");
+                            if (!dir.exists() && !dir.mkdirs()) {
+                                throw new IllegalStateException("无法创建缓存目录");
+                            }
+                            File[] old = dir.listFiles();
+                            if (old != null) {
+                                for (File f : old) f.delete();
+                            }
+                            File out = new File(dir, "video_" + System.currentTimeMillis() + ext);
+                            FileOutputStream fos = new FileOutputStream(out);
+                            fos.write(bytes);
+                            fos.close();
+                            target = out.getAbsolutePath();
+                        }
+                        final String finalTarget = target;
+                        runOnUiThread(new Runnable() {
+                            public void run() {
+                                Intent intent = new Intent(MainActivity.this, PlayerActivity.class);
+                                intent.putExtra(PlayerActivity.EXTRA_SOURCE, finalTarget);
+                                intent.putExtra(PlayerActivity.EXTRA_TITLE,
+                                        name == null || name.isEmpty() ? "视频" : name);
+                                startActivity(intent);
+                            }
+                        });
+                    } catch (final Exception e) {
+                        runOnUiThread(new Runnable() {
+                            public void run() {
+                                toast("打开视频失败：" + e.getMessage());
+                            }
+                        });
+                    }
+                }
+            }).start();
+        }
+
+        /* ---------- SAF 文件夹选择 / 保存 ---------- */
+
+        @JavascriptInterface
+        public void pickFolder(final String kind) {
+            final String safeKind = kind == null ? "export" : kind;
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    pickFolderInternal(safeKind);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String getFolderName(String kind) {
+            return prefs.getString("folder_name_" + kind, "");
+        }
+
+        @JavascriptInterface
+        public String getVideoDir() {
+            return mediaDir == null ? "" : mediaDir.getAbsolutePath();
+        }
+
+        @JavascriptInterface
+        public void clearFolder(String kind) {
+            prefs.edit()
+                    .remove("folder_" + kind)
+                    .remove("folder_name_" + kind)
+                    .apply();
+        }
+
+        /**
+         * 保存 JSON 到用户选择的 SAF 文件夹；没选文件夹时回退到系统下载目录。
+         * 这样导出菜品库、自动备份都能真正写进用户选择的目录。
+         */
+        @JavascriptInterface
+        public void saveFileEx(final String name, final String base64, final String kind) {
+            new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        String safe = sanitizeFileName(name, ".json");
+                        String folderUri = prefs.getString("folder_" + kind, "");
+                        if (folderUri.isEmpty()) {
+                            // 未选择目录：沿用原来的系统下载实现
+                            saveFile(safe, base64);
+                            return;
+                        }
+                        byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                        writeToTree(Uri.parse(folderUri), safe, bytes);
+                        final String display = prefs.getString("folder_name_" + kind, "文件夹");
+                        runOnUiThread(new Runnable() {
+                            public void run() {
+                                toast("已保存到 " + display + "/" + safe);
+                            }
+                        });
+                    } catch (final Exception e) {
+                        runOnUiThread(new Runnable() {
+                            public void run() {
+                                toast("保存失败：" + e.getMessage());
+                            }
+                        });
+                    }
+                }
+            }).start();
+        }
+
+        /* ---------- 视频文件导入（不占 localStorage） ---------- */
+
+        @JavascriptInterface
+        public void pickVideo() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    startVideoPicker();
+                }
+            });
+        }
+
+        /**
+         * 把旧版 localStorage 里的 data:video 迁移成磁盘文件，随后回调 JS 替换为 URL。
+         */
+        @JavascriptInterface
+        public void importVideoData(final String dishId, final String name, final String dataUrl) {
+            new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        int comma = dataUrl.indexOf(',');
+                        if (comma < 0) throw new IllegalArgumentException("无效视频");
+                        String meta = dataUrl.substring(5, comma);
+                        String ext = meta.contains("webm") ? ".webm"
+                                : meta.contains("quicktime") ? ".mov" : ".mp4";
+                        byte[] bytes = Base64.decode(dataUrl.substring(comma + 1), Base64.DEFAULT);
+                        String stored = "v_" + System.currentTimeMillis() + "_" +
+                                UUID.randomUUID().toString().substring(0, 6) + ext;
+                        File out = new File(mediaDir, stored);
+                        FileOutputStream fos = new FileOutputStream(out);
+                        fos.write(bytes);
+                        fos.close();
+                        String archive = prefs.getString("folder_video", "");
+                        if (!archive.isEmpty()) {
+                            try {
+                                copyFileToTree(Uri.parse(archive), stored, out);
+                            } catch (Exception ignored) {
+                            }
+                        }
+                        String url = mediaUrl(stored);
+                        final String vUrl = url;
+                        final String vName = name == null || name.isEmpty() ? stored : name;
+                        final String vSize = String.valueOf(bytes.length);
+                        runOnUiThread(new Runnable() {
+                            public void run() {
+                                notifyJs("onNativeVideoMigrated", dishId, vUrl, vName, vSize);
+                            }
+                        });
+                    } catch (final Exception e) {
+                        runOnUiThread(new Runnable() {
+                            public void run() {
+                                toast("旧视频迁移失败：" + e.getMessage());
+                            }
+                        });
+                    }
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void deleteVideo(String url) {
+            try {
+                int idx = url == null ? -1 : url.indexOf("/media/");
+                if (idx < 0) return;
+                String name = url.substring(idx + 7);
+                if (!name.matches("[A-Za-z0-9._-]+")) return;
+                new File(mediaDir, name).delete();
+            } catch (Exception ignored) {
+            }
+        }
+
+        @JavascriptInterface
+        public void openVideoDir() {
+            final String dir = mediaDir == null ? "" : mediaDir.getAbsolutePath();
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    toast("视频目录：" + dir);
+                }
+            });
+        }
+
+        /* ---------- 首次安装 / 更新同意 ---------- */
+
+        @JavascriptInterface
+        public String getAppVersion() {
+            try {
+                PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+                long code = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                        ? info.getLongVersionCode() : info.versionCode;
+                String name = info.versionName == null ? "unknown" : info.versionName;
+                return name + " (" + code + ")";
+            } catch (Exception e) {
+                return "unknown";
+            }
+        }
+
+        @JavascriptInterface
+        public void exitApp() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    stopAlarmInternal();
+                    finishAffinity();
+                }
+            });
+        }
+
+        /* ---------- 计时器铃声 ---------- */
+
+        @JavascriptInterface
+        public void pickAlarmSound() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    pickSystemAlarm();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void pickAlarmFile() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    pickAlarmFileInternal();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void playAlarmSound() {
+            playAlarmInternal();
+        }
+
+        @JavascriptInterface
+        public void stopAlarmSound() {
+            stopAlarmInternal();
+        }
+
+        @JavascriptInterface
+        public String getAlarmSoundName() {
+            return alarmName();
+        }
+
+        @JavascriptInterface
+        public void clearAlarmSound() {
+            stopAlarmInternal();
+            prefs.edit()
+                    .remove("alarm_uri")
+                    .remove("alarm_name")
+                    .remove("alarm_file")
+                    .apply();
+            notifyJs("onAlarmSoundPicked", "系统默认闹钟");
+        }
+    }
+
+    /* ---------------------------------------------------------------
+       SAF 文件夹 / 视频文件辅助
+       --------------------------------------------------------------- */
+
+    private void pickFolderInternal(String kind) {
+        pendingFolderKind = kind;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+                | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+        try {
+            startActivityForResult(intent, REQ_DIR);
+        } catch (Exception e) {
+            pendingFolderKind = null;
+            toast("无法打开文件夹选择器：" + e.getMessage());
+        }
+    }
+
+    private void startVideoPicker() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("video/*");
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivityForResult(intent, REQ_VIDEO);
+        } catch (Exception e) {
+            toast("无法打开视频选择器：" + e.getMessage());
+        }
+    }
+
+    private void importPickedVideo(final Uri uri) {
+        importDialog = ProgressDialog.show(this, "导入视频", "正在复制到手机存储，请稍候…", true, false);
+        new Thread(new Runnable() {
+            public void run() {
+                InputStream in = null;
+                FileOutputStream out = null;
+                try {
+                    String display = queryDisplayName(uri);
+                    String mime = getContentResolver().getType(uri);
+                    String ext = extensionFor(display, mime);
+                    String stored = "v_" + System.currentTimeMillis() + "_" +
+                            UUID.randomUUID().toString().substring(0, 6) + ext;
+                    File file = new File(mediaDir, stored);
+                    in = getContentResolver().openInputStream(uri);
+                    if (in == null) throw new IOException("无法读取视频");
+                    out = new FileOutputStream(file);
+                    byte[] buf = new byte[64 * 1024];
+                    int n;
+                    long total = 0;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                        total += n;
+                    }
+                    out.close();
+                    out = null;
+                    in.close();
+                    in = null;
+                    String archive = prefs.getString("folder_video", "");
+                    if (!archive.isEmpty()) {
+                        try {
+                            copyFileToTree(Uri.parse(archive), stored, file);
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    final String url = mediaUrl(stored);
+                    final String vName = display == null || display.isEmpty() ? stored : display;
+                    final String vSize = String.valueOf(total);
+                    runOnUiThread(new Runnable() {
+                        public void run() {
+                            dismissImportDialog();
+                            notifyJs("onNativeVideoPicked", vName, url, vSize);
+                            toast("视频已保存到手机：" + vName);
+                        }
+                    });
+                } catch (final Exception e) {
+                    runOnUiThread(new Runnable() {
+                        public void run() {
+                            dismissImportDialog();
+                            toast("导入视频失败：" + e.getMessage());
+                        }
+                    });
+                } finally {
+                    try { if (in != null) in.close(); } catch (Exception ignored) { }
+                    try { if (out != null) out.close(); } catch (Exception ignored) { }
+                }
+            }
+        }).start();
+    }
+
+    /* ---------------------------------------------------------------
+       计时器铃声
+       --------------------------------------------------------------- */
+
+    private void pickSystemAlarm() {
+        Intent intent = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);
+        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM);
+        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true);
+        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false);
+        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI,
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM));
+        String existing = prefs.getString("alarm_uri", "");
+        if (!existing.isEmpty()) {
+            try {
+                intent.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Uri.parse(existing));
+            } catch (Exception ignored) {
+            }
+        }
+        try {
+            startActivityForResult(intent, REQ_RINGTONE);
+        } catch (Exception e) {
+            toast("无法打开系统铃声选择器：" + e.getMessage());
+        }
+    }
+
+    private void pickAlarmFileInternal() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("audio/*");
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivityForResult(intent, REQ_ALARM_FILE);
+        } catch (Exception e) {
+            toast("无法打开音频选择器：" + e.getMessage());
+        }
+    }
+
+    private void importAlarmFile(final Uri uri) {
+        importDialog = ProgressDialog.show(this, "导入铃声", "正在复制音频文件…", true, false);
+        new Thread(new Runnable() {
+            public void run() {
+                InputStream in = null;
+                FileOutputStream out = null;
+                try {
+                    String display = queryDisplayName(uri);
+                    String mime = getContentResolver().getType(uri);
+                    String ext = audioExtension(display, mime);
+                    File dest = new File(getFilesDir(), "alarm-sound" + ext);
+                    in = getContentResolver().openInputStream(uri);
+                    if (in == null) throw new IOException("无法读取音频");
+                    out = new FileOutputStream(dest);
+                    byte[] buf = new byte[64 * 1024];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    out.close();
+                    out = null;
+                    in.close();
+                    in = null;
+                    prefs.edit()
+                            .putString("alarm_file", dest.getAbsolutePath())
+                            .putString("alarm_name", display)
+                            .remove("alarm_uri")
+                            .apply();
+                    final String name = display;
+                    runOnUiThread(new Runnable() {
+                        public void run() {
+                            dismissImportDialog();
+                            notifyJs("onAlarmSoundPicked", name);
+                            toast("铃声已设置：" + name);
+                        }
+                    });
+                } catch (final Exception e) {
+                    runOnUiThread(new Runnable() {
+                        public void run() {
+                            dismissImportDialog();
+                            toast("导入铃声失败：" + e.getMessage());
+                        }
+                    });
+                } finally {
+                    try { if (in != null) in.close(); } catch (Exception ignored) { }
+                    try { if (out != null) out.close(); } catch (Exception ignored) { }
+                }
+            }
+        }).start();
+    }
+
+    private String alarmTitle(Uri uri) {
+        try {
+            Ringtone ringtone = RingtoneManager.getRingtone(this, uri);
+            if (ringtone != null) {
+                String title = ringtone.getTitle(this);
+                if (title != null && !title.isEmpty()) return title;
+            }
+        } catch (Exception ignored) {
+        }
+        return "系统铃声";
+    }
+
+    private String alarmName() {
+        String name = prefs.getString("alarm_name", "");
+        return name == null || name.isEmpty() ? "系统默认闹钟" : name;
+    }
+
+    private String audioExtension(String name, String mime) {
+        if (name != null) {
+            String lower = name.toLowerCase(Locale.US);
+            for (String ext : new String[]{".mp3", ".ogg", ".wav", ".m4a", ".aac", ".flac"}) {
+                if (lower.endsWith(ext)) return ext;
+            }
+        }
+        if (mime != null) {
+            if (mime.contains("mpeg")) return ".mp3";
+            if (mime.contains("ogg")) return ".ogg";
+            if (mime.contains("wav")) return ".wav";
+            if (mime.contains("mp4") || mime.contains("m4a")) return ".m4a";
+        }
+        return ".mp3";
+    }
+
+    private void playAlarmInternal() {
+        stopAlarmInternal();
+        final int token = ++alarmToken;
+        new Thread(new Runnable() {
+            public void run() {
+                MediaPlayer mp = null;
+                try {
+                    mp = new MediaPlayer();
+                    mp.setAudioAttributes(new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ALARM)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build());
+                    String file = prefs.getString("alarm_file", "");
+                    String uri = prefs.getString("alarm_uri", "");
+                    if (!file.isEmpty() && new File(file).isFile()) {
+                        mp.setDataSource(file);
+                    } else if (!uri.isEmpty()) {
+                        mp.setDataSource(MainActivity.this, Uri.parse(uri));
+                    } else {
+                        mp.setDataSource(MainActivity.this,
+                                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM));
+                    }
+                    mp.setLooping(true);
+                    mp.prepare();
+                    if (token != alarmToken) {
+                        mp.release();
+                        return;
+                    }
+                    mp.start();
+                    alarmPlayer = mp;
+                    // 循环响铃直到用户在页面上点「停止铃声」或 Activity 销毁
+                } catch (final Exception e) {
+                    if (mp != null) {
+                        try { mp.release(); } catch (Exception ignored) { }
+                    }
+                    runOnUiThread(new Runnable() {
+                        public void run() {
+                            toast("播放铃声失败：" + e.getMessage());
+                        }
+                    });
+                }
+            }
+        }).start();
+    }
+
+    private void stopAlarmInternal() {
+        alarmToken++;
+        alarmHandler.removeCallbacks(alarmStopRunnable);
+        MediaPlayer mp = alarmPlayer;
+        alarmPlayer = null;
+        if (mp != null) {
+            try {
+                if (mp.isPlaying()) mp.stop();
+            } catch (Exception ignored) {
+            }
+            try { mp.release(); } catch (Exception ignored) { }
+        }
+    }
+
+    private void clearAlarmInternal() {
+        stopAlarmInternal();
+        prefs.edit()
+                .remove("alarm_uri")
+                .remove("alarm_name")
+                .remove("alarm_file")
+                .apply();
+    }
+
+    private void dismissImportDialog() {
+        if (importDialog != null) {
+            try { importDialog.dismiss(); } catch (Exception ignored) { }
+            importDialog = null;
+        }
+    }
+
+    private String queryTreeName(Uri tree) {
+        Cursor c = null;
+        try {
+            String docId = DocumentsContract.getTreeDocumentId(tree);
+            Uri doc = DocumentsContract.buildDocumentUriUsingTree(tree, docId);
+            c = getContentResolver().query(doc,
+                    new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null);
+            if (c != null && c.moveToFirst()) {
+                String name = c.getString(0);
+                if (name != null && !name.isEmpty()) return name;
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) c.close();
+        }
+        return "已选择文件夹";
+    }
+
+    private void writeToTree(Uri tree, String name, byte[] bytes) throws IOException {
+        String docId = DocumentsContract.getTreeDocumentId(tree);
+        Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, docId);
+        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
+
+        String existing = null;
+        Cursor c = null;
+        try {
+            c = getContentResolver().query(children,
+                    new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                            DocumentsContract.Document.COLUMN_DISPLAY_NAME},
+                    null, null, null);
+            if (c != null) {
+                while (c.moveToNext()) {
+                    if (name.equals(c.getString(1))) {
+                        existing = c.getString(0);
+                        break;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) c.close();
+        }
+        if (existing != null) {
+            try {
+                DocumentsContract.deleteDocument(getContentResolver(),
+                        DocumentsContract.buildDocumentUriUsingTree(tree, existing));
+            } catch (Exception ignored) {
+            }
+        }
+
+        Uri doc = DocumentsContract.createDocument(getContentResolver(), parent, mimeFor(name), name);
+        if (doc == null) throw new IOException("无法创建文件");
+        OutputStream os = getContentResolver().openOutputStream(doc, "w");
+        if (os == null) throw new IOException("无法写入文件");
+        try {
+            os.write(bytes);
+            os.flush();
+        } finally {
+            os.close();
+        }
+    }
+
+    private void copyFileToTree(Uri tree, String name, File src) throws IOException {
+        String docId = DocumentsContract.getTreeDocumentId(tree);
+        Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, docId);
+        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
+
+        String existing = null;
+        Cursor c = null;
+        try {
+            c = getContentResolver().query(children,
+                    new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                            DocumentsContract.Document.COLUMN_DISPLAY_NAME},
+                    null, null, null);
+            if (c != null) {
+                while (c.moveToNext()) {
+                    if (name.equals(c.getString(1))) {
+                        existing = c.getString(0);
+                        break;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) c.close();
+        }
+        if (existing != null) {
+            try {
+                DocumentsContract.deleteDocument(getContentResolver(),
+                        DocumentsContract.buildDocumentUriUsingTree(tree, existing));
+            } catch (Exception ignored) {
+            }
+        }
+
+        Uri doc = DocumentsContract.createDocument(getContentResolver(), parent, mimeFor(name), name);
+        if (doc == null) throw new IOException("无法创建视频文件");
+        InputStream in = new FileInputStream(src);
+        OutputStream os = getContentResolver().openOutputStream(doc, "w");
+        if (os == null) {
+            in.close();
+            throw new IOException("无法写入视频文件");
+        }
+        try {
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+            os.flush();
+        } finally {
+            try { in.close(); } catch (Exception ignored) { }
+            try { os.close(); } catch (Exception ignored) { }
+        }
+    }
+
+    private String queryDisplayName(Uri uri) {
+        Cursor c = null;
+        try {
+            c = getContentResolver().query(uri,
+                    new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE}, null, null, null);
+            if (c != null && c.moveToFirst()) {
+                String name = c.getString(0);
+                if (name != null && !name.isEmpty()) return name;
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) c.close();
+        }
+        String last = uri.getLastPathSegment();
+        return last == null ? "video.mp4" : last;
+    }
+
+    private String extensionFor(String name, String mime) {
+        if (name != null) {
+            String lower = name.toLowerCase(Locale.US);
+            if (lower.endsWith(".mp4")) return ".mp4";
+            if (lower.endsWith(".webm")) return ".webm";
+            if (lower.endsWith(".mov")) return ".mov";
+            if (lower.endsWith(".m4v")) return ".m4v";
+        }
+        if (mime != null) {
+            if (mime.contains("webm")) return ".webm";
+            if (mime.contains("quicktime")) return ".mov";
+        }
+        return ".mp4";
+    }
+
+    private String sanitizeFileName(String name, String fallbackExt) {
+        String safe = name == null ? "" : name.replaceAll("[\\\\/:*?\"<>|]", "_").trim();
+        if (safe.isEmpty()) safe = "menu_" + System.currentTimeMillis() + fallbackExt;
+        if (!safe.contains(".")) safe += fallbackExt;
+        if (safe.length() > 120) {
+            int dot = safe.lastIndexOf('.');
+            if (dot > 0) safe = safe.substring(0, 100) + safe.substring(dot);
+            else safe = safe.substring(0, 120);
+        }
+        return safe;
+    }
+
+    private String mimeFor(String name) {
+        String s = name.toLowerCase(Locale.US);
+        if (s.endsWith(".json")) return "application/json";
+        if (s.endsWith(".mp4") || s.endsWith(".m4v")) return "video/mp4";
+        if (s.endsWith(".webm")) return "video/webm";
+        if (s.endsWith(".mov")) return "video/quicktime";
+        if (s.endsWith(".jpg") || s.endsWith(".jpeg")) return "image/jpeg";
+        if (s.endsWith(".png")) return "image/png";
+        return "application/octet-stream";
+    }
+
+    private String mediaUrl(String stored) {
+        int port = server == null ? 18765 : server.getPort();
+        return "http://127.0.0.1:" + port + "/media/" + stored;
+    }
+
+    private void notifyJs(String function, String... args) {
+        if (web == null) return;
+        StringBuilder js = new StringBuilder("window.")
+                .append(function)
+                .append("&&window.")
+                .append(function)
+                .append("(");
+        for (int i = 0; i < args.length; i++) {
+            if (i > 0) js.append(',');
+            js.append(JSONObject.quote(args[i] == null ? "" : args[i]));
+        }
+        js.append(");");
+        web.evaluateJavascript(js.toString(), null);
+    }
+
+    /** 删除「下载」目录里匹配 namePattern 的旧导出，避免出现 xxx (1).json */
+    private void removeExisting(String namePattern) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                Uri col = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+                String sel = MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?";
+                Cursor c = getContentResolver().query(col, new String[]{"_id"}, sel,
+                        new String[]{namePattern + "%"}, null);
+                if (c != null) {
+                    while (c.moveToNext()) {
+                        long id = c.getLong(0);
+                        Uri item = ContentUris.withAppendedId(col, id);
+                        try {
+                            getContentResolver().delete(item, null, null);
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    c.close();
+                }
+            } else {
+                File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                if (dir != null && dir.exists()) {
+                    String prefix = namePattern.replace("%", "");
+                    File[] files = dir.listFiles();
+                    if (files != null) {
+                        for (File f : files) {
+                            if (f.getName().startsWith(prefix)) f.delete();
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+}
