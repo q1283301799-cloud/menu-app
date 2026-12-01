@@ -7951,6 +7951,43 @@ function readFileBuffer(file){
     reader.readAsArrayBuffer(file);
   });
 }
+function decodeTextBytes(bytes){
+  if(!bytes || !bytes.length) return '';
+  try{
+    if(bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF){
+      return new TextDecoder('utf-8').decode(bytes.subarray(3));
+    }
+    if(bytes[0] === 0xFF && bytes[1] === 0xFE){
+      return new TextDecoder('utf-16le').decode(bytes.subarray(2));
+    }
+    if(bytes[0] === 0xFE && bytes[1] === 0xFF){
+      return new TextDecoder('utf-16be').decode(bytes.subarray(2));
+    }
+    try{ return new TextDecoder('utf-8', {fatal:true}).decode(bytes); }catch(e){}
+    const head = new TextDecoder('latin1').decode(bytes.subarray(0, 1200));
+    const m = head.match(/encoding\s*=\s*["']([^"']+)["']/i);
+    if(m){
+      const label = m[1].toLowerCase();
+      try{ return new TextDecoder(label).decode(bytes); }catch(e){}
+    }
+    for(const label of ['gbk','gb18030','big5']){
+      try{
+        const text = new TextDecoder(label).decode(bytes);
+        if(text && !text.includes('\ufffd')) return text;
+      }catch(e){}
+    }
+    return new TextDecoder('utf-8').decode(bytes);
+  }catch(e){
+    let out = '';
+    for(let i=0;i<bytes.length;i+=0x8000) out += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return out;
+  }
+}
+function bytesToLatin1(bytes){
+  let out = '';
+  for(let i=0;i<bytes.length;i+=0x8000) out += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return out;
+}
 function ensureFflate(){
   if(window.fflate && window.fflate.unzipSync) return Promise.resolve(window.fflate);
   return Promise.reject(new Error('ZIP 解压库未内置'));
@@ -7958,7 +7995,17 @@ function ensureFflate(){
 async function zipEntries(bytes){
   const lib = await ensureFflate();
   if(!lib.unzipSync) throw new Error('ZIP 解压库不可用');
-  return lib.unzipSync(bytes);
+  let total = 0;
+  try{
+    return lib.unzipSync(bytes, { filter:file=>{
+      total += Number(file.originalSize) || Number(file.size) || 0;
+      if(total > 1500 * 1024 * 1024) throw new Error('压缩包解压后超过 1.5GB，已停止解析');
+      return true;
+    }});
+  }catch(e){
+    if(/1\.5GB/.test(e.message || '')) throw e;
+    throw new Error('ZIP 解析失败：' + (e.message || '文件可能已损坏'));
+  }
 }
 function zipGet(files, path){
   if(files[path]) return files[path];
@@ -8005,7 +8052,7 @@ async function extractDocxText(bytes){
   const files = await zipEntries(bytes);
   const doc = zipGet(files, 'word/document.xml');
   if(!doc) throw new Error('DOCX 缺少 word/document.xml，可能是旧版 DOC 文件');
-  const xml = new TextDecoder('utf-8').decode(doc);
+  const xml = decodeTextBytes(doc);
   let out = '';
   try{
     const dom = new DOMParser().parseFromString(xml, 'application/xml');
@@ -8036,7 +8083,7 @@ async function extractEpubText(bytes){
   let opfPath = '';
   if(container){
     try{
-      const cdoc = new DOMParser().parseFromString(new TextDecoder('utf-8').decode(container), 'application/xml');
+      const cdoc = new DOMParser().parseFromString(decodeTextBytes(container), 'application/xml');
       const root = cdoc.querySelector('rootfile');
       opfPath = root ? root.getAttribute('full-path') : '';
     }catch(e){}
@@ -8049,7 +8096,7 @@ async function extractEpubText(bytes){
     const opfBytes = zipGet(files, opfPath);
     if(opfBytes){
       try{
-        const odoc = new DOMParser().parseFromString(new TextDecoder('utf-8').decode(opfBytes), 'application/xml');
+        const odoc = new DOMParser().parseFromString(decodeTextBytes(opfBytes), 'application/xml');
         const manifest = {};
         odoc.querySelectorAll('manifest > item').forEach(item=>{
           manifest[item.getAttribute('id')] = item.getAttribute('href');
@@ -8065,12 +8112,13 @@ async function extractEpubText(bytes){
     ordered = Object.keys(files).filter(k=>/\.(xhtml|html|htm)$/i.test(k) && !/nav\.x?html?$/i.test(k)).sort();
   }
   const parts = [];
+  let totalLen = 0;
   for(const path of ordered){
     const data = zipGet(files, path);
     if(!data) continue;
-    const text = htmlToBookText(new TextDecoder('utf-8').decode(data));
-    if(text) parts.push(text);
-    if(parts.join('\n').length > 5000000) break;
+    const text = htmlToBookText(decodeTextBytes(data));
+    if(text){ parts.push(text); totalLen += text.length + 2; }
+    if(totalLen > 5000000) break;
   }
   const out = cleanBookText(parts.join('\n\n'));
   if(!out) throw new Error('EPUB 中没有可读取的正文');
@@ -8080,7 +8128,7 @@ async function extractOdtText(bytes){
   const files = await zipEntries(bytes);
   const content = zipGet(files, 'content.xml');
   if(!content) throw new Error('ODT 缺少 content.xml');
-  const xml = new TextDecoder('utf-8').decode(content);
+  const xml = decodeTextBytes(content);
   let out = '';
   try{
     const dom = new DOMParser().parseFromString(xml, 'application/xml');
@@ -8089,7 +8137,11 @@ async function extractOdtText(bytes){
       if(node.nodeType === 3){ out += node.nodeValue || ''; return; }
       if(node.nodeType !== 1) return;
       const name = node.localName || node.nodeName;
-      if(name === 's'){ out += ' '; return; }
+      if(name === 's'){
+        const count = Math.max(1, Math.min(100, parseInt(node.getAttribute('text:c') || node.getAttribute('c') || '1', 10) || 1));
+        out += ' '.repeat(count);
+        return;
+      }
       if(name === 'tab'){ out += '\t'; return; }
       if(name === 'line-break'){ out += '\n'; return; }
       for(let c=node.firstChild;c;c=c.nextSibling) walk(c);
@@ -8103,9 +8155,23 @@ async function extractOdtText(bytes){
   if(!out) throw new Error('ODT 中没有可读取的文字');
   return out;
 }
-function extractRtfText(source){
-  let s = String(source || '');
-  s = s.replace(/\\'([0-9a-f]{2})/gi, (_,h)=>String.fromCharCode(parseInt(h,16)));
+function extractRtfText(bytes){
+  let s = bytesToLatin1(bytes);
+  const cpMatch = s.match(/\\ansicpg(\d+)/);
+  const cp = cpMatch ? cpMatch[1] : '1252';
+  const label = cp === '936' ? 'gbk' : cp === '950' ? 'big5' : cp === '65001' ? 'utf-8' : 'windows-' + cp;
+  s = s.replace(/\{\\fonttbl[\s\S]*?\}\}/gi, '')
+       .replace(/\{\\colortbl[\s\S]*?\}\}/gi, '')
+       .replace(/\{\\stylesheet[\s\S]*?\}\}/gi, '')
+       .replace(/\{\\\*[\s\S]*?\}\}/gi, '');
+  s = s.replace(/(?:\\'[0-9a-f]{2})+/gi, run=>{
+    const arr = [];
+    const re = /\\'([0-9a-f]{2})/gi;
+    let m;
+    while((m = re.exec(run))) arr.push(parseInt(m[1], 16));
+    try{ return new TextDecoder(label).decode(new Uint8Array(arr)); }
+    catch(e){ return String.fromCharCode.apply(null, arr); }
+  });
   s = s.replace(/\\u(-?\d+)\??/g, (_,n)=>String.fromCharCode((Number(n)+65536)%65536));
   s = s.replace(/\\par[d]?/gi,'\n').replace(/\\line/gi,'\n').replace(/\\tab/gi,'\t');
   s = s.replace(/\\[a-z]+-?\d* ?/gi,'').replace(/[{}]/g,'');
@@ -8119,7 +8185,7 @@ async function extractBookText(file, ext){
   if(e === 'docx') return extractDocxText(await readFileBuffer(file));
   if(e === 'epub') return extractEpubText(await readFileBuffer(file));
   if(e === 'odt') return extractOdtText(await readFileBuffer(file));
-  if(e === 'rtf') return extractRtfText(await readFileText(file));
+  if(e === 'rtf') return extractRtfText(await readFileBuffer(file));
   if(e === 'html' || e === 'htm') return htmlToBookText(await readFileText(file));
   return await readFileText(file);
 }
@@ -8134,13 +8200,8 @@ function utf8ToBase64(str){
   return btoa(bin);
 }
 
-function readFileText(file){
-  return new Promise((resolve, reject)=>{
-    const reader = new FileReader();
-    reader.onload = ()=>resolve(String(reader.result || ''));
-    reader.onerror = ()=>reject(new Error('读取文件失败'));
-    reader.readAsText(file, 'UTF-8');
-  });
+async function readFileText(file){
+  return decodeTextBytes(await readFileBuffer(file));
 }
 
 $('#bookPickDir').onclick = ()=>{
@@ -9998,7 +10059,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.41';
+const APP_VERSION_FALLBACK = '3.42';
 
 function getAppVersionKey(){
   let version = '';

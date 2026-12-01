@@ -1,4 +1,4 @@
-# Release v3.41
+# Release v3.42
 
 按 ABI 拆分，优先下载与手机架构匹配的 APK。
 
@@ -6,12 +6,12 @@
 
 | 文件 | 适用设备 | 大小 | SHA-256 |
 |---|---|---:|---|
-| `menu-v3.41-arm64.apk` | 绝大多数现代 Android 手机（arm64-v8a） | 10,164,041 | `c25fa0288f9552a9ebbb79d2d20676c2bac27a89332bc97881e27b27217a4210` |
-| `menu-v3.41-armv7.apk` | 32 位 ARM 老设备（armeabi-v7a） | 9,377,611 | `737e42c2aa1651851071f5a240779654136c50210f8c1c698bd4737f9a0967c3` |
-| `menu-v3.41-universal.apk` | 不确定架构 / 兼容备用 | 15,587,222 | `710a1d0bc7645d93f5e393abe2dc41b3b1270b9b5b7eca8495014d89d75da955` |
+| `menu-v3.42-arm64.apk` | 绝大多数现代 Android 手机（arm64-v8a） | 10,164,041 | `7e38074d623313aefc04cfb2d6efecbd9789f7728c57900ccee89e717f291bb2` |
+| `menu-v3.42-armv7.apk` | 32 位 ARM 老设备（armeabi-v7a） | 9,377,611 | `237d704d6fadc96c3375fa05bfb931e5bf26ce91206d3fd323d2408578f9e29e` |
+| `menu-v3.42-universal.apk` | 不确定架构 / 兼容备用 | 15,591,318 | `3d2b89c33afd5982eb6cb729a8540f975e91c5449481044f2560eddf5235331d` |
 
 - 包名：`com.dsh.menu`
-- 版本：3.41（versionCode 62）
+- 版本：3.42（versionCode 63）
 - 最低 Android：7.0（API 24）
 - 目标 Android：14（API 34）
 
@@ -21,36 +21,35 @@
 |---|---|---:|---|
 | `MenuApp-Music-10Tracks.zip` | 10 首原创 MP3 + `MUSIC.md` | 862,956 | `5ba3b60c75d1fa0c63353417c9e58912ced486221ca61cd32b9789070c8e1b9d` |
 
-## v3.41 正确集成 PDF / ZIP
+## v3.42 书籍格式自查与优化
 
-### PDF：参考 Legado，改用 Android 原生 PdfRenderer
-- 不再从 PDF 提取文字，避免中文乱码
-- 「添加 PDF（图片阅读）」调用原生文件选择器
-- 原生 `PdfRenderer` 逐页渲染为 JPEG（最大宽 1600，质量 82）
-- 页面图片保存在 App 私有目录，通过本地媒体服务读取
-- 阅读器支持 PDF 图片翻页，保存上次页码
-- 支持进度、取消、删除书籍时清理页面图片
-- PDF 上限 500MB，最多渲染 1000 页
-- 每 10 页检查剩余存储，低于 100MB 自动停止
+### WORD / EPUB / ODT / RTF / TXT
+- DOCX 段落、表格、制表符、换行解析通过
+- EPUB 嵌套路径、GBK 编码章节、HTML 实体解析通过
+- ODT 多空格（`text:s text:c`）、制表、换行解析通过
+- RTF 按 `\ansicpg` 解码，GBK 中文不再乱码
+- TXT 自动识别 UTF-8 / UTF-16 BOM / GBK / Big5，不再固定按 UTF-8 读
+- EPUB 提取去掉 O(n²) 的重复拼接，改累计长度
+- ZIP 解压增加 1.5GB 解压上限，防止压缩炸弹
+- 损坏 ZIP 提示更明确
 
-### ZIP：fflate 直接内联进 HTML
-- 不再依赖 asset 路径、script 动态加载或原生桥
-- DOCX / EPUB / ODT 解析前直接使用内置 fflate
-- 彻底消除“ZIP 解压库不可用”和“安装包内 ZIP 库缺失”
+### 实测
+| 格式 | 结果 |
+|---|---|
+| DOCX | 标题、段落、表格均读出 |
+| EPUB | 两章 + GBK 章节正常 |
+| ODT | 3 空格、制表、换行正常 |
+| RTF | “中文：菜谱 / 第二行”正常 |
+| GBK TXT | 中文正常 |
+| UTF-16 TXT | 中文正常 |
+| 损坏 DOCX | 提示 ZIP 解析失败 |
+| 5MB 级 DOCX | 约 976ms，读出 1.9MB 文本 |
+| 上传流程 | 4 种格式书库 +4，菜品数不变 |
 
-### PDF.js 已移除
-- 删除 PDF.js 主库、worker 和相关动态加载代码
-- APK 从 10.56MB 降到 10.16MB
+### 精简
+- 无新增依赖，fflate 仍内联
+- APK arm64 保持 10.16MB，通用包微调
 
-## 测试
-
-- 内联 fflate：DOCX / EPUB / ODT 全部解析成功
-- 模拟原生 PDF 回调：书库新增 PDF，阅读器显示 `/media/pdfbooks/.../page_0001.jpg`，翻页到第 2 页
-- 导入 PDF 不新增菜品
-- 501MB 文件正确拒绝
-- 错误历史仍保留最近 50 条
-- 控制台零错误；APK 编译/签名通过
-
-未真机验证：Android PdfRenderer 实际渲染、SAF PDF 文件读取。
+未真机验证：Android SAF 文件读取。
 
 > APK 使用维护者固定签名。

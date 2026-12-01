@@ -1,5 +1,18 @@
 # 更新记录
 
+## v3.42 — 2026-12-01
+
+- 书籍上传格式自查：DOCX / EPUB / ODT / RTF / TXT
+- TXT 自动识别 UTF-8 / UTF-16 BOM / GBK / Big5
+- DOCX / EPUB / ODT 按 XML 声明和 BOM 解码
+- EPUB GBK 章节正常
+- RTF 按 `\ansicpg` 解码 GBK 中文
+- ODT `text:s text:c` 多空格正确
+- EPUB 去掉 O(n²) 长度计算
+- ZIP 增加 1.5GB 解压上限，损坏包提示明确
+- 实测 4 种格式上传书库 +4、菜品不变；5MB 级 DOCX 约 976ms
+- APK arm64 保持 10.16MB
+
 ## v3.41 — 2026-12-01
 
 - 参考 Legado 本地书实现，PDF 改为 Android 原生 PdfRenderer 图片阅读
