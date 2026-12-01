@@ -1042,6 +1042,12 @@ body.terms-blocked{overflow:hidden}
       <label>音量
         <input type="range" id="musicVolume" min="0" max="100" value="55">
       </label>
+      <label>播放模式
+        <select id="musicLoopMode">
+          <option value="single">单曲循环</option>
+          <option value="list" selected>列表循环</option>
+        </select>
+      </label>
       <div class="music-list" id="musicList"></div>
       <label style="margin-top:10px">睡眠定时
         <select id="musicSleep">
@@ -1606,6 +1612,7 @@ const DEFAULT_CFG = {
   musicFloatVisible: true,
   musicFloatPos: null,
   musicShuffle: false,
+  musicLoopMode: 'list',
   musicPinned: [],
   toolsTab: 'all',
   webdavUrl: '',
@@ -8085,6 +8092,7 @@ function updateMusicUI(){
   renderMusicList();
   updateMusicFloat();
   if(typeof updateMediaSession === 'function') updateMediaSession();
+  updateMusicLoopUI();
 }
 function renderMusicList(){
   const box = $('#musicList');
@@ -8243,7 +8251,7 @@ async function playMusic(){
     }
     const audioEl = musicAudio;
     audioEl.preload = 'auto';
-    audioEl.loop = true;
+    audioEl.loop = (appCfg.musicLoopMode || 'list') === 'single';
     audioEl.volume = (+$('#musicVolume')?.value || 55) / 100;
     audioEl.onerror = ()=>{
       if(musicAudio !== audioEl) return;
@@ -8262,6 +8270,10 @@ async function playMusic(){
       if(musicAudio !== audioEl) return;
       musicPlaying = true;
       updateMusicUI();
+    };
+    audioEl.onended = ()=>{
+      if(musicAudio !== audioEl) return;
+      if((appCfg.musicLoopMode || 'list') === 'list') stepMusic(1, true);
     };
     audioEl.load();
     await audioEl.play();
@@ -8317,6 +8329,16 @@ function musicOrder(){
     return basePos.get(a.key) - basePos.get(b.key);
   });
 }
+function updateMusicLoopUI(){
+  const sel = $('#musicLoopMode');
+  if(sel) sel.value = (appCfg.musicLoopMode || 'list') === 'single' ? 'single' : 'list';
+}
+$('#musicLoopMode').onchange = ()=>{
+  appCfg.musicLoopMode = $('#musicLoopMode').value === 'single' ? 'single' : 'list';
+  if(musicAudio) musicAudio.loop = appCfg.musicLoopMode === 'single';
+  saveCfg();
+  toast(appCfg.musicLoopMode === 'single' ? '已切换单曲循环' : '已切换列表循环');
+};
 function updateMusicShuffleUI(){
   const btn = $('#musicShuffle');
   if(!btn) return;
@@ -8330,14 +8352,15 @@ function randomMusicTrack(){
   const pool = list.filter(t=>musicKeyOf(t.mode,t.index) !== current);
   return pool[Math.floor(Math.random()*pool.length)] || list[0];
 }
-function stepMusic(direction){
+function stepMusic(direction, forcePlay){
+  const autoplay = forcePlay === true ? true : musicPlaying;
   if(!appCfg.musicShuffle){
     const order = musicOrder();
     if(!order.length) return;
     let pos = order.findIndex(t=>t.mode===musicMode && t.index===musicIndex);
     if(pos < 0) pos = 0;
     pos = (pos + direction + order.length) % order.length;
-    selectMusic(order[pos].mode, order[pos].index, musicPlaying);
+    selectMusic(order[pos].mode, order[pos].index, autoplay);
     return;
   }
   let pick = null;
@@ -8352,7 +8375,7 @@ function stepMusic(direction){
   musicMode = pick.mode;
   musicIndex = pick.index;
   if(musicShuffleHistory.length > 60) musicShuffleHistory = musicShuffleHistory.slice(-60);
-  selectMusic(musicMode, musicIndex, musicPlaying);
+  selectMusic(musicMode, musicIndex, autoplay);
 }
 $('#musicPrev').onclick = ()=>stepMusic(-1);
 $('#musicNext').onclick = ()=>stepMusic(1);
@@ -9070,7 +9093,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.25';
+const APP_VERSION_FALLBACK = '3.26';
 
 function getAppVersionKey(){
   let version = '';
@@ -9209,6 +9232,7 @@ function ensureTermsConsent(){
     renderMusicList();
     updateMusicUI();
     updateMusicShuffleUI();
+    updateMusicLoopUI();
     renderMemos();
     refreshToolInfo();
     initToolsGroups();

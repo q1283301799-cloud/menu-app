@@ -1,4 +1,4 @@
-# Release v3.25
+# Release v3.26
 
 按 ABI 拆分，优先下载与手机架构匹配的 APK。
 
@@ -6,12 +6,12 @@
 
 | 文件 | 适用设备 | 大小 | SHA-256 |
 |---|---|---:|---|
-| `menu-v3.25-arm64.apk` | 绝大多数现代 Android 手机（arm64-v8a） | 6,718,931 | `2589c198fb0932a4341c0ef690280fe64768704da8c6b099203d7532b77e3ad2` |
-| `menu-v3.25-armv7.apk` | 32 位 ARM 老设备（armeabi-v7a） | 5,932,501 | `47a7dc35bc107807211bc5866894563d6435d67707d3aa39af94f06847fb2f1e` |
-| `menu-v3.25-universal.apk` | 不确定架构 / 兼容备用 | 12,142,112 | `c590df1b31088b86311bc61de2a224347609af3d95adee861e81e2d995bd4f25` |
+| `menu-v3.26-arm64.apk` | 绝大多数现代 Android 手机（arm64-v8a） | 6,718,931 | `d3aa5967309d9950ad4434df808e98bf82e82336c906bfae98fc1565f58e9b7c` |
+| `menu-v3.26-armv7.apk` | 32 位 ARM 老设备（armeabi-v7a） | 5,932,501 | `4144b15e4921aab42b8ea86b4fe2461de7121affd722e15c6d2157d5668481d6` |
+| `menu-v3.26-universal.apk` | 不确定架构 / 兼容备用 | 12,142,112 | `a14bef84312d6ef4058c1e5cdadf5f232612231b24083c4a5bcf522b219b9aef` |
 
 - 包名：`com.dsh.menu`
-- 版本：3.25（versionCode 46）
+- 版本：3.26（versionCode 47）
 - 最低 Android：7.0（API 24）
 - 目标 Android：14（API 34）
 - 三个包使用同一维护者签名
@@ -22,7 +22,7 @@
 
 | 文件 | 内容 | 大小 | SHA-256 |
 |---|---|---:|---|
-| `MenuApp-原创音乐10首.zip` | 10 首原创 MP3 + `MUSIC.md` | 862,956 | `5ba3b60c75d1fa0c63353417c9e58912ced486221ca61cd32b9789070c8e1b9d` |
+| `MenuApp-Music-10Tracks.zip` | 10 首原创 MP3 + `MUSIC.md` | 862,956 | `5ba3b60c75d1fa0c63353417c9e58912ced486221ca61cd32b9789070c8e1b9d` |
 
 使用方式：
 
@@ -31,12 +31,11 @@
 3. 点「选择音乐文件夹」
 4. 选择解压后的文件夹，自动导入
 
-## 校验
+## 播放模式
 
-```powershell
-Get-FileHash .\menu-v3.25-arm64.apk -Algorithm SHA256
-Get-FileHash .\MenuApp-原创音乐10首.zip -Algorithm SHA256
-```
+- 单曲循环：当前曲目结束后从头重播
+- 列表循环：当前曲目结束后自动播放下一首，最后一首播完回到第一首
+- 可与随机播放组合使用
 
 ## 说明
 

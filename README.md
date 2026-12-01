@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.25**（versionCode 46）
+> 当前版本：**3.26**（versionCode 47）
 >
-> Release APK：[`release/menu-v3.25-arm64.apk`](release/menu-v3.25-arm64.apk)
+> Release APK：[`release/menu-v3.26-arm64.apk`](release/menu-v3.26-arm64.apk)
 >
-> SHA-256：`2589c198fb0932a4341c0ef690280fe64768704da8c6b099203d7532b77e3ad2`
+> SHA-256：`d3aa5967309d9950ad4434df808e98bf82e82336c906bfae98fc1565f58e9b7c`
 >
-> 主包 arm64 约 6.72MB；32 位老设备用 `menu-v3.25-armv7.apk`；不确定架构用 `menu-v3.25-universal.apk`。内置音乐已移除，音乐包单独下载。
+> 主包 arm64 约 6.72MB；32 位老设备用 `menu-v3.26-armv7.apk`；不确定架构用 `menu-v3.26-universal.apk`。内置音乐已移除，音乐包单独下载。
 
 ## 截图
 
@@ -163,7 +163,7 @@
 
 ### 背景音乐播放器
 - 内置音乐已从 APK 移除，避免安装包过大
-- 音乐包 `MenuApp-原创音乐10首.zip` 单独下载，解压后用「选择音乐文件夹」导入
+- 音乐包 `MenuApp-Music-10Tracks.zip` 单独下载，解压后用「选择音乐文件夹」导入
 - 10 首原创编曲：晨光、炊烟、山雨、归途、星夜、春风、夏日、秋叶、冬雪、长夜
 - 40 秒、44.1kHz/48kbps MP3，10 首合计约 2.4MB
 - 音频为项目原创合成，不使用《舌尖上的中国》或任何第三方版权音乐
@@ -171,6 +171,7 @@
 - 左划曲目可置顶或删除；内置曲目不可删除，本地曲目会同时删除音频数据
 - 置顶顺序持久化，顺序/随机播放都遵循列表顺序
 - 支持顺序播放 / 随机播放；随机模式避免连续重复
+- 支持单曲循环 / 列表循环，列表循环最后一首后回到第一首
 - Android 内置音乐优先使用原生 MediaPlayer 播放，失败时回退 WebView HTMLAudio
 - 原生播放支持播放/暂停/继续、音量、循环，减少 WebView 音频兼容问题
 - 支持添加本地 MP3 / M4A / WAV 等音频
@@ -251,7 +252,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v3.25-arm64.apk`](release/menu-v3.25-arm64.apk)
+1. 下载 [`release/menu-v3.26-arm64.apk`](release/menu-v3.26-arm64.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -323,7 +324,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v3.25-arm64.apk
+│  ├─ menu-v3.26-arm64.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -377,6 +378,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
+
 
 
 
