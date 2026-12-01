@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.42**（versionCode 63）
+> 当前版本：**3.43**（versionCode 64）
 >
-> Release APK：[`release/menu-v3.42-arm64.apk`](release/menu-v3.42-arm64.apk)
+> Release APK：[`release/menu-v3.43-arm64.apk`](release/menu-v3.43-arm64.apk)
 >
-> SHA-256：`7e38074d623313aefc04cfb2d6efecbd9789f7728c57900ccee89e717f291bb2`
+> SHA-256：`baa3d14fb1af40bde79796c9556f3baa0cc802d4f902221ffa3305cbee160909`
 >
-> 主包 arm64 约 10.57MB（内置 3 款中文字体）；32 位老设备用 `menu-v3.42-armv7.apk`；不确定架构用 `menu-v3.42-universal.apk`。内置音乐已移除，音乐包单独下载。
+> 主包 arm64 约 10.17MB（内置 3 款中文字体）；32 位老设备用 `menu-v3.43-armv7.apk`；不确定架构用 `menu-v3.43-universal.apk`。内置音乐已移除，音乐包单独下载。
 
 ## 截图
 
@@ -88,6 +88,9 @@
 
 ### 备忘录
 - 新建/编辑/预览/删除备忘，列表按更新时间排序
+- 支持标题/正文实时搜索，输入后 150ms 过滤
+- 支持置顶（📌），置顶备忘排在最前
+- 卡片预览只渲染前 800 字，长备忘列表更流畅
 - 每条备忘可自定义**文件名**（默认 `.md`，也支持 `.txt`）
 - 可选择系统 SAF 文件夹作为**保存地址**，保存结果路径显示在卡片上
 - 工具栏：加粗、斜体、H1/H2、列表、待办、引用、分割线
@@ -127,6 +130,7 @@
 - **只保存提取后的正文 / PDF 页面图片供本地阅读，不再自动拆分成菜品**
 - 旧版 `.doc` 请先另存为 `.docx`
 - 二进制格式（DOCX/EPUB 等）会保存提取后的 `.txt` 副本，PDF 保存逐页 JPEG，原文件不写入书库
+- 移除书籍时同步删除 SAF 文件夹/下载目录中的 `.txt` 副本；PDF 额外删除页面图片
 - 正文存放在 IndexedDB，书籍列表和大文本不占用 localStorage
 - 支持字号 14–28、纸白 / 米黄 / 夜间阅读背景
 - 支持「翻页」和「滚动」两种阅读模式
@@ -267,7 +271,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v3.42-arm64.apk`](release/menu-v3.42-arm64.apk)
+1. 下载 [`release/menu-v3.43-arm64.apk`](release/menu-v3.43-arm64.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -339,7 +343,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v3.42-arm64.apk
+│  ├─ menu-v3.43-arm64.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -393,6 +397,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
 
 
 

@@ -962,6 +962,10 @@ body.terms-blocked{overflow:hidden}
       </div>
       <div class="backup-info" id="memoDirInfo">正在读取备忘录保存目录…</div>
       <div class="row" style="margin:10px 0 0">
+        <input type="search" id="memoSearch" placeholder="搜索标题或内容…" style="flex:1;min-width:0">
+        <button class="btn sm" id="memoSearchClear" type="button" style="flex:0 0 auto">清除</button>
+      </div>
+      <div class="row" style="margin:10px 0 0">
         <button class="btn" id="memoPickDir" style="flex:1" type="button">选择保存目录</button>
         <button class="btn danger" id="memoClearDir" style="flex:0 0 auto" type="button">清除</button>
       </div>
@@ -2363,6 +2367,7 @@ function validateMemo(n){
     uri,
     fontSize,
     color,
+    pinned: !!n.pinned,
     createdAt: Number.isFinite(Number(n.createdAt)) ? Number(n.createdAt) : now,
     updatedAt: Number.isFinite(Number(n.updatedAt)) ? Number(n.updatedAt) : now
   };
@@ -7025,6 +7030,7 @@ function renderStats(){
    ========================================================= */
 let memoDraft = null;
 let memoEditingId = null;
+let memoQuery = '';
 
 function ensureMemos(){
   if(!Array.isArray(state.memos)) state.memos = [];
@@ -7117,15 +7123,28 @@ function renderMemos(){
   ensureMemos();
   const box = $('#memoList');
   if(!box) return;
-  const list = [...state.memos].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  const q = memoQuery.trim().toLowerCase();
+  const list = state.memos
+    .filter(m=>!q || String(m.title || '').toLowerCase().includes(q) || String(m.content || '').toLowerCase().includes(q))
+    .sort((a,b)=>{
+      if(!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
+      return (b.updatedAt||0)-(a.updatedAt||0);
+    });
   if(!list.length){
-    box.innerHTML = '<p class="memo-empty">还没有备忘<br>点上方「新建」记录一条</p>';
+    box.innerHTML = q
+      ? '<p class="memo-empty">没有匹配「' + esc(memoQuery) + '」的备忘</p>'
+      : '<p class="memo-empty">还没有备忘<br>点上方「新建」记录一条</p>';
     return;
   }
-  box.innerHTML = list.map(m=>`
+  box.innerHTML = list.map(m=>{
+    const preview = String(m.content || '').slice(0, 800);
+    return `
     <div class="memo-card memo-size-${esc(m.fontSize || 'normal')} memo-color-${esc(m.color || 'default')}" data-memo-id="${esc(m.id)}">
-      <h4><span>${esc(m.title)}</span><span class="sp"></span><span class="memo-meta">${esc(memoTimeText(m.updatedAt))}</span></h4>
-      <div class="memo-rendered" data-memo-open="${esc(m.id)}">${renderMemoMarkdown(m.content)}</div>
+      <h4>
+        <button class="mini" data-memo-pin="${esc(m.id)}" type="button" title="${m.pinned?'取消置顶':'置顶'}">${m.pinned?'📌':'📍'}</button>
+        <span>${esc(m.title)}</span><span class="sp"></span><span class="memo-meta">${esc(memoTimeText(m.updatedAt))}</span>
+      </h4>
+      <div class="memo-rendered" data-memo-open="${esc(m.id)}">${renderMemoMarkdown(preview)}</div>
       <div class="memo-meta">${esc(m.fileName || defaultMemoFileName(m.title))}${m.path ? ' · ' + esc(m.path) : ' · 尚未写入文件'}</div>
       <div class="memo-actions">
         <button class="mini" data-memo-view="${esc(m.id)}">预览</button>
@@ -7134,7 +7153,8 @@ function renderMemos(){
         ${m.path ? `<button class="mini" data-memo-copy="${esc(m.id)}">复制地址</button>` : ''}
         <button class="mini danger" data-memo-del="${esc(m.id)}">删除</button>
       </div>
-    </div>`).join('');
+    </div>`;
+  }).join('');
 }
 
 function openMemoView(id){
@@ -7356,6 +7376,16 @@ function saveMemoRecordById(id){
 }
 
 $('#memoNew').onclick = ()=>openMemoForm(null);
+let memoSearchTimer = null;
+$('#memoSearch').oninput = ()=>{
+  if(memoSearchTimer) clearTimeout(memoSearchTimer);
+  memoSearchTimer = setTimeout(()=>{ memoQuery = $('#memoSearch').value || ''; renderMemos(); }, 150);
+};
+$('#memoSearchClear').onclick = ()=>{
+  $('#memoSearch').value = '';
+  memoQuery = '';
+  renderMemos();
+};
 $('#memoPickDir').onclick = ()=>{
   if(hasNativeFolderApi()){
     try{ AndroidBridge.pickFolder('memo'); }catch(e){ toast('无法打开文件夹选择器'); }
@@ -7370,6 +7400,12 @@ $('#memoClearDir').onclick = ()=>{
   toast('已清除备忘录保存目录');
 };
 $('#memoList').addEventListener('click', async e=>{
+  const pin = e.target.closest('[data-memo-pin]');
+  if(pin){
+    const memo = state.memos.find(m=>m.id===pin.dataset.memoPin);
+    if(memo){ memo.pinned = !memo.pinned; memo.updatedAt = memo.updatedAt || Date.now(); save(); renderMemos(); }
+    return;
+  }
   const view = e.target.closest('[data-memo-view]') || e.target.closest('[data-memo-open]');
   if(view){ openMemoView(view.dataset.memoView || view.dataset.memoOpen); return; }
   const edit = e.target.closest('[data-memo-edit]');
@@ -7822,7 +7858,7 @@ async function importBookForReader(file){
   const saveName = binary ? baseName + '_' + ext + '.txt' : file.name;
   const meta = {
     id, name:file.name, format:ext, path:nativeFolders.books ? nativeFolders.books + '/' + saveName : '系统下载/' + saveName,
-    size:file.size, contentSize:size, extracted:binary, readOnly:true, recipeCount:0,
+    saveName, size:file.size, contentSize:size, extracted:binary, readOnly:true, recipeCount:0,
     lastPage:0, lastScroll:0, importedAt:new Date().toISOString()
   };
   state.books = state.books || [];
@@ -7909,16 +7945,23 @@ function renderBooks(){
       const id = btn.dataset.bookRemove;
       const book = (state.books||[]).find(b=>b.id===id);
       if(!book) return;
-      const ok = await confirmDanger('移除菜谱书', `将从书库移除《${book.name}》，不会删除已导入的菜品或系统文件。`, '确认移除');
+      const ok = await confirmDanger('移除菜谱书', `将从书库移除《${book.name}》，并删除保存到文件夹里的书籍文本。已导入的菜品不会删除。`, '确认移除');
       if(!ok) return;
+      let disk = { ok:true, deleted:false };
       if(book.kind === 'pdf-images' && book.pdfId && window.AndroidBridge && AndroidBridge.deletePdfBook){
-        try{ AndroidBridge.deletePdfBook(book.pdfId); }catch(e){ log.warn('删除 PDF 页面失败: ' + (e.message||e)); }
+        try{ AndroidBridge.deletePdfBook(book.pdfId); disk.deleted = true; }catch(e){ log.warn('删除 PDF 页面失败: ' + (e.message||e)); }
+      }else if(window.AndroidBridge && AndroidBridge.deleteBookFile){
+        try{
+          const fileName = book.saveName || (book.path ? String(book.path).split('/').pop() : '') || book.name;
+          const raw = AndroidBridge.deleteBookFile(fileName);
+          if(raw) disk = JSON.parse(raw);
+        }catch(e){ log.warn('删除书籍文本失败: ' + (e.message||e)); }
       }
       try{ await deleteBookContent(id); }catch(e){ log.warn('删除书籍正文失败: '+(e.message||e)); }
       state.books = (state.books||[]).filter(b=>b.id!==id);
       save();
       renderBooks();
-      toast('已移除菜谱书');
+      toast(disk.deleted ? '已移除菜谱书，并删除文件夹中的文本' : '已移除菜谱书');
     };
   });
   updateBookShortcut();
@@ -10059,7 +10102,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.42';
+const APP_VERSION_FALLBACK = '3.43';
 
 function getAppVersionKey(){
   let version = '';

@@ -1846,6 +1846,98 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String deleteBookFile(String name) {
+            try {
+                String safe = sanitizeFileName(name, ".txt");
+                if (safe.isEmpty()) return bookFileResult(false, false, "文件名为空");
+                String folderUri = prefs.getString("folder_books", "");
+                boolean deleted = false;
+                if (!folderUri.isEmpty()) {
+                    Uri tree = Uri.parse(folderUri);
+                    String docId = DocumentsContract.getTreeDocumentId(tree);
+                    Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
+                    Cursor c = null;
+                    String targetDoc = null;
+                    try {
+                        c = getContentResolver().query(children,
+                                new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                                        DocumentsContract.Document.COLUMN_DISPLAY_NAME},
+                                null, null, null);
+                        if (c != null) {
+                            while (c.moveToNext()) {
+                                if (safe.equals(c.getString(1))) {
+                                    targetDoc = c.getString(0);
+                                    break;
+                                }
+                            }
+                        }
+                    } finally {
+                        if (c != null) c.close();
+                    }
+                    if (targetDoc != null) {
+                        deleted = DocumentsContract.deleteDocument(getContentResolver(),
+                                DocumentsContract.buildDocumentUriUsingTree(tree, targetDoc));
+                    }
+                    removeTrackedBookFile(safe);
+                    return bookFileResult(true, deleted, deleted ? "" : "文件不存在或已被移动");
+                }
+                File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                if (dir == null) dir = new File(getFilesDir(), "downloads");
+                File file = new File(dir, safe);
+                if (file.isFile()) deleted = file.delete();
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    java.util.Set<String> tracked = new java.util.HashSet<>(
+                            prefs.getStringSet("book_files", new java.util.HashSet<String>()));
+                    if (tracked.contains(safe)) {
+                        Cursor c = null;
+                        try {
+                            c = getContentResolver().query(MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                                    new String[]{MediaStore.MediaColumns._ID},
+                                    MediaStore.MediaColumns.DISPLAY_NAME + "=?",
+                                    new String[]{safe}, null);
+                            if (c != null) {
+                                while (c.moveToNext()) {
+                                    Uri uri = android.content.ContentUris.withAppendedId(
+                                            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                                            c.getLong(0));
+                                    if (getContentResolver().delete(uri, null, null) > 0) deleted = true;
+                                }
+                            }
+                        } finally {
+                            if (c != null) c.close();
+                        }
+                    }
+                }
+                removeTrackedBookFile(safe);
+                return bookFileResult(true, deleted, deleted ? "" : "文件不存在或已被移动");
+            } catch (Throwable e) {
+                return bookFileResult(false, false, e.getMessage() == null ? "删除失败" : e.getMessage());
+            }
+        }
+
+        private String bookFileResult(boolean ok, boolean deleted, String error) {
+            try {
+                JSONObject o = new JSONObject();
+                o.put("ok", ok);
+                o.put("deleted", deleted);
+                o.put("error", error == null ? "" : error);
+                return o.toString();
+            } catch (Throwable e) {
+                return "{\"ok\":false,\"deleted\":false,\"error\":\"JSON\"}";
+            }
+        }
+
+        private void removeTrackedBookFile(String name) {
+            try {
+                java.util.Set<String> tracked = new java.util.HashSet<>(
+                        prefs.getStringSet("book_files", new java.util.HashSet<String>()));
+                if (tracked.remove(name)) {
+                    prefs.edit().putStringSet("book_files", tracked).apply();
+                }
+            } catch (Throwable ignored) { }
+        }
+
+        @JavascriptInterface
         public String getHardwareInfo() {
             JSONObject o = new JSONObject();
             try {
@@ -2141,6 +2233,14 @@ public class MainActivity extends Activity {
                 public void run() {
                     try {
                         String safe = sanitizeFileName(name, ".json");
+                        if ("books".equals(kind)) {
+                            try {
+                                java.util.Set<String> tracked = new java.util.HashSet<>(
+                                        prefs.getStringSet("book_files", new java.util.HashSet<String>()));
+                                tracked.add(safe);
+                                prefs.edit().putStringSet("book_files", tracked).apply();
+                            } catch (Throwable ignored) { }
+                        }
                         String folderUri = prefs.getString("folder_" + kind, "");
                         if (folderUri.isEmpty()) {
                             // 未选择目录：沿用原来的系统下载实现
