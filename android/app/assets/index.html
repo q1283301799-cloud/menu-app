@@ -11233,7 +11233,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.49';
+const APP_VERSION_FALLBACK = '3.50';
 
 function getAppVersionKey(){
   let version = '';
@@ -11244,6 +11244,9 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.50', date:'2026-12-02', requireReConsent:false, summary:[
+    '视频播放器首帧：等 Surface 就绪再起播，旋转/全屏避免黑屏'
+  ]},
   { version:'3.49', date:'2026-12-02', requireReConsent:false, summary:[
     '新增体重/BMI：身高、体重记录、趋势图、统计、家庭成员',
     '体重数据独立保存目录、导出/导入、自动备份',
