@@ -290,6 +290,13 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .potato-loading-bar{height:100%;width:0;background:linear-gradient(90deg,#b55a28,#ffd86b);transition:width .12s linear}
 .potato-loading-pct{font-size:12px;color:#bda58b;margin-top:7px}
 .potato-panel{position:relative}
+.potato-recipes{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;background:rgba(10,6,4,.9);border-radius:18px;padding:14px}
+.potato-recipes[hidden]{display:none}
+.potato-recipes-card{width:100%;background:#2b1b12;border:1px solid #7a4e2f;border-radius:16px;padding:14px;color:#f4e0be}
+.recipe-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #4a3222;font-size:12px}
+.recipe-row:last-child{border-bottom:0}
+.recipe-row b{color:#ffd98a;font-size:13px}
+.recipe-row .locked{opacity:.45}
 .potato-story{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(10,6,4,.88);border-radius:18px;padding:18px}
 .potato-story[hidden]{display:none}
 .potato-story-card{width:100%;background:#2b1b12;border:1px solid #7a4e2f;border-radius:16px;padding:20px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.4)}
@@ -749,6 +756,7 @@ body.terms-blocked{overflow:hidden}
     <div class="row" style="margin:0 0 6px">
       <h3 style="margin:0;font-size:17px">汉娜沙县小吃</h3>
       <span class="sp"></span>
+      <button class="mini" id="potatoBgmBtn" type="button" title="背景音乐">♪</button>
       <button class="mini" id="potatoClose" type="button">关闭</button>
     </div>
     <div class="potato-loading" id="potatoLoading">
@@ -769,6 +777,12 @@ body.terms-blocked{overflow:hidden}
           <span class="sp"></span>
           <button class="btn sm primary" id="potatoStoryNext" type="button">继续</button>
         </div>
+      </div>
+    </div>
+    <div class="potato-recipes" id="potatoRecipes" hidden>
+      <div class="potato-recipes-card">
+        <div class="row" style="margin:0 0 8px"><b style="color:#ffd98a">汉娜餐店菜谱</b><span class="sp"></span><button class="mini" id="potatoRecipesClose" type="button">关闭</button></div>
+        <div id="potatoRecipesList" style="max-height:380px;overflow:auto"></div>
       </div>
     </div>
     <div class="potato-tutorial" id="potatoTutorial" hidden>
@@ -11965,7 +11979,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.85';
+const APP_VERSION_FALLBACK = '3.87';
 
 function getAppVersionKey(){
   let version = '';
@@ -11976,6 +11990,14 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.87', date:'2026-12-02', requireReConsent:false, summary:[
+    '餐店新增枪械模式：击毙顾客得土豆碎片，碎片升级枪械外观',
+    '新增菜谱面板、托盘清空、成品丢垃圾桶' 
+  ]},
+  { version:'3.86', date:'2026-12-02', requireReConsent:false, summary:[
+    '汉娜餐店新增自绘顾客/菜品贴图、托盘一键清空、菜谱面板',
+    '重新设计餐店教程，新增背景音乐与开关' 
+  ]},
   { version:'3.85', date:'2026-12-02', requireReConsent:false, summary:[
     '土豆餐店：顾客排队、7种原料、炸锅/蒸锅、配方出餐、天数与升级',
     '自动厨师：自动接单取料烹饪送餐，需金币解锁' 
@@ -12698,10 +12720,14 @@ function ensureTermsConsent(){
         autoMode: !!o.autoMode,
         autoServed: Math.max(0, Number(o.autoServed)||0),
         autoCoins: Math.max(0, Number(o.autoCoins)||0),
-        restUpgrades: o.restUpgrades && typeof o.restUpgrades === 'object' ? o.restUpgrades : {speed:0,tray:0,queue:0,patience:0,auto:false}
+        restUpgrades: o.restUpgrades && typeof o.restUpgrades === 'object' ? o.restUpgrades : {speed:0,tray:0,queue:0,patience:0,auto:false},
+        bgmOn: o.bgmOn !== false,
+        restTutorialDone: !!o.restTutorialDone,
+        shards: Math.max(0, Number(o.shards)||0),
+        gunLevel: Math.max(0, Number(o.gunLevel)||0)
       };
     }catch(e){
-      return { coins:0, best:0, potatoSkin:'classic', ovenSkin:'clay', unlockedPotato:['classic'], unlockedOven:['clay'], tutorialDone:false, storyDone:false, autoMode:false, autoServed:0, autoCoins:0, restUpgrades:{speed:0,tray:0,queue:0,patience:0,auto:false} };
+      return { coins:0, best:0, potatoSkin:'classic', ovenSkin:'clay', unlockedPotato:['classic'], unlockedOven:['clay'], tutorialDone:false, storyDone:false, autoMode:false, autoServed:0, autoCoins:0, restUpgrades:{speed:0,tray:0,queue:0,patience:0,auto:false}, bgmOn:true, restTutorialDone:false, shards:0, gunLevel:0 };
     }
   }
   function persist(){
@@ -12729,6 +12755,54 @@ function ensureTermsConsent(){
     }catch(e){}
   }
 
+
+
+  let bgmTimer = null, bgmMaster = null, bgmIdx = 0;
+  const BGM_MELODY = [262,330,392,523,392,330,294,392,262,330,440,523,440,392,330,294];
+  function startBgm(){
+    if(!save.bgmOn || bgmTimer) return;
+    try{
+      if(!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      if(audio.state === 'suspended') audio.resume();
+      if(!bgmMaster){ bgmMaster = audio.createGain(); bgmMaster.gain.value = 0.035; bgmMaster.connect(audio.destination); }
+      const tick = ()=>{
+        if(!save.bgmOn || !audio || !bgmMaster) return;
+        try{
+          const t = audio.currentTime;
+          const f = BGM_MELODY[bgmIdx % BGM_MELODY.length];
+          const o = audio.createOscillator(), g = audio.createGain();
+          o.type = 'triangle'; o.frequency.value = f;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.9, t + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+          o.connect(g); g.connect(bgmMaster); o.start(t); o.stop(t + 0.36);
+          if(bgmIdx % 4 === 0){
+            const b = audio.createOscillator(), bg = audio.createGain();
+            b.type = 'sine'; b.frequency.value = f / 2;
+            bg.gain.setValueAtTime(0.0001, t); bg.gain.exponentialRampToValueAtTime(0.45, t+0.05); bg.gain.exponentialRampToValueAtTime(0.0001,t+0.65);
+            b.connect(bg); bg.connect(bgmMaster); b.start(t); b.stop(t+0.7);
+          }
+          bgmIdx++;
+        }catch(e){}
+      };
+      tick();
+      bgmTimer = setInterval(tick, 380);
+    }catch(e){}
+  }
+  function stopBgm(){
+    if(bgmTimer){ clearInterval(bgmTimer); bgmTimer=null; }
+    if(bgmMaster){ try{ bgmMaster.disconnect(); }catch(e){} bgmMaster=null; }
+  }
+  function updateBgmBtn(){
+    const btn = document.getElementById('potatoBgmBtn');
+    if(btn){ btn.classList.toggle('on', !!save.bgmOn); btn.title = save.bgmOn ? '关闭背景音乐' : '开启背景音乐'; btn.style.opacity = save.bgmOn ? '1' : '.45'; }
+  }
+  function toggleBgm(){
+    save.bgmOn = !save.bgmOn; persist();
+    if(save.bgmOn){ startBgm(); } else { stopBgm(); }
+    updateBgmBtn();
+  }
+  document.getElementById('potatoBgmBtn') && (document.getElementById('potatoBgmBtn').onclick = toggleBgm);
 
   function makeOrder(){ return { name:['上班族','学生','外卖员','阿姨','摄影师'][Math.floor(Math.random()*5)], want:1 + Math.floor(Math.random()*3), left:0 }; }
   function newCustomer(){
@@ -12922,10 +12996,11 @@ function ensureTermsConsent(){
   function restStart(auto){
     rest = {day:1, served:0, customers:[], tray:[], ready:null,
       fryer:{busy:false,t:0,dish:null}, steamer:{busy:false,t:0,dish:null},
-      auto:!!auto, autoCd:0.6, autoStep:'idle', msg:'点击原料放到托盘，再点炸锅/蒸锅', msgT:4, nextCustomer:0};
+      auto:!!auto, autoCd:0.6, autoStep:'idle', paused:false, msg:'点击原料放到托盘，再点炸锅/蒸锅', msgT:4, nextCustomer:0};
     if(!save.restUpgrades) save.restUpgrades={speed:0,tray:0,queue:0,patience:0,auto:false};
     for(let i=0;i<2;i++) restSpawn();
     screen='rest';
+    if(!save.restTutorialDone) setTimeout(()=>{ try{ showTutorial(false,'rest'); }catch(e){} }, 450);
   }
   function restSpawn(){
     if(!rest || rest.customers.length >= restQueueCap()) return;
@@ -12976,8 +13051,10 @@ function ensureTermsConsent(){
     persist(); restMsg('升级成功'); sfx('coin');
   }
   function updateRestaurant(dt){
-    if(!rest) return;
+    if(!rest || rest.paused) return;
     if(rest.msgT>0) rest.msgT-=dt;
+    if(rest.gunCd>0) rest.gunCd-=dt;
+    if(rest.shardsFx && rest.shardsFx.length){ rest.shardsFx.forEach(f=>{ f.x+=f.vx*dt; f.y+=f.vy*dt; f.vy+=260*dt; f.life-=dt; }); rest.shardsFx=rest.shardsFx.filter(f=>f.life>0); }
     ['fryer','steamer'].forEach(k=>{ const m=rest[k]; if(m.busy){ m.t-=dt; if(m.t<=0){ m.busy=false; m.ready=m.dish; m.dish=null; sfx('ready'); } } });
     rest.nextCustomer -= dt;
     if(rest.nextCustomer<=0){ rest.nextCustomer = 7 + Math.random()*5; restSpawn(); }
@@ -12995,13 +13072,96 @@ function ensureTermsConsent(){
       }
     }
   }
-  function restDrawCustomer(c,x,y,w,h,i){
-    button('customer:'+i, '', x,y,w,h, c.recipe ? '#3a2518' : '#33251b');
-    drawText(c.name, x+8, y+12, 11, '#ffcf6a', 'left');
-    drawText(restRecipe(c.recipe)?.name || '—', x+8, y+28, 11, '#f4e0be', 'left');
+
+  function drawDishIcon(id,x,y,s){
+    const r=restRecipe(id)||{name:'?'};
+    ctx.save(); ctx.translate(x,y); ctx.scale(s,s);
+    ctx.fillStyle='#e8d2b2'; ctx.beginPath(); ctx.ellipse(0,6,18,6,0,0,Math.PI*2); ctx.fill();
+    if(r.machine==='steamer'){
+      ctx.fillStyle='#d9a441'; ctx.beginPath(); ctx.arc(0,-2,11,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#b45b4c'; ctx.fillRect(-8,-8,16,3);
+    }else{
+      ctx.fillStyle='#e7b84b';
+      for(let i=0;i<5;i++){ ctx.fillRect(-13+i*6,-8,4,16); }
+      ctx.fillStyle='#cf4b3a'; ctx.fillRect(-14,-12,28,4);
+    }
+    ctx.restore();
+  }
+  function drawChefFace(x,y,s,color){
+    ctx.save(); ctx.translate(x,y); ctx.scale(s,s);
+    ctx.fillStyle=color||'#e8b98a'; ctx.beginPath(); ctx.arc(0,0,15,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#3a2110'; ctx.beginPath(); ctx.arc(-5,-3,2,0,Math.PI*2); ctx.arc(5,-3,2,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#3a2110'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,4,5,0.15,Math.PI-0.15); ctx.stroke();
+    ctx.restore();
+  }
+  function showRecipes(){
+    if(!rest) return;
+    rest.paused=true;
+    const list=document.getElementById('potatoRecipesList');
+    const card=document.getElementById('potatoRecipes');
+    if(!list||!card) return;
+    list.innerHTML = REST_RECIPES.map(r=>{
+      const open = r.day <= rest.day;
+      const ings = r.need.map(id=>(REST_ING.find(i=>i.id===id)||{}).name).join(' + ');
+      return `<div class="recipe-row ${open?'':'locked'}"><div style="flex:1"><b>${esc(r.name)}</b><div>${esc(ings)}</div><div style="color:#bda58b">${r.machine==='fryer'?'炸锅':'蒸锅'} · ${r.price} 金币</div></div><div>${open?'已解锁':'第 '+r.day+' 天解锁'}</div></div>`;
+    }).join('');
+    card.hidden=false;
+  }
+  function closeRecipes(){
+    const card=document.getElementById('potatoRecipes'); if(card) card.hidden=true;
+    if(rest) rest.paused=false;
+  }
+  document.getElementById('potatoRecipesClose') && (document.getElementById('potatoRecipesClose').onclick = closeRecipes);
+  function drawRestCustomer(c,x,y,w,h,i){
+    button('customer:'+i, '', x,y,w,h, '#3a2518');
+    drawChefFace(x+18,y+20,0.8,'#e8b98a');
+    drawText(c.name, x+38, y+12, 10, '#ffcf6a', 'left');
+    drawDishIcon(c.recipe, x+w-22, y+18, 0.7);
+    drawText(restRecipe(c.recipe)?.name || '—', x+38, y+27, 10, '#f4e0be', 'left');
     roundRect(x+8,y+38,w-16,5,3,'#1b1210','#513724');
     roundRect(x+8,y+38,Math.max(0,(w-16)*c.patience/c.max),5,3,'#6fbf73','#6fbf73');
   }
+
+  function restDrawCustomer(c,x,y,w,h,i){
+    button('customer:'+i, '', x,y,w,h, '#3a2518');
+    drawChefFace(x+18,y+20,0.8,'#e8b98a');
+    drawText(c.name, x+38, y+12, 10, '#ffcf6a', 'left');
+    drawDishIcon(c.recipe, x+w-22, y+18, 0.7);
+    drawText(restRecipe(c.recipe)?.name || '—', x+38, y+27, 10, '#f4e0be', 'left');
+    roundRect(x+8,y+38,w-16,5,3,'#1b1210','#513724');
+    roundRect(x+8,y+38,Math.max(0,(w-16)*c.patience/c.max),5,3,'#6fbf73','#6fbf73');
+  }
+
+  const GUN_SKINS = [
+    {name:'旧铁枪', body:'#6c5a4a', barrel:'#9a8a78', accent:'#c9a15c'},
+    {name:'铜管土豆枪', body:'#8a5a2b', barrel:'#c98a3a', accent:'#ffd86b'},
+    {name:'霓虹土豆炮', body:'#5a3a6a', barrel:'#8a5ac9', accent:'#7fe0ff'},
+    {name:'黄金薯王炮', body:'#8a6a1a', barrel:'#ffd86b', accent:'#fff2b0'}
+  ];
+  function gunSkin(){ return GUN_SKINS[Math.min(3, save.gunLevel||0)]; }
+  function drawGun(x,y,s,level){
+    const g=GUN_SKINS[Math.min(3,level||0)];
+    ctx.save(); ctx.translate(x,y); ctx.scale(s,s); ctx.rotate(-0.08);
+    ctx.fillStyle=g.body; ctx.fillRect(-38,-12,76,24);
+    ctx.fillStyle=g.barrel; ctx.fillRect(26,-7,34,14);
+    ctx.fillStyle=g.accent; ctx.fillRect(-10,-20,22,10);
+    ctx.fillStyle='#3a2a20'; ctx.beginPath(); ctx.moveTo(-28,10); ctx.lineTo(-10,10); ctx.lineTo(-18,36); ctx.lineTo(-34,36); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=g.accent; ctx.beginPath(); ctx.arc(-20,-4,4,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  function shootCustomer(i){
+    if(!rest) return;
+    if(rest.gunCd>0) return restMsg('枪还在冷却');
+    const c=rest.customers[i]; if(!c) return;
+    rest.gunCd=0.65;
+    rest.customers.splice(i,1);
+    const gain=1 + (Math.random()<0.3?1:0);
+    save.shards=(save.shards||0)+gain; persist();
+    for(let k=0;k<8;k++) rest.shardsFx.push({x:225+60, y:88+i*56+20, vx:(Math.random()-0.5)*160, vy:-Math.random()*120, life:0.7});
+    restMsg('顾客变成土豆碎片 +'+gain);
+    sfx('burn');
+  }
+
   function drawRestaurant(){
     hits=[];
     ctx.fillStyle='#21150f'; ctx.fillRect(0,0,W,H);
@@ -13010,6 +13170,7 @@ function ensureTermsConsent(){
     drawText('金币 ' + save.coins, 20, 52, 13, '#ffe2a8', 'left');
     drawText('顾客 ' + rest.customers.length + '/' + restQueueCap(), W-20, 52, 12, '#bda58b', 'right');
     if(rest.auto) drawText('自动厨师运行中', W/2, 52, 11, '#7fe08a');
+    drawText('碎片 ' + (save.shards||0) + ' · 枪 Lv.' + (save.gunLevel||0), 20, 70, 10, '#c9a15c', 'left');
     // customers right column
     drawText('顾客', 250, 76, 12, '#cf9a62', 'left');
     rest.customers.forEach((c,i)=>restDrawCustomer(c, 225, 88 + i*56, 120, 50, i));
@@ -13021,11 +13182,13 @@ function ensureTermsConsent(){
       drawText(label, x+10, y+16, 13, '#f4e0be', 'left');
       drawText(m.ready?'成品':m.busy?('烹饪 '+Math.ceil(m.t)+'s'):'空闲', x+10, y+36, 11, m.ready?'#7fe08a':'#bda58b', 'left');
       if(m.busy){ roundRect(x+10,y+48,76,6,3,'#1b1210','#513724'); roundRect(x+10,y+48,76*Math.max(0,1-m.t/restCookTime()),6,3,'#e08a3a','#e08a3a'); }
+      if(m.ready) button('trashm:'+id,'丢弃',x+58,y+42,32,20,'#4a3930');
     });
     // ready plate
-    if(rest.ready){ const r=restRecipe(rest.ready); button('servehint', '', 20,178,300,28,'#3a2518'); drawText('出餐台：'+r.name+'（点顾客交付）', 32,192,11,'#ffcf6a','left'); }
+    if(rest.ready){ const r=restRecipe(rest.ready); roundRect(20,178,300,28,8,'#3a2518','#6d4c34'); drawDishIcon(rest.ready,42,192,0.7); drawText('出餐台：'+r.name+'（点顾客交付）', 66,192,10,'#ffcf6a','left'); button('trashready','丢弃',264,181,48,22,'#4a3930'); }
     // tray
-    drawText('托盘（'+rest.tray.length+'/'+restTrayCap()+'）', 20, 222, 12, '#cf9a62', 'left');
+    drawText('托盘（'+rest.tray.length+'/'+restTrayCap()+'）', 20, 218, 12, '#cf9a62', 'left');
+    button('cleartray','清空',300,206,48,24,'#4a3930');
     REST_ING.forEach((ing,i)=>{
       const x=20+(i%4)*82, y=234+Math.floor(i/4)*46;
       button('ing:'+ing.id, ing.name, x,y,76,38,'#33251b',ing.color);
@@ -13036,10 +13199,34 @@ function ensureTermsConsent(){
     button('restup','升级',20,350,80,30,'#4f6d5a');
     button('restauto', rest.auto?'关闭自动厨师':'自动厨师',110,350,120,30,'#b55a28');
     button('restmenu','返回',240,350,80,30,'#4a3930');
-    button('resthelp','菜单',20,392,80,26,'#33251b');
-    drawText('点原料→点机器→点顾客', W/2, 410, 10, '#9f876d');
+    button('resthelp','引导',20,392,70,26,'#33251b');
+    button('recipes','菜谱',100,392,70,26,'#4f6d5a');
+    button('gunmode', rest.gunMode?'收枪':'拔枪',190,392,70,26, rest.gunMode?'#8a2b2b':'#4a3930');
+    button('gunup','枪械',270,392,70,26,'#5a3a6a');
+    if(rest.gunMode){ drawGun(270,560,1.4,save.gunLevel||0); drawText('枪械模式：点顾客击毙', W/2, 500, 11, '#ffcf6a'); }
+    (rest.shardsFx||[]).forEach(f=>{ ctx.fillStyle='rgba(255,210,110,'+f.life+')'; ctx.fillRect(f.x,f.y,4,4); });
+    drawText('点原料→点机器→点顾客', W/2, 428, 10, '#9f876d');
   }
 
+
+  function drawGunUpgrade(){
+    hits=[];
+    ctx.fillStyle='#21150f'; ctx.fillRect(0,0,W,H);
+    drawText('土豆碎片枪械铺', W/2, 40, 22, '#ffd98a');
+    drawText('碎片 ' + (save.shards||0), W/2, 72, 13, '#ffe2a8');
+    const lv=save.gunLevel||0;
+    drawGun(180,180,2.2,lv);
+    drawText(GUN_SKINS[Math.min(3,lv)].name, W/2, 255, 18, '#ffcf6a');
+    const costs=[3,8,15];
+    if(lv<3){
+      drawText('下一外观需要 ' + costs[lv] + ' 碎片', W/2, 290, 13, '#f4e0be');
+      button('buygun','升级枪械外观',70,320,220,44,'#8a2b2b');
+    } else {
+      drawText('已满级：黄金薯王炮', W/2, 290, 14, '#ffd86b');
+    }
+    drawText('击毙不想接待的顾客可获得土豆碎片', W/2, 390, 10, '#bda58b');
+    button('restmenu','返回餐店',70,430,220,38,'#4a3930');
+  }
 
   function drawRestUpgrade(){
     hits=[];
@@ -13201,6 +13388,7 @@ function ensureTermsConsent(){
     else if(screen === 'play') drawGame();
     else if(screen === 'rest') drawRestaurant();
     else if(screen === 'restup') drawRestUpgrade();
+    else if(screen === 'gunup') drawGunUpgrade();
     else if(screen === 'shop') drawShop();
     else drawResult();
   }
@@ -13262,7 +13450,6 @@ function ensureTermsConsent(){
     if(card) card.hidden = true;
     if(storyTimer){ clearInterval(storyTimer); storyTimer = null; }
     save.storyDone = true; persist();
-    if(!save.tutorialDone) showTutorial(false);
   }
   document.getElementById('potatoStoryNext') && (document.getElementById('potatoStoryNext').onclick = ()=>{
     if(storyStep >= STORY_LINES.length - 1) finishStory();
@@ -13271,12 +13458,14 @@ function ensureTermsConsent(){
   document.getElementById('potatoStorySkip') && (document.getElementById('potatoStorySkip').onclick = finishStory);
 
   const TUTORIAL_STEPS = [
-    { title:'烤好汉娜烧土豆', text:'把土豆烤到 100% 熟度，汉娜就能卖出去。烤焦会清空连击。' },
-    { title:'拖动火力条控温', text:'点住底部火力条左右滑动。温度保持在绿色安全区 180–235°C，熟度增长最快。' },
-    { title:'小心温度过高', text:'温度超过 255°C 会开始积累焦糊，太久会烤焦。温度过低则熟度停止增长。' },
-    { title:'冷风来了要补火', text:'随机冷风会让温度骤降，看到“冷风 - 补火”时迅速调大火力。' },
-    { title:'加餐巨型土豆', text:'每卖出 5 份，下一个会变成加餐巨型土豆：更大、更慢，但额外 +5 营业额。' }
+    { title:'顾客头顶是订单', text:'顾客右侧排队，头顶显示要的餐品和耐心条。耐心归零会走单，连击也会断。' },
+    { title:'先点原料放托盘', text:'点左下的生土豆、盐、芝士等原料，原料会进入托盘。点「清空」可一键倒掉托盘。' },
+    { title:'选对炸锅或蒸锅', text:'薯条进炸锅，土豆泥进蒸锅。托盘里的原料和配方完全一致时，点机器开始烹饪。' },
+    { title:'成品点顾客交付', text:'机器做好后点机器取出成品，再点订单匹配的顾客。做错或送错都不会收钱。' },
+    { title:'升级和自动厨师', text:'金币可在「升级」里提升速度、托盘、顾客上限与耐心；解锁自动厨师后可一键自动经营。' },
+    { title:'随时查看菜谱', text:'点「菜谱」查看所有配方、所需原料、对应机器、售价和解锁天数。' }
   ];
+  let tutorialMode = 'rest';
   let tutorialStep = 0;
   function renderTutorial(){
     const card = document.getElementById('potatoTutorial');
@@ -13291,8 +13480,10 @@ function ensureTermsConsent(){
     if(dots) dots.innerHTML = TUTORIAL_STEPS.map((_,i)=>`<span class="${i===tutorialStep?'on':''}"></span>`).join('');
     if(next) next.textContent = tutorialStep >= TUTORIAL_STEPS.length - 1 ? '开始烤制' : '下一步';
   }
-  function showTutorial(force){
+  function showTutorial(force, mode){
     tutorialStep = 0;
+    tutorialMode = mode || 'rest';
+    if(tutorialMode === 'rest' && rest) rest.paused = true;
     const card = document.getElementById('potatoTutorial');
     if(!card) return;
     card.hidden = false;
@@ -13301,7 +13492,9 @@ function ensureTermsConsent(){
   function finishTutorial(){
     const card = document.getElementById('potatoTutorial');
     if(card) card.hidden = true;
-    save.tutorialDone = true; persist();
+    if(tutorialMode === 'rest') save.restTutorialDone = true; else save.tutorialDone = true;
+    persist();
+    if(rest) rest.paused = false;
   }
   document.getElementById('potatoTutNext') && (document.getElementById('potatoTutNext').onclick = ()=>{
     if(tutorialStep >= TUTORIAL_STEPS.length - 1){ finishTutorial(); }
@@ -13321,6 +13514,7 @@ function ensureTermsConsent(){
     window.__potatoGameOpen = true;
     overlay.hidden = false;
     screen = 'menu';
+    startBgm(); updateBgmBtn();
     const loading = document.getElementById('potatoLoading');
     if(loading){ loading.hidden = false; setLoading(8); }
     if(loadingTimer) clearTimeout(loadingTimer);
@@ -13336,7 +13530,7 @@ function ensureTermsConsent(){
             if(loading) loading.hidden = true;
             render();
             startLoop();
-            setTimeout(()=>{ try{ if(!save.storyDone) showStory(); else if(!save.tutorialDone) showTutorial(false); }catch(e){} }, 180);
+            setTimeout(()=>{ try{ if(!save.storyDone) showStory(); }catch(e){} }, 180);
           }, 160);
         });
       });
@@ -13345,6 +13539,7 @@ function ensureTermsConsent(){
     requestAnimationFrame(paintFirst);
   }
   function close(){
+    stopBgm();
     const tut=document.getElementById('potatoTutorial'); if(tut) tut.hidden=true;
     const story=document.getElementById('potatoStory'); if(story) story.hidden=true;
     if(storyTimer){ clearInterval(storyTimer); storyTimer=null; }
@@ -13391,20 +13586,27 @@ function ensureTermsConsent(){
     clickSound();
     if(id === 'start'){ restStart(false); return; }
     if(id === 'auto'){ if(!restUp().auto){ toast('请先在餐店升级里解锁自动厨师'); return; } restStart(true); return; }
+    if(id === 'cleartray'){ if(rest){ rest.tray=[]; restMsg('托盘已清空'); } return; }
+    if(id === 'trashready'){ if(rest && rest.ready){ rest.ready=null; restMsg('成品已丢进垃圾桶'); } return; }
+    if(id.startsWith('trashm:')){ if(rest){ const m=rest[id.slice(7)]; if(m && m.ready){ m.ready=null; restMsg('成品已丢进垃圾桶'); } } return; }
+    if(id === 'recipes'){ showRecipes(); return; }
+    if(id === 'gunmode'){ if(rest){ rest.gunMode=!rest.gunMode; restMsg(rest.gunMode?'枪已上膛：点顾客击毙':'已收枪'); } return; }
+    if(id === 'gunup'){ screen='gunup'; return; }
+    if(id === 'buygun'){ const cost=[3,8,15][Math.min(2,save.gunLevel||0)]; if((save.gunLevel||0)>=3){ toast('枪械已满级'); return; } if((save.shards||0)<cost){ toast('碎片不足，还需 '+(cost-(save.shards||0))); return; } save.shards-=cost; save.gunLevel=(save.gunLevel||0)+1; persist(); toast('枪械外观升级：'+GUN_SKINS[save.gunLevel].name); return; }
     if(id === 'autooff'){ autoMode=false; save.autoMode=false; persist(); setMessage('已停止自动，可手动控温',1.5); return; }
     if(id === 'restmenu'){ screen='menu'; return; }
     if(id === 'restup'){ screen='restup'; return; }
-    if(id === 'resthelp'){ showTutorial(true); return; }
+    if(id === 'resthelp'){ showTutorial(true,'rest'); return; }
     if(id === 'restauto'){ if(!restUp().auto){ toast('自动厨师未解锁：先去升级商店'); screen='restup'; return; } rest.auto=!rest.auto; restMsg(rest.auto?'自动厨师已开启':'自动厨师已关闭'); return; }
     if(id.startsWith('ing:')){ restAdd(id.slice(4)); return; }
     if(id.startsWith('machine:')){ restMachine(id.slice(8)); return; }
-    if(id.startsWith('customer:')){ restServe(Number(id.slice(9))); return; }
+    if(id.startsWith('customer:')){ const ci=Number(id.slice(9)); if(rest && rest.gunMode) shootCustomer(ci); else restServe(ci); return; }
     if(id.startsWith('upgrade:')){ restUpgradeBuy(id.slice(8)); return; }
     if(id === 'end'){ if(screen === 'play') finish(); return; }
     if(id === 'retry'){ resetSession(); screen='play'; return; }
     if(id === 'menu'){ screen='menu'; return; }
     if(id === 'shop'){ screen='shop'; return; }
-    if(id === 'tutorial'){ showTutorial(true); return; }
+    if(id === 'tutorial'){ showTutorial(true,'rest'); return; }
     if(id === 'story'){ showStory(); return; }
     if(id === 'reset'){
       if(confirm('清除烧土豆存档？金币、皮肤、最高分都会清空。')){
