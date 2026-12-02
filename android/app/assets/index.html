@@ -1409,7 +1409,7 @@ body.terms-blocked{overflow:hidden}
       </div>
       <button class="btn block" id="musicFloatShow" type="button" style="display:none;margin-bottom:10px">显示悬浮唱片播放器</button>
       <button class="btn block" id="musicShuffle" type="button" style="margin-bottom:10px">随机播放：关</button>
-      <label>音量
+      <label>音量 <span class="hint" id="musicVolumeInfo">跟随系统媒体音量</span>
         <input type="range" id="musicVolume" min="0" max="100" value="55">
       </label>
       <label>播放模式
@@ -10281,7 +10281,7 @@ async function playMusic(){
     const audioEl = musicAudio;
     audioEl.preload = 'auto';
     audioEl.loop = (appCfg.musicLoopMode || 'list') === 'single';
-    audioEl.volume = (+$('#musicVolume')?.value || 55) / 100;
+    audioEl.volume = (window.AndroidBridge && AndroidBridge.setMediaVolume) ? 1 : ((+$('#musicVolume')?.value || 55) / 100);
     audioEl.onerror = ()=>{
       if(musicAudio !== audioEl) return;
       musicPlaying = false;
@@ -10409,9 +10409,26 @@ $('#musicShuffle').onclick = ()=>{
   toast(appCfg.musicShuffle ? '已开启随机播放' : '已关闭随机播放');
 };
 $('#musicVolume').oninput = ()=>{
-  const v = (+$('#musicVolume').value || 0) / 100;
-  if(musicAudio) musicAudio.volume = v;
+  const percent = Math.max(0, Math.min(100, +$('#musicVolume').value || 0));
+  if(window.AndroidBridge && AndroidBridge.setMediaVolume){
+    try{ AndroidBridge.setMediaVolume(percent); }catch(e){}
+  }else if(musicAudio){
+    musicAudio.volume = percent / 100;
+  }
+  const info = $('#musicVolumeInfo');
+  if(info) info.textContent = '系统媒体音量 ' + percent + '%';
 };
+function syncSystemVolume(percent){
+  const p = Math.max(0, Math.min(100, Number(percent) || 0));
+  const slider = $('#musicVolume'), info = $('#musicVolumeInfo');
+  if(slider) slider.value = p;
+  if(info) info.textContent = '系统媒体音量 ' + p + '%';
+  if(musicAudio) musicAudio.volume = 1;
+}
+window.onNativeVolumeChanged = function(percent){ syncSystemVolume(percent); };
+if(window.AndroidBridge && AndroidBridge.getMediaVolume){
+  try{ syncSystemVolume(AndroidBridge.getMediaVolume()); }catch(e){}
+}
 let musicSleepTimer = null;
 let musicMediaSessionReady = false;
 function setMusicSleep(minutes){
@@ -11609,7 +11626,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.63';
+const APP_VERSION_FALLBACK = '3.64';
 
 function getAppVersionKey(){
   let version = '';
@@ -11620,6 +11637,9 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.64', date:'2026-12-02', requireReConsent:false, summary:[
+    '音量改为同步系统媒体音量：滑杆调系统音量，音量键/其他应用变化回显' 
+  ]},
   { version:'3.63', date:'2026-12-02', requireReConsent:false, summary:[
     '烧土豆触发修复：pointerdown + click 去重，连续点底部菜单 5 次',
     '工具页新增「烧土豆小游戏」直接入口' 

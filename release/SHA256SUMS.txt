@@ -1,3 +1,3 @@
-﻿c23db923b4c6bdb44f320d65f30b08cf6f4e691dddbeac22af28a664ba406437  menu-v3.63-arm64.apk
-f4fbe950911f0c9b8390f66402f0ec7d303f534f2fd8fd21fee2f481693e1cbb  menu-v3.63-armv7.apk
-7670c9efaa83e622a18040e70de1daaab08d077475b3f401b624bbc45cb3cbbc  menu-v3.63-universal.apk
+﻿4b0cebe1c8f2b2bf6cd1a40b7139477ec26e2dd4a8f7c71c518898d159a95fb2  menu-v3.64-arm64.apk
+86222afb8df9011df08ae0d379b2820fec209968ac1d3ca0ddd990e3f22ba7f5  menu-v3.64-armv7.apk
+0adc6fe110261f8d3792a41c9af9be1d5dfe0ad6c27876b1fb4798a591bd3b53  menu-v3.64-universal.apk

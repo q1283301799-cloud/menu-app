@@ -124,6 +124,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private LocalServer server;
     private android.speech.tts.TextToSpeech tts;
+    private android.media.AudioManager audioManager;
+    private android.content.BroadcastReceiver volumeReceiver;
     private ValueCallback<Uri[]> filePathCallback;
     private SharedPreferences prefs;
     private Bridge bridge;
@@ -242,11 +244,33 @@ public class MainActivity extends Activity {
         }
     }
 
-    @Override
+    private int mediaVolumePercent() {
+        try {
+            if (audioManager == null) audioManager = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            int max = audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
+            int cur = audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC);
+            return max <= 0 ? 0 : Math.round(cur * 100f / max);
+        } catch (Throwable e) { return 0; }
+    }
+
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         lastCrashFile = new File(getFilesDir(), "last-crash.txt");
         installCrashHandler();
+        try {
+            audioManager = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            volumeReceiver = new android.content.BroadcastReceiver() {
+                public void onReceive(android.content.Context context, android.content.Intent intent) {
+                    notifyJs("onNativeVolumeChanged", String.valueOf(mediaVolumePercent()));
+                }
+            };
+            android.content.IntentFilter filter = new android.content.IntentFilter("android.media.VOLUME_CHANGED_ACTION");
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(volumeReceiver, filter, android.content.Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                registerReceiver(volumeReceiver, filter);
+            }
+        } catch (Throwable ignored) { }
 
         web = new WebView(this);
         web.setLayoutParams(new ViewGroup.LayoutParams(
@@ -1029,6 +1053,19 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
+        if (keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP || keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) {
+            web.postDelayed(new Runnable() {
+                public void run() {
+                    try {
+                        notifyJs("onNativeVolumeChanged", String.valueOf(mediaVolumePercent()));
+                    } catch (Throwable ignored) { }
+                }
+            }, 120);
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
     public void onBackPressed() {
         if (web == null) {
             super.onBackPressed();
@@ -1091,6 +1128,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        try { if (volumeReceiver != null) unregisterReceiver(volumeReceiver); } catch (Throwable ignored) { }
+        volumeReceiver = null;
         try { if (tts != null) { tts.stop(); tts.shutdown(); tts = null; } } catch (Throwable ignored) { }
         dismissImportDialog();
         stopAlarmInternal();
@@ -2721,6 +2760,33 @@ public class MainActivity extends Activity {
                     });
                 }
             } catch (Throwable ignored) { }
+        }
+
+        private int getMediaVolumePercent() {
+            return mediaVolumePercent();
+        }
+
+        @JavascriptInterface
+        public int getMediaVolume() { return getMediaVolumePercent(); }
+
+        @JavascriptInterface
+        public void setMediaVolume(final int percent) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        if (audioManager == null) audioManager = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+                        int max = audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
+                        int v = Math.round(Math.max(0, Math.min(100, percent)) * max / 100f);
+                        audioManager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, v, 0);
+                        notifyJs("onNativeVolumeChanged", String.valueOf(getMediaVolumePercent()));
+                    } catch (Throwable ignored) { }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void adjustMediaVolume(final int delta) {
+            setMediaVolume(getMediaVolumePercent() + delta);
         }
 
         @JavascriptInterface
