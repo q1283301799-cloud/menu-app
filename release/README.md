@@ -1,4 +1,4 @@
-# Release v3.46
+# Release v3.47
 
 按 ABI 拆分，优先下载与手机架构匹配的 APK。
 
@@ -6,12 +6,12 @@
 
 | 文件 | 适用设备 | 大小 | SHA-256 |
 |---|---|---:|---|
-| `menu-v3.46-arm64.apk` | 绝大多数现代 Android 手机（arm64-v8a） | 10,176,329 | `d713f4c839f33580989e6dfc3e68c875435e7a1303c928ce9e5ce0946f59ec57` |
-| `menu-v3.46-armv7.apk` | 32 位 ARM 老设备（armeabi-v7a） | 9,389,899 | `4ea02d3e324b38c0d98f99ad8ccdcd79fb1f8819a24d6e8aee08601d2fad8f75` |
-| `menu-v3.46-universal.apk` | 不确定架构 / 兼容备用 | 15,599,510 | `96b66730eabdca44ad0dd3cee81733cd072c6393b0cd408232e95c4eb5c22c9b` |
+| `menu-v3.47-arm64.apk` | 绝大多数现代 Android 手机（arm64-v8a） | 10,176,329 | `c13b71697ed3bd2eef7962cef6a495a15e868f93f97b6d52a983833c5f00890f` |
+| `menu-v3.47-armv7.apk` | 32 位 ARM 老设备（armeabi-v7a） | 9,389,899 | `2895079d891d0242aec6ffada69b024f4727113821c034c739a8f5a33bc8da9b` |
+| `menu-v3.47-universal.apk` | 不确定架构 / 兼容备用 | 15,599,510 | `bcfa8164514a1fd8613e9320044fbe4b5b1679239bc3b83dc01a760d63f0b8bd` |
 
 - 包名：`com.dsh.menu`
-- 版本：3.46（versionCode 67）
+- 版本：3.47（versionCode 68）
 - 最低 Android：7.0（API 24）
 - 目标 Android：14（API 34）
 
@@ -21,58 +21,32 @@
 |---|---|---:|---|
 | `MenuApp-Music-10Tracks.zip` | 10 首原创 MP3 + `MUSIC.md` | 862,956 | `5ba3b60c75d1fa0c63353417c9e58912ced486221ca61cd32b9789070c8e1b9d` |
 
-## v3.46 高度仪：更快、有预计时间、气压计融合、轨迹导出
+## v3.47 设置里加入构建信息
 
-参考 gps-adventure / elevation 等户外应用的做法自行实现，不引入第三方地图或定位 SDK。
+设置 → 数据 → 构建信息，显示：
 
-### 更快拿到海拔
-- 同时请求 GPS 和网络定位
-- 启动先读取最近一次有效海拔并立即显示
-- API 30+ 使用 `getCurrentLocation` 单次定位
-- API 24–29 使用 `requestSingleUpdate`
-- 发送 A-GPS XTRA / 时间注入辅助命令
-- 注册 GNSS 卫星状态，实时统计卫星数
-- 定位更新间隔从 1000ms 改为 0ms
+- 应用版本（含 versionCode）
+- 包名 `com.dsh.menu`
+- 编译 SDK：API 35（Android 15）
+- targetSdk：34（Android 14）
+- minSdk：24（Android 7.0）
+- Build-Tools：34.0.0
+- aapt2：2.19-10229193
+- JDK：OpenJDK 17.0.2
+- Android Studio：未使用（命令行构建）
+- Gradle：未使用
+- 构建链：aapt2 → javac → d8 → zipalign → apksigner
+- 支持架构：arm64-v8a / armeabi-v7a / universal
 
-### 气压计 + GPS 融合
-- 原生读取 `TYPE_PRESSURE` 气压传感器
-- 标准大气压公式换算高度
-- 首次 GPS 海拔自动校准气压计偏移
-- 后续 GPS 持续用 EMA 修正偏移
-- 有气压计时高度更新更快、爬升更平滑
-- 无气压计自动只使用 GPS
-
-### 预计加载时间
-- 进度条
-- 根据卫星数显示预计范围：3–8 / 8–20 / 15–40 / 15–60 秒
-- 显示已等待秒数、卫星数量、当前提示
-- 出结果后进度 100%，显示海拔、精度、来源和时间戳
-- 网络定位无海拔时不会误报已锁定
-
-### 轨迹与统计
-- 最近 3 分钟高度曲线（Canvas）
-- 爬升/下降统计
-- 经纬度、速度（km/h）
-- 样点最多 7200 个
-- **导出 GPX**：本地生成，不上传
-- 重置记录
-
-### 兼容与隐私
-- A-GPS 需要 `ACCESS_LOCATION_EXTRA_COMMANDS`（普通权限）
-- 不上传位置、轨迹或海拔数据
-- 切后台/离开工具页自动停止定位和气压计
+说明：本应用不是 Android Studio 工程，没有 Gradle 文件，使用固定 JDK/SDK 命令行打包。
 
 ## 测试
 
-- 启动：进度 6%，预计 15–60 秒
-- 搜索中：已等待 12 秒、卫星 5 颗、预计 8–20 秒、进度 56.4%
-- 锁定：1235m、精度 ±6m、进度 100%
-- 气压计：校准偏移 7m，融合高度显示 1010m
-- 坐标/速度：30.12346, 104.12346 / 5.4 km/h
-- GPX：3 个轨迹点生成 497 字节有效 GPX
-- 重置：样本、爬升、下降归零
+- 构建信息渲染正常
+- 版本号读取原生 `getAppVersion`
+- 设置数据页加载不报错
 - 控制台零错误；编译/签名通过
 
-未真机验证：Android GNSS 卫星数、A-GPS 命令、气压传感器实际读数。
+未真机验证：无（仅 UI 信息展示）。
 
 > APK 使用维护者固定签名。

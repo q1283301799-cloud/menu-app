@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.46**（versionCode 67）
+> 当前版本：**3.47**（versionCode 68）
 >
-> Release APK：[`release/menu-v3.46-arm64.apk`](release/menu-v3.46-arm64.apk)
+> Release APK：[`release/menu-v3.47-arm64.apk`](release/menu-v3.47-arm64.apk)
 >
-> SHA-256：`d713f4c839f33580989e6dfc3e68c875435e7a1303c928ce9e5ce0946f59ec57`
+> SHA-256：`c13b71697ed3bd2eef7962cef6a495a15e868f93f97b6d52a983833c5f00890f`
 >
-> 主包 arm64 约 10.17MB（内置 3 款中文字体）；32 位老设备用 `menu-v3.46-armv7.apk`；不确定架构用 `menu-v3.46-universal.apk`。内置音乐已移除，音乐包单独下载。
+> 主包 arm64 约 10.17MB（内置 3 款中文字体）；32 位老设备用 `menu-v3.47-armv7.apk`；不确定架构用 `menu-v3.47-universal.apk`。内置音乐已移除，音乐包单独下载。
 
 ## 截图
 
@@ -112,6 +112,10 @@
 - PDF 单页渲染失败生成占位图，不整本中止
 - 导入前检查 ZIP 文件头、存储配额，小书籍写入后校验正文
 - 主线程长任务超过 1.5 秒自动切流畅优先
+
+### 构建信息
+- 设置 → 数据 → 构建信息显示版本、包名、SDK、Build-Tools、JDK
+- 明确标注不使用 Android Studio / Gradle，使用 aapt2 → javac → d8 → zipalign → apksigner 命令行构建
 
 ### 内存与缓存 / 自定义下载
 - 显示已用/可用内存、本 App 占用、App 堆、缓存和可用存储
@@ -287,7 +291,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v3.46-arm64.apk`](release/menu-v3.46-arm64.apk)
+1. 下载 [`release/menu-v3.47-arm64.apk`](release/menu-v3.47-arm64.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -359,7 +363,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v3.46-arm64.apk
+│  ├─ menu-v3.47-arm64.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -413,6 +417,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
 
 
 
