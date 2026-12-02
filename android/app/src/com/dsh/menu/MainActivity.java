@@ -2694,6 +2694,30 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void startCookingAlarm(final String json) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        requestNotificationPermissionIfNeeded();
+                        Intent intent = new Intent(MainActivity.this, CookingTimerService.class);
+                        intent.setAction(CookingTimerService.ACTION_START);
+                        intent.putExtra(CookingTimerService.EXTRA_JSON, json == null ? "{}" : json);
+                        if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent);
+                        else startService(intent);
+                    } catch (Throwable e) {
+                        android.util.Log.w("MenuApp", "startCookingAlarm failed: " + e);
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void stopCookingAlarm() {
+            try { stopService(new Intent(MainActivity.this, CookingTimerService.class)); }
+            catch (Throwable ignored) { }
+        }
+
+        @JavascriptInterface
         public String getAppVersion() {
             try {
                 PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);

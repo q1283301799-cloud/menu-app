@@ -95,7 +95,7 @@ Android 的安全模型不允许普通应用强制结束其他应用的进程或
 
 ## BT 种子和磁力是 App 内下载吗？
 
-是。v3.51 内置 libtorrent4j P2P 引擎，支持磁力和 `.torrent`，通过 Tracker/DHT 连接 Peer 下载。文件保存到 App 的 `Downloads/menu-p2p`。P2P 需要 App 保持前台，锁屏或清理后台可能中断。
+是。v3.52 内置 libtorrent4j P2P 引擎，支持磁力和 `.torrent`，通过 Tracker/DHT 连接 Peer 下载。文件保存到 App 的 `Downloads/menu-p2p`。P2P 需要 App 保持前台，锁屏或清理后台可能中断。
 
 
 
@@ -107,6 +107,7 @@ Android 的安全模型不允许普通应用强制结束其他应用的进程或
 ## 计算器安全吗？
 
 计算器使用自写解析器，不使用 eval，不会执行 JavaScript 代码；只支持数字、加减乘除和括号。
+
 
 
 

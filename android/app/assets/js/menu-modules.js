@@ -36,6 +36,9 @@
       createdAt: now, updatedAt: now
     };
     state.diary.push(entry);
+    if(!Array.isArray(state.dietEvents)) state.dietEvents = [];
+    state.dietEvents.push({ id:uidSafe(), type:'cook', timestamp:Date.now(), dishId:dish.id, dishName:dish.name, amount:0, cost:0, memberId:null, sourceId:entry.id });
+    if(state.dietEvents.length > 2000) state.dietEvents = state.dietEvents.slice(-2000);
     if(state.diary.length > 2000) state.diary = state.diary.slice(-2000);
     save();
     renderDiary();
@@ -244,25 +247,40 @@
       if(s.status === 'done') return;
       if(s.status === 'planned'){
         s.status = 'running'; s.startAt = Date.now();
-        save(); startSchedTicker(); renderSchedulerModal();
+        save(); startSchedTicker(); syncCookingAlarm(); renderSchedulerModal();
       }else if(s.status === 'running'){
         s.status = 'paused';
         s.pausedAt = Date.now();
-        save(); stopSchedTicker(); renderSchedulerModal();
+        save(); stopSchedTicker(); syncCookingAlarm(); renderSchedulerModal();
       }else if(s.status === 'paused'){
         const paused = Date.now() - (s.pausedAt || Date.now());
         s.startAt += paused; s.pausedAt = 0; s.status = 'running';
-        save(); startSchedTicker(); renderSchedulerModal();
+        save(); startSchedTicker(); syncCookingAlarm(); renderSchedulerModal();
       }
     };
     $('#schedDiscard').onclick = async ()=>{
       const ok = await confirmDanger('取消调度', '会清除当前调度任务，已生成的日记草稿不会删除。', '取消调度');
       if(!ok) return;
-      stopSchedTicker(); state.cookingSession = null; save(); closeModal(); renderSchedPicker(); toast('已取消调度');
+      stopSchedTicker(); state.cookingSession = null; syncCookingAlarm(); save(); closeModal(); renderSchedPicker(); toast('已取消调度');
     };
     renderSchedulerModal();
-    if(s.status === 'running') startSchedTicker();
+    if(s.status === 'running'){ startSchedTicker(); syncCookingAlarm(); }
   }
+
+  function syncCookingAlarm(){
+    try{
+      const s = state.cookingSession;
+      if(!s || s.status !== 'running' || !window.AndroidBridge || !AndroidBridge.startCookingAlarm){
+        if(window.AndroidBridge && AndroidBridge.stopCookingAlarm){ try{ AndroidBridge.stopCookingAlarm(); }catch(e){} }
+        return;
+      }
+      AndroidBridge.startCookingAlarm(JSON.stringify({
+        sessionId: s.id, startAt: s.startAt, totalSeconds: s.totalSeconds,
+        tasks: (s.tasks||[]).map(t=>({dishName:t.dishName, endOffset:t.endOffset, text:t.text}))
+      }));
+    }catch(e){}
+  }
+
   function startSchedTicker(){
     stopSchedTicker();
     schedTicker = setInterval(()=>{
@@ -270,7 +288,7 @@
       if(!s || s.status !== 'running'){ stopSchedTicker(); return; }
       renderSchedulerModal();
       if(Date.now() - s.startAt >= s.totalSeconds * 1000){
-        s.status = 'done'; s.finishedAt = new Date().toISOString(); save(); stopSchedTicker();
+        s.status = 'done'; s.finishedAt = new Date().toISOString(); save(); stopSchedTicker(); syncCookingAlarm();
         s.dishIds.forEach(id=>{
           const d = state.dishes.find(x=>x.id===id);
           if(d) createDiaryDraft(d, 2, s.id);
@@ -281,7 +299,7 @@
   }
   function stopSchedTicker(){ if(schedTicker){ clearInterval(schedTicker); schedTicker = null; } }
   window.mmResumeScheduler = function(){
-    if(state.cookingSession && state.cookingSession.status === 'running') startSchedTicker();
+    if(state.cookingSession && state.cookingSession.status === 'running'){ startSchedTicker(); syncCookingAlarm(); }
   };
   $('#schedGenerate') && ($('#schedGenerate').onclick = buildSchedule);
   $('#schedOpen') && ($('#schedOpen').onclick = openScheduler);
@@ -322,21 +340,91 @@
     </div>`).join('');
     $$('#graphResult [data-graph-open]').forEach(b=>b.onclick = ()=>{ if(typeof openDetail === 'function') openDetail(b.dataset.graphOpen); });
   }
+
+  function renderGraphCanvas(d, related){
+    const canvas = $('#graphCanvas');
+    if(!canvas || !d) return;
+    const dpr = window.devicePixelRatio || 1, width = Math.max(260, canvas.clientWidth || 320), height = 150;
+    canvas.width = Math.round(width*dpr); canvas.height = Math.round(height*dpr);
+    const ctx = canvas.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,width,height);
+    const cx = width/2, cy = height/2;
+    const nodes = related.slice(0,6).map((x,i)=>{
+      const angle = -Math.PI/2 + i * (Math.PI*2/Math.max(1, related.slice(0,6).length));
+      return { x:cx + Math.cos(angle)*Math.min(width,height)*0.36, y:cy + Math.sin(angle)*Math.min(width,height)*0.36, label:x.name };
+    });
+    ctx.strokeStyle='rgba(128,128,128,.35)'; ctx.lineWidth=1;
+    nodes.forEach(n=>{ ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(n.x,n.y); ctx.stroke(); });
+    ctx.fillStyle='rgba(199,122,0,.9)'; ctx.beginPath(); ctx.arc(cx,cy,16,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.font='10px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('菜品',cx,cy);
+    nodes.forEach(n=>{
+      ctx.fillStyle='rgba(36,113,163,.85)'; ctx.beginPath(); ctx.arc(n.x,n.y,11,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='rgba(128,128,128,.95)'; ctx.font='9px sans-serif'; ctx.fillText(String(n.label).slice(0,8), n.x, n.y+18);
+    });
+  }
+  function renderGraphResult(list, title, d){
+    const box = $('#graphResult');
+    if(!box) return;
+    const manual = d ? (state.graphEdges || []).filter(e=>e.from === d.id) : [];
+    let html = '';
+    if(title) html += `<div class="backup-info">${esc(title)}</div>`;
+    if(manual.length){
+      html += manual.map(e=>`<div class="body-row"><span class="tag">${esc(e.relation)}</span><b>${esc(e.label)}</b><span class="sp"></span><button class="mini danger" data-graph-del="${esc(e.id)}" type="button">删除</button></div>`).join('');
+    }
+    if(!list.length && !manual.length){ html += '<p class="hint" style="margin:10px 0">没有找到关联菜品</p>'; }
+    else{
+      html += list.map(x=>`<div class="body-row">
+        <b>${esc(x.name)}</b><span class="memo-meta">${esc(x.cat || '')}${x.score != null ? ' · 相似度 ' + Math.round(x.score*100) + '%' : ''}</span>
+        <span class="sp"></span>
+        <button class="mini" data-graph-open="${esc(x.id)}" type="button">查看</button>
+      </div>`).join('');
+    }
+    box.innerHTML = html;
+    $$('#graphResult [data-graph-open]').forEach(b=>b.onclick = ()=>{ if(typeof openDetail === 'function') openDetail(b.dataset.graphOpen); });
+    $$('#graphResult [data-graph-del]').forEach(b=>b.onclick = ()=>{
+      state.graphEdges = (state.graphEdges || []).filter(e=>e.id !== b.dataset.graphDel);
+      save(); exploreGraph(); toast('关系已删除');
+    });
+  }
+  function openGraphRelation(){
+    const id = $('#graphDish') && $('#graphDish').value;
+    const d = (state.dishes || []).find(x=>x.id===id);
+    if(!d) return;
+    openModal(`<h3>添加菜品关系</h3>
+      <label>当前菜品<input type="text" value="${esc(d.name)}" disabled></label>
+      <label>关系类型<select id="graphRelType">
+        <option value="使用食材">使用食材</option><option value="替代食材">替代食材</option>
+        <option value="相似菜品">相似菜品</option><option value="同菜系">同菜系</option><option value="同技法">同技法</option>
+      </select></label>
+      <label>目标<input type="text" id="graphRelTarget" maxlength="50" placeholder="食材/菜品/技法名称"></label>
+      <p class="hint">手动关系只用于本机探索，不会改变菜品原始食材数据。</p>
+      <div class="actions"><button class="btn" onclick="closeModal()" type="button">取消</button><button class="btn primary" id="graphRelSave" type="button">保存</button></div>`);
+    $('#graphRelSave').onclick = ()=>{
+      const label = $('#graphRelTarget').value.trim();
+      if(!label){ toast('请输入目标'); return; }
+      state.graphEdges = state.graphEdges || [];
+      state.graphEdges.push({ id:uidSafe(), from:d.id, to:label, label, relation:$('#graphRelType').value, createdAt:Date.now() });
+      if(state.graphEdges.length > 1000) state.graphEdges = state.graphEdges.slice(-1000);
+      save(); closeModal(); exploreGraph(); toast('关系已添加');
+    };
+  }
+
   function exploreGraph(){
     const id = $('#graphDish') && $('#graphDish').value;
     const d = (state.dishes || []).find(x=>x.id===id);
     if(!d) return;
     const list = (state.dishes || []).filter(x=>x.id !== d.id).map(x=>({ ...x, score:similarity(d,x) })).filter(x=>x.score > 0.12).sort((a,b)=>b.score-a.score).slice(0,10);
-    renderGraphResult(list, '与「' + d.name + '」相关');
+    renderGraphResult(list, '与「' + d.name + '」相关', d);
+    renderGraphCanvas(d, list);
   }
   function searchGraphIngredient(){
     const q = ($('#graphIngredient') && $('#graphIngredient').value || '').trim().toLowerCase();
     if(!q){ renderGraphResult([], ''); return; }
     const list = (state.dishes || []).filter(d=>dishIngredients(d).some(n=>n.toLowerCase().includes(q)));
-    renderGraphResult(list, '含「' + q + '」的菜品');
+    renderGraphResult(list, '含「' + q + '」的菜品', (state.dishes||[]).find(x=>x.id===$('#graphDish')?.value));
   }
   $('#graphExplore') && ($('#graphExplore').onclick = exploreGraph);
   $('#graphSearch') && ($('#graphSearch').onclick = searchGraphIngredient);
+  $('#graphAddRelation') && ($('#graphAddRelation').onclick = openGraphRelation);
 
   /* ---------------- diet analytics ---------------- */
   function rangeStart(kind){
@@ -358,10 +446,15 @@
     if(summary){
       const avgTaste = diary.filter(d=>d.tasteRating).length ? (diary.filter(d=>d.tasteRating).reduce((s,d)=>s+d.tasteRating,0) / diary.filter(d=>d.tasteRating).length).toFixed(1) : '--';
       const expiring = (state.pantry || []).filter(p=>p.expiry && p.expiry >= today() && p.expiry <= new Date(Date.now()+3*86400000).toISOString().slice(0,10)).length;
+      const events = (state.dietEvents || []).filter(e=>!start || new Date(e.timestamp).toISOString().slice(0,10) >= start);
+      const purchaseCost = events.filter(e=>e.type==='purchase').reduce((s,e)=>s+(Number(e.cost)||0),0);
+      const wasteCost = events.filter(e=>e.type==='discard').reduce((s,e)=>s+(Number(e.cost)||0),0);
       summary.innerHTML = `<div><b>${cooks.length}</b><small>做饭次数</small></div>
         <div><b>${new Set(cooks.map(c=>c.dishId)).size}</b><small>菜品数</small></div>
         <div><b>${avgTaste}</b><small>日记均分</small></div>
-        <div><b>${expiring}</b><small>3 天内临期</small></div>`;
+        <div><b>${expiring}</b><small>3 天内临期</small></div>
+        <div><b>¥${purchaseCost.toFixed(0)}</b><small>采购</small></div>
+        <div><b>¥${wasteCost.toFixed(0)}</b><small>丢弃</small></div>`;
     }
     const byDay = {};
     cooks.forEach(c=>{ byDay[c.date] = (byDay[c.date] || 0) + 1; });
@@ -413,6 +506,7 @@
   $('#analyticsRefresh') && ($('#analyticsRefresh').onclick = renderAnalytics);
   $('#analyticsRange') && ($('#analyticsRange').onchange = renderAnalytics);
   $('#analyticsExport') && ($('#analyticsExport').onclick = exportAnalyticsCsv);
+  $('#dietEventBtn') && ($('#dietEventBtn').onclick = openDietEventForm);
 
   /* ---------------- manual device sync ---------------- */
   function deviceId(){
@@ -477,8 +571,181 @@
 
   /* ---------------- boot ---------------- */
   function renderAll(){
-    ensureState(); renderDiary(); renderSchedPicker(); renderGraphSelect(); renderAnalytics(); syncInfo();
+    ensureState(); renderDiary(); renderSchedPicker(); renderGraphSelect(); renderAnalytics(); renderCookWall(); updateCookWallDir(); syncInfo();
   }
+  /* ---------------- tiny potato game: rapid nav-tab clicks ---------------- */
+  (function(){
+    const overlay = $('#potatoGame');
+    if(!overlay) return;
+    const canvas = $('#potatoCanvas');
+    const ctx = canvas ? canvas.getContext('2d') : null;
+    if(!ctx) return;
+    const info = $('#potatoInfo');
+    const scoreEl = $('#potatoScore');
+    const bestEl = $('#potatoBest');
+    let running = false, score = 0, startedAt = 0, raf = 0, spawnTimer = 0, potatoes = [], lastSpawn = 0;
+    let clicks = [], clickTimer = 0;
+    const duration = 20000;
+    try{ bestEl.textContent = localStorage.getItem('menu-potato-best') || '0'; }catch(e){}
+    function reset(){
+      score = 0; potatoes = []; startedAt = performance.now(); lastSpawn = 0;
+      if(scoreEl) scoreEl.textContent = '0';
+      if(info) info.textContent = '20 秒内点中掉落的土豆，越小越快。';
+    }
+    function spawn(){
+      const r = 18 + Math.random() * 16;
+      potatoes.push({ x: r + Math.random() * (320 - r * 2), y: -r, vy: 55 + Math.random() * 55, r, spin:Math.random()*Math.PI });
+    }
+    function draw(now){
+      ctx.clearRect(0, 0, 320, 380);
+      ctx.font = '30px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      potatoes.forEach(p=>{
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(Math.sin((now + p.spin) / 300) * 0.18);
+        ctx.font = Math.round(p.r * 2) + 'px sans-serif';
+        ctx.fillText('🥔', 0, 0);
+        ctx.restore();
+      });
+      const left = Math.max(0, duration - (now - startedAt));
+      if(info) info.textContent = '剩余 ' + Math.ceil(left / 1000) + ' 秒 · 连点主页标签可再次打开';
+    }
+    function tick(now){
+      if(!running) return;
+      if(now - lastSpawn > 650){ lastSpawn = now; spawn(); }
+      potatoes.forEach(p=>{ p.y += p.vy / 60; });
+      potatoes = potatoes.filter(p=>p.y < 400);
+      draw(now);
+      if(now - startedAt >= duration){ finish(); return; }
+      raf = requestAnimationFrame(tick);
+    }
+    function finish(){
+      running = false;
+      if(raf) cancelAnimationFrame(raf); raf = 0;
+      if(spawnTimer) clearInterval(spawnTimer); spawnTimer = 0;
+      const best = Math.max(score, Number(localStorage.getItem('menu-potato-best') || 0));
+      try{ localStorage.setItem('menu-potato-best', String(best)); }catch(e){}
+      if(bestEl) bestEl.textContent = String(best);
+      if(info) info.textContent = '结束：' + score + ' 分 · 最佳 ' + best + ' 分';
+    }
+    function start(){
+      reset(); running = true;
+      if(raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(tick);
+    }
+    function close(){
+      running = false;
+      if(raf) cancelAnimationFrame(raf); raf = 0;
+      if(spawnTimer) clearInterval(spawnTimer); spawnTimer = 0;
+      overlay.hidden = true;
+    }
+    $('#potatoStart').onclick = start;
+    $('#potatoClose').onclick = close;
+    overlay.addEventListener('click', e=>{ if(e.target === overlay) close(); });
+    canvas.addEventListener('pointerdown', e=>{
+      if(!running) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (320 / rect.width);
+      const y = (e.clientY - rect.top) * (380 / rect.height);
+      let best = -1, dist = Infinity;
+      potatoes.forEach((p,i)=>{
+        const d = Math.hypot(x - p.x, y - p.y);
+        if(d < p.r + 18 && d < dist){ dist = d; best = i; }
+      });
+      if(best >= 0){
+        potatoes.splice(best, 1);
+        score += 10;
+        if(scoreEl) scoreEl.textContent = String(score);
+        try{ navigator.vibrate && navigator.vibrate(8); }catch(e){}
+      }
+    });
+    function trigger(){
+      overlay.hidden = false;
+      if(scoreEl) scoreEl.textContent = '0';
+      if(info) info.textContent = '点击「开始」，20 秒内点中掉落的土豆。';
+      draw(performance.now());
+    }
+    document.addEventListener('click', e=>{
+      const btn = e.target.closest('[data-view]');
+      if(!btn) return;
+      const now = Date.now();
+      clicks = clicks.filter(t=>now - t < 2500);
+      clicks.push(now);
+      if(clickTimer) clearTimeout(clickTimer);
+      clickTimer = setTimeout(()=>{ clicks = []; }, 2500);
+      if(clicks.length >= 5){ clicks = []; trigger(); }
+    }, true);
+  })();
+
+
+  /* ---------------- cooking display photo wall ---------------- */
+  let cookWallFilter = 'all';
+  function collectCookWall(){
+    const out = [], seen = new Set();
+    const push = (url, name, type)=>{
+      if(!url || seen.has(url)) return;
+      seen.add(url); out.push({ url, name, type });
+    };
+    getDiary().forEach(d=>(d.photos || []).forEach((u,i)=>push(u, (d.dishName || '烹饪') + ' 成品 ' + (i+1), 'diary')));
+    (state.dishes || []).forEach(d=>(d.images || []).forEach((u,i)=>push(u, (d.name || '菜品') + ' 图片 ' + (i+1), 'dish')));
+    return out;
+  }
+  function renderCookWall(){
+    const grid = $('#cookWallGrid');
+    if(!grid) return;
+    const all = collectCookWall();
+    const list = cookWallFilter === 'all' ? all : all.filter(x=>x.type === cookWallFilter);
+    $$('#cookWallCard [data-cook-wall-filter]').forEach(b=>b.classList.toggle('on', b.dataset.cookWallFilter === cookWallFilter));
+    const count = $('#cookWallCount');
+    if(count) count.textContent = list.length ? list.length + ' 张' : '';
+    if(!list.length){ grid.innerHTML = '<div class="cook-wall-empty">还没有成品照片。做饭完成后在日记里添加照片。</div>'; return; }
+    grid.innerHTML = list.map((item,i)=>`<button type="button" data-cook-wall="${i}" title="${esc(item.name)}"><img src="${esc(item.url)}" alt="${esc(item.name)}" loading="lazy" decoding="async"></button>`).join('');
+    $$('#cookWallGrid [data-cook-wall]').forEach(b=>b.onclick = ()=>{
+      const item = list[Number(b.dataset.cookWall)];
+      if(item && typeof previewWallImage === 'function') previewWallImage(item);
+    });
+    $$('#cookWallCard [data-cook-wall-filter]').forEach(b=>b.onclick = ()=>{ cookWallFilter = b.dataset.cookWallFilter; renderCookWall(); });
+  }
+  function updateCookWallDir(){
+    const el = $('#cookWallDirInfo');
+    if(el) el.textContent = nativeFolders.image ? '保存到：' + nativeFolders.image : '未选择保存文件夹（将保存到系统下载目录）';
+  }
+  $('#cookWallPick') && ($('#cookWallPick').onclick = ()=>{
+    if(typeof hasNativeFolderApi === 'function' && hasNativeFolderApi()){ try{ AndroidBridge.pickFolder('image'); }catch(e){ toast('无法选择文件夹'); } }
+    else toast('当前环境不支持选择文件夹');
+  });
+  $('#cookWallSaveAll') && ($('#cookWallSaveAll').onclick = async ()=>{
+    const list = collectCookWall().filter(x=>cookWallFilter === 'all' || x.type === cookWallFilter);
+    if(!list.length){ toast('没有可保存的照片'); return; }
+    let ok = 0;
+    for(const item of list){ try{ if(await saveWallImage(item, true)) ok++; }catch(e){} }
+    toast('已保存 ' + ok + ' / ' + list.length + ' 张');
+  });
+
+  /* ---------------- diet purchase/discard events ---------------- */
+  function openDietEventForm(){
+    openModal(`<h3>记录采购 / 丢弃</h3>
+      <label>类型<select id="dietEventType"><option value="purchase">采购</option><option value="discard">丢弃</option></select></label>
+      <label>食材<input type="text" id="dietEventIngredient" maxlength="50" placeholder="例如 番茄"></label>
+      <label>数量<input type="text" id="dietEventAmount" maxlength="30" placeholder="例如 2 斤"></label>
+      <label>金额（元）<input type="number" id="dietEventCost" min="0" step="0.01" placeholder="可选"></label>
+      <div class="actions"><button class="btn" onclick="closeModal()" type="button">取消</button><button class="btn primary" id="dietEventSave" type="button">保存</button></div>`);
+    $('#dietEventSave').onclick = ()=>{
+      ensureState();
+      state.dietEvents.push({
+        id:uidSafe(), type:$('#dietEventType').value, timestamp:Date.now(),
+        ingredient:$('#dietEventIngredient').value.trim().slice(0,50),
+        amount:$('#dietEventAmount').value.trim().slice(0,30),
+        cost:Math.max(0, Number($('#dietEventCost').value) || 0),
+        memberId:null, sourceId:''
+      });
+      if(state.dietEvents.length > 2000) state.dietEvents = state.dietEvents.slice(-2000);
+      save(); closeModal(); renderAnalytics(); toast('已记录');
+    };
+  }
+
   window.mmRenderAll = renderAll;
   window.mmOpenDiary = openDiary;
   window.mmBuildSchedule = buildSchedule;
@@ -486,7 +753,7 @@
   window.mmOpenScheduler = openScheduler;
   window.mmRenderGraph = ()=>{ renderGraphSelect(); exploreGraph(); };
   window.mmRenderAnalytics = renderAnalytics;
-  if(state.cookingSession && state.cookingSession.status === 'running') startSchedTicker();
+  if(state.cookingSession && state.cookingSession.status === 'running'){ startSchedTicker(); syncCookingAlarm(); }
   document.querySelectorAll('[data-view="tools"]').forEach(el=>el.addEventListener('click', ()=>setTimeout(renderAll, 60)));
   document.querySelector('[data-settings-tab="data"]')?.addEventListener('click', ()=>setTimeout(syncInfo, 60));
   renderAll();
