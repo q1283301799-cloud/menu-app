@@ -896,6 +896,20 @@
     return out;
   }
   let cookWallFilter='all';
+
+  let wallPhotoWaiter = null;
+  window.onNativeWallPhoto = function(url){ const w=wallPhotoWaiter; wallPhotoWaiter=null; if(w) w(url||''); };
+  function saveWallPhotoData(dataUrl){
+    if(window.AndroidBridge && AndroidBridge.saveWallPhoto){
+      return new Promise(resolve=>{
+        wallPhotoWaiter=resolve;
+        try{ AndroidBridge.saveWallPhoto(dataUrl); }catch(e){ wallPhotoWaiter=null; resolve(dataUrl); }
+        setTimeout(()=>{ if(wallPhotoWaiter){ wallPhotoWaiter=null; resolve(dataUrl); } },10000);
+      });
+    }
+    return Promise.resolve(dataUrl);
+  }
+
   function renderCookWall(){
     const grid=$('#cookWallGrid'); if(!grid) return;
     const all=collectCookWall(); const list=cookWallFilter==='all'?all:all.filter(x=>x.type===cookWallFilter);
@@ -909,6 +923,20 @@
   function updateCookWallDir(){ const el=$('#cookWallDirInfo'); if(el) el.textContent=nativeFolders.image?'保存到：'+nativeFolders.image:'未选择保存文件夹（将保存到系统下载目录）'; }
   $('#cookWallPick') && ($('#cookWallPick').onclick=()=>{ if(typeof hasNativeFolderApi==='function'&&hasNativeFolderApi()){try{AndroidBridge.pickFolder('image');}catch(e){toast('无法选择文件夹');}}else toast('当前环境不支持选择文件夹'); });
   $('#cookWallSaveAll') && ($('#cookWallSaveAll').onclick=async()=>{ const list=collectCookWall().filter(x=>cookWallFilter==='all'||x.type===cookWallFilter); if(!list.length){toast('没有可保存的照片');return;} let ok=0; for(const item of list){try{if(await saveWallImage(item,true))ok++;}catch(e){}} toast('已保存 '+ok+' / '+list.length+' 张'); });
+
+
+  $('#wallUpload') && ($('#wallUpload').onclick=()=>{ const f=$('#wallFile'); if(f) f.click(); });
+  $('#wallFile') && ($('#wallFile').onchange=async e=>{
+    const files=Array.from(e.target.files||[]); e.target.value='';
+    if(!files.length) return;
+    if(!Array.isArray(state.wallImages)) state.wallImages=[];
+    for(const f of files){
+      try{ const data=await compressImage(f); const url=await saveWallPhotoData(data); if(url) state.wallImages.push(url); }
+      catch(err){ log.warn('图片墙上传失败: '+(err.message||err)); }
+    }
+    if(state.wallImages.length>200) state.wallImages=state.wallImages.slice(-200);
+    save(); renderCookWall(); renderDataSafety(); toast('图片已加入图片墙');
+  });
 
   function openDietEventForm(){
     openModal(`<h3>记录采购 / 丢弃</h3>

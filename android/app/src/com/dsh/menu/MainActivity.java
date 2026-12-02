@@ -2921,6 +2921,29 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void saveWallPhoto(final String dataUrl) {
+            new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        int comma = dataUrl == null ? -1 : dataUrl.indexOf(',');
+                        if (comma < 0) throw new IllegalArgumentException("无效图片");
+                        byte[] bytes = Base64.decode(dataUrl.substring(comma + 1), Base64.DEFAULT);
+                        if (bytes.length > 8 * 1024 * 1024) throw new IllegalArgumentException("图片太大");
+                        String stored = "wall_" + System.currentTimeMillis() + "_" +
+                                UUID.randomUUID().toString().substring(0, 6) + ".jpg";
+                        File out = new File(imagesDir, stored);
+                        FileOutputStream fos = new FileOutputStream(out);
+                        fos.write(bytes); fos.close();
+                        final String url = mediaUrl("images/" + stored);
+                        runOnUiThread(new Runnable() { public void run() { notifyJs("onNativeWallPhoto", url); } });
+                    } catch (Throwable e) {
+                        runOnUiThread(new Runnable() { public void run() { notifyJs("onNativeWallPhoto", ""); } });
+                    }
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
         public void saveDiaryPhoto(final String dataUrl) {
             new Thread(new Runnable() {
                 public void run() {

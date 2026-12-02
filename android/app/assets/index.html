@@ -765,6 +765,7 @@ body.terms-blocked{overflow:hidden}
     <button class="theme-toggle" id="navToggle" title="收起选项卡" aria-label="收起选项卡">▴</button>
     <button class="theme-toggle" id="themeToggle" title="切换深色模式">🌙</button>
     <button class="theme-toggle" id="mysteryBtn" title="烧土豆" aria-label="打开烧土豆" style="opacity:.9">🥔</button>
+    <button class="theme-toggle" id="wallShortcut" title="图片墙" aria-label="图片墙">🖼</button>
     <button class="theme-toggle" id="recommendBtn" title="推荐游戏" aria-label="推荐游戏">🎮</button>
     <button class="theme-toggle" id="toolsSettingsBtn" title="设置" aria-label="设置">⚙</button>
   </header>
@@ -1218,6 +1219,43 @@ body.terms-blocked{overflow:hidden}
       <p class="hint" style="margin:8px 0 0">声明：本应用仅提供外部链接，不托管、不修改、不声称拥有上述游戏；游戏内容与安全由对应平台和原作者负责。</p>
     </div>
 
+    <div class="card tools-card" data-tool-group="utility" id="unitCard" style="margin-top:12px">
+      <h4 style="margin:0 0 8px;font-size:16px">厨房计量自动换算</h4>
+      <p class="hint" style="margin:0 0 8px">按常见食材密度，自动换算重量与体积；支持 g/kg/ml/L/杯/大匙/茶匙/盎司/斤/两。</p>
+      <div class="row" style="margin:0 0 8px">
+        <select id="unitIngredient" style="flex:1">
+          <option value="water">水</option>
+          <option value="flour">面粉</option>
+          <option value="sugar">糖</option>
+          <option value="oil">食用油</option>
+          <option value="salt">盐</option>
+          <option value="rice">大米</option>
+          <option value="milk">牛奶</option>
+          <option value="honey">蜂蜜</option>
+          <option value="soy">酱油</option>
+          <option value="butter">黄油</option>
+          <option value="cocoa">可可粉</option>
+        </select>
+      </div>
+      <div class="row" style="margin:0 0 8px">
+        <input type="number" id="unitValue" value="1" step="0.1" min="0" style="flex:1">
+        <select id="unitFrom" style="flex:0 0 92px"></select>
+        <span style="color:var(--muted)">→</span>
+        <select id="unitTo" style="flex:0 0 92px"></select>
+      </div>
+      <div class="body-summary" style="grid-template-columns:1fr">
+        <div><b id="unitResult">--</b><small id="unitResultLabel"></small></div>
+      </div>
+      <div class="row" style="margin:8px 0 0;flex-wrap:wrap;gap:6px">
+        <button class="mini" data-unit-quick="water,cup,g,1" type="button">1 杯水 = ? g</button>
+        <button class="mini" data-unit-quick="flour,cup,g,1" type="button">1 杯面粉 = ? g</button>
+        <button class="mini" data-unit-quick="water,tbsp,ml,1" type="button">1 大匙 = ? ml</button>
+        <button class="mini" data-unit-quick="water,tsp,ml,1" type="button">1 茶匙 = ? ml</button>
+        <button class="mini" data-unit-quick="water,jin,g,1" type="button">1 斤 = ? g</button>
+      </div>
+      <p class="hint" style="margin:8px 0 0">密度为常见估算值，不同品牌、研磨度和温度会有差异。</p>
+    </div>
+
     <div class="card tools-card" data-tool-group="utility" id="exportCard" style="margin-top:12px">
       <h4 style="margin:0 0 8px;font-size:16px">导出与数据安全</h4>
       <div class="row" style="flex-wrap:wrap;gap:8px">
@@ -1256,6 +1294,7 @@ body.terms-blocked{overflow:hidden}
       <div class="row" style="margin:0 0 8px">
         <h4 style="margin:0;font-size:16px">烹饪展示照片墙</h4>
         <span class="sp"></span>
+        <button class="mini" id="wallUpload" type="button">上传图片</button>
         <button class="mini" id="cookWallPick" type="button">保存目录</button>
         <button class="mini" id="cookWallSaveAll" type="button">全部保存</button>
       </div>
@@ -1263,10 +1302,12 @@ body.terms-blocked{overflow:hidden}
         <button class="mini on" data-cook-wall-filter="all" type="button">全部</button>
         <button class="mini" data-cook-wall-filter="diary" type="button">日记成品</button>
         <button class="mini" data-cook-wall-filter="dish" type="button">菜品图片</button>
+        <button class="mini" data-cook-wall-filter="upload" type="button">我上传的</button>
         <span class="sp"></span>
         <span class="backup-info" id="cookWallCount" style="margin:0"></span>
       </div>
       <div class="cook-wall-grid" id="cookWallGrid"></div>
+      <input type="file" id="wallFile" accept="image/*" multiple hidden>
       <div class="backup-info" id="cookWallDirInfo" style="margin-top:8px">图片保存在本机；可选择保存文件夹。</div>
     </div>
   </section>
@@ -2701,6 +2742,7 @@ const DEF = {
   trash:[],
   dishVersions:{},
   leftovers:[],
+  wallImages:[],
   cookingSession:null,
   music:[],
   pantry:[],
@@ -2894,6 +2936,7 @@ function migrateAndValidate(raw){
     trash: [],
     dishVersions: {},
     leftovers: [],
+    wallImages: [],
     cookingSession: null,
     music: [],
     pantry: [],
@@ -3071,6 +3114,7 @@ function migrateAndValidate(raw){
   out.trash = Array.isArray(data.trash) ? data.trash.slice(-200) : [];
   out.dishVersions = data.dishVersions && typeof data.dishVersions === 'object' ? data.dishVersions : {};
   out.leftovers = Array.isArray(data.leftovers) ? data.leftovers.slice(-200) : [];
+  out.wallImages = Array.isArray(data.wallImages) ? data.wallImages.filter(x=>typeof x === 'string').slice(-200) : [];
   out.cookingSession = data.cookingSession && typeof data.cookingSession === 'object' ? data.cookingSession : null;
 
   log.info(`数据加载完成：${out.dishes.length} 道菜，${Object.keys(out.plans).length} 天菜单，${out.memos.length} 条备忘`);
@@ -6976,7 +7020,8 @@ function buildBackupData(){
     sync: clone(state.sync || { deviceId:'', tombstones:[] }),
     trash: clone(state.trash || []),
     dishVersions: clone(state.dishVersions || {}),
-    leftovers: clone(state.leftovers || [])
+    leftovers: clone(state.leftovers || []),
+    wallImages: clone(state.wallImages || [])
   };
   if(backupCfg.includeMenu) data.plans = clone(state.plans);
   return data;
@@ -7015,6 +7060,7 @@ async function buildFullBackupData(){
   data.trash = clone(state.trash || []);
   data.dishVersions = clone(state.dishVersions || {});
   data.leftovers = clone(state.leftovers || []);
+  data.wallImages = clone(state.wallImages || []);
   data.cookingSession = clone(state.cookingSession || null);
   data.music = clone(state.music || []);
   data.pantry = clone(state.pantry || []);
@@ -7220,6 +7266,7 @@ async function applyFullBackup(data){
     if(Array.isArray(data.trash)) state.trash = data.trash;
     if(data.dishVersions && typeof data.dishVersions === 'object') state.dishVersions = data.dishVersions;
     if(Array.isArray(data.leftovers)) state.leftovers = data.leftovers;
+    if(Array.isArray(data.wallImages)) state.wallImages = data.wallImages;
     if(data.cookingSession) state.cookingSession = data.cookingSession;
     if(Array.isArray(data.memos)) state.memos = data.memos;
     if(Array.isArray(data.books)) state.books = data.books.filter(b=>b && b.kind !== 'pdf-images');
@@ -11451,6 +11498,7 @@ window.launchPotatoGame = function(){
 window.closePotatoGame = window.closePotatoGame || function(){ const o=$('#potatoGame'); if(o) o.hidden=true; };
 $('#potatoRetry') && ($('#potatoRetry').onclick = ()=>{ const r=$('#potatoRetry'); if(r) r.hidden=true; window.launchPotatoGame(); });
 $('#mysteryBtn').onclick = ()=>window.launchPotatoGame();
+$('#wallShortcut').onclick = ()=>{ goView('tools'); setTimeout(()=>{ const el=$('#cookWallCard'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); },120); };
 function openRecommendGames(){
   openModal(`<h3>推荐游戏</h3>
     <p class="hint" style="margin:0 0 10px">以下游戏均由第三方作者制作，<b>不是本应用作者制作</b>，版权归原作者所有。点击后由系统浏览器打开。</p>
@@ -11838,7 +11886,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.75';
+const APP_VERSION_FALLBACK = '3.76';
 
 function getAppVersionKey(){
   let version = '';
@@ -11849,6 +11897,10 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.76', date:'2026-12-02', requireReConsent:false, summary:[
+    '图片墙支持自己上传图片，主页新增图片墙快捷入口',
+    '新增厨房计量自动换算工具（g/kg/ml/L/杯/大匙/茶匙/盎司/斤/两）' 
+  ]},
   { version:'3.75', date:'2026-12-02', requireReConsent:false, summary:[
     '烧土豆仅保留顶部土豆图标入口，移除工具按钮与连点触发' 
   ]},
