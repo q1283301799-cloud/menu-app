@@ -46,6 +46,39 @@
   }
   window.createDiaryDraft = createDiaryDraft;
 
+
+  let diaryPhotoWaiter = null;
+  window.onNativeDiaryPhoto = function(url){
+    const w = diaryPhotoWaiter; diaryPhotoWaiter = null;
+    if(w) w(url || '');
+  };
+  function saveDiaryPhotoData(dataUrl){
+    if(window.AndroidBridge && AndroidBridge.saveDiaryPhoto){
+      return new Promise(resolve=>{
+        diaryPhotoWaiter = resolve;
+        try{ AndroidBridge.saveDiaryPhoto(dataUrl); }
+        catch(e){ diaryPhotoWaiter = null; resolve(dataUrl); }
+        setTimeout(()=>{ if(diaryPhotoWaiter){ diaryPhotoWaiter = null; resolve(dataUrl); } }, 10000);
+      });
+    }
+    return Promise.resolve(dataUrl);
+  }
+  async function migrateDiaryPhotos(){
+    if(!window.AndroidBridge || !AndroidBridge.saveDiaryPhoto) return;
+    let changed = 0;
+    for(const d of getDiary()){
+      if(!Array.isArray(d.photos)) continue;
+      for(let i=0;i<d.photos.length && changed<20;i++){
+        if(String(d.photos[i]).startsWith('data:image/')){
+          const url = await saveDiaryPhotoData(d.photos[i]);
+          if(url && url !== d.photos[i]){ d.photos[i] = url; changed++; }
+        }
+      }
+      if(changed >= 20) break;
+    }
+    if(changed){ save(); renderDiary(); log.info('日记照片迁移到本地文件: ' + changed); }
+  }
+
   function renderDiary(){
     const box = $('#diaryList');
     if(!box) return;
@@ -91,7 +124,7 @@
       e.target.value = '';
       for(const file of files){
         if(draftPhotos.length >= 4) break;
-        try{ draftPhotos.push(await compressImage(file)); }catch(err){ log.warn('日记照片压缩失败: ' + (err.message||err)); }
+        try{ const data = await compressImage(file); draftPhotos.push(await saveDiaryPhotoData(data)); }catch(err){ log.warn('日记照片压缩失败: ' + (err.message||err)); }
       }
       paint();
     };
@@ -580,14 +613,20 @@
   };
   function buildSyncPackage(since){
     ensureSyncState();
-    const pkg = { type:'menu-lan-sync', version:1, deviceId:state.sync.deviceId, sentAt:Date.now(), since:Number(since)||0, entities:{}, tombstones:(state.sync.tombstones||[]).slice(-2000) };
-    SYNC_ENTITIES.forEach(key=>{ pkg.entities[key] = (state[key] || []).map(x=>Object.assign({}, x)); });
-    pkg.settings = {
-      cats: state.cats, plans: state.plans, shop: state.shop, diet: state.diet,
-      body: state.body, bodyCfg: { bodyMember:appCfg.bodyMember, bodyRange:appCfg.bodyRange }
-    };
+    const sinceNum = Number(since) || 0;
+    const pkg = { type:'menu-lan-sync', version:1, deviceId:state.sync.deviceId, sentAt:Date.now(), since:sinceNum, entities:{}, tombstones:(state.sync.tombstones||[]).filter(t=>!sinceNum || Number(t.at)>sinceNum).slice(-2000) };
+    SYNC_ENTITIES.forEach(key=>{
+      pkg.entities[key] = (state[key] || []).filter(x=>!sinceNum || Number(x.syncAt||0)>sinceNum).map(x=>Object.assign({}, x));
+    });
+    if(!sinceNum){
+      pkg.settings = {
+        cats: state.cats, plans: state.plans, shop: state.shop, diet: state.diet,
+        body: state.body, bodyCfg: { bodyMember:appCfg.bodyMember, bodyRange:appCfg.bodyRange }
+      };
+    }
     return pkg;
   }
+  let mergeConflicts = [];
   function mergeArrayBySync(key, remoteList){
     if(!Array.isArray(remoteList)) return 0;
     if(!Array.isArray(state[key])) state[key] = [];
@@ -597,7 +636,10 @@
       if(!r || !r.id) return;
       const local = map.get(r.id);
       if(!local){ state[key].push(Object.assign({}, r)); n++; return; }
-      if((Number(r.syncAt)||0) > (Number(local.syncAt)||0)){ Object.assign(local, r); n++; }
+      if((Number(r.syncAt)||0) > (Number(local.syncAt)||0)){
+        if(local.syncDevice && r.syncDevice && local.syncDevice !== r.syncDevice) mergeConflicts.push({entity:key,id:r.id});
+        Object.assign(local, r); n++;
+      }
     });
     return n;
   }
@@ -605,6 +647,7 @@
     if(!pkg || pkg.type !== 'menu-lan-sync') throw new Error('不是局域网同步数据');
     ensureSyncState();
     let removed = 0, added = 0;
+    mergeConflicts = [];
     (pkg.tombstones || []).forEach(t=>{
       const list = state[t.entity];
       if(!Array.isArray(list)) return;
@@ -637,7 +680,7 @@
     }
     save();
     try{ if(typeof renderDishes==='function') renderDishes(); if(typeof renderMemos==='function') renderMemos(); if(typeof renderBody==='function') renderBody(); renderDiary(); renderTagManager(); }catch(e){}
-    return { added, removed };
+    return { added, removed, conflicts: mergeConflicts.length };
   }
   function lanInfoText(txt){
     const el = $('#lanInfo'); if(el) el.textContent = txt;
@@ -681,13 +724,16 @@
       const merged = mergeSyncPackage(pkg);
       appCfg[sinceKey] = pkg.sentAt || Date.now();
       appCfg.lanHost = { ip, port, token }; saveCfg();
-      const localPkg = buildSyncPackage(0);
+      const pushKey = 'lanPushSince:' + ip + ':' + port;
+      const pushSince = Number(appCfg[pushKey] || 0);
+      const localPkg = buildSyncPackage(pushSince);
       const ac2 = new AbortController();
       const t2 = setTimeout(()=>ac2.abort(), 10000);
       await fetch(`http://${ip}:${port}/sync?token=${encodeURIComponent(token)}`, {
         method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(localPkg), signal:ac2.signal
       }).finally(()=>clearTimeout(t2));
-      lanInfoText('同步完成：合并 ' + merged.added + ' 条，删除 ' + merged.removed + ' 条；已把本机数据推送给主机');
+      appCfg[pushKey] = localPkg.sentAt; saveCfg();
+      lanInfoText('同步完成：合并 ' + merged.added + ' 条，删除 ' + merged.removed + ' 条，冲突 ' + (merged.conflicts||0) + ' 条；已增量推送本机数据');
       toast('局域网同步完成');
     }catch(e){ lanInfoText('同步失败：' + (e.message||e)); toast('局域网同步失败'); }
   });
@@ -903,4 +949,5 @@
   document.querySelectorAll('[data-view="tools"]').forEach(el=>el.addEventListener('click', ()=>setTimeout(renderAll, 60)));
   document.querySelector('[data-settings-tab="data"]')?.addEventListener('click', ()=>setTimeout(syncInfo, 60));
   renderAll();
+  setTimeout(()=>{ migrateDiaryPhotos().catch(()=>{}); }, 1500);
 })();
