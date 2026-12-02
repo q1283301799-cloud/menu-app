@@ -2694,6 +2694,18 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void setKeepScreenOn(final boolean on) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                        else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    } catch (Throwable ignored) { }
+                }
+            });
+        }
+
+        @JavascriptInterface
         public String startLanSync() {
             try { return LanSyncServer.get().start().toString(); }
             catch (Throwable e) { return "{\"ok\":false,\"error\":\"" + e.getMessage() + "\"}"; }

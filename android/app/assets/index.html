@@ -2652,7 +2652,9 @@ function validateDish(d){
           .map(i=>({ name: sanitizeString(i.name,50).trim(), amount: sanitizeString(i.amount || '',30).trim() }))
           .filter(i=>i.name)
           .slice(0, 50)
-      : []
+      : [],
+    syncAt: Number.isFinite(Number(d.syncAt)) ? Number(d.syncAt) : 0,
+    syncDevice: sanitizeString(d.syncDevice || '', 40)
   };
   return fixed;
 }
@@ -2682,6 +2684,8 @@ function validateMemo(n){
     color,
     pinned: !!n.pinned,
     tags: Array.isArray(n.tags) ? n.tags.map(t=>sanitizeString(t,20)).filter(Boolean).slice(0,12) : [],
+    syncAt: Number.isFinite(Number(n.syncAt)) ? Number(n.syncAt) : 0,
+    syncDevice: sanitizeString(n.syncDevice || '', 40),
     createdAt: Number.isFinite(Number(n.createdAt)) ? Number(n.createdAt) : now,
     updatedAt: Number.isFinite(Number(n.updatedAt)) ? Number(n.updatedAt) : now
   };
@@ -2724,7 +2728,9 @@ function validateBody(raw){
       heightCm: recordHeight,
       note: sanitizeString(r.note || '', 120),
       createdAt: sanitizeString(r.createdAt || '', 40),
-      updatedAt: sanitizeString(r.updatedAt || '', 40)
+      updatedAt: sanitizeString(r.updatedAt || '', 40),
+      syncAt: Number.isFinite(Number(r.syncAt)) ? Number(r.syncAt) : 0,
+      syncDevice: sanitizeString(r.syncDevice || '', 40)
     });
   });
   out.records.sort((a,b)=>a.date.localeCompare(b.date));
@@ -2889,7 +2895,9 @@ function migrateAndValidate(raw){
         id, name,
         amount: sanitizeString(p.amount || '', 30).trim(),
         expiry,
-        addedAt: sanitizeString(p.addedAt || '', 40)
+        addedAt: sanitizeString(p.addedAt || '', 40),
+        syncAt: Number.isFinite(Number(p.syncAt)) ? Number(p.syncAt) : 0,
+        syncDevice: sanitizeString(p.syncDevice || '', 40)
       });
     });
     out.pantry = out.pantry.slice(0, 300);
@@ -2926,7 +2934,9 @@ function migrateAndValidate(raw){
         id: sanitizeString(p.id || '', 50) || uid(),
         name,
         allergens: clean(p.allergens),
-        avoid: clean(p.avoid)
+        avoid: clean(p.avoid),
+        syncAt: Number.isFinite(Number(p.syncAt)) ? Number(p.syncAt) : 0,
+        syncDevice: sanitizeString(p.syncDevice || '', 40)
       });
     });
     out.profiles = out.profiles.slice(0, 20);
@@ -4055,7 +4065,7 @@ function openDetail(id){
     ${detailIngHtml()}
     ${videoHtml}
     ${d.images && d.images.length>1
-      ? `<span class="lbl" style="margin-top:8px">图文教程</span><div class="thumbs">${d.images.slice(1).map(u=>`<img src="${esc(u)}">`).join('')}</div>`
+      ? `<span class="lbl" style="margin-top:8px">图文教程</span><div class="thumbs">${d.images.slice(1).map(u=>`<img src="${esc(u)}" loading="lazy" decoding="async">`).join('')}</div>`
       : ''}
     ${url ? `<a class="link" href="${esc(url)}" target="_blank" rel="noopener">打开教程链接 ↗</a>` : ''}
     ${d.steps ? `<pre class="steps">${esc(d.steps)}</pre>` : ''}
@@ -4185,12 +4195,19 @@ function cookRenderTimer(){
 }
 function cookStopTimer(){
   if(cookTimerId){ clearInterval(cookTimerId); cookTimerId = null; }
-  if(cookState) cookState.timerRunning = false;
+  if(cookState){
+    if(cookState.timerRunning && cookState.timerEndAt > 0){
+      cookState.timerRemaining = Math.max(0, Math.ceil((cookState.timerEndAt - Date.now()) / 1000));
+    }
+    cookState.timerRunning = false;
+    cookState.timerEndAt = 0;
+  }
 }
 function cookResetTimer(seconds){
   cookStopTimer();
   if(!cookState) return;
   cookState.timerRemaining = Number(seconds) || 0;
+  cookState.timerEndAt = 0;
   cookRenderTimer();
 }
 function cookBeep(){
@@ -4219,17 +4236,18 @@ function cookTimerToggle(){
   }
   if(cookState.timerRemaining <= 0) cookState.timerRemaining = 5 * 60;
   cookState.timerRunning = true;
+  cookState.timerEndAt = Date.now() + cookState.timerRemaining * 1000;
   cookRenderTimer();
   cookTimerId = setInterval(()=>{
     if(!cookState) return;
-    cookState.timerRemaining = Math.max(0, cookState.timerRemaining - 1);
+    cookState.timerRemaining = Math.max(0, Math.ceil((cookState.timerEndAt - Date.now()) / 1000));
     cookRenderTimer();
     if(cookState.timerRemaining <= 0){
       cookStopTimer();
       cookBeep();
       toast('计时结束');
     }
-  }, 1000);
+  }, 500);
 }
 function cookRenderIngredients(){
   if(!cookState) return;
@@ -4349,7 +4367,7 @@ async function openCookMode(id){
     dish:d, steps, stepIndex:0,
     baseServings:Math.max(1, Number(d.servings)||2),
     targetServings:Math.max(1, Number(d.servings)||2),
-    timerRemaining:0, timerRunning:false
+    timerRemaining:0, timerRunning:false, timerEndAt:0
   };
   closeModal();
   const overlay = $('#cookOverlay');
@@ -4358,6 +4376,7 @@ async function openCookMode(id){
   const st = $('#cookServingText');
   if(st) st.textContent = cookState.targetServings + ' 人份';
   if(overlay) overlay.classList.add('open');
+  try{ if(window.AndroidBridge && AndroidBridge.setKeepScreenOn) AndroidBridge.setKeepScreenOn(true); }catch(e){}
   const familyWarn = $('#cookFamilyWarn');
   if(familyWarn){
     const hits = familyHits(d);
@@ -4384,6 +4403,7 @@ function closeCookMode(){
   if(cookWakeLock){ try{ cookWakeLock.release(); }catch(e){} cookWakeLock = null; }
   const overlay = $('#cookOverlay');
   if(overlay) overlay.classList.remove('open');
+  try{ if(window.AndroidBridge && AndroidBridge.setKeepScreenOn) AndroidBridge.setKeepScreenOn(false); }catch(e){}
   cookState = null;
 }
 $('#cookClose').onclick = closeCookMode;
@@ -7731,6 +7751,7 @@ function renderMemos(){
       </div>
     </div>`;
   }).join('');
+  try{ if(typeof window.mmRenderMemoTags === 'function') window.mmRenderMemoTags(); }catch(e){}
 }
 
 function openMemoView(id){
@@ -11411,7 +11432,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.54';
+const APP_VERSION_FALLBACK = '3.55';
 
 function getAppVersionKey(){
   let version = '';
@@ -11422,6 +11443,14 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.55', date:'2026-12-02', requireReConsent:false, summary:[
+    '修复：做饭计时改绝对时间，后台/锁屏后不漂移',
+    '修复：前台服务完成后自动停止，通知不再常驻',
+    '修复：局域网同步每台主机独立增量游标，超时中断',
+    '修复：同步 syncAt 经过数据校验不丢失，增量不再每次全量',
+    '优化：做饭/调度原生常亮，退出释放',
+    '优化：Memo 标签栏保存后刷新，待办总览更省扫描' 
+  ]},
   { version:'3.54', date:'2026-12-02', requireReConsent:false, summary:[
     '局域网直连同步：一台开主机，另一台用 IP+配对码连接',
     '增量同步 + 墓碑删除：按 syncAt 过滤，删除可同步',
