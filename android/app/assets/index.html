@@ -263,6 +263,7 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .body-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
 .body-row .sp{flex:1}
 .body-row b{font-size:15px}
+.field-error{display:block;color:#c0392b;font-size:12px;margin-top:4px}
 .potato-game{position:fixed;inset:0;z-index:260;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:16px}
 .potato-game[hidden]{display:none}
 .potato-panel{width:min(380px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.3)}
@@ -409,6 +410,7 @@ body.reader-open{overflow:hidden}
 .meal-head b{font-size:14px;font-weight:600}
 .sp{flex:1}
 .mini{border:0;background:#f4f3f0;color:#6b6862;border-radius:8px;padding:5px 11px;font-size:12px;font-family:inherit;cursor:pointer;position:relative;z-index:3;min-height:32px}
+@media (max-width:480px){.btn{min-height:44px}.mini{min-height:38px;padding:7px 12px}.actions .btn{min-height:44px}}
 [data-theme="dark"] .mini{background:#2a2a2a;color:#aaa}
 .mini:active{background:#eae9e5}
 [data-theme="dark"] .mini:active{background:#333}
@@ -2446,6 +2448,12 @@ function toast(msg){
 function openModal(html){ $('#sheet').innerHTML=html; $('#modal').classList.add('show'); }
 function closeModal(){ $('#modal').classList.remove('show'); }
 $('#modal').addEventListener('click', e=>{ if(e.target.id==='modal') closeModal(); });
+$('#modal').addEventListener('input', e=>{
+  if($('#fName') && !editId) scheduleDishDraft();
+});
+$('#modal').addEventListener('change', e=>{
+  if($('#fName') && !editId) scheduleDishDraft();
+});
 
 async function copyText(t){
   try{
@@ -3955,8 +3963,7 @@ function renderDishes(){
       grid.innerHTML = `<div class="empty">${msg}</div>`;
       return;
     }
-    grid.innerHTML = list.map(d=>`
-      <div class="dish" data-id="${esc(d.id)}">
+    grid.innerHTML = list.map(d=>`      <div class="dish" data-id="${esc(d.id)}">
         <div class="cover">
           ${ d.images && d.images[0]
               ? `<img src="${esc(d.images[0])}" alt="" loading="lazy" decoding="async">`
@@ -3975,6 +3982,16 @@ function renderDishes(){
       </div>`).join('') + (matches.length > dishRenderLimit
         ? `<button class="btn block load-more" id="dishMore" type="button">加载更多（${matches.length - dishRenderLimit}）</button>`
         : '');
+    try{
+      if(window.__dishMoreObserver) window.__dishMoreObserver.disconnect();
+      const moreBtn = $('#dishMore');
+      if(moreBtn && 'IntersectionObserver' in window){
+        window.__dishMoreObserver = new IntersectionObserver(entries=>{
+          if(entries.some(x=>x.isIntersecting)){ dishRenderLimit += 40; renderDishes(); }
+        }, { rootMargin:'240px' });
+        window.__dishMoreObserver.observe(moreBtn);
+      }
+    }catch(e){}
     grid.onclick = e=>{
       const more = e.target.closest('#dishMore');
       if(more){
@@ -4506,7 +4523,6 @@ function openForm(id){
   const d = id
     ? state.dishes.find(x=>x.id===id)
     : { name:'', cat:state.cats[0]||'', tags:[], images:[], url:'', steps:'', video:null, rating:0, favorite:false, ingredients:[] };
-
   tempImages = [...(d.images||[])];
   tempVideo  = d.video ? { ...d.video } : null;
   originalVideoUrl = (d.video && d.video.url) ? d.video.url : '';
@@ -4537,6 +4553,7 @@ function openForm(id){
     </div>
     <label>菜名
       <input type="text" id="fName" value="${esc(d.name)}" placeholder="例如 番茄炒蛋" maxlength="100">
+      <span class="field-error" id="fNameError" hidden></span>
     </label>
     <label>分类
       <select id="fCat">
@@ -4580,6 +4597,7 @@ function openForm(id){
     </div>
     <label style="margin-top:16px">教程链接
       <input type="text" id="fUrl" value="${esc(d.url||'')}" placeholder="https://…" maxlength="2000">
+      <span class="field-error" id="fUrlError" hidden></span>
     </label>
     <label>图文教程 / 步骤
       <textarea id="fSteps" rows="4" placeholder="1. 番茄切块&#10;2. 鸡蛋打散…" maxlength="10000">${esc(d.steps||'')}</textarea>
@@ -4680,6 +4698,7 @@ function openForm(id){
     if(e.key === 'Enter'){ e.preventDefault(); $('#ingAdd').click(); }
   });
   $('#fCancel').onclick = ()=>{
+    clearDishDraft();
     if(tempVideo && tempVideo.url && tempVideo.url !== originalVideoUrl
         && window.AndroidBridge && AndroidBridge.deleteVideo){
       try{ AndroidBridge.deleteVideo(tempVideo.url); }catch(e){}
@@ -4689,20 +4708,67 @@ function openForm(id){
     closeModal();
   };
   $('#fSave').onclick = saveDish;
+  if(!editId) restoreDishDraft();
+}
+const DISH_DRAFT_KEY = 'menu-dish-draft-v1';
+let dishDraftTimer = null;
+function collectDishDraft(){
+  if(!$('#fName')) return null;
+  return {
+    name:$('#fName').value, cat:$('#fCat') ? $('#fCat').value : '',
+    newCat:$('#fNewCat') ? $('#fNewCat').value : '',
+    tags:$('#fTags') ? $('#fTags').value : '',
+    url:$('#fUrl') ? $('#fUrl').value : '',
+    steps:$('#fSteps') ? $('#fSteps').value : '',
+    servings:$('#fServings') ? $('#fServings').value : 2,
+    cookMinutes:$('#fCookMinutes') ? $('#fCookMinutes').value : 0,
+    difficulty:$('#fDifficulty') ? $('#fDifficulty').value : 'easy',
+    ingredients: clone(tempIngredients || []),
+    updatedAt: Date.now()
+  };
+}
+function scheduleDishDraft(){
+  if(editId) return;
+  if(dishDraftTimer) clearTimeout(dishDraftTimer);
+  dishDraftTimer = setTimeout(()=>{
+    try{ const draft = collectDishDraft(); if(draft && draft.name.trim()) safeLS.set(DISH_DRAFT_KEY, JSON.stringify(draft)); }catch(e){}
+  }, 400);
+}
+function clearDishDraft(){
+  if(dishDraftTimer){ clearTimeout(dishDraftTimer); dishDraftTimer = null; }
+  try{ safeLS.remove(DISH_DRAFT_KEY); }catch(e){}
+}
+function restoreDishDraft(){
+  try{
+    const draft = safeParseJSON(safeLS.get(DISH_DRAFT_KEY), null);
+    if(!draft || !draft.updatedAt) return;
+    if(Date.now() - draft.updatedAt > 7 * 86400000){ clearDishDraft(); return; }
+    if(!$('#fName') || $('#fName').value.trim()) return;
+    const set=(sel,val)=>{ const el=$(sel); if(el && val != null) el.value = val; };
+    set('#fName', draft.name); set('#fTags', draft.tags); set('#fUrl', draft.url);
+    set('#fSteps', draft.steps); set('#fServings', draft.servings);
+    set('#fCookMinutes', draft.cookMinutes); set('#fDifficulty', draft.difficulty);
+    if(draft.cat) set('#fCat', draft.cat);
+    if(Array.isArray(draft.ingredients) && draft.ingredients.length){
+      tempIngredients = draft.ingredients; renderIngredientsInForm();
+    }
+    toast('已恢复上次未保存的草稿');
+    log.info('恢复菜品草稿');
+  }catch(e){ log.warn('恢复草稿失败: ' + (e.message||e)); }
 }
 
 function validateDishForm(){
   const name = $('#fName').value.trim();
-  if(!name) return { ok:false, msg:'请填写菜名' };
-  if(name.length > 100) return { ok:false, msg:'菜名太长（最多 100 字）' };
+  if(!name) return { ok:false, msg:'请填写菜名', field:'fName', error:'fNameError' };
+  if(name.length > 100) return { ok:false, msg:'菜名太长（最多 100 字）', field:'fName', error:'fNameError' };
   let cat = $('#fCat').value;
   if(cat === '__new'){
     cat = $('#fNewCat').value.trim();
-    if(!cat) return { ok:false, msg:'请输入新分类名称' };
-    if(cat.length > 20) return { ok:false, msg:'分类名称太长' };
+    if(!cat) return { ok:false, msg:'请输入新分类名称', field:'fNewCat', error:'fCatError' };
+    if(cat.length > 20) return { ok:false, msg:'分类名称太长', field:'fNewCat', error:'fCatError' };
   }
   const url = $('#fUrl').value.trim();
-  if(url && !/^https?:\/\//i.test(url)) return { ok:false, msg:'教程链接需以 http:// 或 https:// 开头' };
+  if(url && !/^https?:\/\//i.test(url)) return { ok:false, msg:'教程链接需以 http:// 或 https:// 开头', field:'fUrl', error:'fUrlError' };
   return { ok:true, name, cat, url };
 }
 
@@ -4944,7 +5010,22 @@ function saveDish(){
   const unlock = ()=>{ if(saveBtn) saveBtn.disabled = false; };
 
   const v = validateDishForm();
-  if(!v.ok){ toast(v.msg); unlock(); return; }
+  if(!v.ok){
+    ['fNameError','fUrlError'].forEach(id=>{ const el=document.getElementById(id); if(el){ el.hidden=true; el.textContent=''; } });
+    if(v.error){
+      let el = document.getElementById(v.error);
+      if(!el && v.error === 'fCatError'){
+        const input = $('#fNewCat');
+        if(input && !input.parentNode.querySelector('.field-error')){
+          const span = document.createElement('span'); span.className='field-error'; span.id='fCatError'; input.parentNode.appendChild(span);
+        }
+        el = document.getElementById('fCatError');
+      }
+      if(el){ el.hidden=false; el.textContent=v.msg; }
+    }
+    if(v.field && $('#'+v.field)){ $('#'+v.field).focus(); $('#'+v.field).style.borderColor='#c0392b'; }
+    toast(v.msg); unlock(); return;
+  }
   let cat = v.cat;
   if(cat === '__new'){
     cat = $('#fNewCat').value.trim();
@@ -4974,6 +5055,7 @@ function saveDish(){
     state.dishes.push({ id: uid(), ...data });
   }
   save(); closeModal();
+  clearDishDraft();
   if(originalVideoUrl && (!tempVideo || tempVideo.url !== originalVideoUrl)
       && window.AndroidBridge && AndroidBridge.deleteVideo){
     try{ AndroidBridge.deleteVideo(originalVideoUrl); }catch(e){}
@@ -11423,7 +11505,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.56';
+const APP_VERSION_FALLBACK = '3.57';
 
 function getAppVersionKey(){
   let version = '';
@@ -11434,6 +11516,13 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.57', date:'2026-12-02', requireReConsent:false, summary:[
+    '表单：菜名/链接行内错误提示，重复提交保护继续保留',
+    '新增菜品草稿：中途关闭/刷新后自动恢复（7 天）',
+    '列表：滚动接近底部自动加载，减少手动点击',
+    '移动端按钮触控高度提升，弹窗/下拉更易点',
+    '静态资源启用 1 小时缓存；入口 HTML no-cache' 
+  ]},
   { version:'3.56', date:'2026-12-02', requireReConsent:false, summary:[
     '烧土豆小游戏完整版：控温、连击、冷风、大小土豆、皮肤商店、本地存档',
     '为控制安装包 ≤10MB，移除可选思源宋体，保留思源黑体与霞鹜文楷',
