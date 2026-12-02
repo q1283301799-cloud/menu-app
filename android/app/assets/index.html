@@ -1463,6 +1463,14 @@ body.terms-blocked{overflow:hidden}
     </div>
 
     <div class="card" style="margin-bottom:14px">
+      <h4 style="margin-bottom:10px">构建信息</h4>
+      <div class="hw-grid" id="buildInfo">
+        <div class="hw-item"><span>版本</span><b>读取中…</b></div>
+      </div>
+      <p class="hint" style="margin:10px 0 0">本应用不使用 Android Studio / Gradle 构建，直接使用 Android SDK Build-Tools 命令行打包。</p>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
       <h4 style="margin-bottom:10px">运行诊断</h4>
       <div class="backup-info" id="diagStats">正在收集…</div>
       <div class="backup-info" id="storageHealth" style="margin-top:8px">存储状态未知</div>
@@ -10244,7 +10252,7 @@ function switchSettingsTab(tab){
       loadDietUI(); renderCookHistory(); renderProfiles(); loadWebdavUI();
       loadPrefsUI(); updateBackupInfo(); renderDiag(); checkStorageHealth();
       updateVideoDirInfo(); updateMemoDirInfo(); updateBookDirInfo();
-      renderSnapshotInfo();
+      renderSnapshotInfo(); refreshBuildInfo();
     }catch(e){ log.error('刷新数据设置失败: ' + (e.message||e)); }
   }
 }
@@ -10310,6 +10318,29 @@ function hardwareRows(info){
     ['传感器', sensors.length ? (sensors.slice(0,8).join('、') + (sensors.length>8 ? ' 等 ' + sensors.length + ' 个' : '')) : '未读取'],
     ['应用版本', info.appVersion || '--']
   ];
+}
+function refreshBuildInfo(){
+  const box = $('#buildInfo');
+  if(!box) return;
+  let appVersion = APP_VERSION_FALLBACK;
+  try{
+    if(window.AndroidBridge && AndroidBridge.getAppVersion) appVersion = AndroidBridge.getAppVersion() || appVersion;
+  }catch(e){}
+  const rows = [
+    ['应用版本', appVersion],
+    ['包名', 'com.dsh.menu'],
+    ['编译 SDK', 'API 35（Android 15）'],
+    ['targetSdk', '34（Android 14）'],
+    ['minSdk', '24（Android 7.0）'],
+    ['Build-Tools', '34.0.0'],
+    ['aapt2', '2.19-10229193'],
+    ['JDK', 'OpenJDK 17.0.2'],
+    ['Android Studio', '未使用（命令行构建）'],
+    ['Gradle', '未使用'],
+    ['构建链', 'aapt2 → javac → d8 → zipalign → apksigner'],
+    ['支持架构', 'arm64-v8a / armeabi-v7a / universal']
+  ];
+  box.innerHTML = rows.map(([k,v])=>`<div class="hw-item"><span>${esc(k)}</span><b>${esc(String(v))}</b></div>`).join('');
 }
 function refreshHardwareInfo(){
   const box = $('#hardwareInfo');
@@ -10620,7 +10651,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.46';
+const APP_VERSION_FALLBACK = '3.47';
 
 function getAppVersionKey(){
   let version = '';
