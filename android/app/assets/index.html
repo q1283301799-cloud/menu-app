@@ -756,7 +756,7 @@ body.terms-blocked{overflow:hidden}
     <div class="row" style="margin:0 0 6px">
       <h3 style="margin:0;font-size:17px">汉娜沙县小吃</h3>
       <span class="sp"></span>
-      <button class="mini" id="potatoBgmBtn" type="button" title="背景音乐">♪</button>
+      <button class="mini" id="potatoBgmBtn" type="button" title="背景音乐：沙威玛传奇纯享版 · 草履虫科萊特">♪</button>
       <button class="mini" id="potatoClose" type="button">关闭</button>
     </div>
     <div class="potato-loading" id="potatoLoading">
@@ -11979,7 +11979,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.87';
+const APP_VERSION_FALLBACK = '3.88';
 
 function getAppVersionKey(){
   let version = '';
@@ -11990,6 +11990,10 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.88', date:'2026-12-02', requireReConsent:false, summary:[
+    '新增主题曲背景音乐（本地 MP3，可在游戏内开关）',
+    '顾客名单改为指定角色：想吃里脊饼喵/莫檩/臭鼬/社长/vol/狐叔/空谷幽兰' 
+  ]},
   { version:'3.87', date:'2026-12-02', requireReConsent:false, summary:[
     '餐店新增枪械模式：击毙顾客得土豆碎片，碎片升级枪械外观',
     '新增菜谱面板、托盘清空、成品丢垃圾桶' 
@@ -12757,9 +12761,9 @@ function ensureTermsConsent(){
 
 
 
-  let bgmTimer = null, bgmMaster = null, bgmIdx = 0;
+  let bgmTimer = null, bgmMaster = null, bgmIdx = 0, bgmAudio = null;
   const BGM_MELODY = [262,330,392,523,392,330,294,392,262,330,440,523,440,392,330,294];
-  function startBgm(){
+  function startSynthBgm(){
     if(!save.bgmOn || bgmTimer) return;
     try{
       if(!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
@@ -12789,7 +12793,23 @@ function ensureTermsConsent(){
       bgmTimer = setInterval(tick, 380);
     }catch(e){}
   }
+  function startBgm(){
+    if(!save.bgmOn) return;
+    try{
+      if(!bgmAudio){
+        bgmAudio = new Audio('/audio/theme.mp3?v=3.88');
+        bgmAudio.loop = true;
+        bgmAudio.volume = 0.35;
+        bgmAudio.preload = 'auto';
+      }
+      if(bgmAudio.paused){
+        const pr = bgmAudio.play();
+        if(pr && pr.catch) pr.catch(()=>{ try{ startSynthBgm(); }catch(e){} });
+      }
+    }catch(e){ try{ startSynthBgm(); }catch(e2){} }
+  }
   function stopBgm(){
+    if(bgmAudio){ try{ bgmAudio.pause(); bgmAudio.currentTime = 0; }catch(e){} }
     if(bgmTimer){ clearInterval(bgmTimer); bgmTimer=null; }
     if(bgmMaster){ try{ bgmMaster.disconnect(); }catch(e){} bgmMaster=null; }
   }
@@ -13002,11 +13022,14 @@ function ensureTermsConsent(){
     screen='rest';
     if(!save.restTutorialDone) setTimeout(()=>{ try{ showTutorial(false,'rest'); }catch(e){} }, 450);
   }
+  const REST_NAMES = ['想吃里脊饼喵','莫檩','臭鼬','社长','vol','狐叔','空谷幽兰'];
+  const REST_COLORS = ['#6f9bd1','#c76b5a','#6fa86f','#d1b05a'];
   function restSpawn(){
     if(!rest || rest.customers.length >= restQueueCap()) return;
     const pool = restUnlocked();
     const r = pool[Math.floor(Math.random()*pool.length)];
-    rest.customers.push({recipe:r.id, patience:restPatience(), max:restPatience(), name:['小红','阿强','外卖小哥','王阿姨','学生'][Math.floor(Math.random()*5)]});
+    const name = REST_NAMES[Math.floor(Math.random()*REST_NAMES.length)];
+    rest.customers.push({recipe:r.id, patience:restPatience(), max:restPatience(), name, color:REST_COLORS[Math.floor(Math.random()*REST_COLORS.length)]});
   }
   function restMsg(t){ if(rest){ rest.msg=t; rest.msgT=2.2; } }
   function restAdd(id){
@@ -13114,7 +13137,7 @@ function ensureTermsConsent(){
   document.getElementById('potatoRecipesClose') && (document.getElementById('potatoRecipesClose').onclick = closeRecipes);
   function drawRestCustomer(c,x,y,w,h,i){
     button('customer:'+i, '', x,y,w,h, '#3a2518');
-    drawChefFace(x+18,y+20,0.8,'#e8b98a');
+    drawChefFace(x+18,y+20,0.8, c.color || '#e8b98a');
     drawText(c.name, x+38, y+12, 10, '#ffcf6a', 'left');
     drawDishIcon(c.recipe, x+w-22, y+18, 0.7);
     drawText(restRecipe(c.recipe)?.name || '—', x+38, y+27, 10, '#f4e0be', 'left');
@@ -13268,6 +13291,7 @@ function ensureTermsConsent(){
     button('tutorial','查看引导',70,524,220,32,'#6d4a35');
     button('story','开场剧情',70,560,220,32,'#8a5a2b');
     button('reset','清除存档',70,600,220,24,'#4a3930');
+    drawText('主题曲：沙威玛传奇纯享版 · 草履虫科萊特', W/2, 632, 8, '#9f876d');
   }
 
   function drawGame(){
