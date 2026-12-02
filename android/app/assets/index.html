@@ -268,6 +268,12 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .potato-game[hidden]{display:none}
 .potato-panel{width:min(380px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.3)}
 #potatoCanvas{display:block;width:100%;height:auto;border-radius:14px;background:#1e1712;touch-action:none;cursor:pointer}
+.potato-loading{position:relative;padding:18px 6px 12px;text-align:center;color:#f4e0be}
+.potato-loading[hidden]{display:none}
+.potato-loading-title{font-size:14px;margin-bottom:12px;letter-spacing:.08em}
+.potato-loading-track{height:8px;border-radius:6px;background:#3a281e;overflow:hidden;border:1px solid #6d4c34}
+.potato-loading-bar{height:100%;width:0;background:linear-gradient(90deg,#b55a28,#ffd86b);transition:width .12s linear}
+.potato-loading-pct{font-size:12px;color:#bda58b;margin-top:7px}
 .cook-wall-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:4px}
 .cook-wall-grid button{padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);aspect-ratio:1;cursor:pointer}
 .cook-wall-grid img{display:block;width:100%;height:100%;object-fit:cover}
@@ -712,6 +718,11 @@ body.terms-blocked{overflow:hidden}
       <h3 style="margin:0;font-size:17px">烧土豆</h3>
       <span class="sp"></span>
       <button class="mini" id="potatoClose" type="button">关闭</button>
+    </div>
+    <div class="potato-loading" id="potatoLoading">
+      <div class="potato-loading-title">正在点火…</div>
+      <div class="potato-loading-track"><div class="potato-loading-bar" id="potatoLoadingBar"></div></div>
+      <div class="potato-loading-pct" id="potatoLoadingPct">0%</div>
     </div>
     <canvas id="potatoCanvas" width="360" height="640"></canvas>
   </div>
@@ -11620,7 +11631,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.66';
+const APP_VERSION_FALLBACK = '3.67';
 
 function getAppVersionKey(){
   let version = '';
@@ -11631,6 +11642,10 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.67', date:'2026-12-02', requireReConsent:false, summary:[
+    '烧土豆新增打开进度条',
+    '启动预热与去 emoji 绘制，打开更快' 
+  ]},
   { version:'3.66', date:'2026-12-02', requireReConsent:false, summary:[
     '歌曲音量回退为软件内独立控制，不再改系统媒体音量',
     '多线程下载新增前台服务，支持切后台继续下载',

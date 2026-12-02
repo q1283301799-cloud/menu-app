@@ -210,11 +210,11 @@
     grad.addColorStop(1,'rgba(0,0,0,0)');
     ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
 
-    drawText('🔥 烧土豆', 20, 30, 18, '#ffd08a', 'left');
-    drawText('🪙 ' + save.coins, W-20, 30, 15, '#ffe2a8', 'right');
+    drawText('烧土豆', 20, 30, 18, '#ffd08a', 'left');
+    drawText('金币 ' + save.coins, W-20, 30, 15, '#ffe2a8', 'right');
     drawText('得分 ' + session.score, 20, 62, 14, '#f4e0be', 'left');
     drawText('连击 x' + session.combo, W-20, 62, 14, '#ffcf6a', 'right');
-    drawText('⏱ ' + Math.ceil(session.timeLeft) + 's', W/2, 30, 15, '#f4e0be');
+    drawText('时间 ' + Math.ceil(session.timeLeft) + 's', W/2, 30, 15, '#f4e0be');
 
     // oven
     const oven = ovenSkin();
@@ -250,8 +250,8 @@
     roundRect(70,526,250*t,18,9,tempColor,null);
     ctx.fillStyle = 'rgba(98,196,106,.25)'; ctx.fillRect(70+250*((180-50)/300),526,250*((235-180)/300),18);
     drawText(Math.round(p.temp) + '°C', 320, 535, 11, tempColor, 'right');
-    if(p.temp > 255){ drawText('⚠ 温度过高', W/2, 575, 14, '#ff6b4a'); }
-    if(coldWind > 0){ drawText('❄ 冷风 - 补火！', W/2, 575, 14, '#7fd7ff'); }
+    if(p.temp > 255){ drawText('温度过高', W/2, 575, 14, '#ff6b4a'); }
+    if(coldWind > 0){ drawText('冷风 - 补火！', W/2, 575, 14, '#7fd7ff'); }
     else if(session.message && session.timeLeft > session.messageUntil){ drawText(session.message, W/2, 575, 14, '#ffd98a'); }
 
     // fire slider
@@ -265,7 +265,7 @@
     hits = [];
     ctx.fillStyle = '#1b1410'; ctx.fillRect(0,0,W,H);
     drawText('皮肤商店', W/2, 42, 28, '#ffd98a');
-    drawText('🪙 ' + save.coins, W/2, 78, 16, '#ffe2a8');
+    drawText('金币 ' + save.coins, W/2, 78, 16, '#ffe2a8');
     drawText('土豆外观', 24, 116, 16, '#f0d6aa', 'left');
     POTATO_SKINS.forEach((s,i)=>{
       const y = 135 + i*80;
@@ -274,7 +274,7 @@
       drawText(s.name, 125, y+23, 15, '#f4e0be', 'left');
       const owned = save.unlockedPotato.includes(s.id);
       const selected = save.potatoSkin === s.id;
-      drawText(owned ? (selected?'使用中':'已解锁') : ('🪙 ' + s.price), 125, y+46, 12, selected?'#7fe08a':owned?'#bca98e':'#ffd98a', 'left');
+      drawText(owned ? (selected?'使用中':'已解锁') : ('金币 ' + s.price), 125, y+46, 12, selected?'#7fe08a':owned?'#bca98e':'#ffd98a', 'left');
       button('potato:'+s.id, owned ? (selected?'使用中':'选择') : '购买', W-125, y+15, 88, 36, selected?'#3f6b47':owned?'#4f5d6a':'#8a5a24');
     });
     drawText('烤炉外观', 24, 390, 16, '#f0d6aa', 'left');
@@ -284,7 +284,7 @@
       roundRect(34,y+8,42,28,8,s.body,s.edge);
       drawText(s.name, 92, y+22, 14, '#f4e0be', 'left');
       const owned = save.unlockedOven.includes(s.id), selected = save.ovenSkin === s.id;
-      button('oven:'+s.id, owned ? (selected?'使用中':'选择') : ('🪙'+s.price), W-125, y+6, 88, 32, selected?'#3f6b47':owned?'#4f5d6a':'#8a5a24');
+      button('oven:'+s.id, owned ? (selected?'使用中':'选择') : ('金币 '+s.price), W-125, y+6, 88, 32, selected?'#3f6b47':owned?'#4f5d6a':'#8a5a24');
     });
     button('menu','返回主菜单',70,575,220,34,'#4a3930');
   }
@@ -327,14 +327,42 @@
     running = false;
     if(raf) cancelAnimationFrame(raf); raf = 0;
   }
+  let loadingTimer = 0;
+  function setLoading(pct){
+    const bar = document.getElementById('potatoLoadingBar');
+    const label = document.getElementById('potatoLoadingPct');
+    if(bar) bar.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    if(label) label.textContent = Math.round(Math.max(0, Math.min(100, pct))) + '%';
+  }
   function open(){
+    if(window.__potatoGameOpen) return;
     window.__potatoGameOpen = true;
     overlay.hidden = false;
     screen = 'menu';
-    render();
-    startLoop();
+    const loading = document.getElementById('potatoLoading');
+    if(loading){ loading.hidden = false; setLoading(8); }
+    if(loadingTimer) clearTimeout(loadingTimer);
+    const paintFirst = ()=>{
+      setLoading(45);
+      render();
+      requestAnimationFrame(()=>{
+        setLoading(82);
+        requestAnimationFrame(()=>{
+          setLoading(100);
+          loadingTimer = setTimeout(()=>{
+            if(overlay.hidden) return;
+            if(loading) loading.hidden = true;
+            render();
+            startLoop();
+          }, 160);
+        });
+      });
+    };
+    // 已在页面加载时预热绘制过菜单，这里只做一次最小绘制
+    requestAnimationFrame(paintFirst);
   }
   function close(){
+    if(loadingTimer){ clearTimeout(loadingTimer); loadingTimer = 0; }
     window.__potatoGameOpen = false;
     stopLoop();
     overlay.hidden = true;
@@ -428,6 +456,9 @@
     document.addEventListener('pointerdown', e=>{ lastPointer = Date.now(); hit(e); }, true);
     document.addEventListener('click', e=>{ if(Date.now() - lastPointer < 700) return; if(e.target && e.target.closest('[data-view]')) hit(e); }, true);
   })();
+
+  // 预热：页面加载后先在隐藏画布画好主菜单，打开时不必重新排版
+  try{ screen = 'menu'; render(); window.__potatoWarmed = true; }catch(e){}
 
   // pause when app hidden
   document.addEventListener('visibilitychange', ()=>{
