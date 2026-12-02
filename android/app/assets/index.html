@@ -274,6 +274,16 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .potato-loading-track{height:8px;border-radius:6px;background:#3a281e;overflow:hidden;border:1px solid #6d4c34}
 .potato-loading-bar{height:100%;width:0;background:linear-gradient(90deg,#b55a28,#ffd86b);transition:width .12s linear}
 .potato-loading-pct{font-size:12px;color:#bda58b;margin-top:7px}
+.potato-panel{position:relative}
+.potato-tutorial{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(10,6,4,.82);border-radius:18px;padding:18px}
+.potato-tutorial[hidden]{display:none}
+.potato-tutorial-card{width:100%;background:#2b1b12;border:1px solid #7a4e2f;border-radius:16px;padding:20px;box-shadow:0 16px 40px rgba(0,0,0,.4)}
+.potato-tutorial-kicker{font-size:11px;letter-spacing:.14em;color:#cf9a62;margin-bottom:8px}
+.potato-tutorial-card h4{margin:0 0 8px;color:#ffd98a;font-size:20px}
+.potato-tutorial-card p{margin:0;color:#e8d2b2;font-size:14px;line-height:1.7}
+.potato-tutorial-dots{display:flex;gap:6px;margin-top:14px}
+.potato-tutorial-dots span{width:7px;height:7px;border-radius:50%;background:#5a3b28}
+.potato-tutorial-dots span.on{background:#ffd86b}
 .cook-wall-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:4px}
 .cook-wall-grid button{padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);aspect-ratio:1;cursor:pointer}
 .cook-wall-grid img{display:block;width:100%;height:100%;object-fit:cover}
@@ -726,6 +736,19 @@ body.terms-blocked{overflow:hidden}
       <button class="mini" id="potatoRetry" type="button" hidden style="margin-top:8px">重试加载</button>
     </div>
     <canvas id="potatoCanvas" width="360" height="640"></canvas>
+    <div class="potato-tutorial" id="potatoTutorial" hidden>
+      <div class="potato-tutorial-card">
+        <div class="potato-tutorial-kicker">烧土豆 · 新手引导</div>
+        <h4 id="potatoTutTitle">把土豆烤到完美</h4>
+        <p id="potatoTutText">拖动底部火力条，让温度保持在绿色安全区。</p>
+        <div class="potato-tutorial-dots" id="potatoTutDots"></div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn sm" id="potatoTutSkip" type="button">跳过</button>
+          <span class="sp"></span>
+          <button class="btn sm primary" id="potatoTutNext" type="button">下一步</button>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -11790,7 +11813,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.71';
+const APP_VERSION_FALLBACK = '3.72';
 
 function getAppVersionKey(){
   let version = '';
@@ -11801,6 +11824,10 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.72', date:'2026-12-02', requireReConsent:false, summary:[
+    '烧土豆：完成后自动生成下一个；每 5 个出现加餐巨型土豆，额外 +5 金币',
+    '新增首次进入新手引导与主菜单“查看引导”' 
+  ]},
   { version:'3.71', date:'2026-12-02', requireReConsent:false, summary:[
     '烧土豆脚本改为内联，彻底避免 js 资源加载失败',
     '关闭键增加兜底处理' 
@@ -12465,10 +12492,11 @@ function ensureTermsConsent(){
         potatoSkin: POTATO_SKINS.some(s=>s.id===o.potatoSkin) ? o.potatoSkin : 'classic',
         ovenSkin: OVEN_SKINS.some(s=>s.id===o.ovenSkin) ? o.ovenSkin : 'clay',
         unlockedPotato: Array.isArray(o.unlockedPotato) && o.unlockedPotato.length ? o.unlockedPotato : ['classic'],
-        unlockedOven: Array.isArray(o.unlockedOven) && o.unlockedOven.length ? o.unlockedOven : ['clay']
+        unlockedOven: Array.isArray(o.unlockedOven) && o.unlockedOven.length ? o.unlockedOven : ['clay'],
+        tutorialDone: !!o.tutorialDone
       };
     }catch(e){
-      return { coins:0, best:0, potatoSkin:'classic', ovenSkin:'clay', unlockedPotato:['classic'], unlockedOven:['clay'] };
+      return { coins:0, best:0, potatoSkin:'classic', ovenSkin:'clay', unlockedPotato:['classic'], unlockedOven:['clay'], tutorialDone:false };
     }
   }
   function persist(){
@@ -12499,13 +12527,13 @@ function ensureTermsConsent(){
   function resetSession(){
     session = {
       timeLeft: 60, score: 0, combo: 0, maxCombo: 0, served: 0,
-      coinsEarned: 0, potato: newPotato(), cooling: 0, nextWind: 6 + Math.random() * 5,
+      coinsEarned: 0, potato: newPotato(), nextBonus:false, cooling: 0, nextWind: 6 + Math.random() * 5,
       message: '', messageUntil: 0
     };
   }
-  function newPotato(){
+  function newPotato(bonus){
     const r = Math.random();
-    const size = r < 0.28 ? 'small' : r < 0.82 ? 'medium' : 'large';
+    const size = bonus ? 'xl' : (r < 0.28 ? 'small' : r < 0.82 ? 'medium' : 'large');
     return {
       size,
       x: W/2 + (Math.random()*18 - 9),
@@ -12518,8 +12546,8 @@ function ensureTermsConsent(){
       wobble: Math.random() * Math.PI * 2
     };
   }
-  const SIZE_LABEL = { small:'小土豆', medium:'中土豆', large:'大土豆' };
-  const SIZE_FACTOR = { small:1.28, medium:1.0, large:0.72 };
+  const SIZE_LABEL = { small:'小土豆', medium:'中土豆', large:'大土豆', xl:'加餐巨型土豆' };
+  const SIZE_FACTOR = { small:1.28, medium:1.0, large:0.72, xl:0.55 };
 
   function targetTemp(){ return 110 + power * 230 - (coldWind > 0 ? 85 : 0); }
 
@@ -12532,7 +12560,17 @@ function ensureTermsConsent(){
       coldWind = 2.2; session.nextWind = 8 + Math.random() * 6;
       setMessage('冷风来了！调大火力', 1.8); sfx('wind');
     }
-    const p = session.potato;
+    let p = session.potato;
+    if(p.state === 'perfect' || p.state === 'burnt'){
+      p.timer -= dt;
+      if(p.timer <= 0){
+        const bonus = !!session.nextBonus; session.nextBonus = false;
+        p = session.potato = newPotato(bonus);
+        if(bonus) setMessage('加餐：巨型土豆 +5', 1.4);
+      }
+      if(session.timeLeft <= 0){ finish(); }
+      return;
+    }
     const target = targetTemp();
     p.temp += (target - p.temp) * Math.min(1, dt * 1.8);
     p.wobble += dt * 3;
@@ -12558,10 +12596,13 @@ function ensureTermsConsent(){
     p.state = 'perfect'; p.timer = 0.75;
     session.combo++; session.maxCombo = Math.max(session.maxCombo, session.combo);
     session.served++;
-    const gain = 10 + Math.min(20, (session.combo - 1) * 2);
-    session.score += gain; session.coinsEarned += 2 + Math.floor(session.combo / 4);
-    save.coins += 2 + Math.floor(session.combo / 4);
-    setMessage('完美！+' + gain, 1.2); sfx('ready'); persist();
+    const isXL = p.size === 'xl';
+    const gain = 10 + Math.min(20, (session.combo - 1) * 2) + (isXL ? 5 : 0);
+    const coins = 2 + Math.floor(session.combo / 4) + (isXL ? 5 : 0);
+    session.score += gain; session.coinsEarned += coins;
+    save.coins += coins;
+    if(session.served % 5 === 0) session.nextBonus = true;
+    setMessage((isXL ? '巨型土豆完成！' : '完美！') + '+' + gain, 1.2); sfx('ready'); persist();
   }
   function burn(){
     const p = session.potato;
@@ -12626,10 +12667,11 @@ function ensureTermsConsent(){
     drawText('控温 · 防焦 · 收集', W/2, 165, 15, '#d8b88e');
     drawPotato(W/2, 280, 72, potatoSkin(), 'baking', Math.sin(performance.now()/600)*0.08);
     drawText('金币 ' + save.coins + '   ·   最高 ' + save.best, W/2, 380, 15, '#f4e0be');
-    button('start','开始烤制',70,430,220,54,'#b55a28');
-    button('shop','皮肤商店',70,500,220,48,'#4f6d5a');
-    button('reset','清除存档',70,565,220,38,'#4a3930');
-    drawText('连点底部菜单 5 次可随时打开', W/2, 620, 11, '#9f876d');
+    button('start','开始烤制',70,420,220,50,'#b55a28');
+    button('shop','皮肤商店',70,482,220,44,'#4f6d5a');
+    button('tutorial','查看引导',70,538,220,40,'#6d4a35');
+    button('reset','清除存档',70,590,220,32,'#4a3930');
+    drawText('连点底部菜单 5 次可随时打开', W/2, 630, 10, '#9f876d');
   }
 
   function drawGame(){
@@ -12661,7 +12703,8 @@ function ensureTermsConsent(){
       ctx.fillStyle = 'rgba(255,' + (120+i*8) + ',40,' + (0.25+heat*0.4) + ')';
       ctx.beginPath(); ctx.moveTo(fx,450); ctx.lineTo(fx-7,450-fh); ctx.lineTo(fx+7,450-fh); ctx.closePath(); ctx.fill();
     }
-    drawPotato(p.x, p.y + Math.sin(p.wobble)*2, p.size==='small'?48:p.size==='large'?68:58, potatoSkin(), p.state, Math.sin(p.wobble)*0.05);
+    const pr = p.size==='xl'?82:p.size==='small'?48:p.size==='large'?68:58;
+    drawPotato(p.x, p.y + Math.sin(p.wobble)*2, pr, potatoSkin(), p.state, Math.sin(p.wobble)*0.05);
     ctx.restore();
 
     // progress
@@ -12758,6 +12801,46 @@ function ensureTermsConsent(){
     running = false;
     if(raf) cancelAnimationFrame(raf); raf = 0;
   }
+
+  const TUTORIAL_STEPS = [
+    { title:'把土豆烤到完美', text:'目标是让熟度到 100%。熟度满会出餐并获得金币，烤焦会清空连击。' },
+    { title:'拖动火力条控温', text:'点住底部火力条左右滑动。温度保持在绿色安全区 180–235°C，熟度增长最快。' },
+    { title:'小心温度过高', text:'温度超过 255°C 会开始积累焦糊，太久会烤焦。温度过低则熟度停止增长。' },
+    { title:'冷风来了要补火', text:'随机冷风会让温度骤降，看到“冷风 - 补火”时迅速调大火力。' },
+    { title:'加餐巨型土豆', text:'每完成 5 个土豆，下一个会变成加餐巨型土豆：更大、更慢，但额外 +5 金币。' }
+  ];
+  let tutorialStep = 0;
+  function renderTutorial(){
+    const card = document.getElementById('potatoTutorial');
+    if(!card) return;
+    const step = TUTORIAL_STEPS[tutorialStep] || TUTORIAL_STEPS[0];
+    const title = document.getElementById('potatoTutTitle');
+    const text = document.getElementById('potatoTutText');
+    const dots = document.getElementById('potatoTutDots');
+    const next = document.getElementById('potatoTutNext');
+    if(title) title.textContent = step.title;
+    if(text) text.textContent = step.text;
+    if(dots) dots.innerHTML = TUTORIAL_STEPS.map((_,i)=>`<span class="${i===tutorialStep?'on':''}"></span>`).join('');
+    if(next) next.textContent = tutorialStep >= TUTORIAL_STEPS.length - 1 ? '开始烤制' : '下一步';
+  }
+  function showTutorial(force){
+    tutorialStep = 0;
+    const card = document.getElementById('potatoTutorial');
+    if(!card) return;
+    card.hidden = false;
+    renderTutorial();
+  }
+  function finishTutorial(){
+    const card = document.getElementById('potatoTutorial');
+    if(card) card.hidden = true;
+    save.tutorialDone = true; persist();
+  }
+  document.getElementById('potatoTutNext') && (document.getElementById('potatoTutNext').onclick = ()=>{
+    if(tutorialStep >= TUTORIAL_STEPS.length - 1){ finishTutorial(); }
+    else { tutorialStep++; renderTutorial(); }
+  });
+  document.getElementById('potatoTutSkip') && (document.getElementById('potatoTutSkip').onclick = finishTutorial);
+
   let loadingTimer = 0;
   function setLoading(pct){
     const bar = document.getElementById('potatoLoadingBar');
@@ -12785,6 +12868,7 @@ function ensureTermsConsent(){
             if(loading) loading.hidden = true;
             render();
             startLoop();
+            if(!save.tutorialDone) setTimeout(()=>{ try{ showTutorial(false); }catch(e){} }, 180);
           }, 160);
         });
       });
@@ -12793,6 +12877,7 @@ function ensureTermsConsent(){
     requestAnimationFrame(paintFirst);
   }
   function close(){
+    const tut=document.getElementById('potatoTutorial'); if(tut) tut.hidden=true;
     if(loadingTimer){ clearTimeout(loadingTimer); loadingTimer = 0; }
     window.__potatoGameOpen = false;
     stopLoop();
@@ -12839,6 +12924,7 @@ function ensureTermsConsent(){
     if(id === 'retry'){ resetSession(); screen='play'; return; }
     if(id === 'menu'){ screen='menu'; return; }
     if(id === 'shop'){ screen='shop'; return; }
+    if(id === 'tutorial'){ showTutorial(true); return; }
     if(id === 'reset'){
       if(confirm('清除烧土豆存档？金币、皮肤、最高分都会清空。')){
         save = { coins:0, best:0, potatoSkin:'classic', ovenSkin:'clay', unlockedPotato:['classic'], unlockedOven:['clay'] };

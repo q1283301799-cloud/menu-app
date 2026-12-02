@@ -30,8 +30,8 @@ Step '2/8 aapt2 link'
     -A "$app\assets" `
     --min-sdk-version 24 `
     --target-sdk-version 34 `
-    --version-code 92 `
-    --version-name 3.71 `
+    --version-code 93 `
+    --version-name 3.72 `
     "$out\res.zip"
 Check $LASTEXITCODE 'aapt2 link'
 
@@ -138,6 +138,7 @@ function BuildAbiApk($abi, $otherAbi, $fileName) {
 }
 BuildAbiApk 'arm64-v8a' 'armeabi-v7a' 'menu-arm64.apk'
 BuildAbiApk 'armeabi-v7a' 'arm64-v8a' 'menu-armv7.apk'
+
 
 
 
