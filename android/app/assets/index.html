@@ -136,7 +136,7 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .chip.fav-chip{border:1px solid var(--warn);color:var(--warn);background:transparent}
 .chip.fav-chip.on{background:var(--warn);color:#fff;border-color:var(--warn)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 14px;position:relative;z-index:2}
-.dish{cursor:pointer;position:relative;z-index:2}
+.dish{cursor:pointer;position:relative;z-index:2;content-visibility:auto;contain-intrinsic-size:auto 190px}
 .cover{position:relative;aspect-ratio:1;border-radius:var(--r);overflow:hidden;background:var(--accent-soft);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--faint);transition:transform .2s,box-shadow .2s}
 [data-theme="dark"] .cover{background:#2a2521;border-color:#38322c}
 .dish:hover .cover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(91,64,42,.14)}
@@ -166,7 +166,7 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .rand-field input{width:58px;flex:0 0 auto;padding:6px 7px;text-align:center}
 .rsettings-sum{font-size:12px;color:var(--muted);margin:0 0 8px}
 .rsettings-sum.err{color:var(--danger)}
-.memo-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:15px 16px;margin-bottom:10px;position:relative;z-index:2}
+.memo-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:15px 16px;margin-bottom:10px;position:relative;z-index:2;content-visibility:auto;contain-intrinsic-size:auto 120px}
 .memo-card h4{margin:0 0 6px;font-size:15px;display:flex;align-items:center;gap:8px}
 .memo-card h4 .sp{flex:1}
 .memo-card .memo-preview{font-size:13px;color:var(--muted);line-height:1.65;white-space:pre-wrap;max-height:74px;overflow:hidden;margin:0 0 8px}
@@ -11505,7 +11505,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.57';
+const APP_VERSION_FALLBACK = '3.58';
 
 function getAppVersionKey(){
   let version = '';
@@ -11516,6 +11516,13 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.58', date:'2026-12-02', requireReConsent:false, summary:[
+    '日记照片改为原生文件，localStorage 不再被大图撑爆',
+    '旧日记 data URL 照片自动迁移到本地图片目录',
+    'LAN 推送改为增量，显示冲突条数',
+    '列表使用 content-visibility 跳过屏外渲染，滚动更稳',
+    '自检/构建/精简复核' 
+  ]},
   { version:'3.57', date:'2026-12-02', requireReConsent:false, summary:[
     '表单：菜名/链接行内错误提示，重复提交保护继续保留',
     '新增菜品草稿：中途关闭/刷新后自动恢复（7 天）',
