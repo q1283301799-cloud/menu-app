@@ -40,7 +40,7 @@ body{
 .bg-blur{position:fixed;inset:0;z-index:1;backdrop-filter:blur(var(--bg-blur));-webkit-backdrop-filter:blur(var(--bg-blur));background:rgba(250,250,249,.55);pointer-events:none;transition:background .2s}
 [data-theme="dark"] .bg-blur{background:rgba(20,20,20,.6)}
 .wrap{position:relative;z-index:2;max-width:720px;margin:0 auto;padding:24px 18px 64px}
-header{margin-bottom:20px;display:flex;align-items:flex-start;gap:8px}
+header{margin-bottom:18px;display:flex;align-items:flex-start;gap:7px;flex-wrap:nowrap}
 header .title-wrap{flex:1;min-width:0}
 h1{font-size:28px;font-weight:700;letter-spacing:-.035em;display:flex;align-items:center;gap:8px}
 h1::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft);flex:0 0 auto;margin-top:5px}
@@ -48,10 +48,11 @@ h1::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc
 .theme-toggle{border:1px solid var(--line2);background:color-mix(in srgb,var(--card) 88%,transparent);border-radius:12px;width:38px;height:38px;font-size:17px;cursor:pointer;flex:0 0 auto;display:flex;align-items:center;justify-content:center;position:relative;z-index:3;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.03);transition:.15s}
 .theme-toggle:hover{border-color:var(--accent);color:var(--accent)}
 .theme-toggle:active{transform:scale(.96)}
-.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;background:color-mix(in srgb,var(--line) 62%,var(--card));border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:22px;position:relative;z-index:3;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
-@media (min-width:720px){.seg{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media (max-width:520px){#navPin,#navToggle{display:none}}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:color-mix(in srgb,var(--line) 62%,var(--card));border:1px solid var(--line);border-radius:15px;padding:6px;margin:0 auto 20px;max-width:560px;position:relative;z-index:3;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+@media (min-width:720px){.seg{grid-template-columns:repeat(4,minmax(0,1fr))}}
 [data-theme="dark"] .seg{background:#24211e;box-shadow:none}
-.seg button{min-width:0;border:0;background:none;padding:9px 4px;border-radius:10px;font-size:12.5px;font-weight:500;color:var(--muted);cursor:pointer;font-family:inherit;transition:.15s;position:relative;z-index:3;white-space:nowrap}
+.seg button{min-width:0;min-height:40px;border:0;background:none;padding:9px 4px;border-radius:11px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;font-family:inherit;transition:.15s;position:relative;z-index:3;white-space:nowrap}
 .seg button.on{background:var(--accent);color:var(--on-accent);box-shadow:0 4px 12px rgba(169,85,53,.25);font-weight:600}
 .seg button:not(.on):hover{background:var(--card);color:var(--text)}
 .seg.nav-collapsed{display:none}
@@ -11886,7 +11887,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.76';
+const APP_VERSION_FALLBACK = '3.77';
 
 function getAppVersionKey(){
   let version = '';
@@ -11897,6 +11898,11 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.77', date:'2026-12-02', requireReConsent:false, summary:[
+    '顶部主菜单改为固定两排四列，桌面端同样两排',
+    '顶部工具栏压缩，移动端隐藏固定/收起按钮',
+    '导航按钮触控高度与选中反馈优化' 
+  ]},
   { version:'3.76', date:'2026-12-02', requireReConsent:false, summary:[
     '图片墙支持自己上传图片，主页新增图片墙快捷入口',
     '新增厨房计量自动换算工具（g/kg/ml/L/杯/大匙/茶匙/盎司/斤/两）' 
