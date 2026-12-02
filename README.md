@@ -8,7 +8,7 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.82**（versionCode 103）
+> 当前版本：**3.83**（versionCode 104）
 >
 > Release APK：[`release/menu-v3.61-arm64.apk`](release/menu-v3.61-arm64.apk)
 >
@@ -459,6 +459,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
 
 
 
