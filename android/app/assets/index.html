@@ -723,6 +723,7 @@ body.terms-blocked{overflow:hidden}
       <div class="potato-loading-title">正在点火…</div>
       <div class="potato-loading-track"><div class="potato-loading-bar" id="potatoLoadingBar"></div></div>
       <div class="potato-loading-pct" id="potatoLoadingPct">0%</div>
+      <button class="mini" id="potatoRetry" type="button" hidden style="margin-top:8px">重试加载</button>
     </div>
     <canvas id="potatoCanvas" width="360" height="640"></canvas>
   </div>
@@ -776,6 +777,23 @@ body.terms-blocked{overflow:hidden}
         <div id="settingsDataHost"></div>
         <section class="settings-pane" id="settingsAboutPane">
           <div class="card" style="margin-top:0">
+            <h4 style="margin-bottom:8px">检查更新</h4>
+            <div class="backup-info" id="updateCurrent">当前版本：--</div>
+            <label style="margin-top:8px">更新线路
+              <select id="updateMirror">
+                <option value="auto">自动（GitHub 直连 → 国内镜像）</option>
+                <option value="direct">GitHub 直连</option>
+                <option value="ghproxy">gh-proxy.com 镜像</option>
+                <option value="ghproxy_net">ghproxy.net 镜像</option>
+              </select>
+            </label>
+            <div class="row" style="margin:8px 0 0">
+              <button class="btn primary" id="updateCheck" style="flex:1" type="button">检查更新</button>
+            </div>
+            <div class="backup-info" id="updateStatus" style="margin-top:8px">手动检查，不会自动联网。</div>
+            <p class="hint" style="margin:8px 0 0">更新包从 GitHub Release 或国内镜像下载；安装前需要允许本应用安装未知应用。</p>
+          </div>
+          <div class="card" style="margin-top:12px">
             <h4 style="margin-bottom:8px">用户守则</h4>
             <p class="hint" style="margin:0 0 10px">随时查看当前《使用守则与隐私声明》，不需要重新同意。</p>
             <button class="btn" id="aboutTerms" type="button">查看用户守则</button>
@@ -2253,6 +2271,7 @@ async function withLoading(text, fn){
    全局异常捕获
    ========================================================= */
 window.addEventListener('error', e=>{
+  try{ if(e.target && e.target.tagName === 'SCRIPT'){ log.error('脚本资源加载失败: ' + e.target.src, { action:'script load' }); } }catch(err){}
   // Android WebView 通过 evaluateJavascript 注入的脚本出错时，浏览器只会给
   // "Script error." 且没有 filename/error 对象，属于无来源噪声，不该污染错误日志。
   if(!e.filename && !e.error && (!e.message || e.message === 'Script error.')){
@@ -7693,6 +7712,102 @@ $('#importBtn').onclick = ()=>{
   };
 };
 
+
+/* =========================================================
+   手动检查更新（GitHub / 国内镜像）
+   ========================================================= */
+const UPDATE_REPO = 'q1283301799-cloud/menu-app';
+const UPDATE_DIRECT_API = 'https://api.github.com/repos/' + UPDATE_REPO + '/releases/latest';
+let updateFetchWaiters = new Map();
+function updateApiUrls(){
+  const mode = ($('#updateMirror') && $('#updateMirror').value) || 'auto';
+  const list = [];
+  if(mode === 'auto' || mode === 'direct') list.push({ mode:'direct', url:UPDATE_DIRECT_API });
+  if(mode === 'auto' || mode === 'ghproxy') list.push({ mode:'ghproxy', url:'https://gh-proxy.com/' + UPDATE_DIRECT_API });
+  if(mode === 'auto' || mode === 'ghproxy_net') list.push({ mode:'ghproxy_net', url:'https://ghproxy.net/' + UPDATE_DIRECT_API });
+  return list;
+}
+function nativeFetchUpdate(url){
+  return new Promise((resolve,reject)=>{
+    if(window.AndroidBridge && AndroidBridge.fetchUpdateJson){
+      let done = false;
+      const timer = setTimeout(()=>{ if(!done){ done=true; updateFetchWaiters.delete(url); reject(new Error('更新检查超时')); } }, 12000);
+      updateFetchWaiters.set(url, (ok,body)=>{ if(done)return; done=true; clearTimeout(timer); updateFetchWaiters.delete(url); if(ok) resolve(body); else reject(new Error(body||'网络失败')); });
+      try{ AndroidBridge.fetchUpdateJson(url); }catch(e){ if(!done){done=true; clearTimeout(timer); updateFetchWaiters.delete(url); reject(e);} }
+      return;
+    }
+    fetch(url,{cache:'no-store'}).then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.text(); }).then(resolve).catch(reject);
+  });
+}
+window.onNativeUpdateJson = function(url, ok, body){
+  const w = updateFetchWaiters.get(url);
+  if(w) w(ok === '1', body);
+};
+function compareVersion(a,b){
+  const pa = String(a||'0').replace(/[^0-9.]/g,'').split('.').map(Number);
+  const pb = String(b||'0').replace(/[^0-9.]/g,'').split('.').map(Number);
+  const n = Math.max(pa.length,pb.length);
+  for(let i=0;i<n;i++){ const x=pa[i]||0,y=pb[i]||0; if(x>y)return 1; if(x<y)return -1; }
+  return 0;
+}
+function updateStatus(text){ const el=$('#updateStatus'); if(el) el.textContent=text; }
+async function checkAppUpdate(){
+  const btn=$('#updateCheck'); if(btn) btn.disabled=true;
+  updateStatus('正在连接更新服务器…');
+  try{
+    const candidates = updateApiUrls();
+    let lastErr = null, release = null, usedMode = '';
+    for(const c of candidates){
+      try{
+        const text = await nativeFetchUpdate(c.url);
+        const data = JSON.parse(text);
+        if(data && data.tag_name){ release=data; usedMode=c.mode; break; }
+      }catch(e){ lastErr=e; }
+    }
+    if(!release) throw new Error(lastErr ? lastErr.message : '无法获取版本信息');
+    const latest = String(release.tag_name || '').replace(/^v/i,'');
+    const current = String((typeof APP_VERSION_FALLBACK!=='undefined') ? APP_VERSION_FALLBACK : (window.AndroidBridge && AndroidBridge.getAppVersion ? AndroidBridge.getAppVersion() : '0'));
+    if(compareVersion(latest, current) <= 0){ updateStatus('已是最新版本：v' + current); toast('已是最新版本'); return; }
+    const assets = Array.isArray(release.assets) ? release.assets : [];
+    let abi='';
+    try{ if(window.AndroidBridge && AndroidBridge.getDeviceAbi) abi = String(AndroidBridge.getDeviceAbi()||''); }catch(e){}
+    let asset = null;
+    if(abi.indexOf('arm64') >= 0) asset = assets.find(a=>/arm64/i.test(a.name));
+    else if(abi.indexOf('armv7') >= 0 || abi.indexOf('armeabi') >= 0) asset = assets.find(a=>/armv7|armeabi/i.test(a.name));
+    if(!asset) asset = assets.find(a=>/universal/i.test(a.name)) || assets.find(a=>/arm64/i.test(a.name)) || assets[0];
+    if(!asset) throw new Error('Release 中没有 APK');
+    openModal(`<h3>发现新版本 v${esc(latest)}</h3>
+      <div class="backup-info">当前 v${esc(current)} · ${fmtSize(asset.size||0)} · 线路：${esc(usedMode)}</div>
+      <div class="memo-rendered" style="max-height:180px;overflow:auto;margin-top:10px">${renderMemoMarkdown(String(release.body||'') .slice(0,4000))}</div>
+      <div class="actions"><button class="btn" onclick="closeModal()" type="button">稍后</button><button class="btn primary" id="updateDownload" type="button">下载并安装</button></div>`);
+    $('#updateDownload').onclick = ()=>{
+      const mode = ($('#updateMirror') && $('#updateMirror').value) || 'auto';
+      let url = asset.browser_download_url || '';
+      if(!url) return toast('下载地址缺失');
+      if(mode === 'ghproxy') url = 'https://gh-proxy.com/' + url;
+      else if(mode === 'ghproxy_net') url = 'https://ghproxy.net/' + url;
+      closeModal();
+      updateStatus('正在下载安装包…');
+      try{ if(window.AndroidBridge && AndroidBridge.downloadUpdate) AndroidBridge.downloadUpdate(url, asset.name || 'menu-update.apk'); else window.open(url,'_blank'); }
+      catch(e){ updateStatus('下载失败：' + (e.message||e)); }
+    };
+    updateStatus('发现新版本 v' + latest + '（线路 ' + usedMode + '）');
+  }catch(e){ updateStatus('检查失败：' + (e.message||e)); toast('检查更新失败'); }
+  finally{ if(btn) btn.disabled=false; }
+}
+window.onNativeUpdateProgress = function(pct, done, total){
+  const p = Number(pct); updateStatus('正在下载安装包：' + (p >= 0 ? p + '%' : fmtSize(Number(done)||0)));
+};
+window.onNativeUpdateError = function(msg){
+  updateStatus('更新失败：' + (msg||'未知错误'));
+  toast('更新失败：' + (msg||''));
+};
+if($('#updateCheck')) $('#updateCheck').onclick = checkAppUpdate;
+setTimeout(function initUpdateUI(){
+  const el=$('#updateCurrent');
+  if(el) el.textContent='当前版本：v' + APP_VERSION_FALLBACK;
+}, 0);
+
 /* =========================================================
    日志渲染与操作
    ========================================================= */
@@ -11254,19 +11369,24 @@ $('#settingsOverlay').addEventListener('click', e=>{
   if(e.target === $('#settingsOverlay')) closeSettings();
 });
 $('#toolsSettingsBtn').onclick = ()=>openSettings('general');
-function showPotatoBootError(msg){
+function showPotatoBootError(msg, detail){
+  const full = (msg || '游戏加载失败') + (detail ? ' · ' + detail : '');
+  try{ log.error('烧土豆加载失败: ' + full, { action:'opening potato game' }); }catch(e){}
   const loading = $('#potatoLoading');
   if(loading){
     loading.hidden = false;
     const title = loading.querySelector('.potato-loading-title');
     if(title) title.textContent = msg || '游戏加载失败';
-    const pct = $('#potatoLoadingPct'); if(pct) pct.textContent = '请重试或重启 App';
+    const pct = $('#potatoLoadingPct'); if(pct) pct.textContent = detail || '请点重试或重启 App';
+    const retry = $('#potatoRetry'); if(retry) retry.hidden = false;
   }
+  toast(msg || '游戏加载失败');
 }
 window.launchPotatoGame = function(){
   const overlay = $('#potatoGame');
   if(!overlay){ toast('游戏入口不存在'); return; }
   overlay.hidden = false;
+  const retry = $('#potatoRetry'); if(retry) retry.hidden = true;
   const loading = $('#potatoLoading');
   if(loading){
     loading.hidden = false;
@@ -11276,7 +11396,7 @@ window.launchPotatoGame = function(){
     const pct = $('#potatoLoadingPct'); if(pct) pct.textContent = '6%';
   }
   if(typeof window.openPotatoGame === 'function'){
-    try{ window.openPotatoGame(); }catch(e){ log.error('烧土豆打开失败: ' + (e.message||e)); showPotatoBootError('游戏打开失败'); }
+    try{ window.openPotatoGame(); log.info('烧土豆已打开'); }catch(e){ showPotatoBootError('游戏打开失败', e.message||e.name); }
     return;
   }
   // 脚本未加载/被旧缓存影响时，动态补载一次
@@ -11284,16 +11404,17 @@ window.launchPotatoGame = function(){
   if(old) old.remove();
   const sc = document.createElement('script');
   sc.id = 'potatoGameScript';
-  sc.src = 'js/potato-game.js?retry=' + Date.now();
+  sc.src = '/js/potato-game.js?retry=' + Date.now();
   sc.onload = ()=>{
     if(typeof window.openPotatoGame === 'function'){
       try{ window.openPotatoGame(); }catch(e){ showPotatoBootError('游戏初始化失败'); }
-    }else showPotatoBootError('游戏脚本不完整');
+    }else showPotatoBootError('游戏脚本不完整', 'openPotatoGame 未定义');
   };
-  sc.onerror = ()=>showPotatoBootError('游戏脚本加载失败');
+  sc.onerror = (ev)=>showPotatoBootError('游戏脚本加载失败', 'URL: ' + sc.src);
   document.body.appendChild(sc);
 };
 window.closePotatoGame = window.closePotatoGame || function(){ const o=$('#potatoGame'); if(o) o.hidden=true; };
+$('#potatoRetry') && ($('#potatoRetry').onclick = ()=>{ const r=$('#potatoRetry'); if(r) r.hidden=true; window.launchPotatoGame(); });
 $('#mysteryBtn').onclick = ()=>window.launchPotatoGame();
 
 function hardwareFallback(){
@@ -11668,7 +11789,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.68';
+const APP_VERSION_FALLBACK = '3.70';
 
 function getAppVersionKey(){
   let version = '';
@@ -11679,6 +11800,13 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.70', date:'2026-12-02', requireReConsent:false, summary:[
+    '设置→关于新增手动检查更新：GitHub/国内镜像、下载并安装',
+    '修复烧土豆脚本加载失败：绝对路径、自动补载、错误日志与重试' 
+  ]},
+  { version:'3.69', date:'2026-12-02', requireReConsent:false, summary:[
+    '设置→关于新增手动检查更新：GitHub 直连/国内镜像、下载并安装更新' 
+  ]},
   { version:'3.68', date:'2026-12-02', requireReConsent:false, summary:[
     '修复烧土豆打不开/无进度条：入口兜底、脚本动态补载、脚本缓存版本号' 
   ]},
@@ -12295,7 +12423,7 @@ function ensureTermsConsent(){
   }
 })();
 </script>
-<script src="js/potato-game.js?v=3.68"></script>
-<script src="js/menu-modules.js?v=3.68"></script>
+<script src="/js/potato-game.js?v=3.70"></script>
+<script src="/js/menu-modules.js?v=3.70"></script>
 </body>
 </html>
