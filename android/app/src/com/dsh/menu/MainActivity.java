@@ -2892,6 +2892,19 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void vibrate(final int ms) {
+            try {
+                android.os.Vibrator v = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
+                if (v == null || !v.hasVibrator()) return;
+                if (android.os.Build.VERSION.SDK_INT >= 26) {
+                    v.vibrate(android.os.VibrationEffect.createOneShot(Math.max(10, Math.min(300, ms)), android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+                } else {
+                    v.vibrate(Math.max(10, Math.min(300, ms)));
+                }
+            } catch (Throwable ignored) { }
+        }
+
+        @JavascriptInterface
         public void speakText(final String text) {
             runOnUiThread(new Runnable() {
                 public void run() {

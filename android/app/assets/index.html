@@ -756,7 +756,7 @@ body.terms-blocked{overflow:hidden}
     <div class="row" style="margin:0 0 6px">
       <h3 style="margin:0;font-size:17px">汉娜沙县小吃</h3>
       <span class="sp"></span>
-      <button class="mini" id="potatoBgmBtn" type="button" title="背景音乐：沙威玛传奇纯享版 · 草履虫科萊特">♪</button>
+      <button class="mini" id="potatoBgmBtn" type="button" title="原创主题曲开关">♪</button>
       <button class="mini" id="potatoClose" type="button">关闭</button>
     </div>
     <div class="potato-loading" id="potatoLoading">
@@ -11979,7 +11979,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.88';
+const APP_VERSION_FALLBACK = '3.89';
 
 function getAppVersionKey(){
   let version = '';
@@ -11990,6 +11990,10 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.89', date:'2026-12-02', requireReConsent:false, summary:[
+    '移除第三方 MP3，改为原创 8bit 中东风主题曲合成',
+    '保留指定顾客名单与像素风贴图' 
+  ]},
   { version:'3.88', date:'2026-12-02', requireReConsent:false, summary:[
     '新增主题曲背景音乐（本地 MP3，可在游戏内开关）',
     '顾客名单改为指定角色：想吃里脊饼喵/莫檩/臭鼬/社长/vol/狐叔/空谷幽兰' 
@@ -12761,61 +12765,72 @@ function ensureTermsConsent(){
 
 
 
-  let bgmTimer = null, bgmMaster = null, bgmIdx = 0, bgmAudio = null;
-  const BGM_MELODY = [262,330,392,523,392,330,294,392,262,330,440,523,440,392,330,294];
+  let bgmTimer = null, bgmMaster = null, bgmIdx = 0;
+  // 原创主题曲：中东音阶 + 8bit 旋律，参考沙威玛经营小游戏的欢快节奏，不复制原曲旋律。
+  const BGM_MELODY = [293.66,369.99,440.00,392.00,369.99,311.13,293.66,220.00,
+                      293.66,369.99,466.16,440.00,392.00,369.99,311.13,293.66,
+                      220.00,293.66,369.99,392.00,440.00,466.16,523.25,440.00,
+                      392.00,369.99,311.13,293.66,311.13,369.99,392.00,293.66];
+  const BGM_BASS = [146.83,146.83,220.00,220.00,233.08,233.08,196.00,196.00];
   function startSynthBgm(){
     if(!save.bgmOn || bgmTimer) return;
     try{
       if(!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
       if(audio.state === 'suspended') audio.resume();
-      if(!bgmMaster){ bgmMaster = audio.createGain(); bgmMaster.gain.value = 0.035; bgmMaster.connect(audio.destination); }
+      if(!bgmMaster){ bgmMaster = audio.createGain(); bgmMaster.gain.value = 0.05; bgmMaster.connect(audio.destination); }
+      let noiseBuf = null;
+      try{
+        noiseBuf = audio.createBuffer(1, audio.sampleRate * 0.08, audio.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for(let i=0;i<d.length;i++) d[i] = Math.random()*2-1;
+      }catch(e){}
       const tick = ()=>{
         if(!save.bgmOn || !audio || !bgmMaster) return;
         try{
-          const t = audio.currentTime;
-          const f = BGM_MELODY[bgmIdx % BGM_MELODY.length];
+          const t = audio.currentTime, step = bgmIdx % 32;
+          const f = BGM_MELODY[step];
           const o = audio.createOscillator(), g = audio.createGain();
-          o.type = 'triangle'; o.frequency.value = f;
+          o.type = step % 4 === 0 ? 'square' : 'triangle'; o.frequency.value = f;
           g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(0.9, t + 0.03);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
-          o.connect(g); g.connect(bgmMaster); o.start(t); o.stop(t + 0.36);
-          if(bgmIdx % 4 === 0){
+          g.gain.exponentialRampToValueAtTime(step % 4 === 0 ? 0.7 : 0.45, t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+          o.connect(g); g.connect(bgmMaster); o.start(t); o.stop(t + 0.25);
+          if(step % 4 === 0){
             const b = audio.createOscillator(), bg = audio.createGain();
-            b.type = 'sine'; b.frequency.value = f / 2;
-            bg.gain.setValueAtTime(0.0001, t); bg.gain.exponentialRampToValueAtTime(0.45, t+0.05); bg.gain.exponentialRampToValueAtTime(0.0001,t+0.65);
-            b.connect(bg); bg.connect(bgmMaster); b.start(t); b.stop(t+0.7);
+            b.type = 'sine'; b.frequency.value = BGM_BASS[(step/4)|0];
+            bg.gain.setValueAtTime(0.0001, t); bg.gain.exponentialRampToValueAtTime(0.6, t+0.03); bg.gain.exponentialRampToValueAtTime(0.0001,t+0.7);
+            b.connect(bg); bg.connect(bgmMaster); b.start(t); b.stop(t+0.75);
+          }
+          if(step % 2 === 0){
+            const k = audio.createOscillator(), kg = audio.createGain();
+            k.type='sine'; k.frequency.setValueAtTime(120,t); k.frequency.exponentialRampToValueAtTime(50,t+0.12);
+            kg.gain.setValueAtTime(0.55,t); kg.gain.exponentialRampToValueAtTime(0.0001,t+0.14);
+            k.connect(kg); kg.connect(bgmMaster); k.start(t); k.stop(t+0.16);
+          }
+          if(noiseBuf && step % 2 === 1){
+            const n = audio.createBufferSource(), ng = audio.createGain(), hp = audio.createBiquadFilter();
+            n.buffer = noiseBuf; hp.type='highpass'; hp.frequency.value=5000;
+            ng.gain.setValueAtTime(0.08,t); ng.gain.exponentialRampToValueAtTime(0.0001,t+0.06);
+            n.connect(hp); hp.connect(ng); ng.connect(bgmMaster); n.start(t); n.stop(t+0.08);
           }
           bgmIdx++;
         }catch(e){}
       };
       tick();
-      bgmTimer = setInterval(tick, 380);
+      bgmTimer = setInterval(tick, 240);
     }catch(e){}
   }
   function startBgm(){
     if(!save.bgmOn) return;
-    try{
-      if(!bgmAudio){
-        bgmAudio = new Audio('/audio/theme.mp3?v=3.88');
-        bgmAudio.loop = true;
-        bgmAudio.volume = 0.35;
-        bgmAudio.preload = 'auto';
-      }
-      if(bgmAudio.paused){
-        const pr = bgmAudio.play();
-        if(pr && pr.catch) pr.catch(()=>{ try{ startSynthBgm(); }catch(e){} });
-      }
-    }catch(e){ try{ startSynthBgm(); }catch(e2){} }
+    startSynthBgm();
   }
   function stopBgm(){
-    if(bgmAudio){ try{ bgmAudio.pause(); bgmAudio.currentTime = 0; }catch(e){} }
     if(bgmTimer){ clearInterval(bgmTimer); bgmTimer=null; }
     if(bgmMaster){ try{ bgmMaster.disconnect(); }catch(e){} bgmMaster=null; }
   }
   function updateBgmBtn(){
     const btn = document.getElementById('potatoBgmBtn');
-    if(btn){ btn.classList.toggle('on', !!save.bgmOn); btn.title = save.bgmOn ? '关闭背景音乐' : '开启背景音乐'; btn.style.opacity = save.bgmOn ? '1' : '.45'; }
+    if(btn){ btn.classList.toggle('on', !!save.bgmOn); btn.title = save.bgmOn ? '关闭原创主题曲' : '开启原创主题曲'; btn.style.opacity = save.bgmOn ? '1' : '.45'; }
   }
   function toggleBgm(){
     save.bgmOn = !save.bgmOn; persist();
@@ -13016,7 +13031,7 @@ function ensureTermsConsent(){
   function restStart(auto){
     rest = {day:1, served:0, customers:[], tray:[], ready:null,
       fryer:{busy:false,t:0,dish:null}, steamer:{busy:false,t:0,dish:null},
-      auto:!!auto, autoCd:0.6, autoStep:'idle', paused:false, msg:'点击原料放到托盘，再点炸锅/蒸锅', msgT:4, nextCustomer:0};
+      auto:!!auto, autoCd:0.6, autoStep:'idle', paused:false, gunMode:false, gunCd:0, shardsFx:[], msg:'点击原料放到托盘，再点炸锅/蒸锅', msgT:4, nextCustomer:0};
     if(!save.restUpgrades) save.restUpgrades={speed:0,tray:0,queue:0,patience:0,auto:false};
     for(let i=0;i<2;i++) restSpawn();
     screen='rest';
@@ -13177,12 +13192,14 @@ function ensureTermsConsent(){
     if(rest.gunCd>0) return restMsg('枪还在冷却');
     const c=rest.customers[i]; if(!c) return;
     rest.gunCd=0.65;
+    if(!rest.shardsFx) rest.shardsFx=[];
     rest.customers.splice(i,1);
     const gain=1 + (Math.random()<0.3?1:0);
     save.shards=(save.shards||0)+gain; persist();
     for(let k=0;k<8;k++) rest.shardsFx.push({x:225+60, y:88+i*56+20, vx:(Math.random()-0.5)*160, vy:-Math.random()*120, life:0.7});
     restMsg('顾客变成土豆碎片 +'+gain);
     sfx('burn');
+    try{ if(navigator.vibrate) navigator.vibrate([35,25,65]); else if(window.AndroidBridge && AndroidBridge.vibrate) AndroidBridge.vibrate(80); }catch(e){}
   }
 
   function drawRestaurant(){
@@ -13291,7 +13308,7 @@ function ensureTermsConsent(){
     button('tutorial','查看引导',70,524,220,32,'#6d4a35');
     button('story','开场剧情',70,560,220,32,'#8a5a2b');
     button('reset','清除存档',70,600,220,24,'#4a3930');
-    drawText('主题曲：沙威玛传奇纯享版 · 草履虫科萊特', W/2, 632, 8, '#9f876d');
+    drawText('原创主题曲 · 中东8bit风格', W/2, 632, 8, '#9f876d');
   }
 
   function drawGame(){
@@ -13614,7 +13631,7 @@ function ensureTermsConsent(){
     if(id === 'trashready'){ if(rest && rest.ready){ rest.ready=null; restMsg('成品已丢进垃圾桶'); } return; }
     if(id.startsWith('trashm:')){ if(rest){ const m=rest[id.slice(7)]; if(m && m.ready){ m.ready=null; restMsg('成品已丢进垃圾桶'); } } return; }
     if(id === 'recipes'){ showRecipes(); return; }
-    if(id === 'gunmode'){ if(rest){ rest.gunMode=!rest.gunMode; restMsg(rest.gunMode?'枪已上膛：点顾客击毙':'已收枪'); } return; }
+    if(id === 'gunmode'){ if(rest){ rest.gunMode=!rest.gunMode; restMsg(rest.gunMode?'枪已上膛：点顾客击毙':'已收枪'); try{ if(navigator.vibrate) navigator.vibrate(25); }catch(e){} } return; }
     if(id === 'gunup'){ screen='gunup'; return; }
     if(id === 'buygun'){ const cost=[3,8,15][Math.min(2,save.gunLevel||0)]; if((save.gunLevel||0)>=3){ toast('枪械已满级'); return; } if((save.shards||0)<cost){ toast('碎片不足，还需 '+(cost-(save.shards||0))); return; } save.shards-=cost; save.gunLevel=(save.gunLevel||0)+1; persist(); toast('枪械外观升级：'+GUN_SKINS[save.gunLevel].name); return; }
     if(id === 'autooff'){ autoMode=false; save.autoMode=false; persist(); setMessage('已停止自动，可手动控温',1.5); return; }
