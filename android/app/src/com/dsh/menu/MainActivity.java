@@ -3500,6 +3500,7 @@ public class MainActivity extends Activity {
         }
         downloadCancelled = false;
         lastDownloadNotify = 0;
+        try { DownloadService.start(this, name == null ? "文件" : name); } catch (Throwable ignored) { }
         final int count = Math.max(1, Math.min(8, threads));
         final String safe = sanitizeFileName(
                 (name == null || name.trim().isEmpty()) ? downloadNameFromUrl(url) : name,
@@ -3532,6 +3533,7 @@ public class MainActivity extends Activity {
                     notifyDownload(false, "", safe, message);
                 } finally {
                     if (temp != null) temp.delete();
+                    try { DownloadService.stop(MainActivity.this); } catch (Throwable ignored) { }
                 }
             }
         }).start();

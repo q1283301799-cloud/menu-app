@@ -1296,6 +1296,7 @@ body.terms-blocked{overflow:hidden}
         <button class="btn" id="dlOpenDir" style="flex:0 0 auto" type="button">打开目录</button>
       </div>
       <button class="btn primary block" id="dlStart" type="button">开始下载</button>
+      <p class="hint" style="margin:8px 0 0">多线程下载使用前台服务保活，可切到后台；通知栏会显示“后台下载中”。</p>
       <div id="dlProgressWrap" style="display:none">
         <div class="tool-progress"><div id="dlProgressBar"></div></div>
         <div class="tool-status" id="dlProgressText"></div>
@@ -1323,7 +1324,7 @@ body.terms-blocked{overflow:hidden}
       <button class="btn danger block" id="btCancel" type="button" style="display:none;margin-top:8px">取消 P2P</button>
       <div class="tool-status" id="btStatus"></div>
       <p class="hint" style="margin:8px 0 0">
-        内置 libtorrent4j，通过 Tracker / DHT 下载磁力或种子。文件保存到 App 的 Downloads/menu-p2p；P2P 需要保持 App 在前台，下载完成前不要锁屏或清理后台。
+        内置 libtorrent4j，通过 Tracker / DHT 下载磁力或种子。文件保存到 App 的 Downloads/menu-p2p；P2P 使用前台服务保活，可切到后台，但不要强行停止 App 或清理后台。
       </p>
     </div>
 
@@ -1410,7 +1411,7 @@ body.terms-blocked{overflow:hidden}
       </div>
       <button class="btn block" id="musicFloatShow" type="button" style="display:none;margin-bottom:10px">显示悬浮唱片播放器</button>
       <button class="btn block" id="musicShuffle" type="button" style="margin-bottom:10px">随机播放：关</button>
-      <label>音量 <span class="hint" id="musicVolumeInfo">跟随系统媒体音量</span>
+      <label>音量 <span class="hint" id="musicVolumeInfo">软件内独立音量</span>
         <input type="range" id="musicVolume" min="0" max="100" value="55">
       </label>
       <label>播放模式
@@ -9419,7 +9420,7 @@ async function ensureP2PWarning(){
   if(safeLS.get('p2p-warning-v1')) return true;
   const ok = await confirmDanger(
     'P2P 下载提示',
-    'P2P 会连接 Tracker、DHT 和 Peer，你的 IP 可能对对方可见；请只下载你有权获取的内容。P2P 需要保持 App 前台，锁屏或清理后台可能中断。',
+    'P2P 会连接 Tracker、DHT 和 Peer，你的 IP 可能对对方可见；请只下载你有权获取的内容。P2P 使用前台服务保活，可切后台；强行停止 App 会中断。',
     '我已了解，继续'
   );
   if(ok) safeLS.set('p2p-warning-v1', '1');
@@ -10283,7 +10284,7 @@ async function playMusic(){
     const audioEl = musicAudio;
     audioEl.preload = 'auto';
     audioEl.loop = (appCfg.musicLoopMode || 'list') === 'single';
-    audioEl.volume = (window.AndroidBridge && AndroidBridge.setMediaVolume) ? 1 : ((+$('#musicVolume')?.value || 55) / 100);
+    audioEl.volume = (+$('#musicVolume')?.value || 55) / 100;
     audioEl.onerror = ()=>{
       if(musicAudio !== audioEl) return;
       musicPlaying = false;
@@ -10412,25 +10413,12 @@ $('#musicShuffle').onclick = ()=>{
 };
 $('#musicVolume').oninput = ()=>{
   const percent = Math.max(0, Math.min(100, +$('#musicVolume').value || 0));
-  if(window.AndroidBridge && AndroidBridge.setMediaVolume){
-    try{ AndroidBridge.setMediaVolume(percent); }catch(e){}
-  }else if(musicAudio){
-    musicAudio.volume = percent / 100;
-  }
+  if(musicAudio) musicAudio.volume = percent / 100;
   const info = $('#musicVolumeInfo');
-  if(info) info.textContent = '系统媒体音量 ' + percent + '%';
+  if(info) info.textContent = '软件内音量 ' + percent + '%';
 };
-function syncSystemVolume(percent){
-  const p = Math.max(0, Math.min(100, Number(percent) || 0));
-  const slider = $('#musicVolume'), info = $('#musicVolumeInfo');
-  if(slider) slider.value = p;
-  if(info) info.textContent = '系统媒体音量 ' + p + '%';
-  if(musicAudio) musicAudio.volume = 1;
-}
-window.onNativeVolumeChanged = function(percent){ syncSystemVolume(percent); };
-if(window.AndroidBridge && AndroidBridge.getMediaVolume){
-  try{ syncSystemVolume(AndroidBridge.getMediaVolume()); }catch(e){}
-}
+// 系统音量变化不再回写歌曲音量；歌曲使用独立音量。
+window.onNativeVolumeChanged = function(){};
 let musicSleepTimer = null;
 let musicMediaSessionReady = false;
 function setMusicSleep(minutes){
@@ -11632,7 +11620,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.65';
+const APP_VERSION_FALLBACK = '3.66';
 
 function getAppVersionKey(){
   let version = '';
@@ -11643,6 +11631,11 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.66', date:'2026-12-02', requireReConsent:false, summary:[
+    '歌曲音量回退为软件内独立控制，不再改系统媒体音量',
+    '多线程下载新增前台服务，支持切后台继续下载',
+    'P2P 前台服务说明更新' 
+  ]},
   { version:'3.65', date:'2026-12-02', requireReConsent:false, summary:[
     '菜单栏新增神秘土豆入口，直接打开烧土豆',
     '返回键：二级标签一键回到所属大标签，并清除备忘标签筛选' 

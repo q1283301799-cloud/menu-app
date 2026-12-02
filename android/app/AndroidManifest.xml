@@ -1,8 +1,8 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.dsh.menu"
-    android:versionCode="86"
-    android:versionName="3.65">
+    android:versionCode="87"
+    android:versionName="3.66">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
 
@@ -67,6 +67,11 @@
             android:foregroundServiceType="dataSync" />
 
         <service
+            android:name=".DownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <service
             android:name=".CookingTimerService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
@@ -76,6 +81,7 @@
         </service>
     </application>
 </manifest>
+
 
 
 
