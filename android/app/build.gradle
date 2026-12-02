@@ -1,0 +1,72 @@
+﻿plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.dsh.menu'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.dsh.menu'
+        minSdk 24
+        targetSdk 34
+        versionCode 70
+        versionName '3.49'
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['src']
+            assets.srcDirs = ['assets']
+            res.srcDirs = ['res']
+            jniLibs.srcDirs = ["$buildDir/generated/jniLibs"]
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging true
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+}
+
+dependencies {
+    implementation files('../libs/libtorrent4j-2.1.0-39.jar')
+}
+
+// libtorrent4j 的 .so 打包在 AAR/JAR 里，Gradle 不会自动从 jar 提取 jniLibs，
+// 因此构建前从本地 jar 解出两个 ABI 的 libtorrent4j.so。
+def extractJniLibs = tasks.register('extractJniLibs') {
+    doLast {
+        def outRoot = file("$buildDir/generated/jniLibs")
+        delete outRoot
+        def jars = [
+            'arm64-v8a'   : file('../libs/libtorrent4j-android-arm64-2.1.0-39.jar'),
+            'armeabi-v7a' : file('../libs/libtorrent4j-android-arm-2.1.0-39.jar')
+        ]
+        jars.each { abi, jar ->
+            if (!jar.exists()) throw new GradleException("缺少 libtorrent4j jar: ${jar}")
+            copy {
+                from zipTree(jar)
+                include "lib/${abi}/libtorrent4j.so"
+                eachFile { it.path = it.name }
+                into file("$outRoot/${abi}")
+            }
+        }
+    }
+}
+
+preBuild.dependsOn extractJniLibs
+

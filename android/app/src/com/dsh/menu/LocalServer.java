@@ -16,6 +16,8 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URLDecoder;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Serves the bundled web assets on 127.0.0.1 so the page runs on a real http origin.
@@ -37,6 +39,7 @@ final class LocalServer implements Runnable {
     private ServerSocket socket;
     private Thread thread;
     private volatile boolean running = true;
+    private final ExecutorService workers = Executors.newFixedThreadPool(6);
 
     LocalServer(AssetManager assets, String entry, File mediaDir) {
         this.assets = assets;
@@ -64,6 +67,7 @@ final class LocalServer implements Runnable {
             if (socket != null) socket.close();
         } catch (IOException ignored) {
         }
+        workers.shutdownNow();
     }
 
     @Override
@@ -72,13 +76,21 @@ final class LocalServer implements Runnable {
             Socket c = null;
             try {
                 c = socket.accept();
-                handle(c);
+                final Socket client = c;
+                workers.execute(new Runnable() {
+                    @Override
+                    public void run() {
+                        try { handle(client); }
+                        catch (Throwable ignored) { }
+                        finally {
+                            try { client.close(); } catch (IOException ignored) { }
+                        }
+                    }
+                });
             } catch (IOException e) {
                 if (!running) return;
-            } finally {
-                if (c != null) {
-                    try { c.close(); } catch (IOException ignored) { }
-                }
+            } catch (Throwable e) {
+                if (!running) return;
             }
         }
     }
