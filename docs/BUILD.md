@@ -32,7 +32,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 ## 2. 构建
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 -VersionCode 79 -VersionName "3.58"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 -VersionCode 80 -VersionName "3.59"
 ```
 
 或双击 `android\build.cmd`。
@@ -76,8 +76,8 @@ $env:MENU_KEY_PASS = "your-key-pass"
 powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
   -Keystore "D:\keys\menu-release.jks" `
   -KeyAlias "menu" `
-  -VersionCode 79 `
-  -VersionName "3.58"
+  -VersionCode 80 `
+  -VersionName "3.59"
 ```
 
 也可以直接传 `-StorePass` / `-KeyPass`，但不建议写在命令历史里。
@@ -136,6 +136,7 @@ sdkmanager "build-tools;34.0.0" "platforms;android-35"
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1
 ```
+
 
 
 
