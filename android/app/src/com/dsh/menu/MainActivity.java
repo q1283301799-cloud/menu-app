@@ -123,6 +123,7 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private LocalServer server;
+    private android.speech.tts.TextToSpeech tts;
     private ValueCallback<Uri[]> filePathCallback;
     private SharedPreferences prefs;
     private Bridge bridge;
@@ -390,6 +391,7 @@ public class MainActivity extends Activity {
         web.postDelayed(new Runnable() {
             public void run() {
                 showLastCrashIfAny();
+                handleShortcutIntent(getIntent());
             }
         }, 1200);
     }
@@ -1060,8 +1062,27 @@ public class MainActivity extends Activity {
         try { notifyJs("onNativeMemoryPressure", "80"); } catch (Throwable ignored) { }
     }
 
+    private void handleShortcutIntent(Intent intent) {
+        try {
+            if (intent == null) return;
+            String s = intent.getStringExtra("menu_shortcut");
+            if (s != null && !s.isEmpty()) {
+                notifyJs("onNativeShortcut", s);
+                intent.removeExtra("menu_shortcut");
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleShortcutIntent(intent);
+    }
+
     @Override
     protected void onDestroy() {
+        try { if (tts != null) { tts.stop(); tts.shutdown(); tts = null; } } catch (Throwable ignored) { }
         dismissImportDialog();
         stopAlarmInternal();
         stopCompassInternal();
@@ -2691,6 +2712,35 @@ public class MainActivity extends Activity {
                     });
                 }
             } catch (Throwable ignored) { }
+        }
+
+        @JavascriptInterface
+        public void speakText(final String text) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        if (tts == null) {
+                            tts = new android.speech.tts.TextToSpeech(MainActivity.this, new android.speech.tts.TextToSpeech.OnInitListener() {
+                                public void onInit(int status) {
+                                    try {
+                                        if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+                                            tts.setLanguage(java.util.Locale.CHINA);
+                                            tts.speak(text == null ? "" : text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "menu-cook");
+                                        }
+                                    } catch (Throwable ignored) { }
+                                }
+                            });
+                        } else {
+                            tts.speak(text == null ? "" : text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "menu-cook");
+                        }
+                    } catch (Throwable e) { toast("语音朗读不可用"); }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void stopSpeakText() {
+            try { if (tts != null) tts.stop(); } catch (Throwable ignored) { }
         }
 
         @JavascriptInterface
