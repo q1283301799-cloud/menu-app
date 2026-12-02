@@ -148,6 +148,7 @@ final class LocalServer implements Runnable {
         int start = 0;
         int end = total - 1;
         boolean partial = false;
+        String cache = assetPath.endsWith(".html") ? "no-cache" : "public, max-age=3600";
         if (range != null && range.startsWith("bytes=")) {
             String spec = range.substring("bytes=".length()).split(",")[0].trim();
             String[] bounds = spec.split("-", -1);
@@ -174,13 +175,13 @@ final class LocalServer implements Runnable {
                     "Accept-Ranges: bytes\r\n" +
                     "Content-Range: bytes " + start + "-" + end + "/" + total + "\r\n" +
                     "Content-Length: " + length + "\r\n" +
-                    "Cache-Control: no-store\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+                    "Cache-Control: " + cache + "\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
             out.write(data, start, length);
         } else {
             out.write(("HTTP/1.1 200 OK\r\nContent-Type: " + mime(assetPath) + "\r\n" +
                     "Accept-Ranges: bytes\r\n" +
                     "Content-Length: " + total + "\r\n" +
-                    "Cache-Control: no-store\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+                    "Cache-Control: " + cache + "\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
             out.write(data);
         }
     }
