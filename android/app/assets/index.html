@@ -11965,7 +11965,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.83';
+const APP_VERSION_FALLBACK = '3.84';
 
 function getAppVersionKey(){
   let version = '';
@@ -11976,6 +11976,10 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.84', date:'2026-12-02', requireReConsent:false, summary:[
+    '汉娜小吃摊新增顾客订单、耐心与营业额统计',
+    '新增一键自动出菜：自动控温、连续出餐、自动重开' 
+  ]},
   { version:'3.83', date:'2026-12-02', requireReConsent:false, summary:[
     '工具二级菜单新增收起按钮，可折叠/展开',
     '汉娜沙县小吃开场剧情与更名' 
@@ -12671,7 +12675,7 @@ function ensureTermsConsent(){
   let running = false, raf = 0, last = 0;
   let audio = null;
   let hits = [];
-  let power = 0.55, coldWind = 0, coldUntil = 0;
+  let power = 0.55, coldWind = 0, coldUntil = 0, autoMode = false;
   let session = null;
   let transition = 0;
 
@@ -12686,10 +12690,13 @@ function ensureTermsConsent(){
         unlockedPotato: Array.isArray(o.unlockedPotato) && o.unlockedPotato.length ? o.unlockedPotato : ['classic'],
         unlockedOven: Array.isArray(o.unlockedOven) && o.unlockedOven.length ? o.unlockedOven : ['clay'],
         tutorialDone: !!o.tutorialDone,
-        storyDone: !!o.storyDone
+        storyDone: !!o.storyDone,
+        autoMode: !!o.autoMode,
+        autoServed: Math.max(0, Number(o.autoServed)||0),
+        autoCoins: Math.max(0, Number(o.autoCoins)||0)
       };
     }catch(e){
-      return { coins:0, best:0, potatoSkin:'classic', ovenSkin:'clay', unlockedPotato:['classic'], unlockedOven:['clay'], tutorialDone:false, storyDone:false };
+      return { coins:0, best:0, potatoSkin:'classic', ovenSkin:'clay', unlockedPotato:['classic'], unlockedOven:['clay'], tutorialDone:false, storyDone:false, autoMode:false, autoServed:0, autoCoins:0 };
     }
   }
   function persist(){
@@ -12717,12 +12724,24 @@ function ensureTermsConsent(){
     }catch(e){}
   }
 
+
+  function makeOrder(){ return { name:['上班族','学生','外卖员','阿姨','摄影师'][Math.floor(Math.random()*5)], want:1 + Math.floor(Math.random()*3), left:0 }; }
+  function newCustomer(){
+    if(!session) return;
+    session.order = makeOrder();
+    session.order.left = session.order.want;
+    session.patienceMax = Math.max(28, 46 - Math.floor(session.served/6)*3);
+    session.patience = session.patienceMax;
+    session.customers++;
+  }
   function resetSession(){
     session = {
       timeLeft: 60, score: 0, combo: 0, maxCombo: 0, served: 0,
       coinsEarned: 0, potato: newPotato(), nextBonus:false, cooling: 0, nextWind: 6 + Math.random() * 5,
-      message: '', messageUntil: 0
+      message: '', messageUntil: 0,
+      customers: 0, order: makeOrder(), patience: 42, patienceMax: 42
     };
+    newCustomer();
   }
   function newPotato(bonus){
     const r = Math.random();
@@ -12748,6 +12767,18 @@ function ensureTermsConsent(){
     if(screen !== 'play' || !session) return;
     session.timeLeft -= dt;
     if(coldWind > 0) coldWind = Math.max(0, coldWind - dt);
+    if(autoMode){
+      const desired = 205;
+      power = Math.max(0, Math.min(1, (desired - 110 + (coldWind > 0 ? 85 : 0)) / 230));
+    }
+    if(session.order){
+      session.patience -= dt;
+      if(session.patience <= 0){
+        session.combo = 0; session.score = Math.max(0, session.score - 5);
+        setMessage('顾客等太久走了…', 1.5);
+        newCustomer();
+      }
+    }
     session.nextWind -= dt;
     if(session.nextWind <= 0 && coldWind <= 0){
       coldWind = 2.2; session.nextWind = 8 + Math.random() * 6;
@@ -12789,11 +12820,16 @@ function ensureTermsConsent(){
     p.state = 'perfect'; p.timer = 0.75;
     session.combo++; session.maxCombo = Math.max(session.maxCombo, session.combo);
     session.served++;
+    if(session.order && session.order.left > 0){
+      session.order.left--;
+      if(session.order.left <= 0){ session.customers++; session.patience = session.patienceMax; session.order = makeOrder(); session.order.left = session.order.want; }
+    }
     const isXL = p.size === 'xl';
     const gain = 10 + Math.min(20, (session.combo - 1) * 2) + (isXL ? 5 : 0);
     const coins = 2 + Math.floor(session.combo / 4) + (isXL ? 5 : 0);
     session.score += gain; session.coinsEarned += coins;
     save.coins += coins;
+    if(autoMode){ save.autoServed = (save.autoServed||0) + 1; save.autoCoins = (save.autoCoins||0) + coins; }
     if(session.served % 5 === 0) session.nextBonus = true;
     setMessage((isXL ? '巨无霸汉娜烧土豆！' : '汉娜烧土豆卖出！') + '+' + gain, 1.2); sfx('ready'); persist();
   }
@@ -12809,6 +12845,7 @@ function ensureTermsConsent(){
     if(session.score > save.best){ save.best = session.score; }
     persist();
     sfx('coin');
+    if(autoMode){ setTimeout(()=>{ if(autoMode){ resetSession(); screen='play'; } }, 900); }
   }
 
   function clickSound(){ sfx('click'); }
@@ -12860,11 +12897,12 @@ function ensureTermsConsent(){
     drawText('汉娜烧土豆 · 控温 · 防焦 · 出售', W/2, 148, 12, '#d8b88e');
     drawPotato(W/2, 280, 72, potatoSkin(), 'baking', Math.sin(performance.now()/600)*0.08);
     drawText('营业额 ' + save.coins + '   ·   最高 ' + save.best, W/2, 380, 15, '#f4e0be');
-    button('start','开始烤制',70,410,220,46,'#b55a28');
-    button('shop','皮肤商店',70,466,220,40,'#4f6d5a');
-    button('tutorial','查看引导',70,516,220,36,'#6d4a35');
-    button('story','开场剧情',70,562,220,36,'#8a5a2b');
-    button('reset','清除存档',70,608,220,26,'#4a3930');
+    button('start','开始烤制',70,398,220,40,'#b55a28');
+    button('auto','一键自动出菜',70,442,220,40,'#c47a24');
+    button('shop','皮肤商店',70,486,220,34,'#4f6d5a');
+    button('tutorial','查看引导',70,524,220,32,'#6d4a35');
+    button('story','开场剧情',70,560,220,32,'#8a5a2b');
+    button('reset','清除存档',70,600,220,24,'#4a3930');
   }
 
   function drawGame(){
@@ -12881,6 +12919,15 @@ function ensureTermsConsent(){
     drawText('今日得分 ' + session.score, 20, 62, 13, '#f4e0be', 'left');
     drawText('连击 x' + session.combo, W-20, 62, 14, '#ffcf6a', 'right');
     drawText('时间 ' + Math.ceil(session.timeLeft) + 's', W/2, 30, 15, '#f4e0be');
+
+    // 顾客订单
+    roundRect(18,80,W-36,66,14,'#2d1d14','#6d4c34');
+    drawText('顾客 ' + session.customers + ' · ' + (session.order ? session.order.name : '路人'), 30, 96, 12, '#ffcf6a', 'left');
+    drawText('要 ' + (session.order ? session.order.want : 1) + ' 份汉娜烧土豆', 30, 115, 12, '#f4e0be', 'left');
+    const pmax = session.patienceMax || 42;
+    roundRect(30,126,190,7,4,'#1b1210','#513724');
+    roundRect(30,126,Math.max(0,Math.min(190,190*session.patience/pmax)),7,4,'#6fbf73','#6fbf73');
+    if(autoMode){ drawText('自动经营中', 252, 116, 11, '#7fe08a', 'left'); button('autooff','停止',270,126,62,22,'#7a3d1f'); }
 
     // oven
     const oven = ovenSkin();
@@ -12962,8 +13009,9 @@ function ensureTermsConsent(){
     drawText('汉娜烧土豆 · 结算', W/2, 120, 24, '#ffd98a');
     drawText('得分 ' + session.score, W/2, 190, 24, '#f4e0be');
     drawText('最高 ' + save.best, W/2, 230, 16, '#bda58b');
-    drawText('卖出 ' + session.served + ' 份 · 最高连击 ' + session.maxCombo, W/2, 270, 15, '#f0d6aa');
-    drawText('本局营业额 +' + session.coinsEarned, W/2, 305, 16, '#ffe2a8');
+    drawText('卖出 ' + session.served + ' 份 · 顾客 ' + session.customers + ' 位', W/2, 265, 14, '#f0d6aa');
+    drawText('最高连击 ' + session.maxCombo + (autoMode ? ' · 自动经营中' : ''), W/2, 288, 12, '#bda58b');
+    drawText('本局营业额 +' + session.coinsEarned, W/2, 315, 15, '#ffe2a8');
     drawPotato(W/2, 400, 60, potatoSkin(), 'perfect', 0);
     button('retry','再烤一局',70,470,220,50,'#b55a28');
     button('shop','皮肤商店',70,535,220,44,'#4f6d5a');
@@ -13161,7 +13209,9 @@ function ensureTermsConsent(){
 
   function handle(id){
     clickSound();
-    if(id === 'start'){ resetSession(); screen='play'; return; }
+    if(id === 'start'){ autoMode=false; save.autoMode=false; persist(); resetSession(); screen='play'; return; }
+    if(id === 'auto'){ autoMode=true; save.autoMode=true; persist(); resetSession(); screen='play'; setMessage('一键自动出菜启动',2); return; }
+    if(id === 'autooff'){ autoMode=false; save.autoMode=false; persist(); setMessage('已停止自动，可手动控温',1.5); return; }
     if(id === 'end'){ if(screen === 'play') finish(); return; }
     if(id === 'retry'){ resetSession(); screen='play'; return; }
     if(id === 'menu'){ screen='menu'; return; }
