@@ -1205,6 +1205,18 @@ body.terms-blocked{overflow:hidden}
       <div id="versionList" class="body-history" style="max-height:220px"></div>
     </div>
 
+    <div class="card tools-card" data-tool-group="utility" id="recommendCard" style="margin-top:12px">
+      <h4 style="margin:0 0 8px;font-size:16px">推荐游戏</h4>
+      <p class="hint" style="margin:0 0 10px">以下游戏均由第三方作者制作，<b>不是本应用作者制作</b>，版权归原作者所有。点击后用系统浏览器打开。</p>
+      <div id="recommendList" class="body-history">
+        <div class="body-row"><b>土豆 Epic</b><span class="memo-meta">原作者：土豆味小哲有问题的红河</span><span class="sp"></span><a class="btn sm" href="https://www.bilibili.com/toy/potatoepic" rel="noopener">打开</a></div>
+        <div class="body-row"><b>Opus MC</b><span class="memo-meta">原作者：土豆味小哲有问题的红河</span><span class="sp"></span><a class="btn sm" href="https://www.bilibili.com/toy/OpusMC" rel="noopener">打开</a></div>
+        <div class="body-row"><b>toytoy</b><span class="memo-meta">原作者：MARK__33</span><span class="sp"></span><a class="btn sm" href="https://www.bilibili.com/toy/toytoy/index.html" rel="noopener">打开</a></div>
+        <div class="body-row"><b>Small Magic</b><span class="memo-meta">原作者：麻辣腐竹</span><span class="sp"></span><a class="btn sm" href="https://patch.gg/play/blendi/small-magic" rel="noopener">打开</a></div>
+      </div>
+      <p class="hint" style="margin:8px 0 0">声明：本应用仅提供外部链接，不托管、不修改、不声称拥有上述游戏；游戏内容与安全由对应平台和原作者负责。</p>
+    </div>
+
     <div class="card tools-card" data-tool-group="utility" id="exportCard" style="margin-top:12px">
       <h4 style="margin:0 0 8px;font-size:16px">导出与数据安全</h4>
       <div class="row" style="flex-wrap:wrap;gap:8px">
@@ -11813,7 +11825,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.72';
+const APP_VERSION_FALLBACK = '3.73';
 
 function getAppVersionKey(){
   let version = '';
@@ -11824,6 +11836,9 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.73', date:'2026-12-02', requireReConsent:false, summary:[
+    '工具页新增推荐游戏入口，标注第三方原作者与免责声明' 
+  ]},
   { version:'3.72', date:'2026-12-02', requireReConsent:false, summary:[
     '烧土豆：完成后自动生成下一个；每 5 个出现加餐巨型土豆，额外 +5 金币',
     '新增首次进入新手引导与主菜单“查看引导”' 
