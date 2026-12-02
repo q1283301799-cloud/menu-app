@@ -1,12 +1,12 @@
-# Release v3.60
+﻿# Release v3.61
 
 | 文件 | 适用设备 | 大小 | SHA-256 |
 |---|---|---:|---|
-| `menu-v3.60-arm64.apk` | 现代 Android（arm64-v8a） | 8,816,728 | `f6690a2e5865a0b21991b9cf337d0d798ff2ba6449c4aa060c457a1d73540ed7` |
-| `menu-v3.60-armv7.apk` | 32 位老设备（armeabi-v7a） | 8,026,202 | `f1919df829efcc27f7ec9897293e5ad98aa2b0ab3c2b1678e6e886ec6b0e8b0e` |
-| `menu-v3.60-universal.apk` | 兼容备用 | 14,239,909 | `40776bdb9a2da7dfba7dfc69b52bbb8540175bbf7fbbe6ac855addf1f8d335b8` |
+| `menu-v3.61-arm64.apk` | 现代 Android（arm64-v8a） | 8,816,728 | `ea028334b0470411fc3053511702b2d06e3dbddd4d21c4581c6b7af1bbd4dbaa` |
+| `menu-v3.61-armv7.apk` | 32 位老设备（armeabi-v7a） | 8,026,202 | `f1919df829efcc27f7ec9897293e5ad98aa2b0ab3c2b1678e6e886ec6b0e8b0e` |
+| `menu-v3.61-universal.apk` | 兼容备用 | 14,239,909 | `40776bdb9a2da7dfba7dfc69b52bbb8540175bbf7fbbe6ac855addf1f8d335b8` |
 
-- 版本：3.60（versionCode 81）
+- 版本：3.61（versionCode 82）
 - arm64 / armv7 均低于 10MB
 
 ## 新增
@@ -62,3 +62,4 @@
 未真机验证：系统 TTS、桌面小组件、快捷方式、回收站恢复。
 
 > APK 使用维护者固定签名。
+

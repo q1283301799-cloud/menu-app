@@ -8185,30 +8185,12 @@ $('#memoList').addEventListener('click', async e=>{
     const memo = state.memos.find(m=>m.id===del.dataset.memoDel);
     if(!memo) return;
     const first = await confirmDanger('删除备忘',
-      `确定删除「${memo.title}」？保存到磁盘的文件也会一起删除。`, '继续');
+      `「${memo.title}」会移入回收站，可在工具页恢复。`, '移入回收站');
     if(!first) return;
-    const second = await confirmDanger('再次确认删除',
-      '磁盘文件删除后不可恢复。请再次确认：同时删除备忘和磁盘文件。', '确认删除');
-    if(!second) return;
-    pushSnapshot('删除备忘前');
-    let disk = { ok:true, deleted:false };
-    if(memo.path || memo.uri){
-      if(window.AndroidBridge && AndroidBridge.deleteMemo){
-        disk = bridgeImageCall('deleteMemo', memo.uri || '', memo.path || '', memo.fileName || '');
-      }else if(/浏览器下载|^下载$/.test(memo.path || '')){
-        disk = { ok:true, deleted:false };
-      }else{
-        disk = { ok:false, error:'当前环境不支持删除磁盘文件' };
-      }
-    }
-    if(!disk.ok){
-      toast('磁盘文件删除失败，备忘未删除：' + (disk.error || '未知错误'));
-      return;
-    }
     try{ if(typeof window.mmTrashPut === 'function') window.mmTrashPut('memo', memo); }catch(e){}
     state.memos = state.memos.filter(m=>m.id!==del.dataset.memoDel);
     save(); renderMemos();
-    toast(disk.deleted ? '备忘和磁盘文件已删除' : '备忘已删除（磁盘文件未找到）');
+    toast('备忘已移入回收站');
   }
 });
 
@@ -11592,7 +11574,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.60';
+const APP_VERSION_FALLBACK = '3.61';
 
 function getAppVersionKey(){
   let version = '';
@@ -11603,6 +11585,11 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.61', date:'2026-12-02', requireReConsent:false, summary:[
+    '回收站恢复链路修复：备忘/菜品彻底删除时才清理磁盘媒体',
+    '诊断包错误历史读取修复',
+    '发布自检与构建再次复核' 
+  ]},
   { version:'3.60', date:'2026-12-02', requireReConsent:false, summary:[
     '新增回收站：菜品/备忘/日记可恢复或彻底删除',
     '新增剩菜/备餐记录与到期提示',

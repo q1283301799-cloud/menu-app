@@ -10,8 +10,8 @@ android {
         applicationId 'com.dsh.menu'
         minSdk 24
         targetSdk 34
-        versionCode 81
-        versionName '3.60'
+        versionCode 82
+        versionName '3.61'
     }
 
     sourceSets {
@@ -69,6 +69,7 @@ def extractJniLibs = tasks.register('extractJniLibs') {
 }
 
 preBuild.dependsOn extractJniLibs
+
 
 
 

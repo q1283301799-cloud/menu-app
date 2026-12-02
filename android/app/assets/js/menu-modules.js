@@ -978,6 +978,11 @@
       state.trash=state.trash.filter(x=>x.id!==t.id); save(); renderTrash(); if(typeof renderDishes==='function') renderDishes(); if(typeof renderMemos==='function') renderMemos(); renderDiary(); toast('已恢复');
     });
     box.querySelectorAll('[data-trash-del]').forEach(b=>b.onclick=()=>{
+      const t=state.trash.find(x=>x.id===b.dataset.trashDel);
+      try{
+        if(t && t.type==='dish' && typeof cleanupDishMedia==='function') cleanupDishMedia(t.data, state.dishes||[]);
+        if(t && t.type==='memo' && t.data && (t.data.path||t.data.uri) && window.AndroidBridge && AndroidBridge.deleteMemo){ AndroidBridge.deleteMemo(t.data.uri||'', t.data.path||'', t.data.fileName||''); }
+      }catch(e){}
       state.trash=state.trash.filter(x=>x.id!==b.dataset.trashDel); save(); renderTrash(); toast('已彻底删除');
     });
   }
@@ -1026,7 +1031,7 @@
     exportText('购物清单_'+today()+'.txt',text,'download');
   }
   function exportDiagnostics(){
-    const diag={version:(typeof APP_VERSION_FALLBACK!=='undefined'?APP_VERSION_FALLBACK:''),generatedAt:new Date().toISOString(),counts:{dishes:(state.dishes||[]).length,memos:(state.memos||[]).length,diary:(state.diary||[]).length,trash:(state.trash||[]).length},errors:(window.errorHistory||[]).slice(-50),ua:navigator.userAgent};
+    const diag={version:(typeof APP_VERSION_FALLBACK!=='undefined'?APP_VERSION_FALLBACK:''),generatedAt:new Date().toISOString(),counts:{dishes:(state.dishes||[]).length,memos:(state.memos||[]).length,diary:(state.diary||[]).length,trash:(state.trash||[]).length},errors:(typeof errorHistory!=='undefined'?errorHistory:[]).slice(-50),ua:navigator.userAgent};
     exportText('诊断包_'+today()+'.json',JSON.stringify(diag,null,2),'download');
   }
   function renderDataSafety(){
