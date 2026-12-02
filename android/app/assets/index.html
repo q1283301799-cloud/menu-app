@@ -59,7 +59,11 @@ h1::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc
 .seg.nav-collapsed #navToggle{grid-column:1/-1;min-height:36px}
 .seg .seg-action{font-size:15px;color:var(--faint);padding:7px 2px}
 .seg .seg-action:hover{color:var(--accent)}
-.tools-subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;position:relative;z-index:19;width:100%}
+.tools-subrow{display:flex;align-items:flex-start;gap:6px;margin:0 0 12px}
+.tools-subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0;position:relative;z-index:19;flex:1;min-width:0}
+.tools-subpin{flex:0 0 auto;width:36px;height:36px;border:1px solid var(--line2);background:var(--card);color:var(--faint);border-radius:10px;font-size:15px;cursor:pointer;position:relative;z-index:20}
+.tools-subpin.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.tools-subrow.sub-pinned{position:sticky;top:calc(6px + env(safe-area-inset-top) + 50px);z-index:18;background:color-mix(in srgb,var(--bg) 94%,transparent);padding:5px 0;margin-top:-5px;border-radius:10px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .tools-subtabs[hidden]{display:none}
 .tools-subtab{border:1px solid var(--line2);background:var(--card);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:12px;font-family:inherit;cursor:pointer;min-height:34px}
 .tools-subtab.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
@@ -1134,7 +1138,10 @@ body.terms-blocked{overflow:hidden}
         <button class="tools-tab" type="button" data-tools-tab="music">音乐</button>
       </div>
     </div>
-    <div class="tools-subtabs" id="toolsSubTabs" hidden></div>
+    <div class="tools-subrow" id="toolsSubRow">
+      <div class="tools-subtabs" id="toolsSubTabs" hidden></div>
+      <button class="tools-subpin" id="toolsSubPin" type="button" title="固定二级工具菜单" aria-label="固定二级工具菜单" hidden>📌</button>
+    </div>
 
     <div class="card tools-card" id="hardwareCard">
       <div class="row" style="margin:0 0 8px">
@@ -11310,10 +11317,14 @@ function initToolsGroups(){
 function renderToolsSubTabs(active){
   const bar = $('#toolsSubTabs');
   if(!bar) return;
-  if(active === 'all'){ bar.hidden = true; bar.innerHTML = ''; return; }
+  const pin = $('#toolsSubPin'); const row = $('#toolsSubRow');
+  if(active === 'all'){ bar.hidden = true; bar.innerHTML = ''; if(pin) pin.hidden = true; if(row) row.classList.remove('sub-pinned'); return; }
   const cards = $$('#v-tools > .tools-card').filter(c=>!c.hidden && c.dataset.toolGroup === active);
-  if(!cards.length){ bar.hidden = true; bar.innerHTML = ''; return; }
+  if(!cards.length){ bar.hidden = true; bar.innerHTML = ''; if(pin) pin.hidden = true; if(row) row.classList.remove('sub-pinned'); return; }
   bar.hidden = false;
+  if(pin) pin.hidden = false;
+  if(row){ row.classList.toggle('sub-pinned', !!appCfg.toolsSubPinned); }
+  if(pin) pin.classList.toggle('on', !!appCfg.toolsSubPinned);
   bar.innerHTML = cards.map((c,i)=>{
     const title = c.querySelector('h4') ? c.querySelector('h4').textContent.trim() : '功能';
     return `<button class="tools-subtab ${i===0?'on':''}" type="button" data-tool-sub="${i}">${esc(title)}</button>`;
@@ -11341,6 +11352,12 @@ function switchToolsTab(tab){
 $('#toolsTabs').addEventListener('click', e=>{
   const btn = e.target.closest('[data-tools-tab]');
   if(btn) switchToolsTab(btn.dataset.toolsTab);
+});
+$('#toolsSubPin') && ($('#toolsSubPin').onclick = ()=>{
+  appCfg.toolsSubPinned = !appCfg.toolsSubPinned;
+  saveCfg();
+  renderToolsSubTabs(appCfg.toolsTab || 'all');
+  toast(appCfg.toolsSubPinned ? '已固定工具二级菜单' : '已取消固定');
 });
 function initSettingsOverlay(){
   const lang = $('#settingsLang');
@@ -11917,7 +11934,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.80';
+const APP_VERSION_FALLBACK = '3.81';
 
 function getAppVersionKey(){
   let version = '';
@@ -11928,6 +11945,9 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.81', date:'2026-12-02', requireReConsent:false, summary:[
+    '工具二级菜单新增固定图标，可吸顶固定' 
+  ]},
   { version:'3.80', date:'2026-12-02', requireReConsent:false, summary:[
     '工具二级菜单移到一级菜单下一行，一级栏保持吸顶' 
   ]},
