@@ -11254,10 +11254,47 @@ $('#settingsOverlay').addEventListener('click', e=>{
   if(e.target === $('#settingsOverlay')) closeSettings();
 });
 $('#toolsSettingsBtn').onclick = ()=>openSettings('general');
-$('#mysteryBtn').onclick = ()=>{
-  if(typeof window.openPotatoGame === 'function') window.openPotatoGame();
-  else toast('神秘入口加载中…');
+function showPotatoBootError(msg){
+  const loading = $('#potatoLoading');
+  if(loading){
+    loading.hidden = false;
+    const title = loading.querySelector('.potato-loading-title');
+    if(title) title.textContent = msg || '游戏加载失败';
+    const pct = $('#potatoLoadingPct'); if(pct) pct.textContent = '请重试或重启 App';
+  }
+}
+window.launchPotatoGame = function(){
+  const overlay = $('#potatoGame');
+  if(!overlay){ toast('游戏入口不存在'); return; }
+  overlay.hidden = false;
+  const loading = $('#potatoLoading');
+  if(loading){
+    loading.hidden = false;
+    const title = loading.querySelector('.potato-loading-title');
+    if(title) title.textContent = '正在点火…';
+    const bar = $('#potatoLoadingBar'); if(bar) bar.style.width = '6%';
+    const pct = $('#potatoLoadingPct'); if(pct) pct.textContent = '6%';
+  }
+  if(typeof window.openPotatoGame === 'function'){
+    try{ window.openPotatoGame(); }catch(e){ log.error('烧土豆打开失败: ' + (e.message||e)); showPotatoBootError('游戏打开失败'); }
+    return;
+  }
+  // 脚本未加载/被旧缓存影响时，动态补载一次
+  const old = document.getElementById('potatoGameScript');
+  if(old) old.remove();
+  const sc = document.createElement('script');
+  sc.id = 'potatoGameScript';
+  sc.src = 'js/potato-game.js?retry=' + Date.now();
+  sc.onload = ()=>{
+    if(typeof window.openPotatoGame === 'function'){
+      try{ window.openPotatoGame(); }catch(e){ showPotatoBootError('游戏初始化失败'); }
+    }else showPotatoBootError('游戏脚本不完整');
+  };
+  sc.onerror = ()=>showPotatoBootError('游戏脚本加载失败');
+  document.body.appendChild(sc);
 };
+window.closePotatoGame = window.closePotatoGame || function(){ const o=$('#potatoGame'); if(o) o.hidden=true; };
+$('#mysteryBtn').onclick = ()=>window.launchPotatoGame();
 
 function hardwareFallback(){
   const nav = navigator;
@@ -11631,7 +11668,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.67';
+const APP_VERSION_FALLBACK = '3.68';
 
 function getAppVersionKey(){
   let version = '';
@@ -11642,6 +11679,9 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.68', date:'2026-12-02', requireReConsent:false, summary:[
+    '修复烧土豆打不开/无进度条：入口兜底、脚本动态补载、脚本缓存版本号' 
+  ]},
   { version:'3.67', date:'2026-12-02', requireReConsent:false, summary:[
     '烧土豆新增打开进度条',
     '启动预热与去 emoji 绘制，打开更快' 
@@ -12255,7 +12295,7 @@ function ensureTermsConsent(){
   }
 })();
 </script>
-<script src="js/potato-game.js"></script>
-<script src="js/menu-modules.js"></script>
+<script src="js/potato-game.js?v=3.68"></script>
+<script src="js/menu-modules.js?v=3.68"></script>
 </body>
 </html>
