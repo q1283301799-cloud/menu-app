@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Handler;
@@ -124,7 +125,8 @@ public class P2PService extends Service {
     private void startTask(boolean magnet, String value) {
         if (manager == null) return;
         taskGeneration++;
-        try { startService(new Intent(this, P2PService.class)); } catch (Throwable ignored) { }
+        try { startService(new Intent(this, P2PService.class)); }
+        catch (Throwable e) { android.util.Log.w("MenuApp", "P2P startService failed: " + e); }
         lastPercent = 0; lastDone = 0; lastTotal = 0; lastRate = 0; lastPeers = 0;
         lastState = "正在启动 P2P 引擎…";
         startForegroundCompat();
@@ -138,13 +140,21 @@ public class P2PService extends Service {
 
     private void startForegroundCompat() {
         try {
-            if (Build.VERSION.SDK_INT >= 26) {
-                startForeground(NOTIFICATION_ID, buildNotification(lastState, 0, 0, 0, 0, 0, true));
+            Notification notification = buildNotification(lastState, 0, 0, 0, 0, 0, true);
+            if (Build.VERSION.SDK_INT >= 29) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
             } else {
-                startForeground(NOTIFICATION_ID, buildNotification(lastState, 0, 0, 0, 0, 0, true));
+                startForeground(NOTIFICATION_ID, notification);
             }
             foregroundStarted = true;
-        } catch (Throwable ignored) {
+        } catch (Throwable e) {
+            android.util.Log.w("MenuApp", "startForeground(type) failed: " + e);
+            try {
+                startForeground(NOTIFICATION_ID, buildNotification(lastState, 0, 0, 0, 0, 0, true));
+                foregroundStarted = true;
+            } catch (Throwable e2) {
+                android.util.Log.e("MenuApp", "P2P foreground failed", e2);
+            }
         }
     }
 
@@ -178,6 +188,7 @@ public class P2PService extends Service {
                 .setContentText(text)
                 .setContentIntent(content)
                 .setOngoing(ongoing)
+                .setOnlyAlertOnce(true)
                 .setAutoCancel(!ongoing);
         if (total > 0) b.setProgress(100, Math.max(0, Math.min(100, percent)), false);
         else b.setProgress(0, 0, true);

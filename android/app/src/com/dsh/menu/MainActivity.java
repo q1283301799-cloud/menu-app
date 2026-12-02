@@ -1740,22 +1740,18 @@ public class MainActivity extends Activity {
                             String meta = source.substring(5, comma);
                             String ext = meta.contains("webm") ? ".webm"
                                     : meta.contains("quicktime") ? ".mov" : ".mp4";
-                            byte[] bytes = Base64.decode(source.substring(comma + 1), Base64.DEFAULT);
-                            if (bytes.length > 200 * 1024 * 1024) {
-                                throw new IllegalArgumentException("视频超过 200MB");
+                            String base64 = source.substring(comma + 1);
+                            final long maxVideoBytes = 80L * 1024 * 1024;
+                            if ((long) base64.length() / 4 * 3 > maxVideoBytes + 4) {
+                                throw new IllegalArgumentException("内嵌视频超过 80MB，请用文件导入");
                             }
                             File dir = new File(getCacheDir(), "native-videos");
                             if (!dir.exists() && !dir.mkdirs()) {
                                 throw new IllegalStateException("无法创建缓存目录");
                             }
-                            File[] old = dir.listFiles();
-                            if (old != null) {
-                                for (File f : old) f.delete();
-                            }
+                            pruneVideoCache(dir, 24L * 60 * 60 * 1000, 256L * 1024 * 1024);
                             File out = new File(dir, "video_" + System.currentTimeMillis() + ext);
-                            FileOutputStream fos = new FileOutputStream(out);
-                            fos.write(bytes);
-                            fos.close();
+                            decodeBase64ToFile(base64, out, maxVideoBytes);
                             target = out.getAbsolutePath();
                         }
                         final String finalTarget = target;
@@ -3820,6 +3816,65 @@ public class MainActivity extends Activity {
             if (mime.contains("quicktime")) return ".mov";
         }
         return ".mp4";
+    }
+
+    private void decodeBase64ToFile(String base64, File out, long maxBytes) throws IOException {
+        java.io.BufferedOutputStream fos = null;
+        try {
+            fos = new java.io.BufferedOutputStream(new FileOutputStream(out), 64 * 1024);
+            int len = base64.length();
+            int pos = 0;
+            long total = 0;
+            while (pos < len) {
+                int end = Math.min(len, pos + 8192);
+                int rem = (end - pos) % 4;
+                if (rem != 0) end -= rem;
+                if (end <= pos) break;
+                byte[] chunk = Base64.decode(base64.substring(pos, end), Base64.DEFAULT);
+                total += chunk.length;
+                if (total > maxBytes) throw new IOException("内嵌视频超过 80MB，请用文件导入");
+                fos.write(chunk);
+                pos = end;
+            }
+            if (pos < len) {
+                byte[] chunk = Base64.decode(base64.substring(pos), Base64.DEFAULT);
+                total += chunk.length;
+                if (total > maxBytes) throw new IOException("内嵌视频超过 80MB，请用文件导入");
+                fos.write(chunk);
+            }
+            fos.flush();
+            if (out.length() <= 0) throw new IOException("视频解码为空");
+        } finally {
+            if (fos != null) try { fos.close(); } catch (Throwable ignored) { }
+        }
+    }
+
+    private void pruneVideoCache(File dir, long maxAgeMs, long maxTotalBytes) {
+        try {
+            File[] files = dir.listFiles();
+            if (files == null) return;
+            long now = System.currentTimeMillis();
+            long total = 0;
+            java.util.List<File> list = new java.util.ArrayList<>();
+            for (File f : files) {
+                if (!f.isFile()) continue;
+                if (now - f.lastModified() > maxAgeMs) {
+                    f.delete();
+                    continue;
+                }
+                total += f.length();
+                list.add(f);
+            }
+            if (total <= maxTotalBytes) return;
+            java.util.Collections.sort(list, new java.util.Comparator<File>() {
+                public int compare(File a, File b) { return Long.compare(a.lastModified(), b.lastModified()); }
+            });
+            for (File f : list) {
+                if (total <= maxTotalBytes) break;
+                long size = f.length();
+                if (f.delete()) total -= size;
+            }
+        } catch (Throwable ignored) { }
     }
 
     private String formatBytes(long bytes) {

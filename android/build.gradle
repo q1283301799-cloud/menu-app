@@ -1,0 +1,5 @@
+// 可选 Gradle 工程，与原 PowerShell 命令行构建并存。
+// 需要 Android Studio Hedgehog 2023.1.1+ / AGP 8.x / JDK 17。
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+}

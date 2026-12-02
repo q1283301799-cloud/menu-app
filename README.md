@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.48**（versionCode 69）
+> 当前版本：**3.49**（versionCode 70）
 >
-> Release APK：[`release/menu-v3.48-arm64.apk`](release/menu-v3.48-arm64.apk)
+> Release APK：[`release/menu-v3.49-arm64.apk`](release/menu-v3.49-arm64.apk)
 >
-> SHA-256：`73744c184a9f4366342fe7c5a5515f0b3dd0b19351eb0ecb91546919828374a0`
+> SHA-256：`f5f91568f4c8570e0652847bb6ca443a0983339ea56b19b6bf8d01139e3ffeca`
 >
-> 主包 arm64 约 10.17MB（内置 3 款中文字体）；32 位老设备用 `menu-v3.48-armv7.apk`；不确定架构用 `menu-v3.48-universal.apk`。内置音乐已移除，音乐包单独下载。
+> 主包 arm64 约 10.17MB（内置 3 款中文字体）；32 位老设备用 `menu-v3.49-armv7.apk`；不确定架构用 `menu-v3.49-universal.apk`。内置音乐已移除，音乐包单独下载。
 
 ## 截图
 
@@ -135,6 +135,18 @@
 - 历史 BUG 固化为 463 项不变量，本地毫秒级运行
 - 覆盖 XSS、编码、文件名、PDF 页码、气压、GPX、版本日志等
 - 文档：`docs/INVARIANTS.md`
+
+### 体重与 BMI
+- 按家庭成员记录身高、体重
+- 中国成人 BMI 分类
+- 7 天 / 30 天 / 全部趋势图 + 7 日滑动平均
+- 累计变化、周均、最高/最低
+- 独立 JSON 导出/导入、自定义保存文件夹、自动备份
+- BMI 仅作参考，不替代医疗建议
+
+### 厨房计量换算
+- 水、面粉、糖、油、盐、大米、牛奶
+- 克/千克/毫升/升/杯/大匙/茶匙/盎司互转
 
 ### 内存与缓存 / 自定义下载
 - 显示已用/可用内存、本 App 占用、App 堆、缓存和可用存储
@@ -310,7 +322,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v3.48-arm64.apk`](release/menu-v3.48-arm64.apk)
+1. 下载 [`release/menu-v3.49-arm64.apk`](release/menu-v3.49-arm64.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -382,7 +394,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v3.48-arm64.apk
+│  ├─ menu-v3.49-arm64.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -436,6 +448,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
 
 
 
