@@ -62,6 +62,8 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
 
     private MediaPlayer player;
     private boolean prepared = false;
+    private boolean surfaceReady = false;
+    private boolean pendingStart = false;
     private boolean userSeeking = false;
     private boolean fullscreen = false;
     private int durationMs = 0;
@@ -298,9 +300,18 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                 seekBar.setMax(1000);
                 totalView.setText(formatTime(durationMs));
                 buffering.setVisibility(View.GONE);
-                mp.start();
-                applySpeed();
-                playButton.setText("暂停");
+                Surface s = surfaceView.getHolder().getSurface();
+                if (surfaceReady && s != null && s.isValid()) {
+                    try { mp.setSurface(s); } catch (Exception ignored) { }
+                    mp.start();
+                    applySpeed();
+                    playButton.setText("暂停");
+                } else {
+                    // 等 Surface 就绪后再起播，避免首帧黑屏/无画面
+                    pendingStart = true;
+                    buffering.setVisibility(View.VISIBLE);
+                    playButton.setText("播放");
+                }
                 updateProgress();
             });
             player.setOnCompletionListener(mp -> {
@@ -310,7 +321,8 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
             player.setOnInfoListener((mp, what, extra) -> {
                 if (what == MediaPlayer.MEDIA_INFO_BUFFERING_START) {
                     buffering.setVisibility(View.VISIBLE);
-                } else if (what == MediaPlayer.MEDIA_INFO_BUFFERING_END) {
+                } else if (what == MediaPlayer.MEDIA_INFO_BUFFERING_END ||
+                        what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) {
                     buffering.setVisibility(View.GONE);
                 }
                 return false;
@@ -519,8 +531,18 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
 
     @Override
     public void surfaceCreated(SurfaceHolder holder) {
+        surfaceReady = true;
         if (player != null) {
             try { player.setSurface(holder.getSurface()); } catch (Exception ignored) { }
+            if (prepared && pendingStart) {
+                pendingStart = false;
+                try {
+                    player.start();
+                    applySpeed();
+                    playButton.setText("暂停");
+                    buffering.setVisibility(View.GONE);
+                } catch (Exception ignored) { }
+            }
         }
     }
 
@@ -530,6 +552,8 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
 
     @Override
     public void surfaceDestroyed(SurfaceHolder holder) {
+        surfaceReady = false;
+        pendingStart = false;
         if (player != null) {
             try { player.setSurface(null); } catch (Exception ignored) { }
         }
