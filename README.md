@@ -1,4 +1,4 @@
-﻿# Menu · 菜单
+# Menu · 菜单
 
 一个**本地优先**的 Android 菜品、菜单、采购和烹饪计时应用。界面是一个单文件 WebView 应用，外层使用原生 `WebView + LocalServer`，视频播放、SAF 文件夹选择、自定义铃声等能力通过 `AndroidBridge` 调用原生实现。
 
@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.50**（versionCode 71）
+> 当前版本：**3.51**（versionCode 72）
 >
-> Release APK：[`release/menu-v3.50-arm64.apk`](release/menu-v3.50-arm64.apk)
+> Release APK：[`release/menu-v3.51-arm64.apk`](release/menu-v3.51-arm64.apk)
 >
-> SHA-256：`39eee63bd533785edd583ed02264a1f4f5f486e4a482d11b7f54dfcb4a03b9a9`
+> SHA-256：`f3b050e45189207457a719c1f5a685fd96877f54e0a2e6f1ee0529dccfbb3d22`
 >
-> 主包 arm64 约 10.17MB（内置 3 款中文字体）；32 位老设备用 `menu-v3.50-armv7.apk`；不确定架构用 `menu-v3.50-universal.apk`。内置音乐已移除，音乐包单独下载。
+> 主包 arm64 约 10.17MB（内置 3 款中文字体）；32 位老设备用 `menu-v3.51-armv7.apk`；不确定架构用 `menu-v3.51-universal.apk`。内置音乐已移除，音乐包单独下载。
 
 ## 截图
 
@@ -147,6 +147,17 @@
 ### 厨房计量换算
 - 水、面粉、糖、油、盐、大米、牛奶
 - 克/千克/毫升/升/杯/大匙/茶匙/盎司互转
+
+### 烹饪日记 / 并行调度 / 菜谱探索 / 饮食统计
+- 做饭完成自动生成日记草稿，可补评分、照片、心得
+- 2–8 道菜双灶并行时间轴，切后台后按绝对时间恢复
+- 菜谱相似度、按食材找菜
+- 周/月/季/年饮食统计和 CSV 导出
+
+### 设备同步
+- 设备 ID + WebDAV 快照上传/合并下载
+- 加密复用 PBKDF2 + AES-GCM
+- 当前为手动快照合并，不含局域网自动同步
 
 ### 内存与缓存 / 自定义下载
 - 显示已用/可用内存、本 App 占用、App 堆、缓存和可用存储
@@ -322,7 +333,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v3.50-arm64.apk`](release/menu-v3.50-arm64.apk)
+1. 下载 [`release/menu-v3.51-arm64.apk`](release/menu-v3.51-arm64.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -394,7 +405,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v3.50-arm64.apk
+│  ├─ menu-v3.51-arm64.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -448,6 +459,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
+
 
 
 

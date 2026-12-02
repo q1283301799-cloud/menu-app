@@ -1053,29 +1053,62 @@ body.terms-blocked{overflow:hidden}
       <input type="file" id="bodyFile" accept=".json,application/json" style="display:none">
     </div>
 
-    <div class="card tools-card" data-tool-group="utility" id="unitCard" style="margin-top:12px">
-      <h4 style="margin:0 0 8px;font-size:16px">厨房计量换算</h4>
+    <div class="card tools-card" data-tool-group="utility" id="diaryCard" style="margin-top:12px">
       <div class="row" style="margin:0 0 8px">
-        <select id="unitIngredient" style="flex:1">
-          <option value="water">水</option>
-          <option value="flour">面粉</option>
-          <option value="sugar">糖</option>
-          <option value="oil">食用油</option>
-          <option value="salt">盐</option>
-          <option value="rice">大米</option>
-          <option value="milk">牛奶</option>
+        <h4 style="margin:0;font-size:16px">烹饪日记</h4>
+        <span class="sp"></span>
+        <span class="backup-info" id="diaryCount" style="margin:0"></span>
+      </div>
+      <div class="body-history" id="diaryList" style="max-height:280px"></div>
+    </div>
+
+    <div class="card tools-card" data-tool-group="utility" id="schedCard" style="margin-top:12px">
+      <div class="row" style="margin:0 0 8px">
+        <h4 style="margin:0;font-size:16px">并行烹饪调度</h4>
+        <span class="sp"></span>
+        <button class="btn sm" id="schedOpen" type="button">调度台</button>
+      </div>
+      <p class="hint" style="margin:0 0 8px">选择 2–8 道菜，自动生成并行时间轴；支持后台恢复和完成后生成日记草稿。</p>
+      <div id="schedDishPick" class="tag-pick" style="max-height:150px;overflow:auto"></div>
+      <div class="row" style="margin:10px 0 0">
+        <button class="btn primary" id="schedGenerate" type="button">生成调度</button>
+        <button class="btn" id="schedCancel" type="button">取消当前</button>
+      </div>
+      <div class="backup-info" id="schedInfo" style="margin-top:8px">未选择菜品</div>
+    </div>
+
+    <div class="card tools-card" data-tool-group="utility" id="graphCard" style="margin-top:12px">
+      <h4 style="margin:0 0 8px;font-size:16px">菜谱探索</h4>
+      <div class="row" style="margin:0 0 8px">
+        <select id="graphDish" style="flex:1"></select>
+        <button class="btn sm" id="graphExplore" type="button">关联</button>
+      </div>
+      <div class="row" style="margin:0 0 8px">
+        <input type="search" id="graphIngredient" placeholder="按食材找菜品，如 番茄" style="flex:1">
+        <button class="btn sm" id="graphSearch" type="button">搜索</button>
+      </div>
+      <div id="graphResult" class="body-history" style="max-height:240px"></div>
+    </div>
+
+    <div class="card tools-card" data-tool-group="utility" id="analyticsCard" style="margin-top:12px">
+      <div class="row" style="margin:0 0 8px">
+        <h4 style="margin:0;font-size:16px">家庭饮食统计</h4>
+        <span class="sp"></span>
+        <select id="analyticsRange" style="width:110px">
+          <option value="week">本周</option>
+          <option value="month" selected>本月</option>
+          <option value="quarter">近三月</option>
+          <option value="year">本年</option>
+          <option value="all">全部</option>
         </select>
       </div>
-      <div class="row" style="margin:0 0 8px">
-        <input type="number" id="unitValue" value="1" step="0.1" min="0" style="flex:1">
-        <select id="unitFrom" style="flex:0 0 92px"></select>
-        <span style="color:var(--muted)">→</span>
-        <select id="unitTo" style="flex:0 0 92px"></select>
+      <div class="body-summary" id="analyticsSummary"></div>
+      <canvas id="analyticsChart" class="body-chart" height="110"></canvas>
+      <div id="analyticsTop" class="backup-info" style="margin-top:8px"></div>
+      <div class="row" style="margin:8px 0 0">
+        <button class="btn sm" id="analyticsRefresh" type="button">刷新</button>
+        <button class="btn sm" id="analyticsExport" type="button">导出 CSV</button>
       </div>
-      <div class="body-summary" style="grid-template-columns:1fr">
-        <div><b id="unitResult">--</b><small id="unitResultLabel"></small></div>
-      </div>
-      <p class="hint" id="unitHint" style="margin:8px 0 0">按常见食材密度估算，不同品牌和状态会有差异。</p>
     </div>
   </section>
 
@@ -1551,6 +1584,17 @@ body.terms-blocked{overflow:hidden}
         <button class="btn" id="webdavDownloadBtn" style="flex:0 0 auto" type="button">从 WebDAV 恢复</button>
       </div>
       <div class="backup-info" id="webdavInfo">未配置 WebDAV。</div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <h4 style="margin-bottom:8px">设备同步</h4>
+      <div class="backup-info" id="syncDeviceInfo">正在生成设备信息…</div>
+      <div class="row" style="margin:8px 0 0">
+        <button class="btn" id="syncUpload" style="flex:1" type="button">上传同步快照</button>
+        <button class="btn primary" id="syncMerge" style="flex:0 0 auto" type="button">合并下载</button>
+      </div>
+      <div class="backup-info" id="syncStatus" style="margin-top:8px">使用上方 WebDAV 地址和密码；只做手动同步。</div>
+      <p class="hint" style="margin:8px 0 0">当前为手动快照合并：按记录更新时间保留较新版本；媒体文件仍由本机保存。局域网直连和自动后台同步暂未启用。</p>
     </div>
 
     <div class="card" style="margin-bottom:14px">
@@ -2292,6 +2336,7 @@ function onAppShow(){
     try{ musicAudio.play().catch(()=>{}); }catch(e){}
   }
   try{
+    if(typeof window.mmResumeScheduler === 'function') window.mmResumeScheduler();
     if(currentPage === 'lib') renderDishes();
     else if(currentPage === 'plan') renderMeals();
     else if(currentPage === 'week') renderWeek();
@@ -2446,7 +2491,7 @@ const THEME_KEY = 'menu-app-theme'; // 兼容旧版
 const BACKUP_KEY = 'menu-app-backup-config';
 const EXPORT_CFG_KEY = 'menu-app-export-config';
 const SHOP_CHECK_KEY = 'menu-app-shop-checked';
-const DATA_VERSION = 2;
+const DATA_VERSION = 3;
 
 const DEF = {
   version: DATA_VERSION,
@@ -2457,6 +2502,8 @@ const DEF = {
   books:[],
   diet:{ allergens:[], avoid:[] },
   body:{ profiles:{}, records:[] },
+  diary:[],
+  cookingSession:null,
   music:[],
   pantry:[],
   cookHistory:[],
@@ -2634,6 +2681,8 @@ function migrateAndValidate(raw){
     books: [],
     diet: { allergens: [], avoid: [] },
     body: { profiles:{}, records:[] },
+    diary: [],
+    cookingSession: null,
     music: [],
     pantry: [],
     cookHistory: [],
@@ -2798,6 +2847,8 @@ function migrateAndValidate(raw){
   }
 
   out.body = validateBody(data.body);
+  out.diary = Array.isArray(data.diary) ? data.diary.slice(-2000) : [];
+  out.cookingSession = data.cookingSession && typeof data.cookingSession === 'object' ? data.cookingSession : null;
 
   log.info(`数据加载完成：${out.dishes.length} 道菜，${Object.keys(out.plans).length} 天菜单，${out.memos.length} 条备忘`);
   return out;
@@ -4147,6 +4198,7 @@ function recordCook(d, servings){
     at: now.toISOString(), servings: Number(servings) || 2
   });
   if(state.cookHistory.length > 300) state.cookHistory = state.cookHistory.slice(-300);
+  try{ if(typeof window.createDiaryDraft === 'function') window.createDiaryDraft(d, servings); }catch(e){ log.warn('生成日记草稿失败: '+(e.message||e)); }
   save();
   renderDishes();
   if(typeof renderCookHistory === 'function') renderCookHistory();
@@ -6541,7 +6593,8 @@ function buildBackupData(){
     cats: clone(state.cats),
     dishes: clone(state.dishes),
     memos: clone(state.memos || []),
-    body: clone(state.body || { profiles:{}, records:[] })
+    body: clone(state.body || { profiles:{}, records:[] }),
+    diary: clone(state.diary || [])
   };
   if(backupCfg.includeMenu) data.plans = clone(state.plans);
   return data;
@@ -6566,12 +6619,14 @@ async function sha256Hex(text){
 async function buildFullBackupData(){
   const data = buildBackupData();
   data.type = 'menu-full-backup';
-  data.schemaVersion = 2;
+  data.schemaVersion = 3;
   data.createdAt = new Date().toISOString();
   data.scope = 'state+books+music';
   data.appCfg = clone(appCfg);
   data.books = clone((state.books || []).filter(b=>b.kind !== 'pdf-images'));
   data.body = clone(state.body || { profiles:{}, records:[] });
+  data.diary = clone(state.diary || []);
+  data.cookingSession = clone(state.cookingSession || null);
   data.music = clone(state.music || []);
   data.pantry = clone(state.pantry || []);
   data.cookHistory = clone(state.cookHistory || []);
@@ -6768,6 +6823,8 @@ async function applyFullBackup(data){
     if(Array.isArray(data.dishes)) state.dishes = data.dishes;
     if(data.plans && typeof data.plans === 'object') state.plans = data.plans;
     if(data.body) state.body = validateBody(data.body);
+    if(Array.isArray(data.diary)) state.diary = data.diary;
+    if(data.cookingSession) state.cookingSession = data.cookingSession;
     if(Array.isArray(data.memos)) state.memos = data.memos;
     if(Array.isArray(data.books)) state.books = data.books.filter(b=>b && b.kind !== 'pdf-images');
     if(data.diet && typeof data.diet === 'object') state.diet = data.diet;
@@ -11233,7 +11290,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.50';
+const APP_VERSION_FALLBACK = '3.51';
 
 function getAppVersionKey(){
   let version = '';
@@ -11244,6 +11301,13 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.51', date:'2026-12-02', requireReConsent:false, summary:[
+    '烹饪日记：自动草稿、评分、照片、心得、历史对比',
+    '2–8 道菜并行调度：双灶时间轴、暂停/恢复、完成后生成日记',
+    '菜谱探索：相似菜品、按食材找菜',
+    '家庭饮食统计：次数/菜品/评分/临期、趋势图、CSV 导出',
+    '手动设备同步：设备 ID、WebDAV 快照上传与合并下载'
+  ]},
   { version:'3.50', date:'2026-12-02', requireReConsent:false, summary:[
     '视频播放器首帧：等 Surface 就绪再起播，旋转/全屏避免黑屏'
   ]},
@@ -11761,5 +11825,6 @@ function ensureTermsConsent(){
   }
 })();
 </script>
+<script src="js/menu-modules.js"></script>
 </body>
 </html>
