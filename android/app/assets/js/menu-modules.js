@@ -270,6 +270,7 @@
   function syncCookingAlarm(){
     try{
       const s = state.cookingSession;
+      if(window.AndroidBridge && AndroidBridge.setKeepScreenOn) AndroidBridge.setKeepScreenOn(!!s && s.status === 'running');
       if(!s || s.status !== 'running' || !window.AndroidBridge || !AndroidBridge.startCookingAlarm){
         if(window.AndroidBridge && AndroidBridge.stopCookingAlarm){ try{ AndroidBridge.stopCookingAlarm(); }catch(e){} }
         return;
@@ -543,6 +544,8 @@
     try{
       ensureSyncState();
       const now = Date.now();
+      if(window.__lastSyncTrack && now - window.__lastSyncTrack < 1200) return;
+      window.__lastSyncTrack = now;
       const cur = {};
       SYNC_ENTITIES.forEach(key=>{
         if(!Array.isArray(state[key])) state[key] = [];
@@ -660,24 +663,30 @@
   });
   $('#lanStop') && ($('#lanStop').onclick = ()=>{
     try{ AndroidBridge && AndroidBridge.stopLanSync && AndroidBridge.stopLanSync(); }catch(e){}
+    appCfg.lanHost = null; saveCfg();
     lanInfoText('局域网主机已停止');
   });
   $('#lanConnect') && ($('#lanConnect').onclick = async ()=>{
     try{
       const { ip, port, token } = lanParams();
-      const since = Number(appCfg.lanSince || 0);
+      const sinceKey = 'lanSince:' + ip + ':' + port;
+      const since = Number(appCfg[sinceKey] || 0);
       const url = `http://${ip}:${port}/sync?token=${encodeURIComponent(token)}&since=${since}`;
       lanInfoText('正在连接 ' + ip + ':' + port + '…');
-      const res = await fetch(url, { cache:'no-store' });
+      const ac = new AbortController();
+      const timer = setTimeout(()=>ac.abort(), 8000);
+      const res = await fetch(url, { cache:'no-store', signal:ac.signal }).finally(()=>clearTimeout(timer));
       const pkg = await res.json();
       if(!pkg || !pkg.entities) throw new Error(pkg.error || '主机返回数据无效');
       const merged = mergeSyncPackage(pkg);
-      appCfg.lanSince = pkg.sentAt || Date.now();
+      appCfg[sinceKey] = pkg.sentAt || Date.now();
       appCfg.lanHost = { ip, port, token }; saveCfg();
       const localPkg = buildSyncPackage(0);
+      const ac2 = new AbortController();
+      const t2 = setTimeout(()=>ac2.abort(), 10000);
       await fetch(`http://${ip}:${port}/sync?token=${encodeURIComponent(token)}`, {
-        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(localPkg)
-      });
+        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(localPkg), signal:ac2.signal
+      }).finally(()=>clearTimeout(t2));
       lanInfoText('同步完成：合并 ' + merged.added + ' 条，删除 ' + merged.removed + ' 条；已把本机数据推送给主机');
       toast('局域网同步完成');
     }catch(e){ lanInfoText('同步失败：' + (e.message||e)); toast('局域网同步失败'); }
@@ -1100,6 +1109,7 @@
   }
 
   window.mmRenderAll = renderAll;
+  window.mmRenderMemoTags = renderMemoTags;
   window.mmSyncPackage = buildSyncPackage;
   window.mmMergeSync = mergeSyncPackage;
   window.mmOpenDiary = openDiary;

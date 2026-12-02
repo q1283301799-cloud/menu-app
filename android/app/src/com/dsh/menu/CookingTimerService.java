@@ -28,6 +28,7 @@ public class CookingTimerService extends Service {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private JSONObject session;
     private long startedAt = 0;
+    private boolean finished = false;
     private final Runnable ticker = new Runnable() {
         public void run() {
             if (session == null) return;
@@ -90,7 +91,8 @@ public class CookingTimerService extends Service {
                 .setSmallIcon(android.R.drawable.ic_popup_reminder)
                 .setContentIntent(pi)
                 .addAction(new Notification.Action.Builder(android.R.drawable.ic_delete, "停止", stopPi).build())
-                .setOngoing(true)
+                .setOngoing(!finished)
+                .setAutoCancel(finished)
                 .setOnlyAlertOnce(true)
                 .build();
     }
@@ -127,6 +129,15 @@ public class CookingTimerService extends Service {
             if (nm != null) nm.notify(NOTIFICATION_ID, buildNotification());
             if (progressText().equals("所有菜已完成")) {
                 handler.removeCallbacks(ticker);
+                if (!finished) {
+                    finished = true;
+                    try {
+                        if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_DETACH);
+                        else stopForeground(false);
+                    } catch (Throwable ignored) { }
+                    if (nm != null) nm.notify(NOTIFICATION_ID, buildNotification());
+                    stopSelf();
+                }
             }
         } catch (Throwable ignored) { }
     }
