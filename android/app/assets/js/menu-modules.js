@@ -765,182 +765,26 @@
   function renderAll(){
     ensureState(); renderDiary(); renderSchedPicker(); renderGraphSelect(); renderAnalytics(); renderCookWall(); updateCookWallDir(); renderTagManager(); renderMemoTodos(); renderMemoTags(); syncInfo();
   }
-  /* ---------------- tiny potato game: rapid nav-tab clicks ---------------- */
+
+  /* ---------------- potato game trigger ---------------- */
   (function(){
-    const overlay = $('#potatoGame');
-    if(!overlay) return;
-    const canvas = $('#potatoCanvas');
-    const ctx = canvas ? canvas.getContext('2d') : null;
-    if(!ctx) return;
-    const info = $('#potatoInfo');
-    const scoreEl = $('#potatoScore');
-    const bestEl = $('#potatoBest');
-    let running = false, score = 0, startedAt = 0, raf = 0, spawnTimer = 0, potatoes = [], lastSpawn = 0;
-    let clicks = [], clickTimer = 0;
-    const duration = 20000;
-    try{ bestEl.textContent = localStorage.getItem('menu-potato-best') || '0'; }catch(e){}
-    function reset(){
-      score = 0; potatoes = []; startedAt = performance.now(); lastSpawn = 0;
-      if(scoreEl) scoreEl.textContent = '0';
-      if(info) info.textContent = '20 秒内点中掉落的土豆，越小越快。';
-    }
-    function spawn(){
-      const r = 18 + Math.random() * 16;
-      potatoes.push({ x: r + Math.random() * (320 - r * 2), y: -r, vy: 55 + Math.random() * 55, r, spin:Math.random()*Math.PI });
-    }
-    function draw(now){
-      ctx.clearRect(0, 0, 320, 380);
-      ctx.font = '30px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      potatoes.forEach(p=>{
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(Math.sin((now + p.spin) / 300) * 0.18);
-        ctx.font = Math.round(p.r * 2) + 'px sans-serif';
-        ctx.fillText('🥔', 0, 0);
-        ctx.restore();
-      });
-      const left = Math.max(0, duration - (now - startedAt));
-      if(info) info.textContent = '剩余 ' + Math.ceil(left / 1000) + ' 秒 · 连点主页标签可再次打开';
-    }
-    function tick(now){
-      if(!running) return;
-      if(now - lastSpawn > 650){ lastSpawn = now; spawn(); }
-      potatoes.forEach(p=>{ p.y += p.vy / 60; });
-      potatoes = potatoes.filter(p=>p.y < 400);
-      draw(now);
-      if(now - startedAt >= duration){ finish(); return; }
-      raf = requestAnimationFrame(tick);
-    }
-    function finish(){
-      running = false;
-      if(raf) cancelAnimationFrame(raf); raf = 0;
-      if(spawnTimer) clearInterval(spawnTimer); spawnTimer = 0;
-      const best = Math.max(score, Number(localStorage.getItem('menu-potato-best') || 0));
-      try{ localStorage.setItem('menu-potato-best', String(best)); }catch(e){}
-      if(bestEl) bestEl.textContent = String(best);
-      if(info) info.textContent = '结束：' + score + ' 分 · 最佳 ' + best + ' 分';
-    }
-    function start(){
-      reset(); running = true;
-      if(raf) cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(tick);
-    }
-    function close(){
-      running = false;
-      if(raf) cancelAnimationFrame(raf); raf = 0;
-      if(spawnTimer) clearInterval(spawnTimer); spawnTimer = 0;
-      overlay.hidden = true;
-    }
-    $('#potatoStart').onclick = start;
-    $('#potatoClose').onclick = close;
-    overlay.addEventListener('click', e=>{ if(e.target === overlay) close(); });
-    canvas.addEventListener('pointerdown', e=>{
-      if(!running) return;
-      const rect = canvas.getBoundingClientRect();
-      const x = (e.clientX - rect.left) * (320 / rect.width);
-      const y = (e.clientY - rect.top) * (380 / rect.height);
-      let best = -1, dist = Infinity;
-      potatoes.forEach((p,i)=>{
-        const d = Math.hypot(x - p.x, y - p.y);
-        if(d < p.r + 18 && d < dist){ dist = d; best = i; }
-      });
-      if(best >= 0){
-        potatoes.splice(best, 1);
-        score += 10;
-        if(scoreEl) scoreEl.textContent = String(score);
-        try{ navigator.vibrate && navigator.vibrate(8); }catch(e){}
-      }
-    });
-    function trigger(){
-      overlay.hidden = false;
-      if(scoreEl) scoreEl.textContent = '0';
-      if(info) info.textContent = '点击「开始」，20 秒内点中掉落的土豆。';
-      draw(performance.now());
-    }
+    let clicks = [], timer = 0;
     document.addEventListener('click', e=>{
-      const btn = e.target.closest('[data-view]');
-      if(!btn) return;
+      if(!e.target.closest('[data-view]')) return;
       const now = Date.now();
       clicks = clicks.filter(t=>now - t < 2500);
       clicks.push(now);
-      if(clickTimer) clearTimeout(clickTimer);
-      clickTimer = setTimeout(()=>{ clicks = []; }, 2500);
-      if(clicks.length >= 5){ clicks = []; trigger(); }
+      if(timer) clearTimeout(timer);
+      timer = setTimeout(()=>{ clicks = []; }, 2500);
+      if(clicks.length >= 5){ clicks = []; if(typeof window.openPotatoGame === 'function') window.openPotatoGame(); }
     }, true);
   })();
 
 
-  /* ---------------- cooking display photo wall ---------------- */
-  let cookWallFilter = 'all';
-  function collectCookWall(){
-    const out = [], seen = new Set();
-    const push = (url, name, type)=>{
-      if(!url || seen.has(url)) return;
-      seen.add(url); out.push({ url, name, type });
-    };
-    getDiary().forEach(d=>(d.photos || []).forEach((u,i)=>push(u, (d.dishName || '烹饪') + ' 成品 ' + (i+1), 'diary')));
-    (state.dishes || []).forEach(d=>(d.images || []).forEach((u,i)=>push(u, (d.name || '菜品') + ' 图片 ' + (i+1), 'dish')));
-    return out;
-  }
-  function renderCookWall(){
-    const grid = $('#cookWallGrid');
-    if(!grid) return;
-    const all = collectCookWall();
-    const list = cookWallFilter === 'all' ? all : all.filter(x=>x.type === cookWallFilter);
-    $$('#cookWallCard [data-cook-wall-filter]').forEach(b=>b.classList.toggle('on', b.dataset.cookWallFilter === cookWallFilter));
-    const count = $('#cookWallCount');
-    if(count) count.textContent = list.length ? list.length + ' 张' : '';
-    if(!list.length){ grid.innerHTML = '<div class="cook-wall-empty">还没有成品照片。做饭完成后在日记里添加照片。</div>'; return; }
-    grid.innerHTML = list.map((item,i)=>`<button type="button" data-cook-wall="${i}" title="${esc(item.name)}"><img src="${esc(item.url)}" alt="${esc(item.name)}" loading="lazy" decoding="async"></button>`).join('');
-    $$('#cookWallGrid [data-cook-wall]').forEach(b=>b.onclick = ()=>{
-      const item = list[Number(b.dataset.cookWall)];
-      if(item && typeof previewWallImage === 'function') previewWallImage(item);
-    });
-    $$('#cookWallCard [data-cook-wall-filter]').forEach(b=>b.onclick = ()=>{ cookWallFilter = b.dataset.cookWallFilter; renderCookWall(); });
-  }
-  function updateCookWallDir(){
-    const el = $('#cookWallDirInfo');
-    if(el) el.textContent = nativeFolders.image ? '保存到：' + nativeFolders.image : '未选择保存文件夹（将保存到系统下载目录）';
-  }
-  $('#cookWallPick') && ($('#cookWallPick').onclick = ()=>{
-    if(typeof hasNativeFolderApi === 'function' && hasNativeFolderApi()){ try{ AndroidBridge.pickFolder('image'); }catch(e){ toast('无法选择文件夹'); } }
-    else toast('当前环境不支持选择文件夹');
-  });
-  $('#cookWallSaveAll') && ($('#cookWallSaveAll').onclick = async ()=>{
-    const list = collectCookWall().filter(x=>cookWallFilter === 'all' || x.type === cookWallFilter);
-    if(!list.length){ toast('没有可保存的照片'); return; }
-    let ok = 0;
-    for(const item of list){ try{ if(await saveWallImage(item, true)) ok++; }catch(e){} }
-    toast('已保存 ' + ok + ' / ' + list.length + ' 张');
-  });
-
-  /* ---------------- diet purchase/discard events ---------------- */
-  function openDietEventForm(){
-    openModal(`<h3>记录采购 / 丢弃</h3>
-      <label>类型<select id="dietEventType"><option value="purchase">采购</option><option value="discard">丢弃</option></select></label>
-      <label>食材<input type="text" id="dietEventIngredient" maxlength="50" placeholder="例如 番茄"></label>
-      <label>数量<input type="text" id="dietEventAmount" maxlength="30" placeholder="例如 2 斤"></label>
-      <label>金额（元）<input type="number" id="dietEventCost" min="0" step="0.01" placeholder="可选"></label>
-      <div class="actions"><button class="btn" onclick="closeModal()" type="button">取消</button><button class="btn primary" id="dietEventSave" type="button">保存</button></div>`);
-    $('#dietEventSave').onclick = ()=>{
-      ensureState();
-      state.dietEvents.push({
-        id:uidSafe(), type:$('#dietEventType').value, timestamp:Date.now(),
-        ingredient:$('#dietEventIngredient').value.trim().slice(0,50),
-        amount:$('#dietEventAmount').value.trim().slice(0,30),
-        cost:Math.max(0, Number($('#dietEventCost').value) || 0),
-        memberId:null, sourceId:''
-      });
-      if(state.dietEvents.length > 2000) state.dietEvents = state.dietEvents.slice(-2000);
-      save(); closeModal(); renderAnalytics(); toast('已记录');
-    };
-  }
-
-
-  /* ---------------- two-level tags ---------------- */
-  function ensureTagGroups(){
+  /* ---------------- restored UI modules ---------------- */
+  function renderTagManager(){
+    const box = $('#tagGroupsBox');
+    if(!box) return;
     if(!Array.isArray(state.tagGroups)) state.tagGroups = [];
     if(!state.tagGroups.length){
       state.tagGroups = [
@@ -949,163 +793,99 @@
         { id:'style', name:'风格', tags:['家常','川味','粤式','西式'] }
       ];
     }
-  }
-  function renderTagManager(){
-    if(!$('#tagGroupsBox')) return;
-    ensureTagGroups();
     const sel = $('#tagDish');
-    if(sel){
-      sel.innerHTML = (state.dishes||[]).map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('');
-    }
+    if(sel) sel.innerHTML = (state.dishes||[]).map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('');
     const dish = (state.dishes||[]).find(d=>d.id === (sel && sel.value));
-    const box = $('#tagGroupsBox');
     box.innerHTML = state.tagGroups.map(g=>`<div class="body-row" style="align-items:flex-start;flex-wrap:wrap">
       <b style="min-width:48px">${esc(g.name)}</b>
-      ${g.tags.map(t=>{
-        const key = g.name + '/' + t;
-        const on = dish && (dish.tags||[]).includes(key);
-        return `<button class="mini ${on?'on':''}" data-tag-toggle="${esc(key)}" type="button">${esc(t)}</button>`;
-      }).join('')}
-      <span class="sp"></span>
-      <button class="mini" data-tag-add="${esc(g.id)}" type="button">＋标签</button>
+      ${(g.tags||[]).map(t=>{ const key=g.name+'/'+t; const on=dish && (dish.tags||[]).includes(key);
+        return `<button class="mini ${on?'on':''}" data-tag-toggle="${esc(key)}" type="button">${esc(t)}</button>`; }).join('')}
+      <span class="sp"></span><button class="mini" data-tag-add="${esc(g.id)}" type="button">＋标签</button>
     </div>`).join('') + '<div class="row" style="margin-top:6px"><button class="mini" id="tagManageDish" type="button">编辑所选菜品标签</button></div>';
-    $$('#tagGroupsBox [data-tag-toggle]').forEach(b=>b.onclick = ()=>{
-      const id = sel && sel.value;
-      const d = (state.dishes||[]).find(x=>x.id===id);
-      if(!d) return;
-      if(!Array.isArray(d.tags)) d.tags = [];
-      const key = b.dataset.tagToggle;
-      if(d.tags.includes(key)) d.tags = d.tags.filter(x=>x!==key);
-      else d.tags.push(key);
+    box.querySelectorAll('[data-tag-toggle]').forEach(b=>b.onclick = ()=>{
+      const d=(state.dishes||[]).find(x=>x.id===(sel&&sel.value)); if(!d) return;
+      if(!Array.isArray(d.tags)) d.tags=[];
+      const key=b.dataset.tagToggle;
+      if(d.tags.includes(key)) d.tags=d.tags.filter(x=>x!==key); else d.tags.push(key);
       save(); renderTagManager(); if(typeof renderDishes==='function') renderDishes();
     });
-    $$('#tagGroupsBox [data-tag-add]').forEach(b=>b.onclick = ()=>{
-      const g = state.tagGroups.find(x=>x.id===b.dataset.tagAdd);
-      if(!g) return;
+    box.querySelectorAll('[data-tag-add]').forEach(b=>b.onclick = ()=>{
+      const g=state.tagGroups.find(x=>x.id===b.dataset.tagAdd); if(!g) return;
       openModal(`<h3>添加标签 · ${esc(g.name)}</h3><label>标签名<input type="text" id="tagNewName" maxlength="12" placeholder="例如 微辣"></label>
         <div class="actions"><button class="btn" onclick="closeModal()" type="button">取消</button><button class="btn primary" id="tagNewSave" type="button">添加</button></div>`);
-      $('#tagNewSave').onclick = ()=>{
-        const name = $('#tagNewName').value.trim();
-        if(!name){ toast('请输入标签名'); return; }
-        if(!g.tags.includes(name)) g.tags.push(name);
-        save(); closeModal(); renderTagManager(); toast('标签已添加');
-      };
+      $('#tagNewSave').onclick=()=>{ const name=$('#tagNewName').value.trim(); if(!name){toast('请输入标签名');return;} if(!g.tags.includes(name)) g.tags.push(name); save(); closeModal(); renderTagManager(); toast('标签已添加'); };
     });
-    const manage = $('#tagManageDish');
-    if(manage) manage.onclick = ()=>{
-      const id = sel && sel.value;
-      if(!id){ toast('请先选择菜品'); return; }
-      const d = (state.dishes||[]).find(x=>x.id===id);
-      if(!d) return;
-      openModal(`<h3>编辑标签 · ${esc(d.name)}</h3>
-        <label>标签（逗号分隔，支持 组/标签）<input type="text" id="tagDishInput" maxlength="300" value="${esc((d.tags||[]).join(','))}"></label>
+    const manage=$('#tagManageDish');
+    if(manage) manage.onclick=()=>{
+      const d=(state.dishes||[]).find(x=>x.id===(sel&&sel.value)); if(!d) return;
+      openModal(`<h3>编辑标签 · ${esc(d.name)}</h3><label>标签（逗号分隔，支持 组/标签）<input type="text" id="tagDishInput" maxlength="300" value="${esc((d.tags||[]).join(','))}"></label>
         <p class="hint">示例：口味/微辣, 场景/下饭, 家常</p>
         <div class="actions"><button class="btn" onclick="closeModal()" type="button">取消</button><button class="btn primary" id="tagDishSave" type="button">保存</button></div>`);
-      $('#tagDishSave').onclick = ()=>{
-        d.tags = $('#tagDishInput').value.split(/[,，、\s]+/).map(x=>x.trim()).filter(Boolean).slice(0,20);
-        save(); closeModal(); renderTagManager(); if(typeof renderDishes==='function') renderDishes(); toast('标签已保存');
-      };
+      $('#tagDishSave').onclick=()=>{ d.tags=$('#tagDishInput').value.split(/[,，、\s]+/).map(x=>x.trim()).filter(Boolean).slice(0,20); save(); closeModal(); renderTagManager(); if(typeof renderDishes==='function') renderDishes(); toast('标签已保存'); };
     };
   }
   $('#tagAddGroup') && ($('#tagAddGroup').onclick = ()=>{
     openModal(`<h3>新建标签组</h3><label>组名<input type="text" id="tagGroupName" maxlength="12" placeholder="例如 辣度"></label>
       <div class="actions"><button class="btn" onclick="closeModal()" type="button">取消</button><button class="btn primary" id="tagGroupSave" type="button">创建</button></div>`);
-    $('#tagGroupSave').onclick = ()=>{
-      const name = $('#tagGroupName').value.trim();
-      if(!name){ toast('请输入组名'); return; }
-      ensureTagGroups();
-      state.tagGroups.push({ id:uidSafe(), name, tags:[] });
-      save(); closeModal(); renderTagManager(); toast('标签组已创建');
-    };
+    $('#tagGroupSave').onclick=()=>{ const name=$('#tagGroupName').value.trim(); if(!name){toast('请输入组名');return;} state.tagGroups.push({id:uidSafe(),name,tags:[]}); save(); closeModal(); renderTagManager(); toast('标签组已创建'); };
   });
 
-
-  /* ---------------- Memo 4.0: quick templates ---------------- */
-  (function(){
-    const memoView = document.querySelector('#v-memo') || document.querySelector('[data-view="memo"]')?.closest('section');
-    if(!memoView) return;
-    const list = memoView.querySelector('#memoList');
-    if(!list || memoView.querySelector('#memoTemplates')) return;
-    const templates = [
-      ['采购清单','# 采购清单\n\n- [ ] 蔬菜\n- [ ] 肉类\n- [ ] 调料\n- [ ] 其他\n'],
-      ['周菜单','# 本周菜单\n\n| 日期 | 午餐 | 晚餐 |\n|---|---|---|\n| 周一 |  |  |\n| 周二 |  |  |\n| 周三 |  |  |\n'],
-      ['待办','# 待办\n\n- [ ] 第一件事\n- [ ] 第二件事\n'],
-      ['做饭复盘','# 做饭复盘\n\n## 菜品\n\n## 火候/调味\n\n## 下次改进\n']
-    ];
-    const box = document.createElement('div');
-    box.id = 'memoTemplates';
-    box.className = 'row';
-    box.style.cssText = 'margin:8px 0;flex-wrap:wrap';
-    box.innerHTML = '<span class="hint" style="margin-right:4px">模板：</span>' + templates.map((t,i)=>`<button class="mini" data-memo-template="${i}" type="button">${t[0]}</button>`).join('');
-    list.parentNode.insertBefore(box, list);
-    box.querySelectorAll('[data-memo-template]').forEach(b=>b.onclick = ()=>{
-      const t = templates[Number(b.dataset.memoTemplate)];
-      if(!t || typeof openMemoForm !== 'function') return;
-      openMemoForm();
-      setTimeout(()=>{
-        const title = document.querySelector('#memoTitle');
-        const content = document.querySelector('#memoContent');
-        if(title) title.value = t[0];
-        if(content){ content.value = t[1]; content.dispatchEvent(new Event('input', { bubbles:true })); }
-      }, 30);
-    });
-  })();
-
-
-  /* ---------------- Memo 4.0 todo roll-up ---------------- */
   function renderMemoTodos(){
-    const box = $('#memoTodoList');
-    if(!box) return;
-    const items = [];
-    (state.memos || []).forEach(m=>{
-      String(m.content || '').split('\n').forEach((line, idx)=>{
-        const mt = line.match(/^\s*-\s*\[([ xX])\]\s*(.+)$/);
-        if(mt) items.push({ memoId:m.id, idx, text:mt[2], done:mt[1].toLowerCase()==='x', title:m.title || '备忘' });
-      });
-    });
-    const count = $('#memoTodoCount');
-    if(count) count.textContent = items.length ? items.filter(x=>!x.done).length + ' 项未完成 / ' + items.length : '';
-    if(!items.length){ box.innerHTML = '<p class="hint" style="margin:10px 0">备忘录里还没有 - [ ] 待办。</p>'; return; }
-    box.innerHTML = items.map((t,i)=>`<div class="body-row">
-      <label style="display:flex;align-items:center;gap:7px;flex:1"><input type="checkbox" ${t.done?'checked':''} data-memo-todo="${i}" style="width:auto">
-      <span style="${t.done?'text-decoration:line-through;opacity:.6':''}">${esc(t.text)}</span></label>
-      <span class="memo-meta">${esc(t.title)}</span>
-    </div>`).join('');
-    $$('#memoTodoList [data-memo-todo]').forEach(cb=>cb.onchange = ()=>{
-      const t = items[Number(cb.dataset.memoTodo)];
-      const m = (state.memos||[]).find(x=>x.id===t.memoId);
-      if(!m) return;
-      const lines = String(m.content || '').split('\n');
-      if(lines[t.idx] == null) return;
-      lines[t.idx] = lines[t.idx].replace(/-\s*\[[ xX]\]/, cb.checked ? '- [x]' : '- [ ]');
-      m.content = lines.join('\n'); m.updatedAt = Date.now();
+    const box=$('#memoTodoList'); if(!box) return;
+    const items=[];
+    (state.memos||[]).forEach(m=>{ String(m.content||'').split('\n').forEach((line,idx)=>{
+      const mt=line.match(/^\s*-\s*\[([ xX])\]\s*(.+)$/); if(mt) items.push({memoId:m.id,idx,text:mt[2],done:mt[1].toLowerCase()==='x',title:m.title||'备忘'});
+    }); });
+    const count=$('#memoTodoCount'); if(count) count.textContent=items.length?items.filter(x=>!x.done).length+' 项未完成 / '+items.length:'';
+    if(!items.length){ box.innerHTML='<p class="hint" style="margin:10px 0">备忘录里还没有 - [ ] 待办。</p>'; return; }
+    box.innerHTML=items.map((t,i)=>`<div class="body-row"><label style="display:flex;align-items:center;gap:7px;flex:1"><input type="checkbox" ${t.done?'checked':''} data-memo-todo="${i}" style="width:auto"><span style="${t.done?'text-decoration:line-through;opacity:.6':''}">${esc(t.text)}</span></label><span class="memo-meta">${esc(t.title)}</span></div>`).join('');
+    box.querySelectorAll('[data-memo-todo]').forEach(cb=>cb.onchange=()=>{
+      const t=items[Number(cb.dataset.memoTodo)]; const m=(state.memos||[]).find(x=>x.id===t.memoId); if(!m) return;
+      const lines=String(m.content||'').split('\n'); if(lines[t.idx]==null) return;
+      lines[t.idx]=lines[t.idx].replace(/-\s*\[[ xX]\]/, cb.checked?'- [x]':'- [ ]'); m.content=lines.join('\n'); m.updatedAt=Date.now();
       save(); renderMemoTodos(); if(typeof renderMemos==='function') renderMemos();
     });
   }
-
-
   function renderMemoTags(){
-    const memoView = document.querySelector('#v-memo') || document.querySelector('[data-view="memo"]')?.closest('section');
-    if(!memoView) return;
-    const list = memoView.querySelector('#memoList');
-    if(!list) return;
-    let bar = memoView.querySelector('#memoTagBar');
-    if(!bar){
-      bar = document.createElement('div');
-      bar.id = 'memoTagBar';
-      bar.className = 'row';
-      bar.style.cssText = 'margin:8px 0;flex-wrap:wrap;gap:6px';
-      list.parentNode.insertBefore(bar, list);
-    }
-    const tags = Array.from(new Set((state.memos || []).flatMap(m=>Array.isArray(m.tags) ? m.tags : [])));
-    const active = window.memoTagFilter || '';
-    bar.innerHTML = `<button class="mini ${active?'':'on'}" data-memo-tag="" type="button">全部</button>` +
-      tags.map(t=>`<button class="mini ${active===t?'on':''}" data-memo-tag="${esc(t)}" type="button">${esc(t)}</button>`).join('');
-    bar.querySelectorAll('[data-memo-tag]').forEach(b=>b.onclick = ()=>{
-      window.memoTagFilter = b.dataset.memoTag || '';
-      renderMemoTags();
-      if(typeof renderMemos === 'function') renderMemos();
-    });
+    const memoView=document.querySelector('#v-memo')||document.querySelector('[data-view="memo"]')?.closest('section'); if(!memoView) return;
+    const list=memoView.querySelector('#memoList'); if(!list) return;
+    let bar=memoView.querySelector('#memoTagBar');
+    if(!bar){ bar=document.createElement('div'); bar.id='memoTagBar'; bar.className='row'; bar.style.cssText='margin:8px 0;flex-wrap:wrap;gap:6px'; list.parentNode.insertBefore(bar,list); }
+    const tags=Array.from(new Set((state.memos||[]).flatMap(m=>Array.isArray(m.tags)?m.tags:[])));
+    const active=window.memoTagFilter||'';
+    bar.innerHTML=`<button class="mini ${active?'':'on'}" data-memo-tag="" type="button">全部</button>`+tags.map(t=>`<button class="mini ${active===t?'on':''}" data-memo-tag="${esc(t)}" type="button">${esc(t)}</button>`).join('');
+    bar.querySelectorAll('[data-memo-tag]').forEach(b=>b.onclick=()=>{ window.memoTagFilter=b.dataset.memoTag||''; renderMemoTags(); if(typeof renderMemos==='function') renderMemos(); });
+  }
+
+  function collectCookWall(){
+    const out=[], seen=new Set(); const push=(url,name,type)=>{ if(!url||seen.has(url))return; seen.add(url); out.push({url,name,type}); };
+    getDiary().forEach(d=>(d.photos||[]).forEach((u,i)=>push(u,(d.dishName||'烹饪')+' 成品 '+(i+1),'diary')));
+    (state.dishes||[]).forEach(d=>(d.images||[]).forEach((u,i)=>push(u,(d.name||'菜品')+' 图片 '+(i+1),'dish')));
+    return out;
+  }
+  let cookWallFilter='all';
+  function renderCookWall(){
+    const grid=$('#cookWallGrid'); if(!grid) return;
+    const all=collectCookWall(); const list=cookWallFilter==='all'?all:all.filter(x=>x.type===cookWallFilter);
+    $$('#cookWallCard [data-cook-wall-filter]').forEach(b=>b.classList.toggle('on',b.dataset.cookWallFilter===cookWallFilter));
+    const count=$('#cookWallCount'); if(count) count.textContent=list.length?list.length+' 张':'';
+    if(!list.length){ grid.innerHTML='<div class="cook-wall-empty">还没有成品照片。做饭完成后在日记里添加照片。</div>'; return; }
+    grid.innerHTML=list.map((item,i)=>`<button type="button" data-cook-wall="${i}" title="${esc(item.name)}"><img src="${esc(item.url)}" alt="${esc(item.name)}" loading="lazy" decoding="async"></button>`).join('');
+    grid.querySelectorAll('[data-cook-wall]').forEach(b=>b.onclick=()=>{ const item=list[Number(b.dataset.cookWall)]; if(item&&typeof previewWallImage==='function') previewWallImage(item); });
+    $$('#cookWallCard [data-cook-wall-filter]').forEach(b=>b.onclick=()=>{ cookWallFilter=b.dataset.cookWallFilter; renderCookWall(); });
+  }
+  function updateCookWallDir(){ const el=$('#cookWallDirInfo'); if(el) el.textContent=nativeFolders.image?'保存到：'+nativeFolders.image:'未选择保存文件夹（将保存到系统下载目录）'; }
+  $('#cookWallPick') && ($('#cookWallPick').onclick=()=>{ if(typeof hasNativeFolderApi==='function'&&hasNativeFolderApi()){try{AndroidBridge.pickFolder('image');}catch(e){toast('无法选择文件夹');}}else toast('当前环境不支持选择文件夹'); });
+  $('#cookWallSaveAll') && ($('#cookWallSaveAll').onclick=async()=>{ const list=collectCookWall().filter(x=>cookWallFilter==='all'||x.type===cookWallFilter); if(!list.length){toast('没有可保存的照片');return;} let ok=0; for(const item of list){try{if(await saveWallImage(item,true))ok++;}catch(e){}} toast('已保存 '+ok+' / '+list.length+' 张'); });
+
+  function openDietEventForm(){
+    openModal(`<h3>记录采购 / 丢弃</h3>
+      <label>类型<select id="dietEventType"><option value="purchase">采购</option><option value="discard">丢弃</option></select></label>
+      <label>食材<input type="text" id="dietEventIngredient" maxlength="50" placeholder="例如 番茄"></label>
+      <label>数量<input type="text" id="dietEventAmount" maxlength="30" placeholder="例如 2 斤"></label>
+      <label>金额（元）<input type="number" id="dietEventCost" min="0" step="0.01" placeholder="可选"></label>
+      <div class="actions"><button class="btn" onclick="closeModal()" type="button">取消</button><button class="btn primary" id="dietEventSave" type="button">保存</button></div>`);
+    $('#dietEventSave').onclick=()=>{ ensureState(); state.dietEvents.push({id:uidSafe(),type:$('#dietEventType').value,timestamp:Date.now(),ingredient:$('#dietEventIngredient').value.trim().slice(0,50),amount:$('#dietEventAmount').value.trim().slice(0,30),cost:Math.max(0,Number($('#dietEventCost').value)||0),memberId:null,sourceId:''}); if(state.dietEvents.length>2000) state.dietEvents=state.dietEvents.slice(-2000); save(); closeModal(); renderAnalytics(); toast('已记录'); };
   }
 
   window.mmRenderAll = renderAll;
