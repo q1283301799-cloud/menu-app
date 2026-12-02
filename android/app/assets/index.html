@@ -48,14 +48,17 @@ h1::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc
 .theme-toggle{border:1px solid var(--line2);background:color-mix(in srgb,var(--card) 88%,transparent);border-radius:12px;width:38px;height:38px;font-size:17px;cursor:pointer;flex:0 0 auto;display:flex;align-items:center;justify-content:center;position:relative;z-index:3;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.03);transition:.15s}
 .theme-toggle:hover{border-color:var(--accent);color:var(--accent)}
 .theme-toggle:active{transform:scale(.96)}
-@media (max-width:520px){#navPin,#navToggle{display:none}}
-.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:color-mix(in srgb,var(--line) 62%,var(--card));border:1px solid var(--line);border-radius:15px;padding:6px;margin:0 auto 20px;max-width:560px;position:relative;z-index:3;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
-@media (min-width:720px){.seg{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;background:color-mix(in srgb,var(--line) 62%,var(--card));border:1px solid var(--line);border-radius:15px;padding:6px;margin:0 auto 20px;max-width:560px;position:relative;z-index:3;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+@media (min-width:720px){.seg{grid-template-columns:repeat(5,minmax(0,1fr))}}
 [data-theme="dark"] .seg{background:#24211e;box-shadow:none}
 .seg button{min-width:0;min-height:40px;border:0;background:none;padding:9px 4px;border-radius:11px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;font-family:inherit;transition:.15s;position:relative;z-index:3;white-space:nowrap}
 .seg button.on{background:var(--accent);color:var(--on-accent);box-shadow:0 4px 12px rgba(169,85,53,.25);font-weight:600}
 .seg button:not(.on):hover{background:var(--card);color:var(--text)}
-.seg.nav-collapsed{display:none}
+.seg.nav-collapsed{display:grid;max-width:180px;padding:4px}
+.seg.nav-collapsed button[data-view],.seg.nav-collapsed #navPin{display:none}
+.seg.nav-collapsed #navToggle{grid-column:1/-1;min-height:36px}
+.seg .seg-action{font-size:15px;color:var(--faint);padding:7px 2px}
+.seg .seg-action:hover{color:var(--accent)}
 .seg.pinned{position:sticky;top:0;z-index:35;background:color-mix(in srgb,var(--bg) 94%,transparent);box-shadow:0 6px 18px rgba(91,64,42,.1);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 [data-theme="dark"] .seg.pinned{background:rgba(31,29,26,.94)}
 [data-theme="dark"] .seg.pinned{background:rgba(42,42,42,.96)}
@@ -762,8 +765,6 @@ body.terms-blocked{overflow:hidden}
       <h1>菜单</h1>
       <p class="sub">今天吃什么？</p>
     </div>
-    <button class="theme-toggle" id="navPin" title="固定选项卡" aria-label="固定选项卡">📌</button>
-    <button class="theme-toggle" id="navToggle" title="收起选项卡" aria-label="收起选项卡">▴</button>
     <button class="theme-toggle" id="themeToggle" title="切换深色模式">🌙</button>
     <button class="theme-toggle" id="mysteryBtn" title="烧土豆" aria-label="打开烧土豆" style="opacity:.9">🥔</button>
     <button class="theme-toggle" id="wallShortcut" title="图片墙" aria-label="图片墙">🖼</button>
@@ -862,6 +863,8 @@ body.terms-blocked{overflow:hidden}
     <button data-view="timer">计时</button>
     <button data-view="memo">备忘</button>
     <button data-view="tools">工具</button>
+    <button class="seg-action" id="navPin" title="固定选项卡" aria-label="固定选项卡" type="button">📌</button>
+    <button class="seg-action" id="navToggle" title="收起选项卡" aria-label="收起选项卡" type="button">▴</button>
   </nav>
 
   <section class="view on" id="v-lib">
@@ -1091,227 +1094,7 @@ body.terms-blocked{overflow:hidden}
     <div class="lbl" style="margin:16px 0 8px">同时运行的计时器</div>
     <div class="timer-list" id="timerList"></div>
 
-    <div class="card tools-card" data-tool-group="utility" id="bodyCard" style="margin-top:12px">
-      <div class="row" style="margin:0 0 8px">
-        <h4 style="margin:0;font-size:16px">体重与 BMI</h4>
-        <span class="sp"></span>
-        <button class="mini" id="bodyHeightBtn" type="button">身高</button>
-        <button class="btn sm primary" id="bodyAdd" type="button">＋ 记录</button>
-      </div>
-      <div class="row" style="margin:0 0 8px">
-        <select id="bodyMember" style="flex:1"></select>
-        <span class="backup-info" id="bodyHeightInfo" style="margin:0;white-space:nowrap">身高未设置</span>
-      </div>
-      <div class="body-summary">
-        <div><b id="bodyWeight">--</b><small>kg</small></div>
-        <div><b id="bodyBmi">--</b><small>BMI</small><span id="bodyBmiTag"></span></div>
-        <div class="body-stat"><span id="bodyDelta">--</span><small>累计变化</small></div>
-      </div>
-      <canvas id="bodyChart" class="body-chart" height="120"></canvas>
-      <div class="row" style="margin:8px 0 0">
-        <button class="mini on" data-body-range="7" type="button">7 天</button>
-        <button class="mini" data-body-range="30" type="button">30 天</button>
-        <button class="mini" data-body-range="all" type="button">全部</button>
-        <span class="sp"></span>
-        <span class="backup-info" id="bodyStats" style="margin:0"></span>
-      </div>
-      <div class="body-history" id="bodyHistory"></div>
-      <div class="row" style="margin:10px 0 0">
-        <button class="btn sm" id="bodyExport" type="button">导出</button>
-        <button class="btn sm" id="bodyImport" type="button">导入</button>
-        <button class="btn sm" id="bodyPickDir" type="button">保存目录</button>
-      </div>
-      <div class="backup-info" id="bodyDirInfo" style="margin-top:8px">体重数据保存在本机</div>
-      <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px">
-        <input type="checkbox" id="bodyAutoBackup"> 每次修改后自动导出备份
-      </label>
-      <p class="hint" style="margin:8px 0 0">BMI 仅按中国成人标准参考，不替代医疗建议；儿童、孕妇、运动员不适用。数据只保存在本机。</p>
-      <input type="file" id="bodyFile" accept=".json,application/json" style="display:none">
-    </div>
-
-    <div class="card tools-card" data-tool-group="utility" id="diaryCard" style="margin-top:12px">
-      <div class="row" style="margin:0 0 8px">
-        <h4 style="margin:0;font-size:16px">烹饪日记</h4>
-        <span class="sp"></span>
-        <span class="backup-info" id="diaryCount" style="margin:0"></span>
-      </div>
-      <div class="body-history" id="diaryList" style="max-height:280px"></div>
-    </div>
-
-    <div class="card tools-card" data-tool-group="utility" id="schedCard" style="margin-top:12px">
-      <div class="row" style="margin:0 0 8px">
-        <h4 style="margin:0;font-size:16px">并行烹饪调度</h4>
-        <span class="sp"></span>
-        <button class="btn sm" id="schedOpen" type="button">调度台</button>
-      </div>
-      <p class="hint" style="margin:0 0 8px">选择 2–8 道菜，自动生成并行时间轴；支持后台恢复和完成后生成日记草稿。</p>
-      <div id="schedDishPick" class="tag-pick" style="max-height:150px;overflow:auto"></div>
-      <div class="row" style="margin:10px 0 0">
-        <button class="btn primary" id="schedGenerate" type="button">生成调度</button>
-        <button class="btn" id="schedCancel" type="button">取消当前</button>
-      </div>
-      <div class="backup-info" id="schedInfo" style="margin-top:8px">未选择菜品</div>
-    </div>
-
-    <div class="card tools-card" data-tool-group="utility" id="graphCard" style="margin-top:12px">
-      <h4 style="margin:0 0 8px;font-size:16px">菜谱探索</h4>
-      <div class="row" style="margin:0 0 8px">
-        <select id="graphDish" style="flex:1"></select>
-        <button class="btn sm" id="graphExplore" type="button">关联</button>
-      </div>
-      <div class="row" style="margin:0 0 8px">
-        <input type="search" id="graphIngredient" placeholder="按食材找菜品，如 番茄" style="flex:1">
-        <button class="btn sm" id="graphSearch" type="button">搜索</button>
-      </div>
-      <canvas id="graphCanvas" class="body-chart" height="150"></canvas>
-      <div class="row" style="margin:6px 0 0">
-        <button class="btn sm" id="graphAddRelation" type="button">添加关系 / 替代食材</button>
-      </div>
-      <div id="graphResult" class="body-history" style="max-height:240px"></div>
-    </div>
-
-    <div class="card tools-card" data-tool-group="utility" id="analyticsCard" style="margin-top:12px">
-      <div class="row" style="margin:0 0 8px">
-        <h4 style="margin:0;font-size:16px">家庭饮食统计</h4>
-        <span class="sp"></span>
-        <select id="analyticsRange" style="width:110px">
-          <option value="week">本周</option>
-          <option value="month" selected>本月</option>
-          <option value="quarter">近三月</option>
-          <option value="year">本年</option>
-          <option value="all">全部</option>
-        </select>
-      </div>
-      <div class="body-summary" id="analyticsSummary"></div>
-      <canvas id="analyticsChart" class="body-chart" height="110"></canvas>
-      <div id="analyticsTop" class="backup-info" style="margin-top:8px"></div>
-      <div class="row" style="margin:8px 0 0">
-        <button class="btn sm" id="analyticsRefresh" type="button">刷新</button>
-        <button class="btn sm" id="analyticsExport" type="button">导出 CSV</button>
-        <button class="btn sm" id="dietEventBtn" type="button">采购/丢弃</button>
-      </div>
-    </div>
-
-    <div class="card tools-card" data-tool-group="utility" id="trashCard" style="margin-top:12px">
-      <div class="row" style="margin:0 0 8px"><h4 style="margin:0;font-size:16px">回收站</h4><span class="sp"></span><span class="backup-info" id="trashCount" style="margin:0"></span></div>
-      <p class="hint" style="margin:0 0 8px">删除的菜品/备忘/日记会先进入回收站，可恢复或彻底删除。</p>
-      <div id="trashList" class="body-history" style="max-height:220px"></div>
-    </div>
-
-    <div class="card tools-card" data-tool-group="utility" id="leftoverCard" style="margin-top:12px">
-      <div class="row" style="margin:0 0 8px"><h4 style="margin:0;font-size:16px">剩菜 / 备餐</h4><span class="sp"></span><button class="mini" id="leftoverAdd" type="button">＋记录</button></div>
-      <div id="leftoverList" class="body-history" style="max-height:200px"></div>
-    </div>
-
-    <div class="card tools-card" data-tool-group="utility" id="versionCard" style="margin-top:12px">
-      <div class="row" style="margin:0 0 8px"><h4 style="margin:0;font-size:16px">菜谱版本历史</h4><span class="sp"></span><select id="versionDish" style="max-width:150px"></select></div>
-      <div id="versionList" class="body-history" style="max-height:220px"></div>
-    </div>
-
-    <div class="card tools-card" data-tool-group="utility" id="recommendCard" style="margin-top:12px">
-      <h4 style="margin:0 0 8px;font-size:16px">推荐游戏</h4>
-      <p class="hint" style="margin:0 0 10px">以下游戏均由第三方作者制作，<b>不是本应用作者制作</b>，版权归原作者所有。点击后用系统浏览器打开。</p>
-      <div id="recommendList" class="body-history">
-        <div class="body-row"><b>土豆 Epic</b><span class="memo-meta">原作者：土豆味小哲有问题的红河</span><span class="sp"></span><a class="btn sm" href="https://www.bilibili.com/toy/potatoepic" rel="noopener">打开</a></div>
-        <div class="body-row"><b>Opus MC</b><span class="memo-meta">原作者：土豆味小哲有问题的红河</span><span class="sp"></span><a class="btn sm" href="https://www.bilibili.com/toy/OpusMC" rel="noopener">打开</a></div>
-        <div class="body-row"><b>toytoy</b><span class="memo-meta">原作者：MARK__33</span><span class="sp"></span><a class="btn sm" href="https://www.bilibili.com/toy/toytoy/index.html" rel="noopener">打开</a></div>
-        <div class="body-row"><b>Small Magic</b><span class="memo-meta">原作者：麻辣腐竹</span><span class="sp"></span><a class="btn sm" href="https://patch.gg/play/blendi/small-magic" rel="noopener">打开</a></div>
-      </div>
-      <p class="hint" style="margin:8px 0 0">声明：本应用仅提供外部链接，不托管、不修改、不声称拥有上述游戏；游戏内容与安全由对应平台和原作者负责。</p>
-    </div>
-
-    <div class="card tools-card" data-tool-group="utility" id="unitCard" style="margin-top:12px">
-      <h4 style="margin:0 0 8px;font-size:16px">厨房计量自动换算</h4>
-      <p class="hint" style="margin:0 0 8px">按常见食材密度，自动换算重量与体积；支持 g/kg/ml/L/杯/大匙/茶匙/盎司/斤/两。</p>
-      <div class="row" style="margin:0 0 8px">
-        <select id="unitIngredient" style="flex:1">
-          <option value="water">水</option>
-          <option value="flour">面粉</option>
-          <option value="sugar">糖</option>
-          <option value="oil">食用油</option>
-          <option value="salt">盐</option>
-          <option value="rice">大米</option>
-          <option value="milk">牛奶</option>
-          <option value="honey">蜂蜜</option>
-          <option value="soy">酱油</option>
-          <option value="butter">黄油</option>
-          <option value="cocoa">可可粉</option>
-        </select>
-      </div>
-      <div class="row" style="margin:0 0 8px">
-        <input type="number" id="unitValue" value="1" step="0.1" min="0" style="flex:1">
-        <select id="unitFrom" style="flex:0 0 92px"></select>
-        <span style="color:var(--muted)">→</span>
-        <select id="unitTo" style="flex:0 0 92px"></select>
-      </div>
-      <div class="body-summary" style="grid-template-columns:1fr">
-        <div><b id="unitResult">--</b><small id="unitResultLabel"></small></div>
-      </div>
-      <div class="row" style="margin:8px 0 0;flex-wrap:wrap;gap:6px">
-        <button class="mini" data-unit-quick="water,cup,g,1" type="button">1 杯水 = ? g</button>
-        <button class="mini" data-unit-quick="flour,cup,g,1" type="button">1 杯面粉 = ? g</button>
-        <button class="mini" data-unit-quick="water,tbsp,ml,1" type="button">1 大匙 = ? ml</button>
-        <button class="mini" data-unit-quick="water,tsp,ml,1" type="button">1 茶匙 = ? ml</button>
-        <button class="mini" data-unit-quick="water,jin,g,1" type="button">1 斤 = ? g</button>
-      </div>
-      <p class="hint" style="margin:8px 0 0">密度为常见估算值，不同品牌、研磨度和温度会有差异。</p>
-    </div>
-
-    <div class="card tools-card" data-tool-group="utility" id="exportCard" style="margin-top:12px">
-      <h4 style="margin:0 0 8px;font-size:16px">导出与数据安全</h4>
-      <div class="row" style="flex-wrap:wrap;gap:8px">
-        <button class="btn sm" id="exportRecipes" type="button">导出菜谱 CSV</button>
-        <button class="btn sm" id="exportShopping" type="button">导出购物清单</button>
-        <button class="btn sm" id="exportDiag" type="button">导出诊断包</button>
-        <button class="btn sm" id="dataSafetyRefresh" type="button">刷新媒体统计</button>
-      </div>
-      <div class="backup-info" id="dataSafetyInfo" style="margin-top:8px">正在统计…</div>
-    </div>
-
-    <div class="card tools-card" data-tool-group="utility" id="memoTodoCard" style="margin-top:12px">
-      <div class="row" style="margin:0 0 8px">
-        <h4 style="margin:0;font-size:16px">Memo 4.0 待办总览</h4>
-        <span class="sp"></span>
-        <span class="backup-info" id="memoTodoCount" style="margin:0"></span>
-      </div>
-      <p class="hint" style="margin:0 0 8px">汇总所有备忘录里的 `- [ ]` 待办，点一下即可完成或恢复。</p>
-      <div id="memoTodoList" class="body-history" style="max-height:240px"></div>
-    </div>
-
-    <div class="card tools-card" data-tool-group="utility" id="tagCard" style="margin-top:12px">
-      <div class="row" style="margin:0 0 8px">
-        <h4 style="margin:0;font-size:16px">两级标签</h4>
-        <span class="sp"></span>
-        <button class="mini" id="tagAddGroup" type="button">＋组</button>
-      </div>
-      <p class="hint" style="margin:0 0 8px">标签格式：组/标签，例如「口味/微辣」。选择菜品后点标签即可添加或移除。</p>
-      <div class="row" style="margin:0 0 8px">
-        <select id="tagDish" style="flex:1"></select>
-      </div>
-      <div id="tagGroupsBox" class="body-history" style="max-height:260px"></div>
-    </div>
-
-    <div class="card tools-card" data-tool-group="utility" id="cookWallCard" style="margin-top:12px">
-      <div class="row" style="margin:0 0 8px">
-        <h4 style="margin:0;font-size:16px">烹饪展示照片墙</h4>
-        <span class="sp"></span>
-        <button class="mini" id="wallUpload" type="button">上传图片</button>
-        <button class="mini" id="cookWallPick" type="button">保存目录</button>
-        <button class="mini" id="cookWallSaveAll" type="button">全部保存</button>
-      </div>
-      <div class="row" style="margin:0 0 8px">
-        <button class="mini on" data-cook-wall-filter="all" type="button">全部</button>
-        <button class="mini" data-cook-wall-filter="diary" type="button">日记成品</button>
-        <button class="mini" data-cook-wall-filter="dish" type="button">菜品图片</button>
-        <button class="mini" data-cook-wall-filter="upload" type="button">我上传的</button>
-        <span class="sp"></span>
-        <span class="backup-info" id="cookWallCount" style="margin:0"></span>
-      </div>
-      <div class="cook-wall-grid" id="cookWallGrid"></div>
-      <input type="file" id="wallFile" accept="image/*" multiple hidden>
-      <div class="backup-info" id="cookWallDirInfo" style="margin-top:8px">图片保存在本机；可选择保存文件夹。</div>
-    </div>
-  </section>
+    </section>
 
   <section class="view" id="v-memo">
     <div class="card" style="margin-bottom:12px">
@@ -1549,6 +1332,226 @@ body.terms-blocked{overflow:hidden}
       <p class="hint" style="margin:8px 0 0">
         内置音乐已移除；下载音乐包后解压，点「选择音乐文件夹」自动导入 MP3/M4A/WAV/OGG/FLAC。导入文件保存在 App 私有目录，不上传。
       </p>
+    </div>
+  <div class="card tools-card" data-tool-group="utility" id="bodyCard" style="margin-top:12px">
+      <div class="row" style="margin:0 0 8px">
+        <h4 style="margin:0;font-size:16px">体重与 BMI</h4>
+        <span class="sp"></span>
+        <button class="mini" id="bodyHeightBtn" type="button">身高</button>
+        <button class="btn sm primary" id="bodyAdd" type="button">＋ 记录</button>
+      </div>
+      <div class="row" style="margin:0 0 8px">
+        <select id="bodyMember" style="flex:1"></select>
+        <span class="backup-info" id="bodyHeightInfo" style="margin:0;white-space:nowrap">身高未设置</span>
+      </div>
+      <div class="body-summary">
+        <div><b id="bodyWeight">--</b><small>kg</small></div>
+        <div><b id="bodyBmi">--</b><small>BMI</small><span id="bodyBmiTag"></span></div>
+        <div class="body-stat"><span id="bodyDelta">--</span><small>累计变化</small></div>
+      </div>
+      <canvas id="bodyChart" class="body-chart" height="120"></canvas>
+      <div class="row" style="margin:8px 0 0">
+        <button class="mini on" data-body-range="7" type="button">7 天</button>
+        <button class="mini" data-body-range="30" type="button">30 天</button>
+        <button class="mini" data-body-range="all" type="button">全部</button>
+        <span class="sp"></span>
+        <span class="backup-info" id="bodyStats" style="margin:0"></span>
+      </div>
+      <div class="body-history" id="bodyHistory"></div>
+      <div class="row" style="margin:10px 0 0">
+        <button class="btn sm" id="bodyExport" type="button">导出</button>
+        <button class="btn sm" id="bodyImport" type="button">导入</button>
+        <button class="btn sm" id="bodyPickDir" type="button">保存目录</button>
+      </div>
+      <div class="backup-info" id="bodyDirInfo" style="margin-top:8px">体重数据保存在本机</div>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px">
+        <input type="checkbox" id="bodyAutoBackup"> 每次修改后自动导出备份
+      </label>
+      <p class="hint" style="margin:8px 0 0">BMI 仅按中国成人标准参考，不替代医疗建议；儿童、孕妇、运动员不适用。数据只保存在本机。</p>
+      <input type="file" id="bodyFile" accept=".json,application/json" style="display:none">
+    </div>
+
+    <div class="card tools-card" data-tool-group="utility" id="diaryCard" style="margin-top:12px">
+      <div class="row" style="margin:0 0 8px">
+        <h4 style="margin:0;font-size:16px">烹饪日记</h4>
+        <span class="sp"></span>
+        <span class="backup-info" id="diaryCount" style="margin:0"></span>
+      </div>
+      <div class="body-history" id="diaryList" style="max-height:280px"></div>
+    </div>
+
+    <div class="card tools-card" data-tool-group="utility" id="schedCard" style="margin-top:12px">
+      <div class="row" style="margin:0 0 8px">
+        <h4 style="margin:0;font-size:16px">并行烹饪调度</h4>
+        <span class="sp"></span>
+        <button class="btn sm" id="schedOpen" type="button">调度台</button>
+      </div>
+      <p class="hint" style="margin:0 0 8px">选择 2–8 道菜，自动生成并行时间轴；支持后台恢复和完成后生成日记草稿。</p>
+      <div id="schedDishPick" class="tag-pick" style="max-height:150px;overflow:auto"></div>
+      <div class="row" style="margin:10px 0 0">
+        <button class="btn primary" id="schedGenerate" type="button">生成调度</button>
+        <button class="btn" id="schedCancel" type="button">取消当前</button>
+      </div>
+      <div class="backup-info" id="schedInfo" style="margin-top:8px">未选择菜品</div>
+    </div>
+
+    <div class="card tools-card" data-tool-group="utility" id="graphCard" style="margin-top:12px">
+      <h4 style="margin:0 0 8px;font-size:16px">菜谱探索</h4>
+      <div class="row" style="margin:0 0 8px">
+        <select id="graphDish" style="flex:1"></select>
+        <button class="btn sm" id="graphExplore" type="button">关联</button>
+      </div>
+      <div class="row" style="margin:0 0 8px">
+        <input type="search" id="graphIngredient" placeholder="按食材找菜品，如 番茄" style="flex:1">
+        <button class="btn sm" id="graphSearch" type="button">搜索</button>
+      </div>
+      <canvas id="graphCanvas" class="body-chart" height="150"></canvas>
+      <div class="row" style="margin:6px 0 0">
+        <button class="btn sm" id="graphAddRelation" type="button">添加关系 / 替代食材</button>
+      </div>
+      <div id="graphResult" class="body-history" style="max-height:240px"></div>
+    </div>
+
+    <div class="card tools-card" data-tool-group="utility" id="analyticsCard" style="margin-top:12px">
+      <div class="row" style="margin:0 0 8px">
+        <h4 style="margin:0;font-size:16px">家庭饮食统计</h4>
+        <span class="sp"></span>
+        <select id="analyticsRange" style="width:110px">
+          <option value="week">本周</option>
+          <option value="month" selected>本月</option>
+          <option value="quarter">近三月</option>
+          <option value="year">本年</option>
+          <option value="all">全部</option>
+        </select>
+      </div>
+      <div class="body-summary" id="analyticsSummary"></div>
+      <canvas id="analyticsChart" class="body-chart" height="110"></canvas>
+      <div id="analyticsTop" class="backup-info" style="margin-top:8px"></div>
+      <div class="row" style="margin:8px 0 0">
+        <button class="btn sm" id="analyticsRefresh" type="button">刷新</button>
+        <button class="btn sm" id="analyticsExport" type="button">导出 CSV</button>
+        <button class="btn sm" id="dietEventBtn" type="button">采购/丢弃</button>
+      </div>
+    </div>
+
+    <div class="card tools-card" data-tool-group="utility" id="trashCard" style="margin-top:12px">
+      <div class="row" style="margin:0 0 8px"><h4 style="margin:0;font-size:16px">回收站</h4><span class="sp"></span><span class="backup-info" id="trashCount" style="margin:0"></span></div>
+      <p class="hint" style="margin:0 0 8px">删除的菜品/备忘/日记会先进入回收站，可恢复或彻底删除。</p>
+      <div id="trashList" class="body-history" style="max-height:220px"></div>
+    </div>
+
+    <div class="card tools-card" data-tool-group="utility" id="leftoverCard" style="margin-top:12px">
+      <div class="row" style="margin:0 0 8px"><h4 style="margin:0;font-size:16px">剩菜 / 备餐</h4><span class="sp"></span><button class="mini" id="leftoverAdd" type="button">＋记录</button></div>
+      <div id="leftoverList" class="body-history" style="max-height:200px"></div>
+    </div>
+
+    <div class="card tools-card" data-tool-group="utility" id="versionCard" style="margin-top:12px">
+      <div class="row" style="margin:0 0 8px"><h4 style="margin:0;font-size:16px">菜谱版本历史</h4><span class="sp"></span><select id="versionDish" style="max-width:150px"></select></div>
+      <div id="versionList" class="body-history" style="max-height:220px"></div>
+    </div>
+
+    <div class="card tools-card" data-tool-group="utility" id="recommendCard" style="margin-top:12px">
+      <h4 style="margin:0 0 8px;font-size:16px">推荐游戏</h4>
+      <p class="hint" style="margin:0 0 10px">以下游戏均由第三方作者制作，<b>不是本应用作者制作</b>，版权归原作者所有。点击后用系统浏览器打开。</p>
+      <div id="recommendList" class="body-history">
+        <div class="body-row"><b>土豆 Epic</b><span class="memo-meta">原作者：土豆味小哲有问题的红河</span><span class="sp"></span><a class="btn sm" href="https://www.bilibili.com/toy/potatoepic" rel="noopener">打开</a></div>
+        <div class="body-row"><b>Opus MC</b><span class="memo-meta">原作者：土豆味小哲有问题的红河</span><span class="sp"></span><a class="btn sm" href="https://www.bilibili.com/toy/OpusMC" rel="noopener">打开</a></div>
+        <div class="body-row"><b>toytoy</b><span class="memo-meta">原作者：MARK__33</span><span class="sp"></span><a class="btn sm" href="https://www.bilibili.com/toy/toytoy/index.html" rel="noopener">打开</a></div>
+        <div class="body-row"><b>Small Magic</b><span class="memo-meta">原作者：麻辣腐竹</span><span class="sp"></span><a class="btn sm" href="https://patch.gg/play/blendi/small-magic" rel="noopener">打开</a></div>
+      </div>
+      <p class="hint" style="margin:8px 0 0">声明：本应用仅提供外部链接，不托管、不修改、不声称拥有上述游戏；游戏内容与安全由对应平台和原作者负责。</p>
+    </div>
+
+    <div class="card tools-card" data-tool-group="utility" id="unitCard" style="margin-top:12px">
+      <h4 style="margin:0 0 8px;font-size:16px">厨房计量自动换算</h4>
+      <p class="hint" style="margin:0 0 8px">按常见食材密度，自动换算重量与体积；支持 g/kg/ml/L/杯/大匙/茶匙/盎司/斤/两。</p>
+      <div class="row" style="margin:0 0 8px">
+        <select id="unitIngredient" style="flex:1">
+          <option value="water">水</option>
+          <option value="flour">面粉</option>
+          <option value="sugar">糖</option>
+          <option value="oil">食用油</option>
+          <option value="salt">盐</option>
+          <option value="rice">大米</option>
+          <option value="milk">牛奶</option>
+          <option value="honey">蜂蜜</option>
+          <option value="soy">酱油</option>
+          <option value="butter">黄油</option>
+          <option value="cocoa">可可粉</option>
+        </select>
+      </div>
+      <div class="row" style="margin:0 0 8px">
+        <input type="number" id="unitValue" value="1" step="0.1" min="0" style="flex:1">
+        <select id="unitFrom" style="flex:0 0 92px"></select>
+        <span style="color:var(--muted)">→</span>
+        <select id="unitTo" style="flex:0 0 92px"></select>
+      </div>
+      <div class="body-summary" style="grid-template-columns:1fr">
+        <div><b id="unitResult">--</b><small id="unitResultLabel"></small></div>
+      </div>
+      <div class="row" style="margin:8px 0 0;flex-wrap:wrap;gap:6px">
+        <button class="mini" data-unit-quick="water,cup,g,1" type="button">1 杯水 = ? g</button>
+        <button class="mini" data-unit-quick="flour,cup,g,1" type="button">1 杯面粉 = ? g</button>
+        <button class="mini" data-unit-quick="water,tbsp,ml,1" type="button">1 大匙 = ? ml</button>
+        <button class="mini" data-unit-quick="water,tsp,ml,1" type="button">1 茶匙 = ? ml</button>
+        <button class="mini" data-unit-quick="water,jin,g,1" type="button">1 斤 = ? g</button>
+      </div>
+      <p class="hint" style="margin:8px 0 0">密度为常见估算值，不同品牌、研磨度和温度会有差异。</p>
+    </div>
+
+    <div class="card tools-card" data-tool-group="utility" id="exportCard" style="margin-top:12px">
+      <h4 style="margin:0 0 8px;font-size:16px">导出与数据安全</h4>
+      <div class="row" style="flex-wrap:wrap;gap:8px">
+        <button class="btn sm" id="exportRecipes" type="button">导出菜谱 CSV</button>
+        <button class="btn sm" id="exportShopping" type="button">导出购物清单</button>
+        <button class="btn sm" id="exportDiag" type="button">导出诊断包</button>
+        <button class="btn sm" id="dataSafetyRefresh" type="button">刷新媒体统计</button>
+      </div>
+      <div class="backup-info" id="dataSafetyInfo" style="margin-top:8px">正在统计…</div>
+    </div>
+
+    <div class="card tools-card" data-tool-group="utility" id="memoTodoCard" style="margin-top:12px">
+      <div class="row" style="margin:0 0 8px">
+        <h4 style="margin:0;font-size:16px">Memo 4.0 待办总览</h4>
+        <span class="sp"></span>
+        <span class="backup-info" id="memoTodoCount" style="margin:0"></span>
+      </div>
+      <p class="hint" style="margin:0 0 8px">汇总所有备忘录里的 `- [ ]` 待办，点一下即可完成或恢复。</p>
+      <div id="memoTodoList" class="body-history" style="max-height:240px"></div>
+    </div>
+
+    <div class="card tools-card" data-tool-group="utility" id="tagCard" style="margin-top:12px">
+      <div class="row" style="margin:0 0 8px">
+        <h4 style="margin:0;font-size:16px">两级标签</h4>
+        <span class="sp"></span>
+        <button class="mini" id="tagAddGroup" type="button">＋组</button>
+      </div>
+      <p class="hint" style="margin:0 0 8px">标签格式：组/标签，例如「口味/微辣」。选择菜品后点标签即可添加或移除。</p>
+      <div class="row" style="margin:0 0 8px">
+        <select id="tagDish" style="flex:1"></select>
+      </div>
+      <div id="tagGroupsBox" class="body-history" style="max-height:260px"></div>
+    </div>
+
+    <div class="card tools-card" data-tool-group="utility" id="cookWallCard" style="margin-top:12px">
+      <div class="row" style="margin:0 0 8px">
+        <h4 style="margin:0;font-size:16px">烹饪展示照片墙</h4>
+        <span class="sp"></span>
+        <button class="mini" id="wallUpload" type="button">上传图片</button>
+        <button class="mini" id="cookWallPick" type="button">保存目录</button>
+        <button class="mini" id="cookWallSaveAll" type="button">全部保存</button>
+      </div>
+      <div class="row" style="margin:0 0 8px">
+        <button class="mini on" data-cook-wall-filter="all" type="button">全部</button>
+        <button class="mini" data-cook-wall-filter="diary" type="button">日记成品</button>
+        <button class="mini" data-cook-wall-filter="dish" type="button">菜品图片</button>
+        <button class="mini" data-cook-wall-filter="upload" type="button">我上传的</button>
+        <span class="sp"></span>
+        <span class="backup-info" id="cookWallCount" style="margin:0"></span>
+      </div>
+      <div class="cook-wall-grid" id="cookWallGrid"></div>
+      <input type="file" id="wallFile" accept="image/*" multiple hidden>
+      <div class="backup-info" id="cookWallDirInfo" style="margin-top:8px">图片保存在本机；可选择保存文件夹。</div>
     </div>
   </section>
 
@@ -3515,6 +3518,7 @@ function applyNavOrder(){
     const btn = buttons.find(b=>b.dataset.view===id);
     if(btn) nav.appendChild(btn);
   });
+  nav.querySelectorAll('.seg-action').forEach(a=>nav.appendChild(a));
 }
 function applyNavCollapsed(){
   const nav = document.querySelector('.seg');
@@ -4070,7 +4074,7 @@ function goView(view){
   backNavigating = false;
   return true;
 }
-$$('.seg button').forEach(btn=>{
+$$('.seg button[data-view]').forEach(btn=>{
   btn.onclick=()=>{
     if(!backNavigating && currentPage && currentPage !== btn.dataset.view){
       navHistory.push(currentPage);
@@ -11887,7 +11891,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.77';
+const APP_VERSION_FALLBACK = '3.78';
 
 function getAppVersionKey(){
   let version = '';
@@ -11898,6 +11902,11 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.78', date:'2026-12-02', requireReConsent:false, summary:[
+    '修复工具卡片误放在计时页：全部迁回工具页',
+    '图片墙快捷入口恢复可跳转',
+    '固定/收起集成到主菜单第二行，5 列两排' 
+  ]},
   { version:'3.77', date:'2026-12-02', requireReConsent:false, summary:[
     '顶部主菜单改为固定两排四列，桌面端同样两排',
     '顶部工具栏压缩，移动端隐藏固定/收起按钮',
