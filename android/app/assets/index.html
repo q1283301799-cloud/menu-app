@@ -59,6 +59,11 @@ h1::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc
 .seg.nav-collapsed #navToggle{grid-column:1/-1;min-height:36px}
 .seg .seg-action{font-size:15px;color:var(--faint);padding:7px 2px}
 .seg .seg-action:hover{color:var(--accent)}
+.tools-subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px;position:relative;z-index:4}
+.tools-subtabs[hidden]{display:none}
+.tools-subtab{border:1px solid var(--line2);background:var(--card);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:12px;font-family:inherit;cursor:pointer;min-height:34px}
+.tools-subtab.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.tools-card{scroll-margin-top:120px}
 .seg.pinned{position:sticky;top:0;z-index:35;background:color-mix(in srgb,var(--bg) 94%,transparent);box-shadow:0 6px 18px rgba(91,64,42,.1);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 [data-theme="dark"] .seg.pinned{background:rgba(31,29,26,.94)}
 [data-theme="dark"] .seg.pinned{background:rgba(42,42,42,.96)}
@@ -1128,6 +1133,7 @@ body.terms-blocked{overflow:hidden}
         <button class="tools-tab" type="button" data-tools-tab="utility">实用</button>
         <button class="tools-tab" type="button" data-tools-tab="music">音乐</button>
       </div>
+      <div class="tools-subtabs" id="toolsSubTabs" hidden></div>
     </div>
 
     <div class="card tools-card" id="hardwareCard">
@@ -11301,6 +11307,25 @@ function initToolsGroups(){
     if(!card.dataset.toolGroup) card.dataset.toolGroup = groups[i] || 'utility';
   });
 }
+function renderToolsSubTabs(active){
+  const bar = $('#toolsSubTabs');
+  if(!bar) return;
+  if(active === 'all'){ bar.hidden = true; bar.innerHTML = ''; return; }
+  const cards = $$('#v-tools > .tools-card').filter(c=>!c.hidden && c.dataset.toolGroup === active);
+  if(!cards.length){ bar.hidden = true; bar.innerHTML = ''; return; }
+  bar.hidden = false;
+  bar.innerHTML = cards.map((c,i)=>{
+    const title = c.querySelector('h4') ? c.querySelector('h4').textContent.trim() : '功能';
+    return `<button class="tools-subtab ${i===0?'on':''}" type="button" data-tool-sub="${i}">${esc(title)}</button>`;
+  }).join('');
+  bar.querySelectorAll('[data-tool-sub]').forEach(btn=>{
+    btn.onclick = ()=>{
+      bar.querySelectorAll('.tools-subtab').forEach(b=>b.classList.toggle('on', b===btn));
+      const card = cards[Number(btn.dataset.toolSub)];
+      if(card) card.scrollIntoView({behavior:'smooth',block:'start'});
+    };
+  });
+}
 function switchToolsTab(tab){
   const active = tab || 'all';
   appCfg.toolsTab = active;
@@ -11309,6 +11334,7 @@ function switchToolsTab(tab){
   $$('#v-tools > .tools-card').forEach(card=>{
     card.hidden = active !== 'all' && card.dataset.toolGroup !== active;
   });
+  renderToolsSubTabs(active);
   const hw = $('#hardwareCard');
   if(hw && !hw.hidden && (!hw.dataset.loaded)) refreshHardwareInfo();
 }
@@ -11891,7 +11917,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.78';
+const APP_VERSION_FALLBACK = '3.79';
 
 function getAppVersionKey(){
   let version = '';
@@ -11902,6 +11928,9 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.79', date:'2026-12-02', requireReConsent:false, summary:[
+    '工具页每个分类新增二级功能选项，可快速定位到具体工具' 
+  ]},
   { version:'3.78', date:'2026-12-02', requireReConsent:false, summary:[
     '修复工具卡片误放在计时页：全部迁回工具页',
     '图片墙快捷入口恢复可跳转',
