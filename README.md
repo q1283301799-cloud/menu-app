@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.47**（versionCode 68）
+> 当前版本：**3.48**（versionCode 69）
 >
-> Release APK：[`release/menu-v3.47-arm64.apk`](release/menu-v3.47-arm64.apk)
+> Release APK：[`release/menu-v3.48-arm64.apk`](release/menu-v3.48-arm64.apk)
 >
-> SHA-256：`c13b71697ed3bd2eef7962cef6a495a15e868f93f97b6d52a983833c5f00890f`
+> SHA-256：`73744c184a9f4366342fe7c5a5515f0b3dd0b19351eb0ecb91546919828374a0`
 >
-> 主包 arm64 约 10.17MB（内置 3 款中文字体）；32 位老设备用 `menu-v3.47-armv7.apk`；不确定架构用 `menu-v3.47-universal.apk`。内置音乐已移除，音乐包单独下载。
+> 主包 arm64 约 10.17MB（内置 3 款中文字体）；32 位老设备用 `menu-v3.48-armv7.apk`；不确定架构用 `menu-v3.48-universal.apk`。内置音乐已移除，音乐包单独下载。
 
 ## 截图
 
@@ -116,6 +116,25 @@
 ### 构建信息
 - 设置 → 数据 → 构建信息显示版本、包名、SDK、Build-Tools、JDK
 - 明确标注不使用 Android Studio / Gradle，使用 aapt2 → javac → d8 → zipalign → apksigner 命令行构建
+
+### 首次安装语言选择
+- 只在全新安装且未保存语言时弹出
+- 自动读取系统语言并推荐
+- 点击语言即时预览，确认后保存，后续启动不再弹窗
+- 支持跟随系统；设置 → 通用仍可修改
+- Android 13+ 同步 LocaleManager 应用语言
+
+### 守则与更新日志
+- 守则弹窗内展示当前版本更新摘要
+- 设置 → 关于：独立查看用户守则和完整更新日志
+- 守则与更新日志随 APK 内嵌，不依赖云端
+- `scripts/verify-release.ps1` 校验版本/CHANGELOG/APP_CHANGELOG/入口一致性
+
+### 属性测试
+- 设置 → 关于 → 属性测试
+- 历史 BUG 固化为 463 项不变量，本地毫秒级运行
+- 覆盖 XSS、编码、文件名、PDF 页码、气压、GPX、版本日志等
+- 文档：`docs/INVARIANTS.md`
 
 ### 内存与缓存 / 自定义下载
 - 显示已用/可用内存、本 App 占用、App 堆、缓存和可用存储
@@ -291,7 +310,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v3.47-arm64.apk`](release/menu-v3.47-arm64.apk)
+1. 下载 [`release/menu-v3.48-arm64.apk`](release/menu-v3.48-arm64.apk)
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -363,7 +382,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v3.47-arm64.apk
+│  ├─ menu-v3.48-arm64.apk
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md
@@ -417,6 +436,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 - 许可证：[MIT](LICENSE)
 
 > 本项目按现状提供，不构成食品安全、医疗或营养建议。烹饪安全、食材过敏原和计时结果请自行判断。
+
 
 
 

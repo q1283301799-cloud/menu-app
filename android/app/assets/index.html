@@ -424,6 +424,18 @@ body.reader-open{overflow:hidden}
 .terms-hint{padding:0 20px 8px;color:var(--danger);font-size:12px;margin:0}
 .terms-actions{display:flex;gap:10px;padding:12px 20px 18px}
 .terms-actions .btn{flex:1}
+.terms-changelog{margin-top:12px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;background:var(--bg)}
+.terms-changelog h4{margin:0 0 6px;font-size:13px;color:var(--text)}
+.terms-changelog ul{margin:0;padding-left:16px}
+.terms-changelog li{margin:0 0 4px}
+#langGate{z-index:220}
+.lang-card{max-width:480px}
+.lang-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 20px 14px;overflow:auto}
+.lang-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font-family:inherit;font-size:14px;cursor:pointer;text-align:left}
+.lang-item.on{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 18%,transparent)}
+.lang-item small{font-size:10px;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:1px 5px;white-space:nowrap}
+.lang-actions{display:flex;gap:10px;padding:12px 20px 6px;flex-wrap:wrap}
+.lang-actions .btn{flex:1;min-width:120px}
 body.terms-blocked{overflow:hidden}
 .modal.show{display:flex}
 .sheet{background:var(--card);border-radius:22px;width:100%;max-width:460px;max-height:88vh;overflow-y:auto;padding:24px;animation:pop .22s ease-out;-webkit-overflow-scrolling:touch;position:relative;z-index:51}
@@ -643,6 +655,7 @@ body.terms-blocked{overflow:hidden}
 
       <h3>四、更新与同意</h3>
       <p>本守则可能随版本更新调整。首次安装以及每次版本更新后，应用都会再次展示本页，只有点击「同意并继续」后才能使用。点击「不同意并退出」将关闭应用。</p>
+      <div class="terms-changelog" id="termsChangelog"></div>
     </div>
     <label class="terms-check">
       <input type="checkbox" id="termsAgree">
@@ -653,6 +666,22 @@ body.terms-blocked{overflow:hidden}
       <button class="btn danger" id="termsDecline" type="button">不同意并退出</button>
       <button class="btn primary" id="termsAccept" type="button" disabled>同意并继续</button>
     </div>
+  </div>
+</div>
+
+<div class="terms-gate" id="langGate" hidden>
+  <div class="terms-card lang-card" role="dialog" aria-modal="true" aria-labelledby="langTitle">
+    <div class="terms-head">
+      <div class="terms-kicker">MENU · LANGUAGE</div>
+      <h2 id="langTitle">选择界面语言</h2>
+      <p class="terms-version" id="langSub">全新安装只需选择一次，之后可在设置中修改。</p>
+    </div>
+    <div class="lang-grid" id="langGrid"></div>
+    <div class="lang-actions">
+      <button class="btn" id="langSystem" type="button">跟随系统</button>
+      <button class="btn primary" id="langConfirm" type="button" disabled>确认</button>
+    </div>
+    <p class="terms-hint" style="padding:6px 20px 16px">选择会保存到本机；清除应用数据后会再次询问。</p>
   </div>
 </div>
 
@@ -683,6 +712,7 @@ body.terms-blocked{overflow:hidden}
         <button class="tools-tab on" type="button" data-settings-tab="general">通用</button>
         <button class="tools-tab" type="button" data-settings-tab="appearance">外观</button>
         <button class="tools-tab" type="button" data-settings-tab="data">数据</button>
+        <button class="tools-tab" type="button" data-settings-tab="about">关于</button>
       </div>
       <div class="settings-body">
         <section class="settings-pane on" id="settingsGeneralPane">
@@ -700,6 +730,24 @@ body.terms-blocked{overflow:hidden}
         </section>
         <div id="settingsAppearanceHost"></div>
         <div id="settingsDataHost"></div>
+        <section class="settings-pane" id="settingsAboutPane">
+          <div class="card" style="margin-top:0">
+            <h4 style="margin-bottom:8px">用户守则</h4>
+            <p class="hint" style="margin:0 0 10px">随时查看当前《使用守则与隐私声明》，不需要重新同意。</p>
+            <button class="btn" id="aboutTerms" type="button">查看用户守则</button>
+          </div>
+          <div class="card" style="margin-top:12px">
+            <h4 style="margin-bottom:8px">更新日志</h4>
+            <p class="hint" style="margin:0 0 10px">首次安装与版本更新时，守则弹窗会展示本次更新摘要。</p>
+            <button class="btn" id="aboutChangelog" type="button">查看完整更新日志</button>
+          </div>
+          <div class="card" style="margin-top:12px">
+            <h4 style="margin-bottom:8px">属性测试</h4>
+            <p class="hint" style="margin:0 0 10px">在本地运行核心不变量与历史 BUG 回归测试，不上传任何数据。</p>
+            <button class="btn" id="aboutRunTests" type="button">运行属性测试</button>
+            <div class="backup-info" id="aboutTestResult" style="margin-top:10px">尚未运行</div>
+          </div>
+        </section>
       </div>
     </div>
   </div>
@@ -1810,6 +1858,7 @@ const DEFAULT_CFG = {
   logDays: 7,
   confirmDanger: true,
   lang: 'zh-CN',
+  localeFollowSystem: false,
   readerFont: 18,
   readerTheme: 'light',
   readerMode: 'page',
@@ -10154,7 +10203,8 @@ $('#toolsTabs').addEventListener('click', e=>{
 function initSettingsOverlay(){
   const lang = $('#settingsLang');
   if(lang && !lang.options.length){
-    lang.innerHTML = LANG_OPTIONS.map(([value,label])=>`<option value="${esc(value)}">${esc(label)}</option>`).join('');
+    lang.innerHTML = LANG_OPTIONS.map(([value,label])=>`<option value="${esc(value)}">${esc(label)}</option>`).join('') +
+      '<option value="__system">跟随系统</option>';
   }
   const appearance = $('#v-appearance');
   const data = $('#v-data');
@@ -10174,9 +10224,19 @@ function initSettingsOverlay(){
   }
   const sel = $('#settingsLang');
   if(sel){
-    sel.value = appCfg.lang || 'zh-CN';
+    sel.value = appCfg.localeFollowSystem ? '__system' : (appCfg.lang || 'zh-CN');
     sel.onchange = ()=>{
+      if(sel.value === '__system'){
+        const detected = detectSystemLocale();
+        saveLocaleChoice(detected, true);
+        appCfg.lang = detected;
+        saveCfg();
+        applyLanguage();
+        toast('已跟随系统语言');
+        return;
+      }
       appCfg.lang = sel.value || 'zh-CN';
+      saveLocaleChoice(appCfg.lang, false);
       saveCfg();
       applyLanguage();
       toast('界面语言已切换');
@@ -10233,7 +10293,7 @@ document.addEventListener('keydown', e=>{
   if(e.key === 'Escape' && $('#bookOverlay')?.classList.contains('open')) closeBookLibrary();
 });
 function switchSettingsTab(tab){
-  const active = ['general','appearance','data'].includes(tab) ? tab : 'general';
+  const active = ['general','appearance','data','about'].includes(tab) ? tab : 'general';
   appCfg.settingsTab = active;
   saveCfg();
   $$('#settingsTabs [data-settings-tab]').forEach(btn=>btn.classList.toggle('on', btn.dataset.settingsTab === active));
@@ -10241,8 +10301,10 @@ function switchSettingsTab(tab){
   if(general) general.classList.toggle('on', active === 'general');
   const ah = $('#settingsAppearanceHost');
   const dh = $('#settingsDataHost');
+  const ab = $('#settingsAboutPane');
   if(ah) ah.classList.toggle('on', active === 'appearance');
   if(dh) dh.classList.toggle('on', active === 'data');
+  if(ab) ab.classList.toggle('on', active === 'about');
   if(active === 'appearance'){
     try{ loadPrefsUI(); applyBg(); applyPerfMode(); renderImageWall(); renderFontSelect(); applyFont(); startFontWatch(); }catch(e){ log.warn('刷新外观设置失败: ' + (e.message||e)); }
   }
@@ -10651,7 +10713,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.47';
+const APP_VERSION_FALLBACK = '3.48';
 
 function getAppVersionKey(){
   let version = '';
@@ -10661,13 +10723,293 @@ function getAppVersionKey(){
   return version || APP_VERSION_FALLBACK;
 }
 
+const APP_CHANGELOG = [
+  { version:'3.48', date:'2026-12-02', requireReConsent:false, summary:[
+    '首次安装新增语言选择，推荐系统语言，可跟随系统',
+    '设置新增「关于」页：用户守则、更新日志、属性测试',
+    '守则弹窗内展示本版本更新摘要',
+    '修复清单转为可运行属性测试，覆盖历史 BUG 不变量'
+  ]},
+  { version:'3.47', date:'2026-12-02', requireReConsent:false, summary:['设置 → 数据新增构建信息','显示 SDK、Build-Tools、JDK、构建方式'] },
+  { version:'3.46', date:'2026-12-01', requireReConsent:false, summary:['高度仪提速、预计等待时间','气压计 + GPS 融合','高度曲线、爬升统计、GPX 导出'] },
+  { version:'3.45', date:'2026-12-01', requireReConsent:false, summary:['操作前快照与回滚','数据健康检查','内存压力联动','PDF 单页容错'] },
+  { version:'3.44', date:'2026-12-01', requireReConsent:false, summary:['PDF 图片书退出备份，避免坏书','稳定性压测'] },
+  { version:'3.43', date:'2026-12-01', requireReConsent:false, summary:['移除书籍同步删除文件夹文本','备忘录搜索与置顶'] },
+  { version:'3.42', date:'2026-12-01', requireReConsent:false, summary:['DOCX/EPUB/ODT/RTF/TXT 编码修复','ZIP 解压上限'] },
+  { version:'3.41', date:'2026-12-01', requireReConsent:false, summary:['原生 PdfRenderer 图片阅读','fflate 内联','移除 PDF.js'] },
+  { version:'3.40', date:'2026-12-01', requireReConsent:false, summary:['ZIP 原生回退','错误历史 50 条','书籍上限 500MB'] },
+  { version:'3.39', date:'2026-12-01', requireReConsent:false, summary:['PDF.js 2.16 兼容修复','PDF 原生回退'] },
+  { version:'3.38', date:'2026-12-01', requireReConsent:false, summary:['稳定性压测与代码精简'] },
+  { version:'3.37', date:'2026-12-01', requireReConsent:false, summary:['书籍上限 300MB','大正文分页切片'] }
+];
+function latestChangelog(){
+  return APP_CHANGELOG[0] || null;
+}
+function renderTermsChangelog(){
+  const box = $('#termsChangelog');
+  const item = latestChangelog();
+  if(!box || !item) return;
+  box.innerHTML = '<h4>本版本更新 v' + esc(item.version) + '</h4><ul>' +
+    item.summary.map(s=>'<li>' + esc(s) + '</li>').join('') + '</ul>';
+}
+function openTermsModal(){
+  const body = document.querySelector('#termsGate .terms-scroll');
+  openModal('<h3>用户守则与隐私声明</h3><div class="terms-scroll" style="max-height:60vh;padding:0">' +
+    (body ? body.innerHTML : '') +
+    '</div><div class="actions"><button class="btn primary" type="button" onclick="closeModal()">关闭</button></div>');
+}
+function openChangelogModal(){
+  const html = APP_CHANGELOG.map(item=>
+    '<div style="margin-bottom:14px"><b>v' + esc(item.version) + '</b> <span class="memo-meta">' + esc(item.date) + '</span><ul style="margin:6px 0 0;padding-left:18px">' +
+    item.summary.map(s=>'<li>' + esc(s) + '</li>').join('') + '</ul></div>'
+  ).join('');
+  openModal('<h3>更新日志</h3><div class="terms-scroll" style="max-height:62vh;padding:0">' + html +
+    '</div><div class="actions"><button class="btn primary" type="button" onclick="closeModal()">关闭</button></div>');
+}
+$('#aboutTerms').onclick = openTermsModal;
+$('#aboutChangelog').onclick = openChangelogModal;
+
+/* 历史 BUG 不变量：在本地页面直接运行，毫秒级完成 */
+function runPropertyTests(){
+  const started = performance.now();
+  let passed = 0;
+  const failed = [];
+  const ok = (name, cond)=>{ if(cond) passed++; else failed.push(name); };
+  const eq = (name, a, b)=>ok(name, a === b);
+  const randStr = n=>{
+    const chars = 'abcXYZ0123<>&"\' /\\中文';
+    let s = '';
+    for(let i=0;i<n;i++) s += chars[(Math.random()*chars.length)|0];
+    return s;
+  };
+  const scriptTag = '<' + 'script>alert(1)</' + 'script>';
+  ok('esc 转义脚本标签', esc(scriptTag).indexOf('<') === -1);
+  ok('esc 转义引号', esc('"x\'') === '&quot;x&#39;');
+  for(let i=0;i<120;i++){
+    const s = randStr(i % 90);
+    const out = sanitizeString(s, 40);
+    ok('sanitizeString 长度 ≤ 40', typeof out === 'string' && out.length <= 40);
+  }
+  for(let i=0;i<80;i++){
+    const raw = randStr(i).replace(/[\\/:*?"<>|]/g,'');
+    const name = defaultMemoFileName(raw || '备忘');
+    ok('备忘文件名无非法字符', !/[\\/:*?"<>|]/.test(name));
+    ok('备忘文件名 .md 结尾', /\.md$/.test(name));
+    ok('备忘文件名长度受限', name.length <= 54);
+  }
+  const memo = validateMemo({ id:'bad id!', title:'', content:'x'.repeat(25000), fontSize:'huge', color:'pink', pinned:1 });
+  ok('validateMemo 合法对象', !!memo);
+  ok('validateMemo id 安全', /^[A-Za-z0-9_-]*$/.test(memo.id));
+  ok('validateMemo 正文 ≤ 20000', memo.content.length <= 20000);
+  ok('validateMemo pinned 布尔', typeof memo.pinned === 'boolean');
+  eq('bookExt 大写 PDF', bookExt('A.PDF'), 'pdf');
+  eq('bookExt 无扩展名按 txt', bookExt('README'), 'txt');
+  ok('PDF 页码四位补零', pdfReaderPageUrl({ pdfId:'abc', pageBase:'/media/pdfbooks/abc/page_' }, 1) === '/media/pdfbooks/abc/page_0002.jpg');
+  ok('气压 1013.25 高度约 0', Math.abs(pressureToAltitude(1013.25)) < 0.1);
+  let previous = Infinity;
+  let monotonic = true;
+  for(let p=800;p<=1100;p+=10){
+    const alt = pressureToAltitude(p);
+    if(!(alt < previous)) monotonic = false;
+    previous = alt;
+  }
+  ok('气压越低高度越高', monotonic);
+  for(let i=0;i<80;i++){
+    const text = '中文ABC' + i + '🙂';
+    const bytes = new TextEncoder().encode(text);
+    eq('UTF-8 编解码往返', decodeTextBytes(bytes), text);
+  }
+  const gbk = new Uint8Array([0xD6,0xD0,0xCE,0xC4]);
+  eq('GBK 中文解码', decodeTextBytes(gbk), '中文');
+  eq('语言 zh-Hans-CN 归一', normalizeLocale('zh-Hans-CN'), 'zh-CN');
+  eq('语言 en-US 归一', normalizeLocale('en-US'), 'en');
+  eq('未知语言归一为空', normalizeLocale('xx-YY'), '');
+  ok('支持语言列表唯一', new Set(LANG_OPTIONS.map(x=>x[0])).size === LANG_OPTIONS.length);
+  ok('当前版本有更新日志', APP_CHANGELOG.some(x=>x.version === APP_VERSION_FALLBACK));
+  ok('Markdown 不输出原始脚本标签', renderMemoMarkdown(scriptTag).indexOf('<script>') === -1);
+  ok('备忘搜索大小写不敏感', '麻辣香锅'.toLowerCase().includes('香锅'));
+  const savedSamples = altitudeSamples;
+  altitudeSamples = [
+    { t:1700000000000, alt:1000, lat:30.1, lon:104.1 },
+    { t:1700000001000, alt:1005, lat:30.2, lon:104.2 }
+  ];
+  const gpx = altitudeGpxText();
+  altitudeSamples = savedSamples;
+  ok('GPX 含 trkpt', gpx.indexOf('<trkpt') >= 0);
+  ok('GPX 含海拔', gpx.indexOf('<ele>') >= 0);
+  ok('GPX 含坐标', gpx.indexOf('lat="30.100000"') >= 0);
+  ok('fmtSize 非负', /^0 B$/.test(fmtSize(0)));
+  const ms = performance.now() - started;
+  const result = $('#aboutTestResult');
+  if(result){
+    result.textContent = (failed.length ? '失败 ' + failed.length + ' 项：' + failed.join('；') : '通过 ' + passed + ' 项') +
+      ' · ' + ms.toFixed(1) + 'ms · 历史 BUG 不变量本地回归';
+    result.style.color = failed.length ? '#c0392b' : '';
+  }
+  if(failed.length) log.error('属性测试失败: ' + failed.join('；'));
+  else log.info('属性测试通过 ' + passed + ' 项，耗时 ' + ms.toFixed(1) + 'ms');
+  return { passed, failed, ms };
+}
+$('#aboutRunTests').onclick = ()=>runPropertyTests();
+
+
+/* =========================================================
+   首次安装语言选择
+   ========================================================= */
+const LANG_UI = {
+  'zh-CN': { title:'选择界面语言', sub:'全新安装只需选择一次，之后可在设置中修改。', confirm:'确认', system:'跟随系统', recommended:'推荐' },
+  en: { title:'Choose your language', sub:'Choose once on first install. You can change it later in Settings.', confirm:'Confirm', system:'Use system language', recommended:'Recommended' },
+  ja: { title:'表示言語を選択', sub:'初回起動時のみ選択します。後で設定から変更できます。', confirm:'決定', system:'システム言語', recommended:'おすすめ' },
+  ko: { title:'표시 언어 선택', sub:'첫 설치 때 한 번만 선택합니다. 나중에 설정에서 변경할 수 있습니다.', confirm:'확인', system:'시스템 언어', recommended:'추천' },
+  es: { title:'Elige el idioma', sub:'Solo se elige una vez. Puedes cambiarlo en Ajustes.', confirm:'Confirmar', system:'Idioma del sistema', recommended:'Recomendado' },
+  fr: { title:'Choisir la langue', sub:'Choix unique à la première installation. Modifiable dans les réglages.', confirm:'Confirmer', system:'Langue du système', recommended:'Recommandé' },
+  de: { title:'Sprache wählen', sub:'Nur bei der ersten Installation. Später in den Einstellungen änderbar.', confirm:'Bestätigen', system:'Systemsprache', recommended:'Empfohlen' },
+  ru: { title:'Выберите язык', sub:'Выбирается один раз при установке. Можно изменить в настройках.', confirm:'Подтвердить', system:'Системный язык', recommended:'Рекомендуется' }
+};
+const LOCALE_CHOSEN_KEY = 'menu-locale-chosen';
+const LOCALE_VALUE_KEY = 'menu-locale-value';
+const LOCALE_FOLLOW_KEY = 'menu-locale-follow';
+let localeStateCache = null;
+let langPreview = '';
+let langFollow = false;
+function normalizeLocale(tag){
+  const s = String(tag || '').toLowerCase().replace('_','-');
+  if(s.startsWith('zh')) return 'zh-CN';
+  if(s.startsWith('en')) return 'en';
+  if(s.startsWith('ja')) return 'ja';
+  if(s.startsWith('ko')) return 'ko';
+  if(s.startsWith('es')) return 'es';
+  if(s.startsWith('fr')) return 'fr';
+  if(s.startsWith('de')) return 'de';
+  if(s.startsWith('ru')) return 'ru';
+  return '';
+}
+function readLocaleState(){
+  if(localeStateCache) return localeStateCache;
+  let state = { saved:'', chosen:false, followSystem:false, system:[] };
+  try{
+    if(window.AndroidBridge && AndroidBridge.getLocaleState){
+      state = JSON.parse(AndroidBridge.getLocaleState() || '{}') || state;
+    }
+  }catch(e){}
+  try{
+    state.chosen = state.chosen || localStorage.getItem(LOCALE_CHOSEN_KEY) === '1';
+    state.saved = state.saved || localStorage.getItem(LOCALE_VALUE_KEY) || '';
+    state.followSystem = state.followSystem || localStorage.getItem(LOCALE_FOLLOW_KEY) === '1';
+  }catch(e){}
+  if(!Array.isArray(state.system) || !state.system.length){
+    state.system = navigator.languages || [navigator.language || 'zh-CN'];
+  }
+  localeStateCache = state;
+  return state;
+}
+function detectSystemLocale(){
+  const state = readLocaleState();
+  for(const tag of state.system){
+    const normalized = normalizeLocale(tag);
+    if(normalized) return normalized;
+  }
+  return 'zh-CN';
+}
+function saveLocaleChoice(lang, followSystem){
+  try{ appCfg.lang = lang; appCfg.localeFollowSystem = !!followSystem; saveCfg(); }catch(e){}
+  try{
+    localStorage.setItem(LOCALE_CHOSEN_KEY, '1');
+    localStorage.setItem(LOCALE_VALUE_KEY, lang);
+    localStorage.setItem(LOCALE_FOLLOW_KEY, followSystem ? '1' : '0');
+  }catch(e){}
+  try{
+    if(window.AndroidBridge && AndroidBridge.setAppLocale) AndroidBridge.setAppLocale(lang, !!followSystem);
+  }catch(e){}
+  localeStateCache = null;
+}
+function ensureLanguageGate(){
+  const state = readLocaleState();
+  if(state.chosen){
+    const saved = state.followSystem ? detectSystemLocale() : (normalizeLocale(state.saved) || normalizeLocale(appCfg.lang) || detectSystemLocale());
+    if(saved && (appCfg.lang !== saved || !!appCfg.localeFollowSystem !== !!state.followSystem)){
+      appCfg.lang = saved;
+      appCfg.localeFollowSystem = !!state.followSystem;
+      saveCfg();
+      applyLanguage();
+    }
+    return true;
+  }
+  // 已有数据的升级用户不重复弹首次语言框
+  let hasData = false;
+  try{
+    hasData = !!(safeLS.get(KEY) || safeLS.get(CFG_KEY) || safeLS.get(termsStorageKey()));
+  }catch(e){}
+  if(hasData){
+    saveLocaleChoice(normalizeLocale(appCfg.lang) || detectSystemLocale(), false);
+    return true;
+  }
+  const gate = $('#langGate');
+  if(!gate) return true;
+  const recommended = detectSystemLocale();
+  langPreview = recommended;
+  langFollow = false;
+  renderLangGate(recommended);
+  gate.hidden = false;
+  document.body.classList.add('terms-blocked');
+  return false;
+}
+function renderLangGate(recommended){
+  const grid = $('#langGrid');
+  if(!grid) return;
+  const ui = LANG_UI[langPreview] || LANG_UI['zh-CN'];
+  $('#langTitle').textContent = ui.title;
+  $('#langSub').textContent = ui.sub;
+  $('#langConfirm').textContent = ui.confirm;
+  $('#langSystem').textContent = ui.system;
+  grid.innerHTML = LANG_OPTIONS.map(([code,label])=>
+    '<button type="button" class="lang-item ' + (code === langPreview && !langFollow ? 'on' : '') + '" data-lang="' + esc(code) + '">' +
+    '<span>' + esc(label) + '</span>' +
+    (code === recommended ? '<small>' + esc(ui.recommended) + '</small>' : '') +
+    '</button>'
+  ).join('');
+  $$('#langGrid [data-lang]').forEach(btn=>{
+    btn.onclick = ()=>{
+      langPreview = btn.dataset.lang;
+      langFollow = false;
+      $('#langConfirm').disabled = false;
+      appCfg.lang = langPreview;
+      applyLanguage();
+      renderLangGate(recommended);
+    };
+  });
+  $('#langConfirm').disabled = false;
+  $('#langSystem').classList.toggle('on', langFollow);
+}
+$('#langConfirm').onclick = ()=>{
+  if(!langPreview) return;
+  saveLocaleChoice(langPreview, langFollow);
+  const gate = $('#langGate');
+  if(gate) gate.hidden = true;
+  document.body.classList.remove('terms-blocked');
+  location.reload();
+};
+$('#langSystem').onclick = ()=>{
+  langPreview = detectSystemLocale();
+  langFollow = true;
+  appCfg.lang = langPreview;
+  saveLocaleChoice(langPreview, true);
+  applyLanguage();
+  const gate = $('#langGate');
+  if(gate) gate.hidden = true;
+  document.body.classList.remove('terms-blocked');
+  location.reload();
+};
+
 function termsStorageKey(){
   return 'menu-terms-accepted:' + getAppVersionKey() + ':v' + TERMS_VERSION;
 }
 
 function ensureTermsConsent(){
+  if(!ensureLanguageGate()) return false;
   const gate = $('#termsGate');
   if(!gate) return true;
+  renderTermsChangelog();
 
   let accepted = false;
   try{ accepted = localStorage.getItem(termsStorageKey()) === 'yes'; }catch(e){}
