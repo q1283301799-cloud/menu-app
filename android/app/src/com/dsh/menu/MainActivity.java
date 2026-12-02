@@ -3,6 +3,7 @@ package com.dsh.menu;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.AlertDialog;
+import android.app.LocaleManager;
 import android.app.ProgressDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -44,6 +45,7 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.LocaleList;
 import android.os.Process;
 import android.os.StatFs;
 import android.provider.DocumentsContract;
@@ -2634,6 +2636,66 @@ public class MainActivity extends Activity {
         }
 
         /* ---------- 首次安装 / 更新同意 ---------- */
+
+        @JavascriptInterface
+        public String getLocaleState() {
+            try {
+                JSONObject o = new JSONObject();
+                o.put("saved", prefs.getString("selected_locale", ""));
+                o.put("chosen", prefs.getBoolean("locale_chosen", false));
+                o.put("followSystem", prefs.getBoolean("locale_follow_system", false));
+                org.json.JSONArray system = new org.json.JSONArray();
+                LocaleList list = LocaleList.getDefault();
+                for (int i = 0; i < list.size(); i++) {
+                    Locale locale = list.get(i);
+                    if (locale != null) system.put(locale.toLanguageTag());
+                }
+                o.put("system", system);
+                if (Build.VERSION.SDK_INT >= 33) {
+                    try {
+                        LocaleManager lm = (LocaleManager) getSystemService("locale");
+                        if (lm != null) {
+                            LocaleList app = lm.getApplicationLocales();
+                            org.json.JSONArray appList = new org.json.JSONArray();
+                            for (int i = 0; i < app.size(); i++) {
+                                Locale locale = app.get(i);
+                                if (locale != null) appList.put(locale.toLanguageTag());
+                            }
+                            o.put("appLocales", appList);
+                        }
+                    } catch (Throwable ignored) { }
+                }
+                return o.toString();
+            } catch (Throwable e) {
+                return "{\"saved\":\"\",\"chosen\":false,\"system\":[]}";
+            }
+        }
+
+        @JavascriptInterface
+        public void setAppLocale(final String tag, final boolean followSystem) {
+            try {
+                prefs.edit()
+                        .putString("selected_locale", tag == null ? "" : tag)
+                        .putBoolean("locale_chosen", true)
+                        .putBoolean("locale_follow_system", followSystem)
+                        .commit();
+                if (Build.VERSION.SDK_INT >= 33 && tag != null && !tag.isEmpty()) {
+                    runOnUiThread(new Runnable() {
+                        public void run() {
+                            try {
+                                LocaleManager lm = (LocaleManager) getSystemService("locale");
+                                if (lm != null) {
+                                    LocaleList locales = followSystem
+                                            ? LocaleList.getEmptyLocaleList()
+                                            : new LocaleList(Locale.forLanguageTag(tag));
+                                    lm.setApplicationLocales(locales);
+                                }
+                            } catch (Throwable ignored) { }
+                        }
+                    });
+                }
+            } catch (Throwable ignored) { }
+        }
 
         @JavascriptInterface
         public String getAppVersion() {
