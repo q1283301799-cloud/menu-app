@@ -28,6 +28,7 @@ public class LanSyncServer {
     private volatile String hostData = "{}";
     private volatile String pending = "";
     private volatile boolean running = false;
+    private final java.util.concurrent.atomic.AtomicInteger active = new java.util.concurrent.atomic.AtomicInteger();
 
     public static synchronized LanSyncServer get() {
         if (instance == null) instance = new LanSyncServer();
@@ -69,8 +70,13 @@ public class LanSyncServer {
             try {
                 final Socket client = server.accept();
                 client.setSoTimeout(8000);
+                if(active.incrementAndGet() > 8){
+                    active.decrementAndGet();
+                    try { client.close(); } catch (Throwable ignored) { }
+                    continue;
+                }
                 new Thread(new Runnable() {
-                    public void run() { handle(client); }
+                    public void run() { try { handle(client); } finally { active.decrementAndGet(); } }
                 }).start();
             } catch (Throwable e) {
                 if (!running) return;

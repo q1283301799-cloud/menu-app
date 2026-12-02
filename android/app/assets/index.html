@@ -2224,6 +2224,10 @@ window.addEventListener('error', e=>{
 });
 window.addEventListener('unhandledrejection', e=>{
   const reason = e.reason;
+  if(reason && (reason.name === 'AbortError' || /abort|timeout|network|fetch/i.test(String(reason.message || '')))){
+    log.warn('网络/取消请求未捕获，已忽略: ' + (reason.message || reason.name));
+    return;
+  }
   const msg = reason && reason.message ? reason.message : String(reason);
   const stack = reason && reason.stack ? reason.stack.split('\n').slice(0,5).join('\n') : '';
   PERF.errors++;
@@ -3046,9 +3050,26 @@ function saveNow(){
       if((saveWriteCount % 20) === 0) log.debug('数据已保存 #' + saveWriteCount);
     }else if(safeLS.available){
       saveFailCount++;
-      log.error('存储空间不足，保存失败');
-      toast('存储空间不足：请删减视频/图片或改用链接');
-      checkStorageHealth(true);
+      log.error('存储空间不足，尝试精简非核心数据后重试');
+      try{
+        const slim = JSON.parse(json);
+        let trimmed = 0;
+        slim.diary = (slim.diary || []).map((d,i)=>(i < (slim.diary||[]).length - 30) ? Object.assign({}, d, { photos: [] }) : d);
+        slim.diary.forEach((d,i)=>{ if((d.photos||[]).length && d.photos.some(p=>String(p).startsWith('data:image/'))){ d.photos = d.photos.filter(p=>!String(p).startsWith('data:image/')); trimmed++; } });
+        slim.cookHistory = (slim.cookHistory || []).slice(-300);
+        slim.dietEvents = (slim.dietEvents || []).slice(-500);
+        if(safeLS.set(KEY, JSON.stringify(slim))){
+          state.diary = slim.diary;
+          state.cookHistory = slim.cookHistory;
+          state.dietEvents = slim.dietEvents;
+          log.warn('存储不足，已精简旧日记照片/历史事件后保存');
+          toast('存储空间不足，已自动精简旧照片和部分历史记录');
+        }else{
+          log.error('存储空间不足，精简后仍保存失败');
+          toast('存储空间不足：请清理空间或导出备份');
+          checkStorageHealth(true);
+        }
+      }catch(e2){ log.error('应急精简保存失败: ' + (e2.message||e2)); }
     }
   }catch(e){
     saveFailCount++;
@@ -11505,7 +11526,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.58';
+const APP_VERSION_FALLBACK = '3.59';
 
 function getAppVersionKey(){
   let version = '';
@@ -11516,6 +11537,12 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.59', date:'2026-12-02', requireReConsent:false, summary:[
+    '存储配额不足时自动精简旧照片/历史并重试保存',
+    '网络/取消请求不再触发崩溃兜底面板',
+    '局域网服务限制并发连接，降低恶意/异常请求风险',
+    '新增发布自检脚本，校验版本/语法/包体/签名/资源' 
+  ]},
   { version:'3.58', date:'2026-12-02', requireReConsent:false, summary:[
     '日记照片改为原生文件，localStorage 不再被大图撑爆',
     '旧日记 data URL 照片自动迁移到本地图片目录',

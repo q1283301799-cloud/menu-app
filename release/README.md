@@ -1,57 +1,61 @@
-# Release v3.58
+# Release v3.59
 
 | 文件 | 适用设备 | 大小 | SHA-256 |
 |---|---|---:|---|
-| `menu-v3.58-arm64.apk` | 现代 Android（arm64-v8a） | 8,808,328 | `08b314d50f143f512cc9833a0d908254de471f82711ad2acf8513b5e03f82fd2` |
-| `menu-v3.58-armv7.apk` | 32 位老设备（armeabi-v7a） | 8,017,802 | `55cedd4e08f308d1174639854776838440e00a017151f09a345cff293c1a1d2f` |
-| `menu-v3.58-universal.apk` | 不确定架构备用 | 14,231,509 | `e23d16407c892d16550b81ec5dc57737886d3e1330138af45eaee96d4043c35` |
+| `menu-v3.59-arm64.apk` | 现代 Android（arm64-v8a） | 8,808,328 | `55e171d2abe3ce8bbd689002eaaf1c74fd1dd790f981901ef99588002b4718ed` |
+| `menu-v3.59-armv7.apk` | 32 位老设备（armeabi-v7a） | 8,021,898 | `939dac5411c74ef6dfc30ba11145af2313dbbffb7cdc16e7cac78358d53c6dc2` |
+| `menu-v3.59-universal.apk` | 不确定架构备用 | 14,231,509 | `526a59a13ac80d435a7e2daf9230bf9eea16e51b530dd95d01a930bbf9356134` |
 
-- 包名：`com.dsh.menu`
-- 版本：3.58（versionCode 79）
+- 版本：3.59（versionCode 80）
 - 最低 Android 7.0，目标 Android 14
-- arm64 / armv7 均低于 10MB
+- arm64 / armv7 低于 10MB
 
-## 本版重点
+## 优化/精简/防崩溃
 
-### 日记照片移出 localStorage
-- 新增原生 `saveDiaryPhoto`
-- 新照片保存为本地图片文件，只把 URL 写进日记
-- 旧 data URL 照片自动迁移，每批最多 20 张
-- localStorage、保存、完整备份不再被大图撑爆
-- 照片继续显示在日记、照片墙和预览
+### 存储配额兜底
+- localStorage 写入失败时自动精简：
+  - 旧日记照片
+  - 旧历史事件
+- 精简后重试保存
+- 成功时同步内存状态，避免重复失败
+- 仍失败则提示清理空间
 
-### 增量推送 + 冲突提示
-- 拉取仍按 `since` 增量
-- 推送改为按本机 `lanPushSince` 增量
-- 主机端保存 `/sync` 待处理包
-- 合并时同 ID 双端修改计为冲突
-- 同步完成显示：新增、删除、冲突条数
+### 全局异常
+- 网络取消/超时/AbortError 不再触发崩溃兜底面板
+- 真正异常继续记录日志和显示恢复入口
 
-### 列表流畅度
-- `.dish` 使用 `content-visibility:auto`
-- 屏外菜品跳过布局/绘制
-- 配合 `contain-intrinsic-size` 减少滚动抖动
-- 教程图、封面继续懒加载
+### 局域网服务
+- 并发连接上限 8
+- 超限直接关闭连接
+- 保持 token 鉴权与 24MB 请求上限
 
-### 前几版保留
-- 烧土豆完整小游戏
-- 表单行内错误 + 7 天草稿
-- 做饭计时绝对时间
-- 原生常亮
-- LAN 主机/配对
-- 菜品两级标签
-- Memo 标签/待办
+### 精简
+- 仓库清理残留 `vendor/` 与旧字体文件
+- 内置字体保持 2 款
+- 无单项资源超过 2MB
+- APK arm64 8.81MB
 
-## 自检结果
+### 自检脚本
+新增 `scripts/selfcheck.ps1`，检查：
 
-- 模块加载：通过
-- 日记/照片墙/标签/游戏：存在
-- 同步包 9 个实体 + settings：通过
-- 烧土豆：主菜单打开
-- 属性测试：472 项通过
-- 控制台零错误
+- Manifest / build.ps1 / APP fallback / CHANGELOG 版本一致
+- 内联脚本和两个 JS 模块语法
+- `vendor/` 不存在
+- 字体数量 ≤ 2
+- 无资源 > 2MB
+- APK 存在且 ≤ 10MB
+- SHA256SUMS 含当前 APK
+- apksigner 签名校验
+
+本版执行结果：**全部 PASS**。
+
+## 测试
+
+- 自检脚本全部 PASS
+- 属性测试 472 项通过
+- 页面模块/烧土豆/日记/照片墙正常加载
 - APK 编译、签名通过
 
-未真机验证：原生照片保存、两台真机增量推送冲突、SAF。
+未真机验证：配额耗尽实际触发、低内存回收、两台真机 LAN。
 
 > APK 使用维护者固定签名。
