@@ -59,11 +59,11 @@ h1::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc
 .seg.nav-collapsed #navToggle{grid-column:1/-1;min-height:36px}
 .seg .seg-action{font-size:15px;color:var(--faint);padding:7px 2px}
 .seg .seg-action:hover{color:var(--accent)}
-.tools-subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px;position:relative;z-index:4}
+.tools-subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;position:relative;z-index:19;width:100%}
 .tools-subtabs[hidden]{display:none}
 .tools-subtab{border:1px solid var(--line2);background:var(--card);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:12px;font-family:inherit;cursor:pointer;min-height:34px}
 .tools-subtab.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
-.tools-card{scroll-margin-top:120px}
+.tools-card{scroll-margin-top:140px}
 .seg.pinned{position:sticky;top:0;z-index:35;background:color-mix(in srgb,var(--bg) 94%,transparent);box-shadow:0 6px 18px rgba(91,64,42,.1);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 [data-theme="dark"] .seg.pinned{background:rgba(31,29,26,.94)}
 [data-theme="dark"] .seg.pinned{background:rgba(42,42,42,.96)}
@@ -305,8 +305,8 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .calc-key.op{background:#f2ede4;color:#7a5a2e}
 [data-theme="dark"] .calc-key.op{background:#3a3020;color:#e0b878}
 .calc-key.equal{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-.tools-topbar{position:sticky;top:calc(6px + env(safe-area-inset-top));z-index:20;display:flex;align-items:center;gap:8px;padding:7px 0;margin:-4px 0 10px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.tools-tabs{display:flex;gap:6px;overflow:auto;flex:1;scrollbar-width:none}
+.tools-topbar{position:sticky;top:calc(6px + env(safe-area-inset-top));z-index:20;display:flex;align-items:center;gap:8px;padding:7px 0;margin:-4px 0 4px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.tools-tabs{display:flex;gap:6px;overflow:auto;width:100%;scrollbar-width:none}
 .tools-tabs::-webkit-scrollbar{display:none}
 .tools-tab{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:5px 11px;font-size:12px;cursor:pointer}
 .tools-tab.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent);box-shadow:0 3px 10px rgba(169,85,53,.18)}
@@ -1133,8 +1133,8 @@ body.terms-blocked{overflow:hidden}
         <button class="tools-tab" type="button" data-tools-tab="utility">实用</button>
         <button class="tools-tab" type="button" data-tools-tab="music">音乐</button>
       </div>
-      <div class="tools-subtabs" id="toolsSubTabs" hidden></div>
     </div>
+    <div class="tools-subtabs" id="toolsSubTabs" hidden></div>
 
     <div class="card tools-card" id="hardwareCard">
       <div class="row" style="margin:0 0 8px">
@@ -11917,7 +11917,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.79';
+const APP_VERSION_FALLBACK = '3.80';
 
 function getAppVersionKey(){
   let version = '';
@@ -11928,6 +11928,9 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.80', date:'2026-12-02', requireReConsent:false, summary:[
+    '工具二级菜单移到一级菜单下一行，一级栏保持吸顶' 
+  ]},
   { version:'3.79', date:'2026-12-02', requireReConsent:false, summary:[
     '工具页每个分类新增二级功能选项，可快速定位到具体工具' 
   ]},
