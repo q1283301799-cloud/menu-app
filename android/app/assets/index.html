@@ -765,6 +765,7 @@ body.terms-blocked{overflow:hidden}
     <button class="theme-toggle" id="navToggle" title="收起选项卡" aria-label="收起选项卡">▴</button>
     <button class="theme-toggle" id="themeToggle" title="切换深色模式">🌙</button>
     <button class="theme-toggle" id="mysteryBtn" title="？？？" aria-label="神秘入口" style="opacity:.55">🥔</button>
+    <button class="theme-toggle" id="recommendBtn" title="推荐游戏" aria-label="推荐游戏">🎮</button>
     <button class="theme-toggle" id="toolsSettingsBtn" title="设置" aria-label="设置">⚙</button>
   </header>
 
@@ -11451,6 +11452,19 @@ window.launchPotatoGame = function(){
 window.closePotatoGame = window.closePotatoGame || function(){ const o=$('#potatoGame'); if(o) o.hidden=true; };
 $('#potatoRetry') && ($('#potatoRetry').onclick = ()=>{ const r=$('#potatoRetry'); if(r) r.hidden=true; window.launchPotatoGame(); });
 $('#mysteryBtn').onclick = ()=>window.launchPotatoGame();
+function openRecommendGames(){
+  openModal(`<h3>推荐游戏</h3>
+    <p class="hint" style="margin:0 0 10px">以下游戏均由第三方作者制作，<b>不是本应用作者制作</b>，版权归原作者所有。点击后由系统浏览器打开。</p>
+    <div class="body-history">
+      <div class="body-row"><b>土豆 Epic</b><span class="memo-meta">原作者：土豆味小哲有问题的红河</span><span class="sp"></span><a class="btn sm" href="https://www.bilibili.com/toy/potatoepic" rel="noopener">打开</a></div>
+      <div class="body-row"><b>Opus MC</b><span class="memo-meta">原作者：土豆味小哲有问题的红河</span><span class="sp"></span><a class="btn sm" href="https://www.bilibili.com/toy/OpusMC" rel="noopener">打开</a></div>
+      <div class="body-row"><b>toytoy</b><span class="memo-meta">原作者：MARK__33</span><span class="sp"></span><a class="btn sm" href="https://www.bilibili.com/toy/toytoy/index.html" rel="noopener">打开</a></div>
+      <div class="body-row"><b>Small Magic</b><span class="memo-meta">原作者：麻辣腐竹</span><span class="sp"></span><a class="btn sm" href="https://patch.gg/play/blendi/small-magic" rel="noopener">打开</a></div>
+    </div>
+    <p class="hint" style="margin:10px 0 0">声明：本应用仅提供外部链接，不托管、不修改、不声称拥有上述游戏；游戏内容与安全由对应平台和原作者负责。</p>
+    <div class="actions"><button class="btn" onclick="closeModal()" type="button">关闭</button></div>`);
+}
+$('#recommendBtn').onclick = openRecommendGames;
 $('#potatoClose') && ($('#potatoClose').onclick = ()=>{ const o=$('#potatoGame'); if(o) o.hidden=true; if(window.__potatoGameOpen && typeof window.closePotatoGame==='function'){ try{ window.closePotatoGame(); }catch(e){} } });
 
 function hardwareFallback(){
@@ -11825,7 +11839,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.73';
+const APP_VERSION_FALLBACK = '3.74';
 
 function getAppVersionKey(){
   let version = '';
@@ -11836,6 +11850,9 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.74', date:'2026-12-02', requireReConsent:false, summary:[
+    '菜单顶部新增推荐游戏入口（🎮），弹窗列出四个第三方游戏与原作者' 
+  ]},
   { version:'3.73', date:'2026-12-02', requireReConsent:false, summary:[
     '工具页新增推荐游戏入口，标注第三方原作者与免责声明' 
   ]},
