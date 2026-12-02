@@ -729,6 +729,7 @@ body.terms-blocked{overflow:hidden}
     <button class="theme-toggle" id="navPin" title="固定选项卡" aria-label="固定选项卡">📌</button>
     <button class="theme-toggle" id="navToggle" title="收起选项卡" aria-label="收起选项卡">▴</button>
     <button class="theme-toggle" id="themeToggle" title="切换深色模式">🌙</button>
+    <button class="theme-toggle" id="mysteryBtn" title="？？？" aria-label="神秘入口" style="opacity:.55">🥔</button>
     <button class="theme-toggle" id="toolsSettingsBtn" title="设置" aria-label="设置">⚙</button>
   </header>
 
@@ -4003,6 +4004,7 @@ window.onAndroidBack = function(){
       if(appCfg.settingsTab && appCfg.settingsTab !== 'general'){ switchSettingsTab('general'); return true; }
       closeSettings(); return true;
     }
+    if(window.memoTagFilter){ window.memoTagFilter = ''; if(typeof renderMemos==='function') renderMemos(); if(typeof window.mmRenderMemoTags==='function') window.mmRenderMemoTags(); return true; }
     if(currentPage === 'tools' && appCfg.toolsTab && appCfg.toolsTab !== 'all'){ switchToolsTab('all'); return true; }
     if(navHistory.length){ goView(navHistory.pop()); return true; }
     if(currentPage && currentPage !== 'lib'){ goView('lib'); return true; }
@@ -11253,6 +11255,10 @@ $('#settingsOverlay').addEventListener('click', e=>{
   if(e.target === $('#settingsOverlay')) closeSettings();
 });
 $('#toolsSettingsBtn').onclick = ()=>openSettings('general');
+$('#mysteryBtn').onclick = ()=>{
+  if(typeof window.openPotatoGame === 'function') window.openPotatoGame();
+  else toast('神秘入口加载中…');
+};
 
 function hardwareFallback(){
   const nav = navigator;
@@ -11626,7 +11632,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.64';
+const APP_VERSION_FALLBACK = '3.65';
 
 function getAppVersionKey(){
   let version = '';
@@ -11637,6 +11643,10 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.65', date:'2026-12-02', requireReConsent:false, summary:[
+    '菜单栏新增神秘土豆入口，直接打开烧土豆',
+    '返回键：二级标签一键回到所属大标签，并清除备忘标签筛选' 
+  ]},
   { version:'3.64', date:'2026-12-02', requireReConsent:false, summary:[
     '音量改为同步系统媒体音量：滑杆调系统音量，音量键/其他应用变化回显' 
   ]},
