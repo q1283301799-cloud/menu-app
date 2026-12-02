@@ -11979,7 +11979,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.89';
+const APP_VERSION_FALLBACK = '3.90';
 
 function getAppVersionKey(){
   let version = '';
@@ -11990,6 +11990,10 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.90', date:'2026-12-02', requireReConsent:false, summary:[
+    '枪械铺返回继续当前游戏，新增 0.5x/1x/2x/3x/暂停',
+    '新增 15 位客人，特殊客人辽源金色高亮、不可击毙、招待额外 +50 金币' 
+  ]},
   { version:'3.89', date:'2026-12-02', requireReConsent:false, summary:[
     '移除第三方 MP3，改为原创 8bit 中东风主题曲合成',
     '保留指定顾客名单与像素风贴图' 
@@ -13031,20 +13035,21 @@ function ensureTermsConsent(){
   function restStart(auto){
     rest = {day:1, served:0, customers:[], tray:[], ready:null,
       fryer:{busy:false,t:0,dish:null}, steamer:{busy:false,t:0,dish:null},
-      auto:!!auto, autoCd:0.6, autoStep:'idle', paused:false, gunMode:false, gunCd:0, shardsFx:[], msg:'点击原料放到托盘，再点炸锅/蒸锅', msgT:4, nextCustomer:0};
+      auto:!!auto, autoCd:0.6, autoStep:'idle', paused:false, gunMode:false, gunCd:0, shardsFx:[], speed:1, lastSpeed:1, msg:'点击原料放到托盘，再点炸锅/蒸锅', msgT:4, nextCustomer:0};
     if(!save.restUpgrades) save.restUpgrades={speed:0,tray:0,queue:0,patience:0,auto:false};
     for(let i=0;i<2;i++) restSpawn();
     screen='rest';
     if(!save.restTutorialDone) setTimeout(()=>{ try{ showTutorial(false,'rest'); }catch(e){} }, 450);
   }
-  const REST_NAMES = ['想吃里脊饼喵','莫檩','臭鼬','社长','vol','狐叔','空谷幽兰'];
+  const REST_NAMES = ['想吃里脊饼喵','莫檩','臭鼬','社长','vol','狐叔','空谷幽兰','优香','水夕','小草','邢豪','鸢语','伊诺','小莫','莳雨','牛奶','Fan','11','铃老师','木木','cc','沧月'];
   const REST_COLORS = ['#6f9bd1','#c76b5a','#6fa86f','#d1b05a'];
   function restSpawn(){
     if(!rest || rest.customers.length >= restQueueCap()) return;
     const pool = restUnlocked();
     const r = pool[Math.floor(Math.random()*pool.length)];
-    const name = REST_NAMES[Math.floor(Math.random()*REST_NAMES.length)];
-    rest.customers.push({recipe:r.id, patience:restPatience(), max:restPatience(), name, color:REST_COLORS[Math.floor(Math.random()*REST_COLORS.length)]});
+    const special = Math.random() < 0.12;
+    const name = special ? '辽源' : REST_NAMES[Math.floor(Math.random()*REST_NAMES.length)];
+    rest.customers.push({recipe:r.id, patience:restPatience(), max:restPatience(), name, special, color:special?'#ffd86b':REST_COLORS[Math.floor(Math.random()*REST_COLORS.length)]});
   }
   function restMsg(t){ if(rest){ rest.msg=t; rest.msgT=2.2; } }
   function restAdd(id){
@@ -13071,9 +13076,10 @@ function ensureTermsConsent(){
     const c = rest.customers[ci]; if(!c) return;
     const dish = restRecipe(rest.ready);
     if(c.recipe !== dish.id){ restMsg('不是这位顾客点的'); return; }
-    save.coins += dish.price; rest.served++; rest.ready=null;
+    const extra = c.special ? 50 : 0;
+    save.coins += dish.price + extra; rest.served++; rest.ready=null;
     rest.customers.splice(ci,1);
-    restMsg('卖出 ' + dish.name + ' +' + dish.price);
+    restMsg(c.special ? '辽源特殊订单！+' + (dish.price+extra) : '卖出 ' + dish.name + ' +' + dish.price);
     sfx('coin'); persist();
     if(rest.served >= 8){ rest.day++; rest.served=0; restMsg('第 ' + rest.day + ' 天，解锁更复杂餐品'); }
     restSpawn();
@@ -13090,6 +13096,8 @@ function ensureTermsConsent(){
   }
   function updateRestaurant(dt){
     if(!rest || rest.paused) return;
+    if(!rest.speed) return;
+    dt *= (rest.speed || 1);
     if(rest.msgT>0) rest.msgT-=dt;
     if(rest.gunCd>0) rest.gunCd-=dt;
     if(rest.shardsFx && rest.shardsFx.length){ rest.shardsFx.forEach(f=>{ f.x+=f.vx*dt; f.y+=f.vy*dt; f.vy+=260*dt; f.life-=dt; }); rest.shardsFx=rest.shardsFx.filter(f=>f.life>0); }
@@ -13153,7 +13161,7 @@ function ensureTermsConsent(){
   function drawRestCustomer(c,x,y,w,h,i){
     button('customer:'+i, '', x,y,w,h, '#3a2518');
     drawChefFace(x+18,y+20,0.8, c.color || '#e8b98a');
-    drawText(c.name, x+38, y+12, 10, '#ffcf6a', 'left');
+    drawText(c.name + (c.special?' ★':''), x+38, y+12, c.special?11:10, c.special?'#ffe887':'#ffcf6a', 'left');
     drawDishIcon(c.recipe, x+w-22, y+18, 0.7);
     drawText(restRecipe(c.recipe)?.name || '—', x+38, y+27, 10, '#f4e0be', 'left');
     roundRect(x+8,y+38,w-16,5,3,'#1b1210','#513724');
@@ -13161,7 +13169,8 @@ function ensureTermsConsent(){
   }
 
   function restDrawCustomer(c,x,y,w,h,i){
-    button('customer:'+i, '', x,y,w,h, '#3a2518');
+    button('customer:'+i, '', x,y,w,h, c.special?'#5a451a':'#3a2518');
+    if(c.special){ ctx.strokeStyle='#ffd86b'; ctx.lineWidth=2.5; ctx.strokeRect(x+1.5,y+1.5,w-3,h-3); }
     drawChefFace(x+18,y+20,0.8,'#e8b98a');
     drawText(c.name, x+38, y+12, 10, '#ffcf6a', 'left');
     drawDishIcon(c.recipe, x+w-22, y+18, 0.7);
@@ -13191,6 +13200,7 @@ function ensureTermsConsent(){
     if(!rest) return;
     if(rest.gunCd>0) return restMsg('枪还在冷却');
     const c=rest.customers[i]; if(!c) return;
+    if(c.special){ restMsg('辽源不能击毙！'); sfx('burn'); return; }
     rest.gunCd=0.65;
     if(!rest.shardsFx) rest.shardsFx=[];
     rest.customers.splice(i,1);
@@ -13246,6 +13256,12 @@ function ensureTermsConsent(){
     if(rest.gunMode){ drawGun(270,560,1.4,save.gunLevel||0); drawText('枪械模式：点顾客击毙', W/2, 500, 11, '#ffcf6a'); }
     (rest.shardsFx||[]).forEach(f=>{ ctx.fillStyle='rgba(255,210,110,'+f.life+')'; ctx.fillRect(f.x,f.y,4,4); });
     drawText('点原料→点机器→点顾客', W/2, 428, 10, '#9f876d');
+    button('spd05','0.5x',20,446,52,24, rest.speed===0.5?'#b55a28':'#33251b');
+    button('spd1','1x',78,446,52,24, rest.speed===1?'#b55a28':'#33251b');
+    button('spd2','2x',136,446,52,24, rest.speed===2?'#b55a28':'#33251b');
+    button('spd3','3x',194,446,52,24, rest.speed===3?'#b55a28':'#33251b');
+    button('pausetoggle', rest.speed===0?'继续':'暂停',252,446,88,24, rest.speed===0?'#4f6d5a':'#4a3930');
+    drawText(rest.speed===0?'已暂停':'当前速度 x'+rest.speed, W/2, 488, 10, '#bda58b');
   }
 
 
@@ -13265,7 +13281,7 @@ function ensureTermsConsent(){
       drawText('已满级：黄金薯王炮', W/2, 290, 14, '#ffd86b');
     }
     drawText('击毙不想接待的顾客可获得土豆碎片', W/2, 390, 10, '#bda58b');
-    button('restmenu','返回餐店',70,430,220,38,'#4a3930');
+    button('restback','返回餐店',70,430,220,38,'#4a3930');
   }
 
   function drawRestUpgrade(){
@@ -13288,7 +13304,7 @@ function ensureTermsConsent(){
       drawText(r[0]==='auto' ? (u.auto?'已解锁':'300 金币') : ('Lv.'+r[2]+' · '+r[3]+' 金币'), 40, y+40, 11, '#bda58b','left');
       drawText('购买', 280, y+29, 12, '#ffcf6a','center');
     });
-    button('restmenu','返回餐店',70,500,220,42,'#4a3930');
+    button('restback','返回餐店',70,500,220,42,'#4a3930');
     drawText('自动厨师：自动接单→取料→烹饪→送餐', W/2, 565, 10, '#9f876d');
   }
 
@@ -13633,6 +13649,12 @@ function ensureTermsConsent(){
     if(id === 'recipes'){ showRecipes(); return; }
     if(id === 'gunmode'){ if(rest){ rest.gunMode=!rest.gunMode; restMsg(rest.gunMode?'枪已上膛：点顾客击毙':'已收枪'); try{ if(navigator.vibrate) navigator.vibrate(25); }catch(e){} } return; }
     if(id === 'gunup'){ screen='gunup'; return; }
+    if(id === 'restback'){ screen = rest ? 'rest' : 'menu'; return; }
+    if(id === 'spd05'){ if(rest){ rest.speed=0.5; rest.lastSpeed=0.5; } return; }
+    if(id === 'spd1'){ if(rest){ rest.speed=1; rest.lastSpeed=1; } return; }
+    if(id === 'spd2'){ if(rest){ rest.speed=2; rest.lastSpeed=2; } return; }
+    if(id === 'spd3'){ if(rest){ rest.speed=3; rest.lastSpeed=3; } return; }
+    if(id === 'pausetoggle'){ if(rest){ if(rest.speed===0){ rest.speed=rest.lastSpeed||1; } else { rest.lastSpeed=rest.speed; rest.speed=0; } } return; }
     if(id === 'buygun'){ const cost=[3,8,15][Math.min(2,save.gunLevel||0)]; if((save.gunLevel||0)>=3){ toast('枪械已满级'); return; } if((save.shards||0)<cost){ toast('碎片不足，还需 '+(cost-(save.shards||0))); return; } save.shards-=cost; save.gunLevel=(save.gunLevel||0)+1; persist(); toast('枪械外观升级：'+GUN_SKINS[save.gunLevel].name); return; }
     if(id === 'autooff'){ autoMode=false; save.autoMode=false; persist(); setMessage('已停止自动，可手动控温',1.5); return; }
     if(id === 'restmenu'){ screen='menu'; return; }
