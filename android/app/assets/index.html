@@ -1142,6 +1142,16 @@ body.terms-blocked{overflow:hidden}
       </div>
     </div>
 
+    <div class="card tools-card" data-tool-group="utility" id="memoTodoCard" style="margin-top:12px">
+      <div class="row" style="margin:0 0 8px">
+        <h4 style="margin:0;font-size:16px">Memo 4.0 待办总览</h4>
+        <span class="sp"></span>
+        <span class="backup-info" id="memoTodoCount" style="margin:0"></span>
+      </div>
+      <p class="hint" style="margin:0 0 8px">汇总所有备忘录里的 `- [ ]` 待办，点一下即可完成或恢复。</p>
+      <div id="memoTodoList" class="body-history" style="max-height:240px"></div>
+    </div>
+
     <div class="card tools-card" data-tool-group="utility" id="tagCard" style="margin-top:12px">
       <div class="row" style="margin:0 0 8px">
         <h4 style="margin:0;font-size:16px">两级标签</h4>
@@ -1657,6 +1667,21 @@ body.terms-blocked{overflow:hidden}
       </div>
       <div class="backup-info" id="syncStatus" style="margin-top:8px">使用上方 WebDAV 地址和密码；只做手动同步。</div>
       <label class="row" style="margin:8px 0 0;gap:8px;font-size:13px"><input type="checkbox" id="syncAuto" style="width:auto"> 打开 App 时每 5 分钟自动上传快照</label>
+      <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
+      <div class="backup-info" id="lanInfo">局域网同步：需要两台设备在同一 Wi-Fi。</div>
+      <div class="row" style="margin:8px 0 0">
+        <button class="btn" id="lanStart" style="flex:1" type="button">开启本机为主机</button>
+        <button class="btn" id="lanStop" style="flex:0 0 auto" type="button">停止</button>
+      </div>
+      <label>主机 IP<input type="text" id="lanHostIp" placeholder="例如 192.168.1.23"></label>
+      <div class="row" style="margin:0 0 6px">
+        <input type="number" id="lanHostPort" placeholder="端口" style="flex:0 0 90px">
+        <input type="text" id="lanToken" placeholder="配对码 / token" style="flex:1">
+      </div>
+      <div class="row" style="margin:0 0 0">
+        <button class="btn primary" id="lanConnect" style="flex:1" type="button">连接并同步</button>
+        <button class="btn" id="lanApplyPending" style="flex:0 0 auto" type="button">应用主机收到的数据</button>
+      </div>
       <p class="hint" style="margin:8px 0 0">当前为手动快照合并：按记录更新时间保留较新版本；媒体文件仍由本机保存。局域网直连和自动后台同步暂未启用。</p>
     </div>
 
@@ -2569,6 +2594,7 @@ const DEF = {
   dietEvents:[],
   graphEdges:[],
   tagGroups:[],
+  sync:{deviceId:'',tombstones:[]},
   cookingSession:null,
   music:[],
   pantry:[],
@@ -2655,6 +2681,7 @@ function validateMemo(n){
     fontSize,
     color,
     pinned: !!n.pinned,
+    tags: Array.isArray(n.tags) ? n.tags.map(t=>sanitizeString(t,20)).filter(Boolean).slice(0,12) : [],
     createdAt: Number.isFinite(Number(n.createdAt)) ? Number(n.createdAt) : now,
     updatedAt: Number.isFinite(Number(n.updatedAt)) ? Number(n.updatedAt) : now
   };
@@ -2751,6 +2778,7 @@ function migrateAndValidate(raw){
     dietEvents: [],
     graphEdges: [],
     tagGroups: [],
+    sync: { deviceId:'', tombstones:[] },
     cookingSession: null,
     music: [],
     pantry: [],
@@ -2920,6 +2948,7 @@ function migrateAndValidate(raw){
   out.dietEvents = Array.isArray(data.dietEvents) ? data.dietEvents.slice(-2000) : [];
   out.graphEdges = Array.isArray(data.graphEdges) ? data.graphEdges.slice(-1000) : [];
   out.tagGroups = Array.isArray(data.tagGroups) ? data.tagGroups.slice(-80) : [];
+  out.sync = data.sync && typeof data.sync === 'object' ? data.sync : { deviceId:'', tombstones:[] };
   out.cookingSession = data.cookingSession && typeof data.cookingSession === 'object' ? data.cookingSession : null;
 
   log.info(`数据加载完成：${out.dishes.length} 道菜，${Object.keys(out.plans).length} 天菜单，${out.memos.length} 条备忘`);
@@ -2992,6 +3021,7 @@ function saveNow(){
   if(saveMaxTimer){ clearTimeout(saveMaxTimer); saveMaxTimer = null; }
   try{
     prunePlans();
+    try{ if(typeof window.trackSyncChanges === 'function') window.trackSyncChanges(); }catch(e){ log.warn('同步变更跟踪失败: ' + (e.message||e)); }
     const json = JSON.stringify(state);
     if(Date.now() - saveLastBackupAt > 60000){
       const previous = safeLS.get(KEY);
@@ -6669,7 +6699,8 @@ function buildBackupData(){
     diary: clone(state.diary || []),
     dietEvents: clone(state.dietEvents || []),
     graphEdges: clone(state.graphEdges || []),
-    tagGroups: clone(state.tagGroups || [])
+    tagGroups: clone(state.tagGroups || []),
+    sync: clone(state.sync || { deviceId:'', tombstones:[] })
   };
   if(backupCfg.includeMenu) data.plans = clone(state.plans);
   return data;
@@ -6704,6 +6735,7 @@ async function buildFullBackupData(){
   data.dietEvents = clone(state.dietEvents || []);
   data.graphEdges = clone(state.graphEdges || []);
   data.tagGroups = clone(state.tagGroups || []);
+  data.sync = clone(state.sync || { deviceId:'', tombstones:[] });
   data.cookingSession = clone(state.cookingSession || null);
   data.music = clone(state.music || []);
   data.pantry = clone(state.pantry || []);
@@ -6905,6 +6937,7 @@ async function applyFullBackup(data){
     if(Array.isArray(data.dietEvents)) state.dietEvents = data.dietEvents;
     if(Array.isArray(data.graphEdges)) state.graphEdges = data.graphEdges;
     if(Array.isArray(data.tagGroups)) state.tagGroups = data.tagGroups;
+    if(data.sync && typeof data.sync === 'object') state.sync = data.sync;
     if(data.cookingSession) state.cookingSession = data.cookingSession;
     if(Array.isArray(data.memos)) state.memos = data.memos;
     if(Array.isArray(data.books)) state.books = data.books.filter(b=>b && b.kind !== 'pdf-images');
@@ -7664,8 +7697,10 @@ function renderMemos(){
   const box = $('#memoList');
   if(!box) return;
   const q = memoQuery.trim().toLowerCase();
+  const tagFilter = window.memoTagFilter || '';
   const list = state.memos
     .filter(m=>!q || String(m.title || '').toLowerCase().includes(q) || String(m.content || '').toLowerCase().includes(q))
+    .filter(m=>!tagFilter || (m.tags||[]).includes(tagFilter))
     .sort((a,b)=>{
       if(!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
       return (b.updatedAt||0)-(a.updatedAt||0);
@@ -7685,6 +7720,7 @@ function renderMemos(){
         <span>${esc(m.title)}</span><span class="sp"></span><span class="memo-meta">${esc(memoTimeText(m.updatedAt))}</span>
       </h4>
       <div class="memo-rendered" data-memo-open="${esc(m.id)}">${renderMemoMarkdown(preview)}</div>
+      ${(m.tags||[]).length ? `<div class="tags" style="margin:4px 0 6px">${m.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
       <div class="memo-meta">${esc(m.fileName || defaultMemoFileName(m.title))}${m.path ? ' · ' + esc(m.path) : ' · 尚未写入文件'}</div>
       <div class="memo-actions">
         <button class="mini" data-memo-view="${esc(m.id)}">预览</button>
@@ -7730,6 +7766,9 @@ function openMemoForm(id){
     <h3>${existing ? '编辑备忘' : '新建备忘'}</h3>
     <label>标题
       <input type="text" id="memoTitle" maxlength="80" value="${esc(memoDraft.title)}" placeholder="例如：周末采购清单">
+    </label>
+    <label>标签<span class="hint">逗号分隔，可留空</span>
+      <input type="text" id="memoTags" maxlength="200" value="${esc((memoDraft.tags||[]).join(','))}" placeholder="采购, 家庭">
     </label>
     <label>保存文件名
       <input type="text" id="memoFileName" maxlength="120" value="${esc(fileName)}" placeholder="例如：周末采购.md">
@@ -7849,6 +7888,7 @@ function openMemoForm(id){
       fileName,
       fontSize: memoDraft.fontSize || 'normal',
       color: memoDraft.color || 'default',
+      tags: ($('#memoTags') ? $('#memoTags').value : '').split(/[,，、\s]+/).map(x=>x.trim()).filter(Boolean).slice(0,12),
       updatedAt: Date.now()
     };
     if(memoEditingId){
@@ -11371,7 +11411,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.53';
+const APP_VERSION_FALLBACK = '3.54';
 
 function getAppVersionKey(){
   let version = '';
@@ -11382,6 +11422,11 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.54', date:'2026-12-02', requireReConsent:false, summary:[
+    '局域网直连同步：一台开主机，另一台用 IP+配对码连接',
+    '增量同步 + 墓碑删除：按 syncAt 过滤，删除可同步',
+    'Memo 4.0：待办总览，跨备忘录勾选完成' 
+  ]},
   { version:'3.53', date:'2026-12-02', requireReConsent:false, summary:[
     '两级标签：组/标签管理，菜品标签可按组添加移除',
     'Memo 4.0：采购清单、周菜单、待办、做饭复盘模板',

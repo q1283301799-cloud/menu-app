@@ -523,6 +523,177 @@
       syncUpload();
     }catch(e){}
   }
+
+  /* ---------------- LAN sync + tombstones ---------------- */
+  const SYNC_ENTITIES = ['dishes','memos','diary','pantry','profiles','tagGroups','graphEdges','cookHistory','dietEvents'];
+  function ensureSyncState(){
+    ensureState();
+    if(!state.sync || typeof state.sync !== 'object') state.sync = { deviceId:'', tombstones:[] };
+    if(!state.sync.deviceId){
+      state.sync.deviceId = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,8);
+    }
+    if(!Array.isArray(state.sync.tombstones)) state.sync.tombstones = [];
+  }
+  function entityMap(list){
+    const map = {};
+    (Array.isArray(list) ? list : []).forEach(x=>{ if(x && x.id) map[x.id] = JSON.stringify(x); });
+    return map;
+  }
+  window.trackSyncChanges = function(){
+    try{
+      ensureSyncState();
+      const now = Date.now();
+      const cur = {};
+      SYNC_ENTITIES.forEach(key=>{
+        if(!Array.isArray(state[key])) state[key] = [];
+        const oldMap = window.__syncSnap && window.__syncSnap[key] ? window.__syncSnap[key] : {};
+        const newMap = {};
+        state[key].forEach(item=>{
+          if(!item || !item.id) return;
+          const json = JSON.stringify(item);
+          const old = oldMap[item.id];
+          if(!old || old !== json){
+            item.syncAt = now;
+            item.syncDevice = state.sync.deviceId;
+          }
+          newMap[item.id] = JSON.stringify(item);
+        });
+        if(window.__syncSnap){
+          Object.keys(oldMap).forEach(id=>{
+            if(!newMap[id]){
+              state.sync.tombstones.push({ entity:key, id, at:now, deviceId:state.sync.deviceId });
+            }
+          });
+        }
+        cur[key] = newMap;
+      });
+      if(state.sync.tombstones.length > 2000) state.sync.tombstones = state.sync.tombstones.slice(-2000);
+      window.__syncSnap = cur;
+      if(window.AndroidBridge && appCfg.lanHost && AndroidBridge.updateLanSyncData){
+        if(window.__lanHostTimer) clearTimeout(window.__lanHostTimer);
+        window.__lanHostTimer = setTimeout(()=>{ try{ AndroidBridge.updateLanSyncData(JSON.stringify(buildSyncPackage(0))); }catch(e){} }, 800);
+      }
+    }catch(e){}
+  };
+  function buildSyncPackage(since){
+    ensureSyncState();
+    const pkg = { type:'menu-lan-sync', version:1, deviceId:state.sync.deviceId, sentAt:Date.now(), since:Number(since)||0, entities:{}, tombstones:(state.sync.tombstones||[]).slice(-2000) };
+    SYNC_ENTITIES.forEach(key=>{ pkg.entities[key] = (state[key] || []).map(x=>Object.assign({}, x)); });
+    pkg.settings = {
+      cats: state.cats, plans: state.plans, shop: state.shop, diet: state.diet,
+      body: state.body, bodyCfg: { bodyMember:appCfg.bodyMember, bodyRange:appCfg.bodyRange }
+    };
+    return pkg;
+  }
+  function mergeArrayBySync(key, remoteList){
+    if(!Array.isArray(remoteList)) return 0;
+    if(!Array.isArray(state[key])) state[key] = [];
+    const map = new Map(state[key].map(x=>[x && x.id, x]));
+    let n = 0;
+    remoteList.forEach(r=>{
+      if(!r || !r.id) return;
+      const local = map.get(r.id);
+      if(!local){ state[key].push(Object.assign({}, r)); n++; return; }
+      if((Number(r.syncAt)||0) > (Number(local.syncAt)||0)){ Object.assign(local, r); n++; }
+    });
+    return n;
+  }
+  function mergeSyncPackage(pkg){
+    if(!pkg || pkg.type !== 'menu-lan-sync') throw new Error('不是局域网同步数据');
+    ensureSyncState();
+    let removed = 0, added = 0;
+    (pkg.tombstones || []).forEach(t=>{
+      const list = state[t.entity];
+      if(!Array.isArray(list)) return;
+      const item = list.find(x=>x && x.id === t.id);
+      if(item && (Number(item.syncAt)||0) <= Number(t.at)){
+        state[t.entity] = list.filter(x=>x.id !== t.id);
+        removed++; return;
+      }
+      if(!state.sync.tombstones.some(x=>x.entity===t.entity && x.id===t.id && x.at===t.at)){
+        state.sync.tombstones.push(t);
+      }
+    });
+    SYNC_ENTITIES.forEach(key=>{
+      const remote = (pkg.entities && pkg.entities[key]) || [];
+      const filtered = remote.filter(r=>{
+        const t = (state.sync.tombstones || []).concat(pkg.tombstones || []).find(x=>x.entity === key && x.id === r.id);
+        return !t || (Number(r.syncAt)||0) > Number(t.at);
+      });
+      added += mergeArrayBySync(key, filtered);
+    });
+    if(pkg.settings){
+      if(pkg.settings.body && state.body){
+        const keys = new Set((state.body.records||[]).map(r=>r.memberId+'|'+r.date));
+        (pkg.settings.body.records||[]).forEach(r=>{ const k=r.memberId+'|'+r.date; if(!keys.has(k)){ state.body.records.push(r); keys.add(k); added++; } });
+        Object.keys(pkg.settings.body.profiles||{}).forEach(k=>{ if(!state.body.profiles[k]) state.body.profiles[k]=pkg.settings.body.profiles[k]; });
+      }
+      if(!state.cats || !state.cats.length) state.cats = pkg.settings.cats || state.cats;
+      if(pkg.settings.plans) state.plans = Object.assign({}, pkg.settings.plans, state.plans);
+      if(pkg.settings.shop && !state.shop?.budget) state.shop = pkg.settings.shop;
+    }
+    save();
+    try{ if(typeof renderDishes==='function') renderDishes(); if(typeof renderMemos==='function') renderMemos(); if(typeof renderBody==='function') renderBody(); renderDiary(); renderTagManager(); }catch(e){}
+    return { added, removed };
+  }
+  function lanInfoText(txt){
+    const el = $('#lanInfo'); if(el) el.textContent = txt;
+  }
+  function lanParams(){
+    const ip = ($('#lanHostIp') && $('#lanHostIp').value || '').trim();
+    const port = Number($('#lanHostPort') && $('#lanHostPort').value) || 0;
+    const token = ($('#lanToken') && $('#lanToken').value || '').trim();
+    if(!ip || !port || !token) throw new Error('请填写主机 IP、端口和配对码');
+    return { ip, port, token };
+  }
+  $('#lanStart') && ($('#lanStart').onclick = ()=>{
+    try{
+      if(!window.AndroidBridge || !AndroidBridge.startLanSync){ toast('当前环境不支持局域网主机'); return; }
+      const info = JSON.parse(AndroidBridge.startLanSync());
+      if(!info.ok){ toast('启动失败：' + (info.error||'')); return; }
+      AndroidBridge.updateLanSyncData(JSON.stringify(buildSyncPackage(0)));
+      appCfg.lanHost = info; saveCfg();
+      $('#lanHostIp').value = info.ip; $('#lanHostPort').value = info.port; $('#lanToken').value = info.token;
+      lanInfoText('主机已开启：' + info.ip + ':' + info.port + ' · 配对码 ' + info.token.slice(0,8) + '…');
+      toast('局域网主机已开启');
+    }catch(e){ toast('开启失败：' + (e.message||e)); }
+  });
+  $('#lanStop') && ($('#lanStop').onclick = ()=>{
+    try{ AndroidBridge && AndroidBridge.stopLanSync && AndroidBridge.stopLanSync(); }catch(e){}
+    lanInfoText('局域网主机已停止');
+  });
+  $('#lanConnect') && ($('#lanConnect').onclick = async ()=>{
+    try{
+      const { ip, port, token } = lanParams();
+      const since = Number(appCfg.lanSince || 0);
+      const url = `http://${ip}:${port}/sync?token=${encodeURIComponent(token)}&since=${since}`;
+      lanInfoText('正在连接 ' + ip + ':' + port + '…');
+      const res = await fetch(url, { cache:'no-store' });
+      const pkg = await res.json();
+      if(!pkg || !pkg.entities) throw new Error(pkg.error || '主机返回数据无效');
+      const merged = mergeSyncPackage(pkg);
+      appCfg.lanSince = pkg.sentAt || Date.now();
+      appCfg.lanHost = { ip, port, token }; saveCfg();
+      const localPkg = buildSyncPackage(0);
+      await fetch(`http://${ip}:${port}/sync?token=${encodeURIComponent(token)}`, {
+        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(localPkg)
+      });
+      lanInfoText('同步完成：合并 ' + merged.added + ' 条，删除 ' + merged.removed + ' 条；已把本机数据推送给主机');
+      toast('局域网同步完成');
+    }catch(e){ lanInfoText('同步失败：' + (e.message||e)); toast('局域网同步失败'); }
+  });
+  $('#lanApplyPending') && ($('#lanApplyPending').onclick = ()=>{
+    try{
+      if(!window.AndroidBridge || !AndroidBridge.getLanSyncPending){ toast('当前环境不支持'); return; }
+      const text = AndroidBridge.getLanSyncPending();
+      if(!text || text === '{"ok":true,"empty":true}'){ toast('没有待应用的数据'); return; }
+      const pkg = JSON.parse(text);
+      const merged = mergeSyncPackage(pkg);
+      if(window.AndroidBridge.updateLanSyncData) AndroidBridge.updateLanSyncData(JSON.stringify(buildSyncPackage(0)));
+      toast('已应用：合并 ' + merged.added + ' 条，删除 ' + merged.removed + ' 条');
+    }catch(e){ toast('应用失败：' + (e.message||e)); }
+  });
+
   function syncInfo(){
     const el = $('#syncDeviceInfo');
     if(el) el.textContent = '设备 ID：' + deviceId() + (appCfg.syncLastAt ? ' · 上次同步 ' + new Date(appCfg.syncLastAt).toLocaleString('zh-CN',{hour12:false}) : ' · 尚未同步') + (appCfg.syncAuto ? ' · 自动上传开' : '');
@@ -583,7 +754,7 @@
 
   /* ---------------- boot ---------------- */
   function renderAll(){
-    ensureState(); renderDiary(); renderSchedPicker(); renderGraphSelect(); renderAnalytics(); renderCookWall(); updateCookWallDir(); renderTagManager(); syncInfo();
+    ensureState(); renderDiary(); renderSchedPicker(); renderGraphSelect(); renderAnalytics(); renderCookWall(); updateCookWallDir(); renderTagManager(); renderMemoTodos(); renderMemoTags(); syncInfo();
   }
   /* ---------------- tiny potato game: rapid nav-tab clicks ---------------- */
   (function(){
@@ -871,7 +1042,66 @@
     });
   })();
 
+
+  /* ---------------- Memo 4.0 todo roll-up ---------------- */
+  function renderMemoTodos(){
+    const box = $('#memoTodoList');
+    if(!box) return;
+    const items = [];
+    (state.memos || []).forEach(m=>{
+      String(m.content || '').split('\n').forEach((line, idx)=>{
+        const mt = line.match(/^\s*-\s*\[([ xX])\]\s*(.+)$/);
+        if(mt) items.push({ memoId:m.id, idx, text:mt[2], done:mt[1].toLowerCase()==='x', title:m.title || '备忘' });
+      });
+    });
+    const count = $('#memoTodoCount');
+    if(count) count.textContent = items.length ? items.filter(x=>!x.done).length + ' 项未完成 / ' + items.length : '';
+    if(!items.length){ box.innerHTML = '<p class="hint" style="margin:10px 0">备忘录里还没有 - [ ] 待办。</p>'; return; }
+    box.innerHTML = items.map((t,i)=>`<div class="body-row">
+      <label style="display:flex;align-items:center;gap:7px;flex:1"><input type="checkbox" ${t.done?'checked':''} data-memo-todo="${i}" style="width:auto">
+      <span style="${t.done?'text-decoration:line-through;opacity:.6':''}">${esc(t.text)}</span></label>
+      <span class="memo-meta">${esc(t.title)}</span>
+    </div>`).join('');
+    $$('#memoTodoList [data-memo-todo]').forEach(cb=>cb.onchange = ()=>{
+      const t = items[Number(cb.dataset.memoTodo)];
+      const m = (state.memos||[]).find(x=>x.id===t.memoId);
+      if(!m) return;
+      const lines = String(m.content || '').split('\n');
+      if(lines[t.idx] == null) return;
+      lines[t.idx] = lines[t.idx].replace(/-\s*\[[ xX]\]/, cb.checked ? '- [x]' : '- [ ]');
+      m.content = lines.join('\n'); m.updatedAt = Date.now();
+      save(); renderMemoTodos(); if(typeof renderMemos==='function') renderMemos();
+    });
+  }
+
+
+  function renderMemoTags(){
+    const memoView = document.querySelector('#v-memo') || document.querySelector('[data-view="memo"]')?.closest('section');
+    if(!memoView) return;
+    const list = memoView.querySelector('#memoList');
+    if(!list) return;
+    let bar = memoView.querySelector('#memoTagBar');
+    if(!bar){
+      bar = document.createElement('div');
+      bar.id = 'memoTagBar';
+      bar.className = 'row';
+      bar.style.cssText = 'margin:8px 0;flex-wrap:wrap;gap:6px';
+      list.parentNode.insertBefore(bar, list);
+    }
+    const tags = Array.from(new Set((state.memos || []).flatMap(m=>Array.isArray(m.tags) ? m.tags : [])));
+    const active = window.memoTagFilter || '';
+    bar.innerHTML = `<button class="mini ${active?'':'on'}" data-memo-tag="" type="button">全部</button>` +
+      tags.map(t=>`<button class="mini ${active===t?'on':''}" data-memo-tag="${esc(t)}" type="button">${esc(t)}</button>`).join('');
+    bar.querySelectorAll('[data-memo-tag]').forEach(b=>b.onclick = ()=>{
+      window.memoTagFilter = b.dataset.memoTag || '';
+      renderMemoTags();
+      if(typeof renderMemos === 'function') renderMemos();
+    });
+  }
+
   window.mmRenderAll = renderAll;
+  window.mmSyncPackage = buildSyncPackage;
+  window.mmMergeSync = mergeSyncPackage;
   window.mmOpenDiary = openDiary;
   window.mmBuildSchedule = buildSchedule;
   window.mmSetScheduleDishes = ids=>{ schedSelected = new Set(Array.isArray(ids) ? ids.slice(0,8) : []); renderSchedPicker(); };
@@ -879,6 +1109,7 @@
   window.mmRenderGraph = ()=>{ renderGraphSelect(); exploreGraph(); };
   window.mmRenderAnalytics = renderAnalytics;
   if(state.cookingSession && state.cookingSession.status === 'running'){ startSchedTicker(); syncCookingAlarm(); }
+  try{ window.trackSyncChanges(); }catch(e){}
   document.querySelectorAll('[data-view="tools"]').forEach(el=>el.addEventListener('click', ()=>setTimeout(renderAll, 60)));
   document.querySelector('[data-settings-tab="data"]')?.addEventListener('click', ()=>setTimeout(syncInfo, 60));
   renderAll();

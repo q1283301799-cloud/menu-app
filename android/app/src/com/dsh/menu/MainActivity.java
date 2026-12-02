@@ -2694,6 +2694,27 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String startLanSync() {
+            try { return LanSyncServer.get().start().toString(); }
+            catch (Throwable e) { return "{\"ok\":false,\"error\":\"" + e.getMessage() + "\"}"; }
+        }
+
+        @JavascriptInterface
+        public void stopLanSync() {
+            try { LanSyncServer.get().stop(); } catch (Throwable ignored) { }
+        }
+
+        @JavascriptInterface
+        public void updateLanSyncData(final String json) {
+            try { LanSyncServer.get().setHostData(json); } catch (Throwable ignored) { }
+        }
+
+        @JavascriptInterface
+        public String getLanSyncPending() {
+            try { return LanSyncServer.get().getPending(); } catch (Throwable ignored) { return ""; }
+        }
+
+        @JavascriptInterface
         public void startCookingAlarm(final String json) {
             runOnUiThread(new Runnable() {
                 public void run() {
