@@ -1136,6 +1136,33 @@ body.terms-blocked{overflow:hidden}
       </div>
     </div>
 
+    <div class="card tools-card" data-tool-group="utility" id="trashCard" style="margin-top:12px">
+      <div class="row" style="margin:0 0 8px"><h4 style="margin:0;font-size:16px">回收站</h4><span class="sp"></span><span class="backup-info" id="trashCount" style="margin:0"></span></div>
+      <p class="hint" style="margin:0 0 8px">删除的菜品/备忘/日记会先进入回收站，可恢复或彻底删除。</p>
+      <div id="trashList" class="body-history" style="max-height:220px"></div>
+    </div>
+
+    <div class="card tools-card" data-tool-group="utility" id="leftoverCard" style="margin-top:12px">
+      <div class="row" style="margin:0 0 8px"><h4 style="margin:0;font-size:16px">剩菜 / 备餐</h4><span class="sp"></span><button class="mini" id="leftoverAdd" type="button">＋记录</button></div>
+      <div id="leftoverList" class="body-history" style="max-height:200px"></div>
+    </div>
+
+    <div class="card tools-card" data-tool-group="utility" id="versionCard" style="margin-top:12px">
+      <div class="row" style="margin:0 0 8px"><h4 style="margin:0;font-size:16px">菜谱版本历史</h4><span class="sp"></span><select id="versionDish" style="max-width:150px"></select></div>
+      <div id="versionList" class="body-history" style="max-height:220px"></div>
+    </div>
+
+    <div class="card tools-card" data-tool-group="utility" id="exportCard" style="margin-top:12px">
+      <h4 style="margin:0 0 8px;font-size:16px">导出与数据安全</h4>
+      <div class="row" style="flex-wrap:wrap;gap:8px">
+        <button class="btn sm" id="exportRecipes" type="button">导出菜谱 CSV</button>
+        <button class="btn sm" id="exportShopping" type="button">导出购物清单</button>
+        <button class="btn sm" id="exportDiag" type="button">导出诊断包</button>
+        <button class="btn sm" id="dataSafetyRefresh" type="button">刷新媒体统计</button>
+      </div>
+      <div class="backup-info" id="dataSafetyInfo" style="margin-top:8px">正在统计…</div>
+    </div>
+
     <div class="card tools-card" data-tool-group="utility" id="memoTodoCard" style="margin-top:12px">
       <div class="row" style="margin:0 0 8px">
         <h4 style="margin:0;font-size:16px">Memo 4.0 待办总览</h4>
@@ -1792,6 +1819,10 @@ body.terms-blocked{overflow:hidden}
     </div>
     <div class="diet-warn" id="cookFamilyWarn" style="display:none;margin-bottom:10px"></div>
     <div class="cook-step-text" id="cookStepText"></div>
+    <div class="row" style="margin:6px 0 0;gap:8px">
+      <button class="btn sm" id="cookSpeak" type="button">朗读步骤</button>
+      <button class="btn sm" id="cookSpeakStop" type="button">停止朗读</button>
+    </div>
     <div class="cook-step-image" id="cookStepImageWrap" style="display:none"><img id="cookStepImage" alt=""></div>
     <div class="cook-timer">
       <div class="cook-timer-time" id="cookTimerText">00:00</div>
@@ -2599,6 +2630,9 @@ const DEF = {
   graphEdges:[],
   tagGroups:[],
   sync:{deviceId:'',tombstones:[]},
+  trash:[],
+  dishVersions:{},
+  leftovers:[],
   cookingSession:null,
   music:[],
   pantry:[],
@@ -2789,6 +2823,9 @@ function migrateAndValidate(raw){
     graphEdges: [],
     tagGroups: [],
     sync: { deviceId:'', tombstones:[] },
+    trash: [],
+    dishVersions: {},
+    leftovers: [],
     cookingSession: null,
     music: [],
     pantry: [],
@@ -2963,6 +3000,9 @@ function migrateAndValidate(raw){
   out.graphEdges = Array.isArray(data.graphEdges) ? data.graphEdges.slice(-1000) : [];
   out.tagGroups = Array.isArray(data.tagGroups) ? data.tagGroups.slice(-80) : [];
   out.sync = data.sync && typeof data.sync === 'object' ? data.sync : { deviceId:'', tombstones:[] };
+  out.trash = Array.isArray(data.trash) ? data.trash.slice(-200) : [];
+  out.dishVersions = data.dishVersions && typeof data.dishVersions === 'object' ? data.dishVersions : {};
+  out.leftovers = Array.isArray(data.leftovers) ? data.leftovers.slice(-200) : [];
   out.cookingSession = data.cookingSession && typeof data.cookingSession === 'object' ? data.cookingSession : null;
 
   log.info(`数据加载完成：${out.dishes.length} 道菜，${Object.keys(out.plans).length} 天菜单，${out.memos.length} 条备忘`);
@@ -3957,6 +3997,13 @@ function renderFilterChips(){
 function hasVideo(d){ return !!(d.video && (d.video.data || d.video.url)); }
 
 let dishRenderLimit = 40;
+const SEARCH_ALIASES = { '土豆':['马铃薯','洋芋'], '马铃薯':['土豆','洋芋'], '番茄':['西红柿'], '西红柿':['番茄'], '香菜':['芫荽'], '芫荽':['香菜'], '鸡蛋':['蛋'], '辣椒':['辣'] };
+function searchTerms(kw){
+  const out = new Set([kw]);
+  Object.keys(SEARCH_ALIASES).forEach(k=>{ if(kw.includes(k)) SEARCH_ALIASES[k].forEach(a=>out.add(a)); });
+  return Array.from(out);
+}
+
 function renderDishes(){
   try{
     const kw = $('#search').value.trim().toLowerCase();
@@ -3970,9 +4017,10 @@ function renderDishes(){
       if(wantDiff && (d.difficulty || 'easy') !== wantDiff) return false;
       if(minRating && (d.rating || 0) < minRating) return false;
       if(!kw) return true;
-      return (d.name||'').toLowerCase().includes(kw) ||
-             (d.tags||[]).some(t=>t.toLowerCase().includes(kw)) ||
-             (d.ingredients||[]).some(ing=>ing.name.toLowerCase().includes(kw));
+      const terms = searchTerms(kw);
+      return terms.some(term=>(d.name||'').toLowerCase().includes(term) ||
+             (d.tags||[]).some(t=>t.toLowerCase().includes(term)) ||
+             (d.ingredients||[]).some(ing=>ing.name.toLowerCase().includes(term)));
     });
     const list = matches.slice(0, dishRenderLimit);
     const grid=$('#dishGrid');
@@ -4131,7 +4179,8 @@ function openDetail(id){
     const ok = await confirmDanger('删除菜品', `确定删除「${d.name}」？该菜品会从所有菜单中移除。`, '删除');
     if(!ok) return;
     const remainingDishes = state.dishes.filter(x=>x.id!==id);
-    cleanupDishMedia(d, remainingDishes);
+    try{ if(typeof window.mmTrashPut === 'function') window.mmTrashPut('dish', d); }catch(e){}
+    if(!(window.mmTrashPut)) cleanupDishMedia(d, remainingDishes);
     state.dishes = remainingDishes;
     Object.values(state.plans).forEach(p=>{
       ['breakfast','lunch','dinner'].forEach(k=>{
@@ -4457,6 +4506,12 @@ $('#cookServingMinus').onclick = ()=>cookServing(-1);
 $('#cookServingPlus').onclick = ()=>cookServing(1);
 $('#cookTimerToggle').onclick = cookTimerToggle;
 $('#cookTimerReset').onclick = ()=>{ cookResetTimer(0); };
+$('#cookSpeak').onclick = ()=>{
+  const step = cookState && cookState.steps[cookState.stepIndex];
+  if(!step) return;
+  try{ if(window.AndroidBridge && AndroidBridge.speakText) AndroidBridge.speakText(step.text); else toast(step.text); }catch(e){ toast('语音不可用'); }
+};
+$('#cookSpeakStop').onclick = ()=>{ try{ if(window.AndroidBridge && AndroidBridge.stopSpeakText) AndroidBridge.stopSpeakText(); }catch(e){} };
 $$('#cookOverlay [data-cook-min]').forEach(btn=>{
   btn.onclick = ()=>{
     cookResetTimer((Number(btn.dataset.cookMin) || 5) * 60);
@@ -5070,6 +5125,7 @@ function saveDish(){
   };
   if(editId){
     const target = state.dishes.find(x=>x.id===editId);
+    try{ if(target && typeof window.mmSaveDishVersion === 'function') window.mmSaveDishVersion(target); }catch(e){}
     if(target) Object.assign(target, data);
     else state.dishes.push({ id: editId, ...data });
   }else{
@@ -6814,7 +6870,10 @@ function buildBackupData(){
     dietEvents: clone(state.dietEvents || []),
     graphEdges: clone(state.graphEdges || []),
     tagGroups: clone(state.tagGroups || []),
-    sync: clone(state.sync || { deviceId:'', tombstones:[] })
+    sync: clone(state.sync || { deviceId:'', tombstones:[] }),
+    trash: clone(state.trash || []),
+    dishVersions: clone(state.dishVersions || {}),
+    leftovers: clone(state.leftovers || [])
   };
   if(backupCfg.includeMenu) data.plans = clone(state.plans);
   return data;
@@ -6850,6 +6909,9 @@ async function buildFullBackupData(){
   data.graphEdges = clone(state.graphEdges || []);
   data.tagGroups = clone(state.tagGroups || []);
   data.sync = clone(state.sync || { deviceId:'', tombstones:[] });
+  data.trash = clone(state.trash || []);
+  data.dishVersions = clone(state.dishVersions || {});
+  data.leftovers = clone(state.leftovers || []);
   data.cookingSession = clone(state.cookingSession || null);
   data.music = clone(state.music || []);
   data.pantry = clone(state.pantry || []);
@@ -7052,6 +7114,9 @@ async function applyFullBackup(data){
     if(Array.isArray(data.graphEdges)) state.graphEdges = data.graphEdges;
     if(Array.isArray(data.tagGroups)) state.tagGroups = data.tagGroups;
     if(data.sync && typeof data.sync === 'object') state.sync = data.sync;
+    if(Array.isArray(data.trash)) state.trash = data.trash;
+    if(data.dishVersions && typeof data.dishVersions === 'object') state.dishVersions = data.dishVersions;
+    if(Array.isArray(data.leftovers)) state.leftovers = data.leftovers;
     if(data.cookingSession) state.cookingSession = data.cookingSession;
     if(Array.isArray(data.memos)) state.memos = data.memos;
     if(Array.isArray(data.books)) state.books = data.books.filter(b=>b && b.kind !== 'pdf-images');
@@ -8140,6 +8205,7 @@ $('#memoList').addEventListener('click', async e=>{
       toast('磁盘文件删除失败，备忘未删除：' + (disk.error || '未知错误'));
       return;
     }
+    try{ if(typeof window.mmTrashPut === 'function') window.mmTrashPut('memo', memo); }catch(e){}
     state.memos = state.memos.filter(m=>m.id!==del.dataset.memoDel);
     save(); renderMemos();
     toast(disk.deleted ? '备忘和磁盘文件已删除' : '备忘已删除（磁盘文件未找到）');
@@ -11526,7 +11592,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.59';
+const APP_VERSION_FALLBACK = '3.60';
 
 function getAppVersionKey(){
   let version = '';
@@ -11537,6 +11603,15 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.60', date:'2026-12-02', requireReConsent:false, summary:[
+    '新增回收站：菜品/备忘/日记可恢复或彻底删除',
+    '新增剩菜/备餐记录与到期提示',
+    '菜谱版本历史：保留最近 5 个版本可恢复',
+    '导出菜谱 CSV、购物清单、诊断包',
+    '做饭模式语音朗读步骤（系统 TTS）',
+    '搜索别名：土豆/马铃薯、番茄/西红柿等',
+    '桌面快捷方式与 2x1 小组件' 
+  ]},
   { version:'3.59', date:'2026-12-02', requireReConsent:false, summary:[
     '存储配额不足时自动精简旧照片/历史并重试保存',
     '网络/取消请求不再触发崩溃兜底面板',

@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">菜单</string>
+    <string name="shortcut_cook">开始做饭</string>
+    <string name="shortcut_cook_long">打开菜单并进入做饭</string>
+    <string name="shortcut_shop">购物清单</string>
+    <string name="shortcut_shop_long">打开购物清单</string>
+    <string name="widget_title">菜单 · 厨房助手</string>
+    <string name="widget_hint">点按打开</string>
 </resources>

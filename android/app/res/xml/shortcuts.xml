@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="cook"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_cook"
+        android:shortcutLongLabel="@string/shortcut_cook_long">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="com.dsh.menu.MainActivity"
+            android:targetPackage="com.dsh.menu">
+            <extra android:name="menu_shortcut" android:value="cook" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="shop"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_shop"
+        android:shortcutLongLabel="@string/shortcut_shop_long">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="com.dsh.menu.MainActivity"
+            android:targetPackage="com.dsh.menu">
+            <extra android:name="menu_shortcut" android:value="shop" />
+        </intent>
+    </shortcut>
+</shortcuts>
