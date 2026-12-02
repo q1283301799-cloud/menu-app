@@ -1030,10 +1030,19 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (web != null && web.canGoBack()) {
-            web.goBack();
-        } else {
+        if (web == null) {
             super.onBackPressed();
+            return;
+        }
+        try {
+            web.evaluateJavascript("(window.onAndroidBack&&window.onAndroidBack())?1:0", new ValueCallback<String>() {
+                public void onReceiveValue(String value) {
+                    if (!"1".equals(value)) finish();
+                }
+            });
+        } catch (Throwable e) {
+            if (web.canGoBack()) web.goBack();
+            else finish();
         }
     }
 

@@ -3947,8 +3947,22 @@ $('#fontRefresh').onclick = ()=>{
   }
 };
 
+let navHistory = [];
+let backNavigating = false;
+function goView(view){
+  const btn=$$('.seg button').find(b=>b.dataset.view===view);
+  if(!btn) return false;
+  backNavigating = true;
+  btn.click();
+  backNavigating = false;
+  return true;
+}
 $$('.seg button').forEach(btn=>{
   btn.onclick=()=>{
+    if(!backNavigating && currentPage && currentPage !== btn.dataset.view){
+      navHistory.push(currentPage);
+      if(navHistory.length > 20) navHistory.shift();
+    }
     if(currentPage === 'tools' && btn.dataset.view !== 'tools'){
       stopCompass();
       stopAltimeter();
@@ -3974,6 +3988,26 @@ $$('.seg button').forEach(btn=>{
     log.debug('切换到页面: ' + btn.dataset.view);
   };
 });
+
+window.onAndroidBack = function(){
+  try{
+    if(window.__potatoGameOpen && window.closePotatoGame){ window.closePotatoGame(); return true; }
+    if($('#modal') && $('#modal').classList.contains('show')){
+      const cancel = $('#cdCancel'); if(cancel){ cancel.click(); } else closeModal();
+      return true;
+    }
+    if($('#cookOverlay') && $('#cookOverlay').classList.contains('open')){ closeCookMode(); return true; }
+    if($('#bookOverlay') && $('#bookOverlay').classList.contains('open')){ closeBookLibrary(); return true; }
+    if($('#settingsOverlay') && $('#settingsOverlay').classList.contains('open')){
+      if(appCfg.settingsTab && appCfg.settingsTab !== 'general'){ switchSettingsTab('general'); return true; }
+      closeSettings(); return true;
+    }
+    if(currentPage === 'tools' && appCfg.toolsTab && appCfg.toolsTab !== 'all'){ switchToolsTab('all'); return true; }
+    if(navHistory.length){ goView(navHistory.pop()); return true; }
+    if(currentPage && currentPage !== 'lib'){ goView('lib'); return true; }
+  }catch(e){ log.warn('返回处理失败: ' + (e.message||e)); }
+  return false;
+};
 
 /* =========================================================
    菜品库
@@ -11574,7 +11608,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.61';
+const APP_VERSION_FALLBACK = '3.62';
 
 function getAppVersionKey(){
   let version = '';
@@ -11585,6 +11619,9 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.62', date:'2026-12-02', requireReConsent:false, summary:[
+    '系统返回键按层级返回：弹窗→做饭→书库→设置→工具子页→上一主页面→首页→退出' 
+  ]},
   { version:'3.61', date:'2026-12-02', requireReConsent:false, summary:[
     '回收站恢复链路修复：备忘/菜品彻底删除时才清理磁盘媒体',
     '诊断包错误历史读取修复',

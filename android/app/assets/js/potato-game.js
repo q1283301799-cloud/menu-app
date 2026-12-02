@@ -328,17 +328,20 @@
     if(raf) cancelAnimationFrame(raf); raf = 0;
   }
   function open(){
+    window.__potatoGameOpen = true;
     overlay.hidden = false;
     screen = 'menu';
     render();
     startLoop();
   }
   function close(){
+    window.__potatoGameOpen = false;
     stopLoop();
     overlay.hidden = true;
     if(audio){ try{ audio.close(); }catch(e){} audio = null; }
   }
   window.openPotatoGame = open;
+  window.closePotatoGame = close;
   window.__potatoState = ()=>({ screen, power, coins:save.coins,
     timeLeft:session?session.timeLeft:0, score:session?session.score:0,
     combo:session?session.combo:0, served:session?session.served:0,
