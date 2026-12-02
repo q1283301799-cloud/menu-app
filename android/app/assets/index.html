@@ -8,7 +8,6 @@
 <link rel="icon" href="data:,">
 <style>
 @font-face{font-family:'MenuNotoSans';src:url('fonts/noto-sans-sc.woff2') format('woff2');font-display:swap;font-weight:400}
-@font-face{font-family:'MenuNotoSerif';src:url('fonts/noto-serif-sc.woff2') format('woff2');font-display:swap;font-weight:400}
 @font-face{font-family:'MenuLXGW';src:url('fonts/lxgw-wen-kai.woff2') format('woff2');font-display:swap;font-weight:400}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{
@@ -267,7 +266,7 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .potato-game{position:fixed;inset:0;z-index:260;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:16px}
 .potato-game[hidden]{display:none}
 .potato-panel{width:min(380px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.3)}
-#potatoCanvas{display:block;width:100%;height:auto;border-radius:14px;background:linear-gradient(#9ed7ff,#e8f7e0);touch-action:manipulation;cursor:pointer}
+#potatoCanvas{display:block;width:100%;height:auto;border-radius:14px;background:#1e1712;touch-action:none;cursor:pointer}
 .cook-wall-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:4px}
 .cook-wall-grid button{padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);aspect-ratio:1;cursor:pointer}
 .cook-wall-grid img{display:block;width:100%;height:100%;object-fit:cover}
@@ -708,18 +707,11 @@ body.terms-blocked{overflow:hidden}
 <div class="potato-game" id="potatoGame" hidden>
   <div class="potato-panel">
     <div class="row" style="margin:0 0 6px">
-      <h3 style="margin:0;font-size:18px">点击标签掉土豆</h3>
+      <h3 style="margin:0;font-size:17px">烧土豆</h3>
       <span class="sp"></span>
       <button class="mini" id="potatoClose" type="button">关闭</button>
     </div>
-    <div class="backup-info" id="potatoInfo" style="margin:0 0 6px">20 秒内点中掉落的土豆，越小越快。</div>
-    <canvas id="potatoCanvas" width="320" height="380"></canvas>
-    <div class="row" style="margin:8px 0 0">
-      <span class="body-stat"><b id="potatoScore">0</b><small>得分</small></span>
-      <span class="body-stat"><b id="potatoBest">0</b><small>最佳</small></span>
-      <span class="sp"></span>
-      <button class="btn primary" id="potatoStart" type="button">开始</button>
-    </div>
+    <canvas id="potatoCanvas" width="360" height="640"></canvas>
   </div>
 </div>
 
@@ -3718,7 +3710,6 @@ $('#imageWallSaveAll').onclick = async ()=>{
 const BUILTIN_FONT_OPTIONS = [
   { value:'system', name:'系统默认', css:"-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif" },
   { value:'bundled:noto-sans', name:'思源黑体（Noto Sans SC）', css:"'MenuNotoSans',-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" },
-  { value:'bundled:noto-serif', name:'思源宋体（Noto Serif SC）', css:"'MenuNotoSerif',-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',serif" },
   { value:'bundled:lxgw', name:'霞鹜文楷（LXGW WenKai）', css:"'MenuLXGW',-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" }
 ];
 function customFontsSafe(){
@@ -11432,7 +11423,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.55';
+const APP_VERSION_FALLBACK = '3.56';
 
 function getAppVersionKey(){
   let version = '';
@@ -11443,13 +11434,20 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.56', date:'2026-12-02', requireReConsent:false, summary:[
+    '烧土豆小游戏完整版：控温、连击、冷风、大小土豆、皮肤商店、本地存档',
+    '为控制安装包 ≤10MB，移除可选思源宋体，保留思源黑体与霞鹜文楷',
+    '安装包 arm64 约 8.8MB' 
+  ]},
   { version:'3.55', date:'2026-12-02', requireReConsent:false, summary:[
     '修复：做饭计时改绝对时间，后台/锁屏后不漂移',
     '修复：前台服务完成后自动停止，通知不再常驻',
     '修复：局域网同步每台主机独立增量游标，超时中断',
     '修复：同步 syncAt 经过数据校验不丢失，增量不再每次全量',
     '优化：做饭/调度原生常亮，退出释放',
-    '优化：Memo 标签栏保存后刷新，待办总览更省扫描' 
+    '优化：Memo 标签栏保存后刷新，待办总览更省扫描',
+    '新增：完整烧土豆小游戏（控温、连击、冷风、皮肤、商店、本地存档）',
+    '精简：移除可选思源宋体，安装包回到 10MB 以内'
   ]},
   { version:'3.54', date:'2026-12-02', requireReConsent:false, summary:[
     '局域网直连同步：一台开主机，另一台用 IP+配对码连接',
@@ -11992,6 +11990,7 @@ function ensureTermsConsent(){
   }
 })();
 </script>
+<script src="js/potato-game.js"></script>
 <script src="js/menu-modules.js"></script>
 </body>
 </html>
