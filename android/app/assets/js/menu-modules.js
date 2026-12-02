@@ -813,21 +813,6 @@
     ensureState(); renderDiary(); renderSchedPicker(); renderGraphSelect(); renderAnalytics(); renderCookWall(); updateCookWallDir(); renderTagManager(); renderMemoTodos(); renderMemoTags(); renderTrash(); renderLeftovers(); renderVersions(); renderDataSafety(); syncInfo();
   }
 
-  /* ---------------- potato game trigger ---------------- */
-  (function(){
-    let clicks = [], timer = 0;
-    document.addEventListener('click', e=>{
-      if(!e.target.closest('[data-view]')) return;
-      const now = Date.now();
-      clicks = clicks.filter(t=>now - t < 2500);
-      clicks.push(now);
-      if(timer) clearTimeout(timer);
-      timer = setTimeout(()=>{ clicks = []; }, 2500);
-      if(clicks.length >= 5){ clicks = []; if(typeof window.openPotatoGame === 'function') window.openPotatoGame(); }
-    }, true);
-  })();
-
-
   /* ---------------- restored UI modules ---------------- */
   function renderTagManager(){
     const box = $('#tagGroupsBox');
@@ -1045,6 +1030,7 @@
   $('#exportShopping') && ($('#exportShopping').onclick=exportShoppingTxt);
   $('#exportDiag') && ($('#exportDiag').onclick=exportDiagnostics);
   $('#dataSafetyRefresh') && ($('#dataSafetyRefresh').onclick=renderDataSafety);
+  $('#openPotatoBtn') && ($('#openPotatoBtn').onclick=()=>{ if(typeof window.openPotatoGame==='function') window.openPotatoGame(); else toast('游戏脚本未加载'); });
   $('#versionDish') && ($('#versionDish').onchange=renderVersions);
 
 

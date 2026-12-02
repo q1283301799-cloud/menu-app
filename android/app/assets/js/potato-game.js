@@ -413,6 +413,22 @@
     }
   };
 
+
+  // 连续点按底部菜单 5 次打开（pointerdown 比 click 更快，避免 WebView 双击抑制）
+  (function(){
+    let taps = [], lastPointer = 0;
+    function hit(e){
+      const el = e.target && e.target.closest ? e.target.closest('[data-view]') : null;
+      if(!el) return;
+      const now = Date.now();
+      taps = taps.filter(t=>now - t < 3000);
+      taps.push(now);
+      if(taps.length >= 5){ taps = []; open(); }
+    }
+    document.addEventListener('pointerdown', e=>{ lastPointer = Date.now(); hit(e); }, true);
+    document.addEventListener('click', e=>{ if(Date.now() - lastPointer < 700) return; if(e.target && e.target.closest('[data-view]')) hit(e); }, true);
+  })();
+
   // pause when app hidden
   document.addEventListener('visibilitychange', ()=>{
     if(document.hidden && running){ stopLoop(); }

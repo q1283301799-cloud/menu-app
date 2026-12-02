@@ -1159,6 +1159,7 @@ body.terms-blocked{overflow:hidden}
         <button class="btn sm" id="exportShopping" type="button">导出购物清单</button>
         <button class="btn sm" id="exportDiag" type="button">导出诊断包</button>
         <button class="btn sm" id="dataSafetyRefresh" type="button">刷新媒体统计</button>
+        <button class="btn sm" id="openPotatoBtn" type="button">烧土豆小游戏</button>
       </div>
       <div class="backup-info" id="dataSafetyInfo" style="margin-top:8px">正在统计…</div>
     </div>
@@ -11608,7 +11609,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.62';
+const APP_VERSION_FALLBACK = '3.63';
 
 function getAppVersionKey(){
   let version = '';
@@ -11619,6 +11620,10 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.63', date:'2026-12-02', requireReConsent:false, summary:[
+    '烧土豆触发修复：pointerdown + click 去重，连续点底部菜单 5 次',
+    '工具页新增「烧土豆小游戏」直接入口' 
+  ]},
   { version:'3.62', date:'2026-12-02', requireReConsent:false, summary:[
     '系统返回键按层级返回：弹窗→做饭→书库→设置→工具子页→上一主页面→首页→退出' 
   ]},
