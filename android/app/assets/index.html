@@ -1142,6 +1142,19 @@ body.terms-blocked{overflow:hidden}
       </div>
     </div>
 
+    <div class="card tools-card" data-tool-group="utility" id="tagCard" style="margin-top:12px">
+      <div class="row" style="margin:0 0 8px">
+        <h4 style="margin:0;font-size:16px">两级标签</h4>
+        <span class="sp"></span>
+        <button class="mini" id="tagAddGroup" type="button">＋组</button>
+      </div>
+      <p class="hint" style="margin:0 0 8px">标签格式：组/标签，例如「口味/微辣」。选择菜品后点标签即可添加或移除。</p>
+      <div class="row" style="margin:0 0 8px">
+        <select id="tagDish" style="flex:1"></select>
+      </div>
+      <div id="tagGroupsBox" class="body-history" style="max-height:260px"></div>
+    </div>
+
     <div class="card tools-card" data-tool-group="utility" id="cookWallCard" style="margin-top:12px">
       <div class="row" style="margin:0 0 8px">
         <h4 style="margin:0;font-size:16px">烹饪展示照片墙</h4>
@@ -1643,6 +1656,7 @@ body.terms-blocked{overflow:hidden}
         <button class="btn primary" id="syncMerge" style="flex:0 0 auto" type="button">合并下载</button>
       </div>
       <div class="backup-info" id="syncStatus" style="margin-top:8px">使用上方 WebDAV 地址和密码；只做手动同步。</div>
+      <label class="row" style="margin:8px 0 0;gap:8px;font-size:13px"><input type="checkbox" id="syncAuto" style="width:auto"> 打开 App 时每 5 分钟自动上传快照</label>
       <p class="hint" style="margin:8px 0 0">当前为手动快照合并：按记录更新时间保留较新版本；媒体文件仍由本机保存。局域网直连和自动后台同步暂未启用。</p>
     </div>
 
@@ -2554,6 +2568,7 @@ const DEF = {
   diary:[],
   dietEvents:[],
   graphEdges:[],
+  tagGroups:[],
   cookingSession:null,
   music:[],
   pantry:[],
@@ -2735,6 +2750,7 @@ function migrateAndValidate(raw){
     diary: [],
     dietEvents: [],
     graphEdges: [],
+    tagGroups: [],
     cookingSession: null,
     music: [],
     pantry: [],
@@ -2903,6 +2919,7 @@ function migrateAndValidate(raw){
   out.diary = Array.isArray(data.diary) ? data.diary.slice(-2000) : [];
   out.dietEvents = Array.isArray(data.dietEvents) ? data.dietEvents.slice(-2000) : [];
   out.graphEdges = Array.isArray(data.graphEdges) ? data.graphEdges.slice(-1000) : [];
+  out.tagGroups = Array.isArray(data.tagGroups) ? data.tagGroups.slice(-80) : [];
   out.cookingSession = data.cookingSession && typeof data.cookingSession === 'object' ? data.cookingSession : null;
 
   log.info(`数据加载完成：${out.dishes.length} 道菜，${Object.keys(out.plans).length} 天菜单，${out.memos.length} 条备忘`);
@@ -3998,7 +4015,7 @@ function openDetail(id){
     </h3>
     <div class="tags">
       <span class="tag cat">${esc(d.cat||'未分类')}</span>
-      ${(d.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}
+      ${(d.tags||[]).map(t=>{const p=String(t).split('/'); return `<span class="tag" title="${esc(p[0]||'标签')}">${p.length>1?`<small style="opacity:.7">${esc(p[0])}/</small>`:''}${esc(p.length>1?p.slice(1).join('/'):t)}</span>`}).join('')}
       <span class="tag">${d.servings||2} 人份</span>
     </div>
     ${dietHits.length ? `<p class="diet-warn" style="font-size:12px;margin:8px 0">⚠ 含你设置的忌口/过敏原：${esc(dietHits.join('、'))}</p>` : ''}
@@ -6651,7 +6668,8 @@ function buildBackupData(){
     body: clone(state.body || { profiles:{}, records:[] }),
     diary: clone(state.diary || []),
     dietEvents: clone(state.dietEvents || []),
-    graphEdges: clone(state.graphEdges || [])
+    graphEdges: clone(state.graphEdges || []),
+    tagGroups: clone(state.tagGroups || [])
   };
   if(backupCfg.includeMenu) data.plans = clone(state.plans);
   return data;
@@ -6685,6 +6703,7 @@ async function buildFullBackupData(){
   data.diary = clone(state.diary || []);
   data.dietEvents = clone(state.dietEvents || []);
   data.graphEdges = clone(state.graphEdges || []);
+  data.tagGroups = clone(state.tagGroups || []);
   data.cookingSession = clone(state.cookingSession || null);
   data.music = clone(state.music || []);
   data.pantry = clone(state.pantry || []);
@@ -6885,6 +6904,7 @@ async function applyFullBackup(data){
     if(Array.isArray(data.diary)) state.diary = data.diary;
     if(Array.isArray(data.dietEvents)) state.dietEvents = data.dietEvents;
     if(Array.isArray(data.graphEdges)) state.graphEdges = data.graphEdges;
+    if(Array.isArray(data.tagGroups)) state.tagGroups = data.tagGroups;
     if(data.cookingSession) state.cookingSession = data.cookingSession;
     if(Array.isArray(data.memos)) state.memos = data.memos;
     if(Array.isArray(data.books)) state.books = data.books.filter(b=>b && b.kind !== 'pdf-images');
@@ -11351,7 +11371,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.52';
+const APP_VERSION_FALLBACK = '3.53';
 
 function getAppVersionKey(){
   let version = '';
@@ -11362,6 +11382,11 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.53', date:'2026-12-02', requireReConsent:false, summary:[
+    '两级标签：组/标签管理，菜品标签可按组添加移除',
+    'Memo 4.0：采购清单、周菜单、待办、做饭复盘模板',
+    '设备同步新增打开 App 时每 5 分钟自动上传快照' 
+  ]},
   { version:'3.52', date:'2026-12-02', requireReConsent:false, summary:[
     '新增烹饪展示照片墙：日记成品 + 菜品图片，可保存/预览',
     '连点主页菜单标签 5 次触发烧土豆小游戏',

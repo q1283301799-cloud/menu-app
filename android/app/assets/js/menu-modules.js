@@ -516,9 +516,16 @@
     }
     return appCfg.syncDeviceId;
   }
+  function syncAutoUpload(){
+    try{
+      const pass = $('#webdavPass') && $('#webdavPass').value || '';
+      if(!appCfg.syncAuto || pass.length < 6) return;
+      syncUpload();
+    }catch(e){}
+  }
   function syncInfo(){
     const el = $('#syncDeviceInfo');
-    if(el) el.textContent = '设备 ID：' + deviceId() + (appCfg.syncLastAt ? ' · 上次同步 ' + new Date(appCfg.syncLastAt).toLocaleString('zh-CN',{hour12:false}) : ' · 尚未同步');
+    if(el) el.textContent = '设备 ID：' + deviceId() + (appCfg.syncLastAt ? ' · 上次同步 ' + new Date(appCfg.syncLastAt).toLocaleString('zh-CN',{hour12:false}) : ' · 尚未同步') + (appCfg.syncAuto ? ' · 自动上传开' : '');
   }
   async function syncUpload(){
     try{
@@ -567,11 +574,16 @@
     }catch(e){ toast('合并同步失败：' + (e.message||e)); }
   }
   $('#syncUpload') && ($('#syncUpload').onclick = syncUpload);
+  if($('#syncAuto')){
+    $('#syncAuto').checked = !!appCfg.syncAuto;
+    $('#syncAuto').onchange = ()=>{ appCfg.syncAuto = $('#syncAuto').checked; saveCfg(); syncInfo(); };
+    setInterval(syncAutoUpload, 300000);
+  }
   $('#syncMerge') && ($('#syncMerge').onclick = syncMerge);
 
   /* ---------------- boot ---------------- */
   function renderAll(){
-    ensureState(); renderDiary(); renderSchedPicker(); renderGraphSelect(); renderAnalytics(); renderCookWall(); updateCookWallDir(); syncInfo();
+    ensureState(); renderDiary(); renderSchedPicker(); renderGraphSelect(); renderAnalytics(); renderCookWall(); updateCookWallDir(); renderTagManager(); syncInfo();
   }
   /* ---------------- tiny potato game: rapid nav-tab clicks ---------------- */
   (function(){
@@ -745,6 +757,119 @@
       save(); closeModal(); renderAnalytics(); toast('已记录');
     };
   }
+
+
+  /* ---------------- two-level tags ---------------- */
+  function ensureTagGroups(){
+    if(!Array.isArray(state.tagGroups)) state.tagGroups = [];
+    if(!state.tagGroups.length){
+      state.tagGroups = [
+        { id:'taste', name:'口味', tags:['清淡','微辣','香辣','酸甜'] },
+        { id:'scene', name:'场景', tags:['快手','下饭','宴客','早餐'] },
+        { id:'style', name:'风格', tags:['家常','川味','粤式','西式'] }
+      ];
+    }
+  }
+  function renderTagManager(){
+    if(!$('#tagGroupsBox')) return;
+    ensureTagGroups();
+    const sel = $('#tagDish');
+    if(sel){
+      sel.innerHTML = (state.dishes||[]).map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('');
+    }
+    const dish = (state.dishes||[]).find(d=>d.id === (sel && sel.value));
+    const box = $('#tagGroupsBox');
+    box.innerHTML = state.tagGroups.map(g=>`<div class="body-row" style="align-items:flex-start;flex-wrap:wrap">
+      <b style="min-width:48px">${esc(g.name)}</b>
+      ${g.tags.map(t=>{
+        const key = g.name + '/' + t;
+        const on = dish && (dish.tags||[]).includes(key);
+        return `<button class="mini ${on?'on':''}" data-tag-toggle="${esc(key)}" type="button">${esc(t)}</button>`;
+      }).join('')}
+      <span class="sp"></span>
+      <button class="mini" data-tag-add="${esc(g.id)}" type="button">＋标签</button>
+    </div>`).join('') + '<div class="row" style="margin-top:6px"><button class="mini" id="tagManageDish" type="button">编辑所选菜品标签</button></div>';
+    $$('#tagGroupsBox [data-tag-toggle]').forEach(b=>b.onclick = ()=>{
+      const id = sel && sel.value;
+      const d = (state.dishes||[]).find(x=>x.id===id);
+      if(!d) return;
+      if(!Array.isArray(d.tags)) d.tags = [];
+      const key = b.dataset.tagToggle;
+      if(d.tags.includes(key)) d.tags = d.tags.filter(x=>x!==key);
+      else d.tags.push(key);
+      save(); renderTagManager(); if(typeof renderDishes==='function') renderDishes();
+    });
+    $$('#tagGroupsBox [data-tag-add]').forEach(b=>b.onclick = ()=>{
+      const g = state.tagGroups.find(x=>x.id===b.dataset.tagAdd);
+      if(!g) return;
+      openModal(`<h3>添加标签 · ${esc(g.name)}</h3><label>标签名<input type="text" id="tagNewName" maxlength="12" placeholder="例如 微辣"></label>
+        <div class="actions"><button class="btn" onclick="closeModal()" type="button">取消</button><button class="btn primary" id="tagNewSave" type="button">添加</button></div>`);
+      $('#tagNewSave').onclick = ()=>{
+        const name = $('#tagNewName').value.trim();
+        if(!name){ toast('请输入标签名'); return; }
+        if(!g.tags.includes(name)) g.tags.push(name);
+        save(); closeModal(); renderTagManager(); toast('标签已添加');
+      };
+    });
+    const manage = $('#tagManageDish');
+    if(manage) manage.onclick = ()=>{
+      const id = sel && sel.value;
+      if(!id){ toast('请先选择菜品'); return; }
+      const d = (state.dishes||[]).find(x=>x.id===id);
+      if(!d) return;
+      openModal(`<h3>编辑标签 · ${esc(d.name)}</h3>
+        <label>标签（逗号分隔，支持 组/标签）<input type="text" id="tagDishInput" maxlength="300" value="${esc((d.tags||[]).join(','))}"></label>
+        <p class="hint">示例：口味/微辣, 场景/下饭, 家常</p>
+        <div class="actions"><button class="btn" onclick="closeModal()" type="button">取消</button><button class="btn primary" id="tagDishSave" type="button">保存</button></div>`);
+      $('#tagDishSave').onclick = ()=>{
+        d.tags = $('#tagDishInput').value.split(/[,，、\s]+/).map(x=>x.trim()).filter(Boolean).slice(0,20);
+        save(); closeModal(); renderTagManager(); if(typeof renderDishes==='function') renderDishes(); toast('标签已保存');
+      };
+    };
+  }
+  $('#tagAddGroup') && ($('#tagAddGroup').onclick = ()=>{
+    openModal(`<h3>新建标签组</h3><label>组名<input type="text" id="tagGroupName" maxlength="12" placeholder="例如 辣度"></label>
+      <div class="actions"><button class="btn" onclick="closeModal()" type="button">取消</button><button class="btn primary" id="tagGroupSave" type="button">创建</button></div>`);
+    $('#tagGroupSave').onclick = ()=>{
+      const name = $('#tagGroupName').value.trim();
+      if(!name){ toast('请输入组名'); return; }
+      ensureTagGroups();
+      state.tagGroups.push({ id:uidSafe(), name, tags:[] });
+      save(); closeModal(); renderTagManager(); toast('标签组已创建');
+    };
+  });
+
+
+  /* ---------------- Memo 4.0: quick templates ---------------- */
+  (function(){
+    const memoView = document.querySelector('#v-memo') || document.querySelector('[data-view="memo"]')?.closest('section');
+    if(!memoView) return;
+    const list = memoView.querySelector('#memoList');
+    if(!list || memoView.querySelector('#memoTemplates')) return;
+    const templates = [
+      ['采购清单','# 采购清单\n\n- [ ] 蔬菜\n- [ ] 肉类\n- [ ] 调料\n- [ ] 其他\n'],
+      ['周菜单','# 本周菜单\n\n| 日期 | 午餐 | 晚餐 |\n|---|---|---|\n| 周一 |  |  |\n| 周二 |  |  |\n| 周三 |  |  |\n'],
+      ['待办','# 待办\n\n- [ ] 第一件事\n- [ ] 第二件事\n'],
+      ['做饭复盘','# 做饭复盘\n\n## 菜品\n\n## 火候/调味\n\n## 下次改进\n']
+    ];
+    const box = document.createElement('div');
+    box.id = 'memoTemplates';
+    box.className = 'row';
+    box.style.cssText = 'margin:8px 0;flex-wrap:wrap';
+    box.innerHTML = '<span class="hint" style="margin-right:4px">模板：</span>' + templates.map((t,i)=>`<button class="mini" data-memo-template="${i}" type="button">${t[0]}</button>`).join('');
+    list.parentNode.insertBefore(box, list);
+    box.querySelectorAll('[data-memo-template]').forEach(b=>b.onclick = ()=>{
+      const t = templates[Number(b.dataset.memoTemplate)];
+      if(!t || typeof openMemoForm !== 'function') return;
+      openMemoForm();
+      setTimeout(()=>{
+        const title = document.querySelector('#memoTitle');
+        const content = document.querySelector('#memoContent');
+        if(title) title.value = t[0];
+        if(content){ content.value = t[1]; content.dispatchEvent(new Event('input', { bubbles:true })); }
+      }, 30);
+    });
+  })();
 
   window.mmRenderAll = renderAll;
   window.mmOpenDiary = openDiary;
