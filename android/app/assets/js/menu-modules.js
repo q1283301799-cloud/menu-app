@@ -1030,7 +1030,6 @@
   $('#exportShopping') && ($('#exportShopping').onclick=exportShoppingTxt);
   $('#exportDiag') && ($('#exportDiag').onclick=exportDiagnostics);
   $('#dataSafetyRefresh') && ($('#dataSafetyRefresh').onclick=renderDataSafety);
-  $('#openPotatoBtn') && ($('#openPotatoBtn').onclick=()=>{ if(typeof window.launchPotatoGame==='function') window.launchPotatoGame(); else toast('游戏入口不可用'); });
   $('#versionDish') && ($('#versionDish').onchange=renderVersions);
 
 
