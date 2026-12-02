@@ -11965,7 +11965,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.84';
+const APP_VERSION_FALLBACK = '3.85';
 
 function getAppVersionKey(){
   let version = '';
@@ -11976,6 +11976,10 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.85', date:'2026-12-02', requireReConsent:false, summary:[
+    '土豆餐店：顾客排队、7种原料、炸锅/蒸锅、配方出餐、天数与升级',
+    '自动厨师：自动接单取料烹饪送餐，需金币解锁' 
+  ]},
   { version:'3.84', date:'2026-12-02', requireReConsent:false, summary:[
     '汉娜小吃摊新增顾客订单、耐心与营业额统计',
     '新增一键自动出菜：自动控温、连续出餐、自动重开' 
@@ -12693,10 +12697,11 @@ function ensureTermsConsent(){
         storyDone: !!o.storyDone,
         autoMode: !!o.autoMode,
         autoServed: Math.max(0, Number(o.autoServed)||0),
-        autoCoins: Math.max(0, Number(o.autoCoins)||0)
+        autoCoins: Math.max(0, Number(o.autoCoins)||0),
+        restUpgrades: o.restUpgrades && typeof o.restUpgrades === 'object' ? o.restUpgrades : {speed:0,tray:0,queue:0,patience:0,auto:false}
       };
     }catch(e){
-      return { coins:0, best:0, potatoSkin:'classic', ovenSkin:'clay', unlockedPotato:['classic'], unlockedOven:['clay'], tutorialDone:false, storyDone:false, autoMode:false, autoServed:0, autoCoins:0 };
+      return { coins:0, best:0, potatoSkin:'classic', ovenSkin:'clay', unlockedPotato:['classic'], unlockedOven:['clay'], tutorialDone:false, storyDone:false, autoMode:false, autoServed:0, autoCoins:0, restUpgrades:{speed:0,tray:0,queue:0,patience:0,auto:false} };
     }
   }
   function persist(){
@@ -12887,6 +12892,179 @@ function ensureTermsConsent(){
     ctx.restore();
   }
 
+
+  // ===== 汉娜土豆餐店：顾客 + 原料 + 炸锅/蒸锅 + 自动厨师 =====
+  const REST_ING = [
+    {id:'potato', name:'生土豆', color:'#c99a52'},
+    {id:'oil', name:'食用油', color:'#e7c34e'},
+    {id:'salt', name:'盐', color:'#e8e2d4'},
+    {id:'cheese', name:'芝士', color:'#f2b93b'},
+    {id:'ketchup', name:'番茄酱', color:'#cf4b3a'},
+    {id:'onion', name:'洋葱碎', color:'#d8b3d6'},
+    {id:'bacon', name:'培根片', color:'#b45b4c'}
+  ];
+  const REST_RECIPES = [
+    {id:'fries', name:'原味炸薯条', need:['potato'], machine:'fryer', price:10, day:1},
+    {id:'saltfries', name:'盐焗薯条', need:['potato','salt'], machine:'fryer', price:16, day:1},
+    {id:'cheesefries', name:'芝士薯条', need:['potato','salt','cheese'], machine:'fryer', price:24, day:2},
+    {id:'ketchupfries', name:'番茄酱薯条', need:['potato','ketchup'], machine:'fryer', price:20, day:2},
+    {id:'baconmash', name:'培根土豆泥', need:['potato','bacon'], machine:'steamer', price:28, day:3},
+    {id:'onionmash', name:'洋葱芝士土豆泥', need:['potato','onion','cheese'], machine:'steamer', price:36, day:4}
+  ];
+  let rest = null;
+  function restUp(){ return save.restUpgrades || (save.restUpgrades = {speed:0, tray:0, queue:0, patience:0, auto:false}); }
+  function restRecipe(id){ return REST_RECIPES.find(r=>r.id===id); }
+  function restUnlocked(){ const d = rest ? rest.day : 1; return REST_RECIPES.filter(r=>r.day <= d); }
+  function restTrayCap(){ return 2 + (restUp().tray||0); }
+  function restQueueCap(){ return 2 + (restUp().queue||0); }
+  function restCookTime(){ return Math.max(1.8, 4.2 - (restUp().speed||0)*0.55); }
+  function restPatience(){ return 30 + (restUp().patience||0)*8; }
+  function restStart(auto){
+    rest = {day:1, served:0, customers:[], tray:[], ready:null,
+      fryer:{busy:false,t:0,dish:null}, steamer:{busy:false,t:0,dish:null},
+      auto:!!auto, autoCd:0.6, autoStep:'idle', msg:'点击原料放到托盘，再点炸锅/蒸锅', msgT:4, nextCustomer:0};
+    if(!save.restUpgrades) save.restUpgrades={speed:0,tray:0,queue:0,patience:0,auto:false};
+    for(let i=0;i<2;i++) restSpawn();
+    screen='rest';
+  }
+  function restSpawn(){
+    if(!rest || rest.customers.length >= restQueueCap()) return;
+    const pool = restUnlocked();
+    const r = pool[Math.floor(Math.random()*pool.length)];
+    rest.customers.push({recipe:r.id, patience:restPatience(), max:restPatience(), name:['小红','阿强','外卖小哥','王阿姨','学生'][Math.floor(Math.random()*5)]});
+  }
+  function restMsg(t){ if(rest){ rest.msg=t; rest.msgT=2.2; } }
+  function restAdd(id){
+    if(!rest) return;
+    if(rest.tray.length >= restTrayCap()) return restMsg('托盘满了');
+    rest.tray.push(id); restMsg('放入托盘：' + (REST_ING.find(i=>i.id===id)||{}).name);
+  }
+  function restMatch(machine){
+    const need = rest.tray.slice().sort().join(',');
+    return restUnlocked().find(r=>r.machine===machine && r.need.slice().sort().join(',') === need) || null;
+  }
+  function restMachine(machineId){
+    if(!rest) return;
+    const m = rest[machineId];
+    if(m.ready){ rest.ready = m.ready; m.ready=null; restMsg('已取出：' + restRecipe(rest.ready).name); return; }
+    if(m.busy){ restMsg('还在烹饪…'); return; }
+    const recipe = restMatch(machineId);
+    if(!recipe){ restMsg('原料和这台机器不匹配'); return; }
+    rest.tray=[]; m.busy=true; m.t=restCookTime(); m.dish=recipe.id; restMsg('开始制作：' + recipe.name);
+  }
+  function restServe(ci){
+    if(!rest) return;
+    if(!rest.ready) return restMsg('没有做好的餐品');
+    const c = rest.customers[ci]; if(!c) return;
+    const dish = restRecipe(rest.ready);
+    if(c.recipe !== dish.id){ restMsg('不是这位顾客点的'); return; }
+    save.coins += dish.price; rest.served++; rest.ready=null;
+    rest.customers.splice(ci,1);
+    restMsg('卖出 ' + dish.name + ' +' + dish.price);
+    sfx('coin'); persist();
+    if(rest.served >= 8){ rest.day++; rest.served=0; restMsg('第 ' + rest.day + ' 天，解锁更复杂餐品'); }
+    restSpawn();
+  }
+  function restUpgradeBuy(kind){
+    const u=restUp(); const cfg={speed:[120,150],tray:[100,130],queue:[140,180],patience:[120,150],auto:[300,300]};
+    const lv = kind==='auto' ? (u.auto?1:0) : (u[kind]||0);
+    if(kind==='auto' && u.auto) return restMsg('自动厨师已解锁');
+    const price = kind==='auto' ? 300 : cfg[kind][Math.min(1,lv)];
+    if(save.coins < price) return restMsg('金币不足，还差 ' + (price-save.coins));
+    save.coins -= price;
+    if(kind==='auto') u.auto=true; else u[kind]=lv+1;
+    persist(); restMsg('升级成功'); sfx('coin');
+  }
+  function updateRestaurant(dt){
+    if(!rest) return;
+    if(rest.msgT>0) rest.msgT-=dt;
+    ['fryer','steamer'].forEach(k=>{ const m=rest[k]; if(m.busy){ m.t-=dt; if(m.t<=0){ m.busy=false; m.ready=m.dish; m.dish=null; sfx('ready'); } } });
+    rest.nextCustomer -= dt;
+    if(rest.nextCustomer<=0){ rest.nextCustomer = 7 + Math.random()*5; restSpawn(); }
+    for(let i=rest.customers.length-1;i>=0;i--){ const c=rest.customers[i]; c.patience-=dt; if(c.patience<=0){ rest.customers.splice(i,1); restMsg('顾客等太久走了'); } }
+    if(rest.auto && restUp().auto){
+      rest.autoCd -= dt;
+      if(rest.autoCd<=0){
+        rest.autoCd = 0.7;
+        if(rest.ready){ const i = rest.customers.findIndex(c=>c.recipe===rest.ready); if(i>=0){ restServe(i); } }
+        else if(rest.fryer.ready || rest.steamer.ready){ restMachine(rest.fryer.ready?'fryer':'steamer'); }
+        else if(!rest.fryer.busy || !rest.steamer.busy){
+          const c = rest.customers[0];
+          if(c){ const r=restRecipe(c.recipe); if(r){ rest.tray = r.need.slice(); restMachine(r.machine); } }
+        }
+      }
+    }
+  }
+  function restDrawCustomer(c,x,y,w,h,i){
+    button('customer:'+i, '', x,y,w,h, c.recipe ? '#3a2518' : '#33251b');
+    drawText(c.name, x+8, y+12, 11, '#ffcf6a', 'left');
+    drawText(restRecipe(c.recipe)?.name || '—', x+8, y+28, 11, '#f4e0be', 'left');
+    roundRect(x+8,y+38,w-16,5,3,'#1b1210','#513724');
+    roundRect(x+8,y+38,Math.max(0,(w-16)*c.patience/c.max),5,3,'#6fbf73','#6fbf73');
+  }
+  function drawRestaurant(){
+    hits=[];
+    ctx.fillStyle='#21150f'; ctx.fillRect(0,0,W,H);
+    drawText('汉娜土豆餐店', 20, 28, 18, '#ffd08a', 'left');
+    drawText('第 ' + rest.day + ' 天', W-20, 28, 13, '#f4e0be', 'right');
+    drawText('金币 ' + save.coins, 20, 52, 13, '#ffe2a8', 'left');
+    drawText('顾客 ' + rest.customers.length + '/' + restQueueCap(), W-20, 52, 12, '#bda58b', 'right');
+    if(rest.auto) drawText('自动厨师运行中', W/2, 52, 11, '#7fe08a');
+    // customers right column
+    drawText('顾客', 250, 76, 12, '#cf9a62', 'left');
+    rest.customers.forEach((c,i)=>restDrawCustomer(c, 225, 88 + i*56, 120, 50, i));
+    // machines
+    drawText('加工设备', 20, 92, 12, '#cf9a62', 'left');
+    [['fryer','炸锅'],['steamer','蒸锅']].forEach(([id,label],i)=>{
+      const m=rest[id]; const x=20+i*104, y=104;
+      button('machine:'+id, '', x,y,96,64, m.ready?'#4f6d4a':m.busy?'#5a3a24':'#33251b');
+      drawText(label, x+10, y+16, 13, '#f4e0be', 'left');
+      drawText(m.ready?'成品':m.busy?('烹饪 '+Math.ceil(m.t)+'s'):'空闲', x+10, y+36, 11, m.ready?'#7fe08a':'#bda58b', 'left');
+      if(m.busy){ roundRect(x+10,y+48,76,6,3,'#1b1210','#513724'); roundRect(x+10,y+48,76*Math.max(0,1-m.t/restCookTime()),6,3,'#e08a3a','#e08a3a'); }
+    });
+    // ready plate
+    if(rest.ready){ const r=restRecipe(rest.ready); button('servehint', '', 20,178,300,28,'#3a2518'); drawText('出餐台：'+r.name+'（点顾客交付）', 32,192,11,'#ffcf6a','left'); }
+    // tray
+    drawText('托盘（'+rest.tray.length+'/'+restTrayCap()+'）', 20, 222, 12, '#cf9a62', 'left');
+    REST_ING.forEach((ing,i)=>{
+      const x=20+(i%4)*82, y=234+Math.floor(i/4)*46;
+      button('ing:'+ing.id, ing.name, x,y,76,38,'#33251b',ing.color);
+    });
+    // message
+    if(rest.msgT>0){ drawText(rest.msg, W/2, 335, 11, '#e8d2b2'); }
+    // upgrades button + auto
+    button('restup','升级',20,350,80,30,'#4f6d5a');
+    button('restauto', rest.auto?'关闭自动厨师':'自动厨师',110,350,120,30,'#b55a28');
+    button('restmenu','返回',240,350,80,30,'#4a3930');
+    button('resthelp','菜单',20,392,80,26,'#33251b');
+    drawText('点原料→点机器→点顾客', W/2, 410, 10, '#9f876d');
+  }
+
+
+  function drawRestUpgrade(){
+    hits=[];
+    ctx.fillStyle='#21150f'; ctx.fillRect(0,0,W,H);
+    drawText('汉娜餐店升级', W/2, 40, 24, '#ffd98a');
+    drawText('金币 ' + save.coins, W/2, 72, 13, '#ffe2a8');
+    const u=restUp();
+    const rows=[
+      ['speed','炸锅/蒸锅速度 +', u.speed, 150],
+      ['tray','原料托盘 +1', u.tray, 130],
+      ['queue','顾客上限 +1', u.queue, 180],
+      ['patience','顾客耐心 +8s', u.patience, 150],
+      ['auto','自动厨师解锁', u.auto?1:0, 300]
+    ];
+    rows.forEach((r,i)=>{
+      const y=110+i*72;
+      button('upgrade:'+r[0], '', 24,y,312,58,'#33251b');
+      drawText(r[1], 40, y+18, 13, '#f4e0be','left');
+      drawText(r[0]==='auto' ? (u.auto?'已解锁':'300 金币') : ('Lv.'+r[2]+' · '+r[3]+' 金币'), 40, y+40, 11, '#bda58b','left');
+      drawText('购买', 280, y+29, 12, '#ffcf6a','center');
+    });
+    button('restmenu','返回餐店',70,500,220,42,'#4a3930');
+    drawText('自动厨师：自动接单→取料→烹饪→送餐', W/2, 565, 10, '#9f876d');
+  }
+
   function drawMenu(){
     hits = [];
     const g = ctx.createLinearGradient(0,0,0,H);
@@ -12897,8 +13075,8 @@ function ensureTermsConsent(){
     drawText('汉娜烧土豆 · 控温 · 防焦 · 出售', W/2, 148, 12, '#d8b88e');
     drawPotato(W/2, 280, 72, potatoSkin(), 'baking', Math.sin(performance.now()/600)*0.08);
     drawText('营业额 ' + save.coins + '   ·   最高 ' + save.best, W/2, 380, 15, '#f4e0be');
-    button('start','开始烤制',70,398,220,40,'#b55a28');
-    button('auto','一键自动出菜',70,442,220,40,'#c47a24');
+    button('start','土豆餐店 · 手动经营',70,398,220,40,'#b55a28');
+    button('auto','一键自动出菜（自动厨师）',70,442,220,40,'#c47a24');
     button('shop','皮肤商店',70,486,220,34,'#4f6d5a');
     button('tutorial','查看引导',70,524,220,32,'#6d4a35');
     button('story','开场剧情',70,560,220,32,'#8a5a2b');
@@ -13021,6 +13199,8 @@ function ensureTermsConsent(){
   function render(){
     if(screen === 'menu') drawMenu();
     else if(screen === 'play') drawGame();
+    else if(screen === 'rest') drawRestaurant();
+    else if(screen === 'restup') drawRestUpgrade();
     else if(screen === 'shop') drawShop();
     else drawResult();
   }
@@ -13029,7 +13209,7 @@ function ensureTermsConsent(){
     if(!last) last = ts;
     const dt = Math.min(0.05, (ts-last)/1000);
     last = ts;
-    update(dt);
+    if(screen === 'rest') updateRestaurant(dt); else update(dt);
     render();
     raf = requestAnimationFrame(loop);
   }
@@ -13209,9 +13389,17 @@ function ensureTermsConsent(){
 
   function handle(id){
     clickSound();
-    if(id === 'start'){ autoMode=false; save.autoMode=false; persist(); resetSession(); screen='play'; return; }
-    if(id === 'auto'){ autoMode=true; save.autoMode=true; persist(); resetSession(); screen='play'; setMessage('一键自动出菜启动',2); return; }
+    if(id === 'start'){ restStart(false); return; }
+    if(id === 'auto'){ if(!restUp().auto){ toast('请先在餐店升级里解锁自动厨师'); return; } restStart(true); return; }
     if(id === 'autooff'){ autoMode=false; save.autoMode=false; persist(); setMessage('已停止自动，可手动控温',1.5); return; }
+    if(id === 'restmenu'){ screen='menu'; return; }
+    if(id === 'restup'){ screen='restup'; return; }
+    if(id === 'resthelp'){ showTutorial(true); return; }
+    if(id === 'restauto'){ if(!restUp().auto){ toast('自动厨师未解锁：先去升级商店'); screen='restup'; return; } rest.auto=!rest.auto; restMsg(rest.auto?'自动厨师已开启':'自动厨师已关闭'); return; }
+    if(id.startsWith('ing:')){ restAdd(id.slice(4)); return; }
+    if(id.startsWith('machine:')){ restMachine(id.slice(8)); return; }
+    if(id.startsWith('customer:')){ restServe(Number(id.slice(9))); return; }
+    if(id.startsWith('upgrade:')){ restUpgradeBuy(id.slice(8)); return; }
     if(id === 'end'){ if(screen === 'play') finish(); return; }
     if(id === 'retry'){ resetSession(); screen='play'; return; }
     if(id === 'menu'){ screen='menu'; return; }
