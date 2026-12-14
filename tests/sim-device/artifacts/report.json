@@ -1,7 +1,7 @@
 {
   "device": "Chromium headless 390x844 @2x touch (simulated Android WebView)",
   "base": "http://127.0.0.1:18765",
-  "startedAt": "2026-12-14T05:14:09.118Z",
+  "startedAt": "2026-12-14T05:46:30.765Z",
   "results": [
     {
       "name": "app boots",
@@ -22,6 +22,46 @@
       "name": "nav has diary tab",
       "pass": true,
       "detail": ""
+    },
+    {
+      "name": "secondary panel timer/schedCard",
+      "pass": true,
+      "detail": "{\"open\":true,\"inBody\":true}"
+    },
+    {
+      "name": "secondary panel lib/graphCard",
+      "pass": true,
+      "detail": "{\"open\":true,\"inBody\":true}"
+    },
+    {
+      "name": "secondary panel lib/tagCard",
+      "pass": true,
+      "detail": "{\"open\":true,\"inBody\":true}"
+    },
+    {
+      "name": "secondary panel memo/memoTodoCard",
+      "pass": true,
+      "detail": "{\"open\":true,\"inBody\":true}"
+    },
+    {
+      "name": "secondary panel shop/leftoverCard",
+      "pass": true,
+      "detail": "{\"open\":true,\"inBody\":true}"
+    },
+    {
+      "name": "timer primary subnav does not open tool panel",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "settings data host visible",
+      "pass": true,
+      "detail": "{\"host\":true,\"cloud\":true}"
+    },
+    {
+      "name": "cloud backup visible",
+      "pass": true,
+      "detail": "{\"host\":true,\"cloud\":true}"
     },
     {
       "name": "diary page renders",
@@ -84,6 +124,7 @@
     "01-dashboard.png",
     "02-diary.png",
     "03-game-menu.png",
-    "04-restaurant.png"
+    "04-restaurant.png",
+    "05-secondary-panel-closed.png"
   ]
 }

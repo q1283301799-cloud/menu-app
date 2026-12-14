@@ -94,6 +94,36 @@ ok('top navigation two rows / 9 tabs', nav.count === 9 && nav.rows === 2, JSON.s
 ok('nav has diary tab', nav.hasDiary);
 await shot('01-dashboard');
 
+
+// secondary panels
+const secondary = [
+  ['timer', 'schedCard'],
+  ['lib', 'graphCard'],
+  ['lib', 'tagCard'],
+  ['memo', 'memoTodoCard'],
+  ['shop', 'leftoverCard']
+];
+for (const [view, cardId] of secondary) {
+  await clickNav(view); await sleep(180);
+  await evalJs(`document.querySelector('#v-${view} [data-panel="${cardId}"]').click()`);
+  await sleep(220);
+  const state = await evalJs(`({open:!document.querySelector('#toolPanelOverlay').hidden, inBody:document.querySelector('#toolPanelBody').contains(document.getElementById('${cardId}'))})`);
+  ok(`secondary panel ${view}/${cardId}`, state.open && state.inBody, JSON.stringify(state));
+  await evalJs(`document.querySelector('#toolPanelClose').click()`); await sleep(120);
+}
+await clickNav('timer'); await sleep(180);
+await evalJs(`document.querySelector('#v-timer [data-panel=""]').click()`); await sleep(120);
+ok('timer primary subnav does not open tool panel', await evalJs(`document.querySelector('#toolPanelOverlay').hidden`));
+await shot('05-secondary-panel-closed');
+
+// settings data tab
+await evalJs(`document.querySelector('#toolsSettingsBtn').click()`); await sleep(250);
+await evalJs(`document.querySelector('[data-settings-tab="data"]').click()`); await sleep(300);
+const settingsData = await evalJs(`({host:!!document.querySelector('#settingsDataHost')?.offsetParent, cloud:!!document.querySelector('#cloudSaf')?.offsetParent})`);
+ok('settings data host visible', settingsData.host, JSON.stringify(settingsData));
+ok('cloud backup visible', settingsData.cloud, JSON.stringify(settingsData));
+await evalJs(`try{closeSettings()}catch(e){}`); await sleep(180);
+
 // diary
 await clickNav('diary'); await sleep(250);
 ok('diary page renders', await evalJs(`!!document.querySelector('#diaryNew')`));
