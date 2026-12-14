@@ -59,6 +59,10 @@ h1::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc
 .seg.nav-collapsed #navToggle{grid-column:1/-1;min-height:36px}
 .seg .seg-action{font-size:15px;color:var(--faint);padding:7px 2px}
 .seg .seg-action:hover{color:var(--accent)}
+.view-subnav{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px 0;scrollbar-width:none}
+.view-subnav::-webkit-scrollbar{display:none}
+.view-subnav button{flex:0 0 auto;border:1px solid var(--line2);background:var(--card);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:12px;font-family:inherit;min-height:32px}
+.view-subnav button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
 .tools-subrow{display:flex;align-items:flex-start;gap:6px;margin:0 0 12px}
 .tools-subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0;position:relative;z-index:19;flex:1;min-width:0}
 .tools-subpin{flex:0 0 auto;width:36px;height:36px;border:1px solid var(--line2);background:var(--card);color:var(--faint);border-radius:10px;font-size:15px;cursor:pointer;position:relative;z-index:20}
@@ -70,6 +74,7 @@ h1::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc
 .tools-subtab{border:1px solid var(--line2);background:var(--card);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:12px;font-family:inherit;cursor:pointer;min-height:34px}
 .tools-subtab.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
 .tools-card{scroll-margin-top:140px}
+.view .card{scroll-margin-top:120px}
 .seg.pinned{position:sticky;top:0;z-index:35;background:color-mix(in srgb,var(--bg) 94%,transparent);box-shadow:0 6px 18px rgba(91,64,42,.1);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 [data-theme="dark"] .seg.pinned{background:rgba(31,29,26,.94)}
 [data-theme="dark"] .seg.pinned{background:rgba(42,42,42,.96)}
@@ -914,7 +919,8 @@ body.terms-blocked{overflow:hidden}
   </nav>
 
   <section class="view on" id="v-lib">
-    <div class="bar">
+    <div class="view-subnav"><button data-scroll="libTop" class="on" type="button">菜品库</button><button data-scroll="graphCard" type="button">菜谱探索</button><button data-scroll="tagCard" type="button">标签工具</button></div>
+    <div class="bar" id="libTop">
       <input type="search" id="search" placeholder="搜索菜名、标签或食材">
       <button class="btn primary icon" id="addBtn">＋</button>
     </div>
@@ -1059,6 +1065,7 @@ body.terms-blocked{overflow:hidden}
   </section>
 
   <section class="view" id="v-shop">
+    <div class="view-subnav"><button data-scroll="shopTop" class="on" type="button">购物清单</button><button data-scroll="leftoverCard" type="button">剩菜备餐</button></div>
     <div class="card" style="margin-bottom:14px">
       <span class="lbl">统计范围</span>
       <div class="row" style="margin:0">
@@ -1101,6 +1108,7 @@ body.terms-blocked{overflow:hidden}
   </section>
 
   <section class="view" id="v-timer">
+    <div class="view-subnav"><button data-scroll="timerCard" class="on" type="button">做饭计时器</button><button data-scroll="schedCard" type="button">并行烹饪调度</button></div>
     <div class="timer-card" id="timerCard">
       <div class="timer-label">做饭计时器</div>
       <div class="timer-display" id="timerDisplay">00:00</div>
@@ -1143,6 +1151,7 @@ body.terms-blocked{overflow:hidden}
     </section>
 
   <section class="view" id="v-memo">
+    <div class="view-subnav"><button data-scroll="memoListTop" class="on" type="button">备忘</button><button data-scroll="memoTodoCard" type="button">待办总览</button></div>
     <div class="card" style="margin-bottom:12px">
       <div class="row" style="margin:0 0 10px">
         <h4 style="margin:0;font-size:16px">备忘录</h4>
@@ -12029,7 +12038,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.92';
+const APP_VERSION_FALLBACK = '3.93';
 
 function getAppVersionKey(){
   let version = '';
@@ -12040,6 +12049,9 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.93', date:'2026-12-14', requireReConsent:false, summary:[
+    '计时/菜品/备忘/购物新增二级菜单入口，直达迁移后的工具卡片' 
+  ]},
   { version:'3.92', date:'2026-12-14', requireReConsent:false, summary:[
     '新增完整备份到百度网盘/夸克：系统文件选择器或分享调用' 
   ]},

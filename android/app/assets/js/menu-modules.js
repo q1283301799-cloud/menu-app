@@ -1278,6 +1278,19 @@
     relocateCard('memoTodoCard','v-memo');
     relocateCard('leftoverCard','v-shop');
   }
+
+  function initViewSubnavs(){
+    document.querySelectorAll('.view-subnav [data-scroll]').forEach(btn=>{
+      btn.onclick=()=>{
+        const target=document.getElementById(btn.dataset.scroll);
+        btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===btn));
+        if(!target) return;
+        target.hidden=false;
+        target.classList.remove('tools-card');
+        target.scrollIntoView({behavior:'smooth',block:'start'});
+      };
+    });
+  }
   window.mmRenderAll = renderAll;
   window.mmRenderMemoTags = renderMemoTags;
   window.mmSyncPackage = buildSyncPackage;
@@ -1293,6 +1306,6 @@
   document.querySelectorAll('[data-view="tools"]').forEach(el=>el.addEventListener('click', ()=>setTimeout(renderAll, 60)));
   document.querySelector('[data-settings-tab="data"]')?.addEventListener('click', ()=>setTimeout(syncInfo, 60));
   renderAll();
-  try{ relocateDiaryCards(); }catch(e){}
+  try{ relocateDiaryCards(); initViewSubnavs(); }catch(e){}
   setTimeout(()=>{ migrateDiaryPhotos().catch(()=>{}); }, 1500);
 })();
