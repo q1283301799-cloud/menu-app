@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference = 'Continue'
+$ErrorActionPreference = 'Continue'
 $root = 'C:\Users\Administrator\Documents\deepseek-harness\default-workspace\android-build'
 $tools = Join-Path $root 'tools'
 $jdk   = Join-Path $tools 'jdk_tmp\jdk-17.0.2'
@@ -18,6 +18,12 @@ function Check($code, $what) { if ($code -ne 0) { throw "$what failed (exit $cod
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 New-Item -ItemType Directory -Path $out | Out-Null
 
+$ver = ([regex]::Match((Get-Content "$app\AndroidManifest.xml" -Raw), 'android:versionName="([^"]+)"')).Groups[1].Value
+$idxPath = "$app\assets\index.html"
+$idxHtml = Get-Content $idxPath -Raw -Encoding UTF8
+$idxHtml = [regex]::Replace($idxHtml, 'menu-modules\.js\?v=[0-9.]+', "menu-modules.js?v=$ver")
+[System.IO.File]::WriteAllText($idxPath, $idxHtml, (New-Object System.Text.UTF8Encoding($false)))
+
 Step '1/8 aapt2 compile resources'
 & "$bt\aapt2.exe" compile --dir "$app\res" -o "$out\res.zip"
 Check $LASTEXITCODE 'aapt2 compile'
@@ -30,8 +36,8 @@ Step '2/8 aapt2 link'
     -A "$app\assets" `
     --min-sdk-version 24 `
     --target-sdk-version 34 `
-    --version-code 118 `
-    --version-name 3.97 `
+    --version-code 119 `
+    --version-name 3.98 `
     "$out\res.zip"
 Check $LASTEXITCODE 'aapt2 link'
 
@@ -138,6 +144,8 @@ function BuildAbiApk($abi, $otherAbi, $fileName) {
 }
 BuildAbiApk 'arm64-v8a' 'armeabi-v7a' 'menu-arm64.apk'
 BuildAbiApk 'armeabi-v7a' 'arm64-v8a' 'menu-armv7.apk'
+
+
 
 
 

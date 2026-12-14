@@ -12050,7 +12050,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.97';
+const APP_VERSION_FALLBACK = '3.98';
 
 function getAppVersionKey(){
   let version = '';
@@ -12061,6 +12061,9 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.98', date:'2026-12-14', requireReConsent:false, summary:[
+    '修复更新后二级菜单仍点不开：模块脚本长期缓存旧版；脚本版本号自动随 APK 更新' 
+  ]},
   { version:'3.97', date:'2026-12-14', requireReConsent:false, summary:[
     '修复计时页「做饭计时器」二级入口报错；补充二级面板自动化测试' 
   ]},
@@ -13809,6 +13812,6 @@ function ensureTermsConsent(){
 })();
 
 </script>
-<script src="/js/menu-modules.js?v=3.70"></script>
+<script src="/js/menu-modules.js?v=3.98"></script>
 </body>
 </html>

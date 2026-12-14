@@ -148,7 +148,7 @@ final class LocalServer implements Runnable {
         int start = 0;
         int end = total - 1;
         boolean partial = false;
-        String cache = assetPath.endsWith(".html") ? "no-cache" : "public, max-age=3600";
+        String cache = (assetPath.endsWith(".html") || assetPath.endsWith(".js") || assetPath.endsWith(".css")) ? "no-cache" : "public, max-age=3600";
         if (range != null && range.startsWith("bytes=")) {
             String spec = range.substring("bytes=".length()).split(",")[0].trim();
             String[] bounds = spec.split("-", -1);
@@ -331,3 +331,4 @@ final class LocalServer implements Runnable {
         return "application/octet-stream";
     }
 }
+
