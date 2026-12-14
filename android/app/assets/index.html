@@ -919,7 +919,7 @@ body.terms-blocked{overflow:hidden}
   </nav>
 
   <section class="view on" id="v-lib">
-    <div class="view-subnav"><button data-scroll="libTop" class="on" type="button">菜品库</button><button data-scroll="graphCard" type="button">菜谱探索</button><button data-scroll="tagCard" type="button">标签工具</button></div>
+    <div class="view-subnav"><button data-panel="" class="on" type="button">菜品库</button><button data-panel="graphCard" type="button">菜谱探索</button><button data-panel="tagCard" type="button">标签工具</button></div>
     <div class="bar" id="libTop">
       <input type="search" id="search" placeholder="搜索菜名、标签或食材">
       <button class="btn primary icon" id="addBtn">＋</button>
@@ -1065,7 +1065,7 @@ body.terms-blocked{overflow:hidden}
   </section>
 
   <section class="view" id="v-shop">
-    <div class="view-subnav"><button data-scroll="shopTop" class="on" type="button">购物清单</button><button data-scroll="leftoverCard" type="button">剩菜备餐</button></div>
+    <div class="view-subnav"><button data-panel="" class="on" type="button">购物清单</button><button data-panel="leftoverCard" type="button">剩菜备餐</button></div>
     <div class="card" style="margin-bottom:14px">
       <span class="lbl">统计范围</span>
       <div class="row" style="margin:0">
@@ -1108,7 +1108,7 @@ body.terms-blocked{overflow:hidden}
   </section>
 
   <section class="view" id="v-timer">
-    <div class="view-subnav"><button data-scroll="timerCard" class="on" type="button">做饭计时器</button><button data-scroll="schedCard" type="button">并行烹饪调度</button></div>
+    <div class="view-subnav"><button data-panel="timerCard,timerList" class="on" type="button">做饭计时器</button><button data-panel="schedCard" type="button">并行烹饪调度</button></div>
     <div class="timer-card" id="timerCard">
       <div class="timer-label">做饭计时器</div>
       <div class="timer-display" id="timerDisplay">00:00</div>
@@ -1151,7 +1151,7 @@ body.terms-blocked{overflow:hidden}
     </section>
 
   <section class="view" id="v-memo">
-    <div class="view-subnav"><button data-scroll="memoListTop" class="on" type="button">备忘</button><button data-scroll="memoTodoCard" type="button">待办总览</button></div>
+    <div class="view-subnav"><button data-panel="" class="on" type="button">备忘</button><button data-panel="memoTodoCard" type="button">待办总览</button></div>
     <div class="card" style="margin-bottom:12px">
       <div class="row" style="margin:0 0 10px">
         <h4 style="margin:0;font-size:16px">备忘录</h4>
@@ -12038,7 +12038,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.93';
+const APP_VERSION_FALLBACK = '3.94';
 
 function getAppVersionKey(){
   let version = '';
@@ -12049,6 +12049,9 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.94', date:'2026-12-14', requireReConsent:false, summary:[
+    '二级菜单改为真正切换面板，不再只是滚动；迁移工具卡片可独立显示' 
+  ]},
   { version:'3.93', date:'2026-12-14', requireReConsent:false, summary:[
     '计时/菜品/备忘/购物新增二级菜单入口，直达迁移后的工具卡片' 
   ]},

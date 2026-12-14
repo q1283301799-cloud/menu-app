@@ -1280,17 +1280,31 @@
   }
 
   function initViewSubnavs(){
-    document.querySelectorAll('.view-subnav [data-scroll]').forEach(btn=>{
+    document.querySelectorAll('.view-subnav [data-panel]').forEach(btn=>{
       btn.onclick=()=>{
-        const target=document.getElementById(btn.dataset.scroll);
-        btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===btn));
-        if(!target) return;
-        target.hidden=false;
-        target.classList.remove('tools-card');
-        target.scrollIntoView({behavior:'smooth',block:'start'});
+        const bar=btn.parentElement; const view=bar.parentElement;
+        if(!view) return;
+        bar.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===btn));
+        const ids=String(btn.dataset.panel||'').split(',').map(x=>x.trim()).filter(Boolean);
+        const targets=ids.map(id=>document.getElementById(id)).filter(Boolean);
+        Array.from(view.children).forEach(el=>{
+          if(el===bar) return;
+          const hide = ids.length > 0 && !targets.includes(el);
+          el.hidden = hide; el.style.display = hide ? 'none' : '';
+        });
+        targets.forEach(t=>{ t.hidden=false; t.style.display=''; t.classList.remove('tools-card'); });
+        if(targets[0]) targets[0].scrollIntoView({behavior:'smooth',block:'start'});
+        try{
+          if(targets.some(t=>t.id==='schedCard')) renderSchedPicker();
+          if(targets.some(t=>t.id==='graphCard')){ renderGraphSelect(); if(typeof window.mmRenderGraph==='function') window.mmRenderGraph(); }
+          if(targets.some(t=>t.id==='tagCard')) renderTagManager();
+          if(targets.some(t=>t.id==='memoTodoCard')) renderMemoTodos();
+          if(targets.some(t=>t.id==='leftoverCard')) renderLeftovers();
+        }catch(e){}
       };
     });
   }
+
   window.mmRenderAll = renderAll;
   window.mmRenderMemoTags = renderMemoTags;
   window.mmSyncPackage = buildSyncPackage;
