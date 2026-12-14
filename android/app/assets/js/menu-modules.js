@@ -1074,6 +1074,210 @@
     }catch(e){}
   };
 
+
+  /* ---------------- 一级菜单：完整烹饪日记 ---------------- */
+  let diaryMode = 'list';
+  let diaryEditingId = null;
+  let diaryDraftPhotos = [];
+  const DIARY_DRAFT_KEY = 'menu-cook-diary-draft-v1';
+  function diaryEsc(v){ return esc(String(v == null ? '' : v)); }
+  function diaryDate(){ return new Date().toISOString().slice(0,10); }
+  function diaryList(){
+    ensureState();
+    return state.diary.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')) || String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
+  }
+  function diaryStats(){
+    const list=diaryList();
+    const avg = list.length ? Math.round(list.reduce((s,d)=>s+(Number(d.cookTime)||0),0)/list.length) : 0;
+    const dishCount={}; list.forEach(d=>{ if(d.dishName) dishCount[d.dishName]=(dishCount[d.dishName]||0)+1; });
+    const top=Object.keys(dishCount).sort((a,b)=>dishCount[b]-dishCount[a])[0]||'—';
+    return {total:list.length, avg, top};
+  }
+  function renderCookDiaryPage(){
+    const host=document.getElementById('diaryApp'); if(!host) return;
+    if(diaryMode==='editor') renderDiaryEditor(host);
+    else if(diaryMode==='detail') renderDiaryDetail(host);
+    else renderDiaryHome(host);
+  }
+  function renderDiaryHome(host){
+    const st=diaryStats();
+    const rows=diaryList();
+    host.innerHTML = `<div class="card" style="margin-bottom:12px">
+      <div class="row" style="margin:0 0 8px"><h4 style="margin:0;font-size:18px">烹饪日记</h4><span class="sp"></span><button class="btn primary" id="diaryNew" type="button">＋ 新建</button></div>
+      <div class="body-summary" style="grid-template-columns:repeat(3,1fr)"><div><b>${st.total}</b><small>篇日记</small></div><div><b>${st.avg}</b><small>平均分钟</small></div><div><b style="font-size:15px">${diaryEsc(st.top)}</b><small>最常做</small></div></div>
+      <input type="search" id="diarySearch" placeholder="搜索标题、菜名、标签" style="margin-top:10px" value="${diaryEsc(diarySearch)}">
+    </div>
+    <div id="diaryRows">${diaryRowsHtml(rows)}</div>`;
+    const q=document.getElementById('diarySearch');
+    if(q){ q.oninput=()=>{ diarySearch=q.value; const box=document.getElementById('diaryRows'); if(box) box.innerHTML=diaryRowsHtml(diaryList()); bindDiaryRows(); }; }
+    document.getElementById('diaryNew').onclick=()=>openDiaryEditor(null);
+    bindDiaryRows();
+  }
+  let diarySearch='';
+  function diaryRowsHtml(rows){
+    const q=(diarySearch||'').toLowerCase();
+    const list=rows.filter(d=>!q || [d.title,d.dishName,d.notes&&d.notes.good,d.tags&&d.tags.join(' ')].join(' ').toLowerCase().includes(q));
+    if(!list.length) return '<div class="empty">还没有日记，点右上角「＋ 新建」记录第一次下厨。</div>';
+    return list.map(d=>{
+      const tags=(d.tags||[]).slice(0,4).map(t=>`<span class="pill">${diaryEsc(t)}</span>`).join('');
+      return `<div class="card diary-card" data-diary-id="${diaryEsc(d.id)}" style="margin-bottom:10px;cursor:pointer">
+        <div class="row" style="margin:0 0 4px"><b style="font-size:15px">${diaryEsc(d.title||d.dishName||'未命名日记')}</b><span class="sp"></span><span class="memo-meta">${diaryEsc(d.date||'')}</span></div>
+        <div class="memo-meta">${d.dishName?'菜品：'+diaryEsc(d.dishName):'自由烹饪'} · 耗时 ${(Number(d.prepTime)||0)+(Number(d.cookTime)||0)} 分钟 · 口味 ${Number(d.taste)||0}/5</div>
+        ${d.notes&&(d.notes.good||d.notes.problem)?`<div style="margin-top:6px;font-size:12px;color:var(--muted)">${diaryEsc((d.notes.good||'')+(d.notes.problem?' · 问题：'+d.notes.problem:''))}</div>`:''}
+        <div class="row" style="margin-top:6px">${tags}<span class="sp"></span>${(d.photos&&d.photos.length)?`<span class="memo-meta">📷 ${d.photos.length}</span>`:''}</div>
+      </div>`;
+    }).join('');
+  }
+  function bindDiaryRows(){
+    document.querySelectorAll('[data-diary-id]').forEach(el=>{ el.onclick=()=>{ diaryEditingId=el.dataset.diaryId; diaryMode='detail'; renderCookDiaryPage(); }; });
+  }
+  function openDiaryEditor(id){
+    diaryEditingId=id||null;
+    diaryMode='editor';
+    diaryDraftPhotos = [];
+    if(id){
+      const d=diaryList().find(x=>x.id===id);
+      if(d) diaryDraftPhotos=(d.photos||[]).slice();
+    }else{
+      let draft=null; try{ draft=JSON.parse(localStorage.getItem(DIARY_DRAFT_KEY)||'null'); }catch(e){}
+      if(draft && draft.savedAt && Date.now()-draft.savedAt < 7*86400000){ setTimeout(()=>toast('已恢复上次未保存的日记草稿'),300); }
+    }
+    renderCookDiaryPage();
+  }
+  function diaryField(id,label,value,type,extra){
+    return `<label>${label}${type==='textarea'?`<textarea id="${id}" rows="3">${diaryEsc(value)}</textarea>`:`<input id="${id}" type="${type||'text'}" value="${diaryEsc(value)}" ${extra||''}>`}</label>`;
+  }
+  function renderDiaryEditor(host){
+    const d = diaryEditingId ? (diaryList().find(x=>x.id===diaryEditingId)||{}) : {};
+    let draft=null; try{ draft=JSON.parse(localStorage.getItem(DIARY_DRAFT_KEY)||'null'); }catch(e){}
+    if(!diaryEditingId && draft && draft.data && Date.now()-(draft.savedAt||0)<7*86400000) d=draft.data;
+    if(!diaryEditingId) diaryDraftPhotos=(d.photos||[]).slice();
+    const dishes=state.dishes||[];
+    const options=dishes.map(x=>`<option value="${diaryEsc(x.id)}" ${d.dishId===x.id?'selected':''}>${diaryEsc(x.name)}</option>`).join('');
+    const notes=d.notes||{};
+    host.innerHTML = `<div class="card">
+      <div class="row" style="margin:0 0 10px"><h4 style="margin:0">${diaryEditingId?'编辑日记':'新建烹饪日记'}</h4><span class="sp"></span><button class="btn sm" id="diaryCancel" type="button">取消</button></div>
+      ${diaryField('diaryTitle','标题',d.title||'', 'text')}
+      <div class="row" style="gap:8px"><label style="flex:1">日期<input type="date" id="diaryDate" value="${diaryEsc(d.date||diaryDate())}"></label><label style="flex:1">时段<input id="diaryMeal" value="${diaryEsc(d.meal||'晚餐')}" placeholder="早/午/晚餐"></label></div>
+      <div class="row" style="gap:8px"><label style="flex:1">地点<input id="diaryLocation" value="${diaryEsc(d.location||'')}" placeholder="家/厨房"></label><label style="flex:0 0 92px">份数<input type="number" id="diaryServings" min="1" max="20" value="${Number(d.servings)||2}"></label></div>
+      <div class="row" style="gap:8px"><label style="flex:1">准备分钟<input type="number" id="diaryPrep" min="0" value="${Number(d.prepTime)||0}"></label><label style="flex:1">烹制分钟<input type="number" id="diaryCook" min="0" value="${Number(d.cookTime)||0}"></label></div>
+      <label>绑定菜谱（可选）<select id="diaryDish"><option value="">不绑定，自由日记</option>${options}</select></label>
+      <div class="row" style="gap:8px"><label style="flex:1">口味 (0-5)<input type="number" id="diaryTaste" min="0" max="5" value="${Number(d.taste)||0}"></label><label style="flex:1">难度<input type="number" id="diaryDifficulty" min="0" max="5" value="${Number(d.difficulty)||0}"></label><label style="flex:1">卖相<input type="number" id="diaryAppearance" min="0" max="5" value="${Number(d.appearance)||0}"></label></div>
+      <label>本次实际用料（每行一种）<textarea id="diaryIngredients" rows="4">${diaryEsc(d.actualIngredients||'')}</textarea></label>
+      <label>分步过程（每行一步，可写火候/调整）<textarea id="diarySteps" rows="5">${diaryEsc(d.stepsLog||'')}</textarea></label>
+      <label>成功点<textarea id="diaryGood" rows="2">${diaryEsc(notes.good||'')}</textarea></label>
+      <label>翻车问题<textarea id="diaryProblem" rows="2">${diaryEsc(notes.problem||'')}</textarea></label>
+      <label>下次改进<textarea id="diaryNext" rows="2">${diaryEsc(notes.next||'')}</textarea></label>
+      <label>标签（逗号分隔）<input id="diaryTags" value="${diaryEsc((d.tags||[]).join(','))}"></label>
+      <div class="lbl">照片</div>
+      <div id="diaryPhotoBox" class="thumbs"></div>
+      <input type="file" id="diaryPhotoFile" accept="image/*" multiple hidden>
+      <div class="row" style="margin:8px 0"><button class="btn sm" id="diaryPhotoAdd" type="button">添加照片</button><span class="hint">最多 6 张</span></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="diarySaveDraft" type="button">存草稿</button><span class="sp"></span><button class="btn primary" id="diarySave" type="button">保存日记</button></div>
+      <p class="hint">草稿会自动保存；至少填写标题或添加照片才能保存。</p>
+    </div>`;
+    renderDiaryPhotoBox();
+    document.getElementById('diaryCancel').onclick=()=>{ diaryMode='list'; diaryEditingId=null; renderCookDiaryPage(); };
+    document.getElementById('diaryPhotoAdd').onclick=()=>document.getElementById('diaryPhotoFile').click();
+    document.getElementById('diaryPhotoFile').onchange=async e=>{
+      const files=Array.from(e.target.files||[]); e.target.value='';
+      for(const f of files.slice(0, Math.max(0,6-diaryDraftPhotos.length))){
+        try{ const data=await compressImage(f); const url=await saveDiaryPhotoData(data); if(url) diaryDraftPhotos.push(url); }catch(err){ log.warn('日记照片失败: '+(err.message||err)); }
+      }
+      renderDiaryPhotoBox(); saveDiaryDraft(true);
+    };
+    ['diaryTitle','diaryDate','diaryMeal','diaryLocation','diaryServings','diaryPrep','diaryCook','diaryDish','diaryTaste','diaryDifficulty','diaryAppearance','diaryIngredients','diarySteps','diaryGood','diaryProblem','diaryNext','diaryTags'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('input',()=>saveDiaryDraft(false)); });
+    document.getElementById('diarySaveDraft').onclick=()=>{ saveDiaryDraft(true); toast('草稿已保存'); };
+    document.getElementById('diarySave').onclick=saveDiaryEntry;
+  }
+  function renderDiaryPhotoBox(){
+    const box=document.getElementById('diaryPhotoBox'); if(!box) return;
+    box.innerHTML = diaryDraftPhotos.map((u,i)=>`<div style="position:relative"><img src="${diaryEsc(u)}" loading="lazy"><button class="mini" data-diary-photo-del="${i}" type="button" style="position:absolute;top:2px;right:2px">✕</button></div>`).join('') || '<span class="hint">还没有照片，可添加备菜、过程或成品图。</span>';
+    box.querySelectorAll('[data-diary-photo-del]').forEach(b=>b.onclick=()=>{ diaryDraftPhotos.splice(Number(b.dataset.diaryPhotoDel),1); renderDiaryPhotoBox(); saveDiaryDraft(true); });
+  }
+  function collectDiaryForm(){
+    const val=id=>{ const el=document.getElementById(id); return el?el.value.trim():''; };
+    return {
+      title: val('diaryTitle'), date: val('diaryDate')||diaryDate(), meal:val('diaryMeal'), location:val('diaryLocation'),
+      servings:Number(val('diaryServings'))||1, prepTime:Number(val('diaryPrep'))||0, cookTime:Number(val('diaryCook'))||0,
+      dishId: val('diaryDish'), dishName:(state.dishes.find(x=>x.id===val('diaryDish'))||{}).name||'',
+      taste:Number(val('diaryTaste'))||0, difficulty:Number(val('diaryDifficulty'))||0, appearance:Number(val('diaryAppearance'))||0,
+      actualIngredients:val('diaryIngredients'), stepsLog:val('diarySteps'),
+      notes:{good:val('diaryGood'),problem:val('diaryProblem'),next:val('diaryNext')},
+      tags:val('diaryTags').split(',').map(x=>x.trim()).filter(Boolean).slice(0,12),
+      photos:diaryDraftPhotos.slice(0,6)
+    };
+  }
+  function saveDiaryDraft(manual){
+    try{
+      const data=collectDiaryForm();
+      localStorage.setItem(DIARY_DRAFT_KEY, JSON.stringify({savedAt:Date.now(),data}));
+      if(manual) log.info('日记草稿已保存');
+    }catch(e){}
+  }
+  function saveDiaryEntry(){
+    const data=collectDiaryForm();
+    if(!data.title && !data.photos.length){ toast('至少填写标题或添加照片'); return; }
+    ensureState();
+    if(diaryEditingId){
+      const d=state.diary.find(x=>x.id===diaryEditingId);
+      if(d) Object.assign(d,data,{updatedAt:new Date().toISOString(),completed:true});
+    }else{
+      state.diary.push(Object.assign({id:uidSafe(),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),completed:true},data));
+    }
+    if(state.diary.length>2000) state.diary=state.diary.slice(-2000);
+    save(); localStorage.removeItem(DIARY_DRAFT_KEY);
+    try{ renderDiary(); }catch(e){}
+    diaryEditingId=null; diaryMode='list'; renderCookDiaryPage(); toast('日记已保存');
+  }
+  function renderDiaryDetail(host){
+    const d=diaryList().find(x=>x.id===diaryEditingId);
+    if(!d){ diaryMode='list'; renderDiaryHome(host); return; }
+    host.innerHTML=`<div class="card">
+      <div class="row" style="margin:0 0 8px"><h4 style="margin:0">${diaryEsc(d.title||'烹饪日记')}</h4><span class="sp"></span><button class="mini" id="diaryDetailBack" type="button">返回</button></div>
+      <div class="memo-meta">${diaryEsc(d.date||'')} · ${diaryEsc(d.meal||'')} · ${diaryEsc(d.location||'')} · ${Number(d.servings)||1} 人份</div>
+      <div class="memo-meta">菜品：${diaryEsc(d.dishName||'自由烹饪')} · 耗时 ${(Number(d.prepTime)||0)+(Number(d.cookTime)||0)} 分钟 · 口味 ${Number(d.taste)||0}/5 · 难度 ${Number(d.difficulty)||0}/5 · 卖相 ${Number(d.appearance)||0}/5</div>
+      ${(d.photos&&d.photos.length)?`<div class="thumbs" style="margin-top:10px">${d.photos.map(u=>`<img src="${diaryEsc(u)}" loading="lazy">`).join('')}</div>`:''}
+      ${d.actualIngredients?`<h5>实际用料</h5><pre style="white-space:pre-wrap;font-family:inherit">${diaryEsc(d.actualIngredients)}</pre>`:''}
+      ${d.stepsLog?`<h5>分步过程</h5><pre style="white-space:pre-wrap;font-family:inherit">${diaryEsc(d.stepsLog)}</pre>`:''}
+      ${(d.notes&&(d.notes.good||d.notes.problem||d.notes.next))?`<h5>复盘</h5><div style="font-size:13px;line-height:1.6">${d.notes.good?'<b>成功：</b>'+diaryEsc(d.notes.good)+'<br>':''}${d.notes.problem?'<b>问题：</b>'+diaryEsc(d.notes.problem)+'<br>':''}${d.notes.next?'<b>下次：</b>'+diaryEsc(d.notes.next):''}</div>`:''}
+      ${(d.tags&&d.tags.length)?`<div class="row" style="margin-top:8px">${d.tags.map(t=>`<span class="pill">${diaryEsc(t)}</span>`).join('')}</div>`:''}
+      <div class="row" style="margin-top:12px"><button class="btn" id="diaryEdit" type="button">编辑</button><button class="btn" id="diaryShare" type="button">分享</button><span class="sp"></span><button class="btn danger" id="diaryDelete" type="button">删除</button></div>
+    </div>`;
+    document.getElementById('diaryDetailBack').onclick=()=>{ diaryMode='list'; renderCookDiaryPage(); };
+    document.getElementById('diaryEdit').onclick=()=>{ diaryMode='editor'; diaryDraftPhotos=(d.photos||[]).slice(); renderCookDiaryPage(); };
+    document.getElementById('diaryShare').onclick=async()=>{
+      const text=[d.title||'烹饪日记',d.date,d.dishName,'耗时 '+((Number(d.prepTime)||0)+(Number(d.cookTime)||0))+' 分钟',d.notes&&d.notes.good?'成功：'+d.notes.good:''].filter(Boolean).join('\n');
+      try{ if(navigator.share) await navigator.share({title:d.title||'烹饪日记',text}); else { await copyText(text); toast('日记文本已复制'); } }catch(e){}
+    };
+    document.getElementById('diaryDelete').onclick=()=>{
+      if(!confirm('删除这篇烹饪日记？')) return;
+      state.diary=state.diary.filter(x=>x.id!==d.id); save(); try{ renderDiary(); }catch(e){}
+      diaryMode='list'; diaryEditingId=null; renderCookDiaryPage(); toast('已删除');
+    };
+  }
+  window.renderCookDiaryPage=renderCookDiaryPage;
+  window.cookDiaryBack=function(){
+    if(diaryMode==='editor' || diaryMode==='detail'){ diaryMode='list'; diaryEditingId=null; renderCookDiaryPage(); return true; }
+    return false;
+  };
+
+
+  function relocateCard(id, viewId, title){
+    const card=document.getElementById(id); const view=document.getElementById(viewId);
+    if(!card || !view || view.contains(card)) return;
+    card.classList.remove('tools-card'); card.removeAttribute('data-tool-group'); card.hidden=false;
+    card.style.marginTop='12px';
+    if(title && !card.dataset.relocatedTitle){ card.dataset.relocatedTitle='1'; }
+    view.appendChild(card);
+  }
+  function relocateDiaryCards(){
+    relocateCard('schedCard','v-timer');
+    relocateCard('graphCard','v-lib');
+    relocateCard('tagCard','v-lib');
+    relocateCard('memoTodoCard','v-memo');
+    relocateCard('leftoverCard','v-shop');
+  }
   window.mmRenderAll = renderAll;
   window.mmRenderMemoTags = renderMemoTags;
   window.mmSyncPackage = buildSyncPackage;
@@ -1089,5 +1293,6 @@
   document.querySelectorAll('[data-view="tools"]').forEach(el=>el.addEventListener('click', ()=>setTimeout(renderAll, 60)));
   document.querySelector('[data-settings-tab="data"]')?.addEventListener('click', ()=>setTimeout(syncInfo, 60));
   renderAll();
+  try{ relocateDiaryCards(); }catch(e){}
   setTimeout(()=>{ migrateDiaryPhotos().catch(()=>{}); }, 1500);
 })();

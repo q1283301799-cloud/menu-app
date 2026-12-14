@@ -48,8 +48,8 @@ h1::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc
 .theme-toggle{border:1px solid var(--line2);background:color-mix(in srgb,var(--card) 88%,transparent);border-radius:12px;width:38px;height:38px;font-size:17px;cursor:pointer;flex:0 0 auto;display:flex;align-items:center;justify-content:center;position:relative;z-index:3;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.03);transition:.15s}
 .theme-toggle:hover{border-color:var(--accent);color:var(--accent)}
 .theme-toggle:active{transform:scale(.96)}
-.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;background:color-mix(in srgb,var(--line) 62%,var(--card));border:1px solid var(--line);border-radius:15px;padding:6px;margin:0 auto 20px;max-width:560px;position:relative;z-index:3;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
-@media (min-width:720px){.seg{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.seg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;background:color-mix(in srgb,var(--line) 62%,var(--card));border:1px solid var(--line);border-radius:15px;padding:6px;margin:0 auto 20px;max-width:560px;position:relative;z-index:3;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+@media (min-width:720px){.seg{grid-template-columns:repeat(6,minmax(0,1fr))}}
 [data-theme="dark"] .seg{background:#24211e;box-shadow:none}
 .seg button{min-width:0;min-height:40px;border:0;background:none;padding:9px 4px;border-radius:11px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;font-family:inherit;transition:.15s;position:relative;z-index:3;white-space:nowrap}
 .seg button.on{background:var(--accent);color:var(--on-accent);box-shadow:0 4px 12px rgba(169,85,53,.25);font-weight:600}
@@ -907,6 +907,7 @@ body.terms-blocked{overflow:hidden}
     <button data-view="shop">购物</button>
     <button data-view="timer">计时</button>
     <button data-view="memo">备忘</button>
+    <button data-view="diary">日记</button>
     <button data-view="tools">工具</button>
     <button class="seg-action" id="navPin" title="固定选项卡" aria-label="固定选项卡" type="button">📌</button>
     <button class="seg-action" id="navToggle" title="收起选项卡" aria-label="收起选项卡" type="button">▴</button>
@@ -1162,6 +1163,10 @@ body.terms-blocked{overflow:hidden}
       </p>
     </div>
     <div id="memoList"></div>
+  </section>
+
+  <section class="view" id="v-diary">
+    <div id="diaryApp"></div>
   </section>
 
   <section class="view" id="v-tools">
@@ -4143,6 +4148,7 @@ $$('.seg button[data-view]').forEach(btn=>{
     if(btn.dataset.view==='shop') renderShopping();
     if(btn.dataset.view==='timer'){ renderTimerList(); updateAlarmSoundName(); }
     if(btn.dataset.view==='memo'){ updateMemoDirInfo(); renderMemos(); }
+    if(btn.dataset.view==='diary' && typeof window.renderCookDiaryPage === 'function'){ window.renderCookDiaryPage(); }
     if(btn.dataset.view==='tools'){
       refreshToolInfo();
       initToolsGroups();
@@ -4169,6 +4175,7 @@ window.onAndroidBack = function(){
       if(appCfg.settingsTab && appCfg.settingsTab !== 'general'){ switchSettingsTab('general'); return true; }
       closeSettings(); return true;
     }
+    if(currentPage === 'diary' && typeof window.cookDiaryBack === 'function' && window.cookDiaryBack()) return true;
     if(window.memoTagFilter){ window.memoTagFilter = ''; if(typeof renderMemos==='function') renderMemos(); if(typeof window.mmRenderMemoTags==='function') window.mmRenderMemoTags(); return true; }
     if(currentPage === 'tools' && appCfg.toolsTab && appCfg.toolsTab !== 'all'){ switchToolsTab('all'); return true; }
     if(navHistory.length){ goView(navHistory.pop()); return true; }
@@ -11979,7 +11986,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.90';
+const APP_VERSION_FALLBACK = '3.91';
 
 function getAppVersionKey(){
   let version = '';
@@ -11990,6 +11997,10 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.91', date:'2026-12-14', requireReConsent:false, summary:[
+    '新增一级菜单「烹饪日记」：新建/菜谱绑定/实际用料/分步过程/照片/复盘/草稿/分享',
+    '并行调度移至计时，菜谱探索与标签移至菜品，待办移至备忘，剩菜移至购物' 
+  ]},
   { version:'3.90', date:'2026-12-02', requireReConsent:false, summary:[
     '枪械铺返回继续当前游戏，新增 0.5x/1x/2x/3x/暂停',
     '新增 15 位客人，特殊客人辽源金色高亮、不可击毙、招待额外 +50 金币' 
