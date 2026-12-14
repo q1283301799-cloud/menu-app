@@ -59,6 +59,9 @@ h1::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc
 .seg.nav-collapsed #navToggle{grid-column:1/-1;min-height:36px}
 .seg .seg-action{font-size:15px;color:var(--faint);padding:7px 2px}
 .seg .seg-action:hover{color:var(--accent)}
+.tool-panel-overlay{position:fixed;inset:0;z-index:88;background:rgba(10,8,6,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px;backdrop-filter:blur(4px)}
+.tool-panel-overlay[hidden]{display:none}
+.tool-panel-sheet{width:100%;max-width:720px;max-height:88vh;overflow:auto;background:var(--bg);border:1px solid var(--line2);border-radius:18px;padding:14px;box-shadow:0 18px 60px rgba(0,0,0,.35)}
 .view-subnav{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px 0;scrollbar-width:none}
 .view-subnav::-webkit-scrollbar{display:none}
 .view-subnav button{flex:0 0 auto;border:1px solid var(--line2);background:var(--card);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:12px;font-family:inherit;min-height:32px}
@@ -686,6 +689,13 @@ body.terms-blocked{overflow:hidden}
 </script>
 </head>
 <body>
+
+<div class="tool-panel-overlay" id="toolPanelOverlay" hidden>
+  <div class="tool-panel-sheet">
+    <div class="row" style="margin:0 0 10px"><b id="toolPanelTitle" style="font-size:16px">工具</b><span class="sp"></span><button class="mini" id="toolPanelClose" type="button">关闭</button></div>
+    <div id="toolPanelBody"></div>
+  </div>
+</div>
 
 <div class="terms-gate" id="termsGate" hidden>
   <div class="terms-card" role="dialog" aria-modal="true" aria-labelledby="termsTitle">
@@ -4156,6 +4166,7 @@ $$('.seg button[data-view]').forEach(btn=>{
       stopCompass();
       stopAltimeter();
     }
+    if(typeof window.closeToolPanel==='function') window.closeToolPanel();
     currentPage = btn.dataset.view;
     $$('.seg button').forEach(b=>b.classList.toggle('on', b===btn));
     $$('.view').forEach(v=>v.classList.toggle('on', v.id==='v-'+btn.dataset.view));
@@ -4192,6 +4203,7 @@ window.onAndroidBack = function(){
       if(appCfg.settingsTab && appCfg.settingsTab !== 'general'){ switchSettingsTab('general'); return true; }
       closeSettings(); return true;
     }
+    if(typeof window.closeToolPanel==='function' && window.closeToolPanel()) return true;
     if(currentPage === 'diary' && typeof window.cookDiaryBack === 'function' && window.cookDiaryBack()) return true;
     if(window.memoTagFilter){ window.memoTagFilter = ''; if(typeof renderMemos==='function') renderMemos(); if(typeof window.mmRenderMemoTags==='function') window.mmRenderMemoTags(); return true; }
     if(currentPage === 'tools' && appCfg.toolsTab && appCfg.toolsTab !== 'all'){ switchToolsTab('all'); return true; }
@@ -12038,7 +12050,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.95';
+const APP_VERSION_FALLBACK = '3.96';
 
 function getAppVersionKey(){
   let version = '';
@@ -12049,6 +12061,9 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.96', date:'2026-12-14', requireReConsent:false, summary:[
+    '二级菜单改为全屏面板打开，修复迁移后点不开' 
+  ]},
   { version:'3.95', date:'2026-12-14', requireReConsent:false, summary:[
     '新增模拟实机自动化测试环境；修复 AudioContext 关闭报错与原生振动调用' 
   ]},

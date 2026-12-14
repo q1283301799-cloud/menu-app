@@ -1279,28 +1279,59 @@
     relocateCard('leftoverCard','v-shop');
   }
 
+  let toolPanelHome = null;
+  function renderPanelFeature(id){
+    try{
+      if(id==='schedCard') renderSchedPicker();
+      if(id==='graphCard'){ renderGraphSelect(); if(typeof window.mmRenderGraph==='function') window.mmRenderGraph(); }
+      if(id==='tagCard') renderTagManager();
+      if(id==='memoTodoCard') renderMemoTodos();
+      if(id==='leftoverCard') renderLeftovers();
+      if(id==='cookWallCard') renderCookWall();
+    }catch(e){}
+  }
+  function openToolPanel(id){
+    const card=document.getElementById(id);
+    const overlay=document.getElementById('toolPanelOverlay');
+    const body=document.getElementById('toolPanelBody');
+    if(!card || !overlay || !body){ toast('这个功能暂不可用'); return; }
+    restoreToolPanel();
+    toolPanelHome={ card, parent:card.parentElement, next:card.nextSibling };
+    card.hidden=false; card.classList.remove('tools-card'); card.style.display='block'; card.style.margin='0';
+    body.innerHTML=''; body.appendChild(card);
+    const title=document.getElementById('toolPanelTitle');
+    if(title){ const h=card.querySelector('h4'); title.textContent=h?h.textContent.trim():'工具'; }
+    overlay.hidden=false;
+    renderPanelFeature(id);
+    body.scrollTop=0;
+  }
+  function restoreToolPanel(){
+    if(!toolPanelHome) return;
+    const h=toolPanelHome; toolPanelHome=null;
+    try{
+      if(h.next && h.next.parentNode===h.parent) h.parent.insertBefore(h.card,h.next);
+      else h.parent.appendChild(h.card);
+      h.card.style.margin='';
+    }catch(e){}
+  }
+  function closeToolPanel(){
+    const overlay=document.getElementById('toolPanelOverlay');
+    if(!overlay || overlay.hidden) return false;
+    overlay.hidden=true;
+    restoreToolPanel();
+    return true;
+  }
+  window.closeToolPanel=closeToolPanel;
   function initViewSubnavs(){
+    const close=document.getElementById('toolPanelClose');
+    if(close) close.onclick=()=>{ closeToolPanel(); };
     document.querySelectorAll('.view-subnav [data-panel]').forEach(btn=>{
       btn.onclick=()=>{
-        const bar=btn.parentElement; const view=bar.parentElement;
-        if(!view) return;
+        const bar=btn.parentElement;
         bar.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===btn));
-        const ids=String(btn.dataset.panel||'').split(',').map(x=>x.trim()).filter(Boolean);
-        const targets=ids.map(id=>document.getElementById(id)).filter(Boolean);
-        Array.from(view.children).forEach(el=>{
-          if(el===bar) return;
-          const hide = ids.length > 0 && !targets.includes(el);
-          el.hidden = hide; el.style.display = hide ? 'none' : '';
-        });
-        targets.forEach(t=>{ t.hidden=false; t.style.display=''; t.classList.remove('tools-card'); });
-        if(targets[0]) targets[0].scrollIntoView({behavior:'smooth',block:'start'});
-        try{
-          if(targets.some(t=>t.id==='schedCard')) renderSchedPicker();
-          if(targets.some(t=>t.id==='graphCard')){ renderGraphSelect(); if(typeof window.mmRenderGraph==='function') window.mmRenderGraph(); }
-          if(targets.some(t=>t.id==='tagCard')) renderTagManager();
-          if(targets.some(t=>t.id==='memoTodoCard')) renderMemoTodos();
-          if(targets.some(t=>t.id==='leftoverCard')) renderLeftovers();
-        }catch(e){}
+        const id=String(btn.dataset.panel||'').trim();
+        if(!id){ closeToolPanel(); toast('已返回完整页面'); return; }
+        openToolPanel(id);
       };
     });
   }
