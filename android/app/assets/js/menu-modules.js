@@ -1351,6 +1351,6 @@
   document.querySelectorAll('[data-view="tools"]').forEach(el=>el.addEventListener('click', ()=>setTimeout(renderAll, 60)));
   document.querySelector('[data-settings-tab="data"]')?.addEventListener('click', ()=>setTimeout(syncInfo, 60));
   renderAll();
-  try{ relocateDiaryCards(); initViewSubnavs(); }catch(e){}
+  try{ relocateDiaryCards(); initViewSubnavs(); window.__toolPanelsBound=true; }catch(e){ try{ console.error('工具二级菜单初始化失败', e); }catch(_){} try{ log.error('工具二级菜单初始化失败: '+(e.message||e)); }catch(_){} }
   setTimeout(()=>{ migrateDiaryPhotos().catch(()=>{}); }, 1500);
 })();

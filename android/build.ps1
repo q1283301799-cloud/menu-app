@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Continue'
+﻿$ErrorActionPreference = 'Continue'
 $root = 'C:\Users\Administrator\Documents\deepseek-harness\default-workspace\android-build'
 $tools = Join-Path $root 'tools'
 $jdk   = Join-Path $tools 'jdk_tmp\jdk-17.0.2'
@@ -36,8 +36,8 @@ Step '2/8 aapt2 link'
     -A "$app\assets" `
     --min-sdk-version 24 `
     --target-sdk-version 34 `
-    --version-code 119 `
-    --version-name 3.98 `
+    --version-code 120 `
+    --version-name 3.99 `
     "$out\res.zip"
 Check $LASTEXITCODE 'aapt2 link'
 
@@ -144,6 +144,7 @@ function BuildAbiApk($abi, $otherAbi, $fileName) {
 }
 BuildAbiApk 'arm64-v8a' 'armeabi-v7a' 'menu-arm64.apk'
 BuildAbiApk 'armeabi-v7a' 'arm64-v8a' 'menu-armv7.apk'
+
 
 
 
