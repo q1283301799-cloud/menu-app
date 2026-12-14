@@ -112,6 +112,9 @@ public class MainActivity extends Activity {
     private static final int REQ_LOCATION = 1008;
     private static final int REQ_NOTIFY = 1009;
     private static final int REQ_MUSIC_FOLDER = 1010;
+    private static final int REQ_CLOUD_BACKUP = 1011;
+    private byte[] pendingCloudBackupBytes = null;
+    private String pendingCloudBackupName = null;
     private static final int REQ_FONT_FOLDER = 1011;
     private static final int REQ_PDF_BOOK = 1012;
     private volatile boolean musicImportCancelled = false;
@@ -502,6 +505,21 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQ_CLOUD_BACKUP) {
+            try {
+                if (resultCode == RESULT_OK && data != null && data.getData() != null && pendingCloudBackupBytes != null) {
+                    java.io.OutputStream os = getContentResolver().openOutputStream(data.getData());
+                    if (os != null) { os.write(pendingCloudBackupBytes); os.flush(); os.close(); }
+                    notifyJs("onCloudBackupSaved", pendingCloudBackupName == null ? "" : pendingCloudBackupName);
+                } else {
+                    notifyJs("onCloudBackupSaved", "");
+                }
+            } catch (Throwable e) {
+                notifyJs("onCloudBackupError", e.getMessage() == null ? "写入失败" : e.getMessage());
+            }
+            pendingCloudBackupBytes = null; pendingCloudBackupName = null;
+            return;
+        }
         if (requestCode == REQ_DIR) {
             if (resultCode == RESULT_OK && data != null && data.getData() != null && pendingFolderKind != null) {
                 Uri tree = data.getData();
@@ -2931,6 +2949,64 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void stopSpeakText() {
             try { if (tts != null) tts.stop(); } catch (Throwable ignored) { }
+        }
+
+
+        @JavascriptInterface
+        public void saveBackupToDocument(final String json, final String name) {
+            try {
+                pendingCloudBackupBytes = (json == null ? "{}" : json).getBytes("UTF-8");
+                pendingCloudBackupName = name == null ? "menu-backup.json" : name;
+                runOnUiThread(new Runnable() { public void run() {
+                    try {
+                        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                        i.addCategory(Intent.CATEGORY_OPENABLE);
+                        i.setType("application/json");
+                        i.putExtra(Intent.EXTRA_TITLE, pendingCloudBackupName);
+                        startActivityForResult(i, REQ_CLOUD_BACKUP);
+                    } catch (Throwable e) { notifyJs("onCloudBackupError", "无法打开文件选择器"); }
+                }});
+            } catch (Throwable e) { notifyJs("onCloudBackupError", "备份编码失败"); }
+        }
+
+        @JavascriptInterface
+        public void shareBackupToCloud(final String json, final String name, final String target) {
+            new Thread(new Runnable() { public void run() {
+                try {
+                    File f = BackupFileProvider.file(MainActivity.this);
+                    java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
+                    fos.write((json == null ? "{}" : json).getBytes("UTF-8"));
+                    fos.close();
+                    Uri uri = Uri.parse("content://" + BackupFileProvider.AUTHORITY + "/" + BackupFileProvider.FILE_NAME);
+                    Intent send = new Intent(Intent.ACTION_SEND);
+                    send.setType("application/json");
+                    send.putExtra(Intent.EXTRA_STREAM, uri);
+                    send.putExtra(Intent.EXTRA_SUBJECT, name == null ? "菜单备份" : name);
+                    send.putExtra(Intent.EXTRA_TEXT, "菜单 App 完整备份");
+                    send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    final Intent finalSend = send;
+                    runOnUiThread(new Runnable() { public void run() {
+                        try {
+                            String[] candidates;
+                            if ("baidu".equals(target)) candidates = new String[]{"com.baidu.netdisk", "com.baidu.netdisk.lite"};
+                            else if ("quark".equals(target)) candidates = new String[]{"com.quark.browser", "com.quark.quark", "com.quark.browser.lite"};
+                            else candidates = new String[]{};
+                            for (String pkg : candidates) {
+                                try {
+                                    Intent direct = new Intent(finalSend);
+                                    direct.setPackage(pkg);
+                                    startActivity(direct);
+                                    notifyJs("onCloudBackupShared", target);
+                                    return;
+                                } catch (Throwable ignored) { }
+                            }
+                            Intent chooser = Intent.createChooser(finalSend, "选择网盘或应用保存备份");
+                            startActivity(chooser);
+                            notifyJs("onCloudBackupShared", "chooser");
+                        } catch (Throwable e) { notifyJs("onCloudBackupError", "没有可用的分享应用"); }
+                    }});
+                } catch (Throwable e) { notifyJs("onCloudBackupError", "生成备份文件失败"); }
+            }}).start();
         }
 
         @JavascriptInterface

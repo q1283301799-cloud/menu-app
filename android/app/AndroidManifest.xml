@@ -1,8 +1,8 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.dsh.menu"
-    android:versionCode="112"
-    android:versionName="3.91">
+    android:versionCode="113"
+    android:versionName="3.92">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
 
@@ -79,6 +79,12 @@
             android:exported="false"
             android:grantUriPermissions="true" />
 
+        <provider
+            android:name=".BackupFileProvider"
+            android:authorities="com.dsh.menu.backupfile"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <service
             android:name=".CookingTimerService"
             android:exported="false"
@@ -89,6 +95,7 @@
         </service>
     </application>
 </manifest>
+
 
 
 

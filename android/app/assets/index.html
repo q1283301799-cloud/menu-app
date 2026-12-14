@@ -1937,7 +1937,15 @@ body.terms-blocked{overflow:hidden}
       <div class="backup-info" id="errorHistoryInfo" style="margin-top:10px">错误历史：0 / 50（独立保存）</div>
       <div class="log-box" id="errorHistoryBox" style="max-height:180px;margin-top:8px">暂无错误</div>
     </div>
-  </section>
+      <div class="card" style="margin-top:14px">
+      <h4 style="margin-bottom:8px">百度网盘 / 夸克网盘备份</h4>
+      <p class="hint" style="margin:0 0 10px">把本机全部菜单、菜品、日记、图片、音乐、书库等信息打包备份。通过系统文件选择器或分享面板调用已安装的百度网盘/夸克，不经过开发者服务器。</p>
+      <div class="row"><button class="btn primary" id="cloudSaf" style="flex:1" type="button">选择网盘目录保存</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="cloudBaidu" style="flex:1" type="button">发送到百度网盘</button><button class="btn" id="cloudQuark" style="flex:1" type="button">发送到夸克</button></div>
+      <div class="backup-info" id="cloudBackupInfo" style="margin-top:8px">需要手机已安装对应网盘 App；通过系统分享或文件选择器完成上传。</div>
+    </div>
+
+</section>
 </div>
 
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -7286,6 +7294,41 @@ $('#webdavDownloadBtn').onclick = async ()=>{
   }
 };
 
+
+function cloudBackupFileName(){ return '菜单完整备份_' + TimeUtil.today() + '.json'; }
+async function makeCloudBackupJson(){
+  const data = await buildFullBackupData();
+  data.type = 'menu-full-backup';
+  data.createdAt = new Date().toISOString();
+  data.cloudTarget = 'baidu-quark';
+  return JSON.stringify(data);
+}
+function setCloudInfo(t){ const el=$('#cloudBackupInfo'); if(el) el.textContent=t; }
+window.onCloudBackupSaved = function(name){ setCloudInfo(name ? '已保存到所选网盘目录：' + name : '已取消保存'); toast(name ? '云盘备份已保存' : '已取消'); };
+window.onCloudBackupError = function(msg){ setCloudInfo('备份失败：' + (msg||'未知错误')); toast('网盘备份失败'); };
+window.onCloudBackupShared = function(target){ setCloudInfo(target === 'chooser' ? '已打开分享面板，请选择百度网盘/夸克保存' : '已调用网盘 App 保存'); };
+async function cloudBackup(mode){
+  const buttons=['#cloudSaf','#cloudBaidu','#cloudQuark'].map(x=>$(x)).filter(Boolean);
+  buttons.forEach(b=>b.disabled=true); setCloudInfo('正在打包完整备份…');
+  try{
+    const json=await makeCloudBackupJson();
+    const name=cloudBackupFileName();
+    if(window.AndroidBridge && AndroidBridge.saveBackupToDocument){
+      if(mode==='saf'){ AndroidBridge.saveBackupToDocument(json,name); setCloudInfo('请在文件选择器中选择百度网盘/夸克目录'); }
+      else if(window.AndroidBridge.shareBackupToCloud){ AndroidBridge.shareBackupToCloud(json,name,mode); setCloudInfo('正在调用网盘分享…'); }
+      else throw new Error('当前版本不支持分享到网盘');
+    }else{
+      const blob=new Blob([json],{type:'application/json'});
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+      setCloudInfo('浏览器环境已下载备份文件，可手动上传到网盘');
+    }
+  }catch(e){ window.onCloudBackupError(e.message||e); }
+  finally{ setTimeout(()=>buttons.forEach(b=>b.disabled=false),800); }
+}
+$('#cloudSaf') && ($('#cloudSaf').onclick=()=>cloudBackup('saf'));
+$('#cloudBaidu') && ($('#cloudBaidu').onclick=()=>cloudBackup('baidu'));
+$('#cloudQuark') && ($('#cloudQuark').onclick=()=>cloudBackup('quark'));
+
 $('#fullBackup').onclick = async ()=>{
   await withLoading('正在打包完整备份…', async ()=>{
     await safeRun('完整备份', async ()=>{
@@ -11986,7 +12029,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.91';
+const APP_VERSION_FALLBACK = '3.92';
 
 function getAppVersionKey(){
   let version = '';
@@ -11997,6 +12040,9 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.92', date:'2026-12-14', requireReConsent:false, summary:[
+    '新增完整备份到百度网盘/夸克：系统文件选择器或分享调用' 
+  ]},
   { version:'3.91', date:'2026-12-14', requireReConsent:false, summary:[
     '新增一级菜单「烹饪日记」：新建/菜谱绑定/实际用料/分步过程/照片/复盘/草稿/分享',
     '并行调度移至计时，菜谱探索与标签移至菜品，待办移至备忘，剩菜移至购物' 
