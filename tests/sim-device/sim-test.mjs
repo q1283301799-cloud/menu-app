@@ -1,0 +1,153 @@
+// Simulated Android device test: Chromium mobile viewport + touch + mocked AndroidBridge.
+// Usage: node sim-test.mjs <cdp-port> <base-url> <artifact-dir>
+import fs from 'node:fs';
+import path from 'node:path';
+
+const port = Number(process.argv[2] || 9530);
+const base = process.argv[3] || 'http://127.0.0.1:18765';
+const artifacts = process.argv[4] || path.resolve('artifacts');
+fs.mkdirSync(artifacts, { recursive: true });
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const errors = [];
+const results = [];
+function ok(name, pass, detail = '') { results.push({ name, pass: !!pass, detail }); }
+
+const list = await fetch(`http://127.0.0.1:${port}/json/list`).then(r => r.json());
+const target = list.find(x => x.type === 'page');
+if (!target) throw new Error('No Chromium page target');
+const ws = new WebSocket(target.webSocketDebuggerUrl);
+await new Promise((res, rej) => { ws.addEventListener('open', res, { once: true }); ws.addEventListener('error', rej, { once: true }); });
+let seq = 0;
+const pending = new Map();
+ws.addEventListener('message', e => {
+  const m = JSON.parse(e.data);
+  if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result); pending.delete(m.id); }
+  if (m.method === 'Runtime.exceptionThrown') {
+    const d = m.params.exceptionDetails;
+    errors.push(d.exception?.description || d.text || 'unknown exception');
+  }
+});
+const send = (method, params = {}) => new Promise(resolve => {
+  const id = ++seq; pending.set(id, resolve);
+  ws.send(JSON.stringify({ id, method, params }));
+});
+const evalJs = async expression => {
+  const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) return { __error: r.exceptionDetails.exception?.description || r.exceptionDetails.text };
+  return r.result?.value;
+};
+const shot = async name => {
+  const r = await send('Page.captureScreenshot', { format: 'png', fromSurface: true });
+  if (r?.data) fs.writeFileSync(path.join(artifacts, name + '.png'), Buffer.from(r.data, 'base64'));
+};
+async function clickNav(view) {
+  return evalJs(`(()=>{const b=document.querySelector('[data-view="${view}"]'); if(!b) return false; b.click(); return true})()`);
+}
+async function canvasClick(x, y) {
+  return evalJs(`(()=>{const c=document.querySelector('#potatoCanvas'); if(!c) return false; const r=c.getBoundingClientRect();
+    const o={bubbles:true,clientX:r.left+r.width*(${x})/360,clientY:r.top+r.height*(${y})/640,pointerId:1,pointerType:'touch',isPrimary:true};
+    c.dispatchEvent(new PointerEvent('pointerdown',o)); c.dispatchEvent(new PointerEvent('pointerup',o)); return true;})()`);
+}
+async function closeModalIfAny() {
+  await evalJs(`(()=>{if(window.closeModal) try{closeModal()}catch(e){}; return true})()`);
+  await sleep(120);
+}
+
+await send('Runtime.enable');
+await send('Page.enable');
+await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+  window.__simDevice = true;
+  window.AndroidBridge = {
+    getDeviceAbi(){ return 'arm64-v8a'; },
+    getAppVersion(){ return 'sim-3.94'; },
+    vibrate(){ window.__lastVibrate = Date.now(); return true; },
+    saveDiaryPhoto(data){ setTimeout(()=>window.onNativeDiaryPhoto&&window.onNativeDiaryPhoto(''), 30); },
+    saveWallPhoto(data){ setTimeout(()=>window.onNativeWallPhoto&&window.onNativeWallPhoto(''), 30); },
+    saveBackupToDocument(){ window.__cloudNative = 'save'; },
+    shareBackupToCloud(){ window.__cloudNative = 'share'; },
+    getAppVersionName(){ return '3.94'; }
+  };
+` });
+
+await send('Page.navigate', { url: base + '/?sim=' + Date.now() });
+await sleep(900);
+await evalJs(`localStorage.setItem('menu-terms-accepted:3.94:v2','yes');
+  localStorage.setItem('menu-locale-chosen','1');
+  localStorage.setItem('menu-locale-value','zh-CN');
+  localStorage.setItem('menu-potato-save-v2', JSON.stringify({coins:500, restUpgrades:{auto:true}, storyDone:true, tutorialDone:true, restTutorialDone:true, shards:5, gunLevel:0, bgmOn:false}));`);
+await send('Page.reload', { ignoreCache: true });
+await sleep(1900);
+// Accept the in-app terms gate if this is a fresh profile.
+const gate = await evalJs(`document.querySelector('#termsGate') && !document.querySelector('#termsGate').hidden`);
+if (gate) {
+  await evalJs(`(()=>{const c=document.querySelector('#termsAgree'); if(c && !c.checked) c.click(); const b=document.querySelector('#termsAccept'); if(b && !b.disabled) b.click(); return true})()`);
+  await sleep(500);
+}
+
+ok('app boots', await evalJs(`!!document.querySelector('.seg') && !!document.querySelector('#v-diary') && typeof runPropertyTests === 'function'`));
+ok('mock AndroidBridge present', await evalJs(`window.AndroidBridge && AndroidBridge.getDeviceAbi() === 'arm64-v8a'`));
+const nav = await evalJs(`(()=>{const seg=document.querySelector('.seg'); const btns=[...seg.querySelectorAll('button[data-view]')]; const rows=new Set(btns.map(b=>b.getBoundingClientRect().top)); return {count:btns.length,rows:rows.size,hasDiary:!!seg.querySelector('[data-view=diary]')}})()`);
+ok('top navigation two rows / 9 tabs', nav.count === 9 && nav.rows === 2, JSON.stringify(nav));
+ok('nav has diary tab', nav.hasDiary);
+await shot('01-dashboard');
+
+// diary
+await clickNav('diary'); await sleep(250);
+ok('diary page renders', await evalJs(`!!document.querySelector('#diaryNew')`));
+await evalJs(`document.querySelector('#diaryNew').click()`); await sleep(200);
+ok('diary editor renders', await evalJs(`!!document.querySelector('#diaryTitle') && !!document.querySelector('#diaryPhotoAdd')`));
+await evalJs(`document.querySelector('#diaryTitle').value='模拟实机测试日记'; document.querySelector('#diarySave').click()`); await sleep(350);
+ok('diary saves', await evalJs(`document.querySelectorAll('[data-diary-id]').length >= 1`));
+await shot('02-diary');
+
+// settings cloud backup
+await evalJs(`document.querySelector('#toolsSettingsBtn').click()`); await sleep(300);
+await evalJs(`(()=>{const b=document.querySelector('[data-settings-tab="data"]'); if(b) b.click(); return true})()`); await sleep(250);
+ok('cloud backup card exists', await evalJs(`!!document.querySelector('#cloudSaf') && !!document.querySelector('#cloudBaidu') && !!document.querySelector('#cloudQuark')`));
+await evalJs(`(()=>{try{closeSettings()}catch(e){} return true})()`); await sleep(200);
+
+// game
+await evalJs(`document.querySelector('#mysteryBtn').click()`); await sleep(500);
+const story = await evalJs(`!document.querySelector('#potatoStory').hidden`);
+if (story) { await evalJs(`document.querySelector('#potatoStorySkip').click()`); await sleep(300); }
+const tut = await evalJs(`!document.querySelector('#potatoTutorial').hidden`);
+if (tut) { await evalJs(`document.querySelector('#potatoTutSkip').click()`); await sleep(250); }
+ok('game opens', await evalJs(`document.querySelector('#potatoGame').hidden === false`));
+await shot('03-game-menu');
+await canvasClick(180, 418); await sleep(600); // restaurant start
+ok('restaurant screen starts', (await evalJs(`window.__potatoState()?.screen`)) === 'rest');
+const shardsBefore = await evalJs(`JSON.parse(localStorage.getItem('menu-potato-save-v2')||'{}').shards`);
+await canvasClick(225, 405); await sleep(150); // gun mode
+await canvasClick(285, 110); await sleep(350); // shoot first customer
+const shardsAfter = await evalJs(`JSON.parse(localStorage.getItem('menu-potato-save-v2')||'{}').shards`);
+ok('gun shoot drops shards', Number(shardsAfter) > Number(shardsBefore), `${shardsBefore} -> ${shardsAfter}`);
+ok('gun haptic called', await evalJs(`!!window.__lastVibrate`));
+await canvasClick(135, 405); await sleep(250); // recipe panel
+ok('recipe panel opens', await evalJs(`document.querySelector('#potatoRecipes') && !document.querySelector('#potatoRecipes').hidden`));
+await evalJs(`document.querySelector('#potatoRecipesClose').click()`); await sleep(150);
+await shot('04-restaurant');
+await evalJs(`(()=>{document.querySelector('#potatoClose').click(); return true})()`); await sleep(250);
+
+// property tests
+const prop = await evalJs(`(()=>{try{const r=runPropertyTests(); return {passed:r.passed, failed:r.failed}}catch(e){return {error:e.message}}})()`);
+ok('property tests pass', prop && prop.failed && prop.failed.length === 0, JSON.stringify(prop));
+
+const fatal = errors.filter(e => !/mojo|Mojo|net::ERR/i.test(e));
+ok('no runtime console exceptions', fatal.length === 0, fatal.join(' | ').slice(0, 400));
+
+const report = {
+  device: 'Chromium headless 390x844 @2x touch (simulated Android WebView)',
+  base,
+  startedAt: new Date().toISOString(),
+  results,
+  runtimeErrors: fatal,
+  screenshots: fs.readdirSync(artifacts).filter(f => f.endsWith('.png'))
+};
+fs.writeFileSync(path.join(artifacts, 'report.json'), JSON.stringify(report, null, 2));
+console.log(JSON.stringify(report, null, 2));
+ws.close();
+
+

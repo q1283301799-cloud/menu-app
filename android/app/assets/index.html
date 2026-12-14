@@ -12038,7 +12038,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.94';
+const APP_VERSION_FALLBACK = '3.95';
 
 function getAppVersionKey(){
   let version = '';
@@ -12049,6 +12049,9 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.95', date:'2026-12-14', requireReConsent:false, summary:[
+    '新增模拟实机自动化测试环境；修复 AudioContext 关闭报错与原生振动调用' 
+  ]},
   { version:'3.94', date:'2026-12-14', requireReConsent:false, summary:[
     '二级菜单改为真正切换面板，不再只是滚动；迁移工具卡片可独立显示' 
   ]},
@@ -12822,7 +12825,7 @@ function ensureTermsConsent(){
 
   function sfx(kind){
     try{
-      if(!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      if(!audio || audio.state === 'closed') audio = new (window.AudioContext || window.webkitAudioContext)();
       if(audio.state === 'suspended') audio.resume();
       const map = {
         click:[520,0.05,'square',0.04], place:[280,0.08,'triangle',0.05],
@@ -12851,7 +12854,7 @@ function ensureTermsConsent(){
   function startSynthBgm(){
     if(!save.bgmOn || bgmTimer) return;
     try{
-      if(!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      if(!audio || audio.state === 'closed') audio = new (window.AudioContext || window.webkitAudioContext)();
       if(audio.state === 'suspended') audio.resume();
       if(!bgmMaster){ bgmMaster = audio.createGain(); bgmMaster.gain.value = 0.05; bgmMaster.connect(audio.destination); }
       let noiseBuf = null;
@@ -13281,7 +13284,7 @@ function ensureTermsConsent(){
     for(let k=0;k<8;k++) rest.shardsFx.push({x:225+60, y:88+i*56+20, vx:(Math.random()-0.5)*160, vy:-Math.random()*120, life:0.7});
     restMsg('顾客变成土豆碎片 +'+gain);
     sfx('burn');
-    try{ if(navigator.vibrate) navigator.vibrate([35,25,65]); else if(window.AndroidBridge && AndroidBridge.vibrate) AndroidBridge.vibrate(80); }catch(e){}
+    try{ if(window.AndroidBridge && AndroidBridge.vibrate) AndroidBridge.vibrate(80); else if(navigator.vibrate) navigator.vibrate([35,25,65]); }catch(e){}
   }
 
   function drawRestaurant(){
@@ -13676,7 +13679,7 @@ function ensureTermsConsent(){
     window.__potatoGameOpen = false;
     stopLoop();
     overlay.hidden = true;
-    if(audio){ try{ audio.close(); }catch(e){} audio = null; }
+    if(audio && audio.state !== 'closed'){ try{ audio.suspend(); }catch(e){} }
   }
   window.openPotatoGame = open;
   window.closePotatoGame = close;
@@ -13719,7 +13722,7 @@ function ensureTermsConsent(){
     if(id === 'trashready'){ if(rest && rest.ready){ rest.ready=null; restMsg('成品已丢进垃圾桶'); } return; }
     if(id.startsWith('trashm:')){ if(rest){ const m=rest[id.slice(7)]; if(m && m.ready){ m.ready=null; restMsg('成品已丢进垃圾桶'); } } return; }
     if(id === 'recipes'){ showRecipes(); return; }
-    if(id === 'gunmode'){ if(rest){ rest.gunMode=!rest.gunMode; restMsg(rest.gunMode?'枪已上膛：点顾客击毙':'已收枪'); try{ if(navigator.vibrate) navigator.vibrate(25); }catch(e){} } return; }
+    if(id === 'gunmode'){ if(rest){ rest.gunMode=!rest.gunMode; restMsg(rest.gunMode?'枪已上膛：点顾客击毙':'已收枪'); try{ if(window.AndroidBridge && AndroidBridge.vibrate) AndroidBridge.vibrate(25); else if(navigator.vibrate) navigator.vibrate(25); }catch(e){} } return; }
     if(id === 'gunup'){ screen='gunup'; return; }
     if(id === 'restback'){ screen = rest ? 'rest' : 'menu'; return; }
     if(id === 'spd05'){ if(rest){ rest.speed=0.5; rest.lastSpeed=0.5; } return; }
