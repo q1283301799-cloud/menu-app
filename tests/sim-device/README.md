@@ -30,3 +30,10 @@ Outputs:
 Requirements: Node.js, Python, Microsoft Edge (Chromium), and the repository
 `android-build/app/assets` directory. Paths can be overridden with environment
 variables `NODE_EXE`, `PYTHON_EXE`, `EDGE_EXE`, `APP_ASSETS`.
+
+## Bugfix regression (BUG-001..009)
+
+The runner also executes `bugfix-regression.mjs` covering the 2026-12-18 bug report:
+diary draft restore, local dates, unified diary schema, scheduler step validation,
+upload mutex, photo timeout and full-backup photo packing.
+Report: `artifacts/bugfix-report.json`.

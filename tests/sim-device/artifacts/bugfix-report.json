@@ -1,0 +1,81 @@
+{
+  "startedAt": "2026-12-17T18:28:50.597Z",
+  "results": [
+    {
+      "name": "BUG-001 external game advances after perfect/burn",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "BUG-007 game uses pointer capture and cancel handling",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "app boots",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "BUG-002 draft restores without exception",
+      "pass": true,
+      "detail": "草稿恢复测试"
+    },
+    {
+      "name": "BUG-006 diary date uses local date",
+      "pass": true,
+      "detail": "2026-12-18 vs 2026-12-18"
+    },
+    {
+      "name": "BUG-004 new diary stores canonical fields",
+      "pass": true,
+      "detail": "{\"title\":\"草稿恢复测试\",\"taste\":5,\"tasteRating\":5,\"appearance\":4,\"lookRating\":4,\"difficulty\":3,\"difficultyRating\":3,\"prepTime\":8,\"cookTime\":17,\"actualMinutes\":25,\"notesIsObj\":true,\"notesText\":\"成功点\",\"stepsSnapshot\":true,\"actualIngredients\":\"\"}"
+    },
+    {
+      "name": "BUG-004 new diary mirrors legacy fields",
+      "pass": true,
+      "detail": "{\"title\":\"草稿恢复测试\",\"taste\":5,\"tasteRating\":5,\"appearance\":4,\"lookRating\":4,\"difficulty\":3,\"difficultyRating\":3,\"prepTime\":8,\"cookTime\":17,\"actualMinutes\":25,\"notesIsObj\":true,\"notesText\":\"成功点\",\"stepsSnapshot\":true,\"actualIngredients\":\"\"}"
+    },
+    {
+      "name": "BUG-004 auto diary normalized",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "BUG-004 legacy diary modal works with unified schema",
+      "pass": true,
+      "detail": "{\"legacyModal\":{\"open\":true,\"taste\":true,\"notes\":\"\"},\"legacySaved\":{\"taste\":2,\"tasteRating\":2,\"actualMinutes\":33,\"prepTime\":33,\"notesText\":\"旧弹窗编辑\",\"notesObj\":true}}"
+    },
+    {
+      "name": "BUG-003 empty-step dishes rejected",
+      "pass": true,
+      "detail": "{\"session\":true,\"modal\":false}"
+    },
+    {
+      "name": "BUG-003 valid steps create positive schedule",
+      "pass": true,
+      "detail": "{\"total\":900,\"tasks\":4,\"status\":\"planned\"}"
+    },
+    {
+      "name": "BUG-005 upload mutex blocks concurrent upload",
+      "pass": true,
+      "detail": "{\"second\":{\"ok\":false,\"busy\":true},\"first\":{\"ok\":true},\"uploadingAfter\":false}"
+    },
+    {
+      "name": "BUG-008 photo timeout returns empty (no Base64 fallback)",
+      "pass": true,
+      "detail": "{\"result\":\"\",\"nativeCalled\":true}"
+    },
+    {
+      "name": "BUG-009 full backup packs local photo files",
+      "pass": true,
+      "detail": "{\"scope\":\"state+books+music+photos\",\"photos\":1,\"name\":\"reg-test.jpg\",\"included\":1}"
+    },
+    {
+      "name": "no runtime exceptions",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "errors": []
+}

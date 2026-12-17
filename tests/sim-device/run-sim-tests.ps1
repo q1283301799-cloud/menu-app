@@ -20,6 +20,8 @@ try {
   Start-Sleep -Seconds 3
   & $node (Join-Path $here 'sim-test.mjs') $port "http://127.0.0.1:$httpPort" $artifacts
   if ($LASTEXITCODE -ne 0) { throw "Simulated device test failed with exit code $LASTEXITCODE" }
+  & $node (Join-Path $here 'bugfix-regression.mjs') $port "http://127.0.0.1:$httpPort"
+  if ($LASTEXITCODE -ne 0) { throw "Bugfix regression test failed with exit code $LASTEXITCODE" }
 } finally {
   try { Stop-Process -Id $browser.Id -Force -ErrorAction SilentlyContinue } catch {}
   try { Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue } catch {}

@@ -3010,6 +3010,20 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean restoreImageFile(final String name, final String base64) {
+            try {
+                String safe = new File(name == null ? "" : name).getName();
+                if (safe.isEmpty() || !safe.matches("[A-Za-z0-9._-]+")) return false;
+                byte[] bytes = Base64.decode(base64 == null ? "" : base64, Base64.DEFAULT);
+                if (bytes.length <= 0 || bytes.length > 15 * 1024 * 1024) return false;
+                File out = new File(imagesDir, safe);
+                FileOutputStream fos = new FileOutputStream(out);
+                fos.write(bytes); fos.close();
+                return true;
+            } catch (Throwable e) { return false; }
+        }
+
+        @JavascriptInterface
         public void saveWallPhoto(final String dataUrl) {
             new Thread(new Runnable() {
                 public void run() {

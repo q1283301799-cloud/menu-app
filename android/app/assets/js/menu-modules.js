@@ -3,9 +3,64 @@
 (function(){
   const $ = s=>document.querySelector(s);
   const $$ = s=>Array.from(document.querySelectorAll(s));
-  const today = ()=> (window.TimeUtil && TimeUtil.today) ? TimeUtil.today() : new Date().toISOString().slice(0,10);
+  const localDateStr = d=>{ const x = d instanceof Date ? d : new Date(d == null ? Date.now() : d); if(isNaN(x.getTime())) return ''; return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); };
+  const today = ()=> (window.TimeUtil && TimeUtil.today) ? TimeUtil.today() : localDateStr();
   const safe = v=>String(v == null ? '' : v);
   const uidSafe = ()=> (typeof uid === 'function' ? uid() : 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2,7));
+
+  // Unified diary model: canonical fields are prepTime/cookTime/taste/difficulty/appearance/
+  // actualIngredients/stepsLog/notes{good,problem,next}; legacy fields are kept mirrored so old
+  // records, old readers and backups stay compatible. BUG-004.
+  function normalizeDiaryEntry(d){
+    if(!d || typeof d !== 'object') return d;
+    if(!Array.isArray(d.photos)) d.photos = [];
+    if(!Array.isArray(d.tags)) d.tags = [];
+    if(!Array.isArray(d.familyRatings)) d.familyRatings = [];
+    if(!d.date) d.date = d.createdAt ? localDateStr(d.createdAt) : today();
+    if(!d.title) d.title = d.dishName || '烹饪日记';
+    const num = (v, fallback=0)=>{ const n = Number(v); return Number.isFinite(n) ? n : fallback; };
+    const hasNewTimes = d.prepTime !== undefined || d.cookTime !== undefined;
+    let prep = hasNewTimes ? num(d.prepTime, 0) : num(d.actualMinutes, 0);
+    let cook = hasNewTimes ? num(d.cookTime, 0) : 0;
+    const actual = d.actualMinutes !== undefined && d.actualMinutes !== null && d.actualMinutes !== '' ? num(d.actualMinutes, prep + cook) : prep + cook;
+    d.prepTime = prep; d.cookTime = cook;
+    d.actualMinutes = hasNewTimes && !(d.actualMinutes !== undefined && d.actualMinutes !== null && d.actualMinutes !== '') ? prep + cook : actual;
+    if(hasNewTimes) d.actualMinutes = prep + cook;
+    const taste = d.taste !== undefined ? num(d.taste) : num(d.tasteRating);
+    const appearance = d.appearance !== undefined ? num(d.appearance) : num(d.lookRating);
+    const difficulty = d.difficulty !== undefined ? num(d.difficulty) : num(d.difficultyRating);
+    d.taste = taste; d.tasteRating = taste;
+    d.appearance = appearance; d.lookRating = appearance;
+    d.difficulty = difficulty; d.difficultyRating = difficulty;
+    if(!d.actualIngredients){
+      if(Array.isArray(d.ingredientsSnapshot)){
+        d.actualIngredients = d.ingredientsSnapshot.map(x=>{
+          if(typeof x === 'string') return x;
+          if(!x || typeof x !== 'object') return '';
+          return [x.name || x.ingredient || '', x.amount || x.quantity || '', x.unit || ''].filter(Boolean).join(' ');
+        }).filter(Boolean).join('\n');
+      } else d.actualIngredients = '';
+    }
+    if(!Array.isArray(d.stepsSnapshot)) d.stepsSnapshot = String(d.stepsLog || '').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    if(!d.stepsLog) d.stepsLog = d.stepsSnapshot.join('\n');
+    if(!d.notes || typeof d.notes !== 'object'){
+      const text = typeof d.notes === 'string' ? d.notes : (d.notesText || '');
+      d.notes = { good:text, problem:'', next:'' };
+    } else {
+      d.notes = { good:String(d.notes.good || ''), problem:String(d.notes.problem || ''), next:String(d.notes.next || '') };
+    }
+    d.notesText = [d.notes.good, d.notes.problem, d.notes.next].filter(Boolean).join('\n');
+    if(d.completed === undefined) d.completed = true;
+    return d;
+  }
+  function normalizeAllDiaries(){
+    ensureState();
+    let changed = 0;
+    for(const d of state.diary){ if(normalizeDiaryEntry(d)) changed++; }
+    if(changed) save();
+    return changed;
+  }
+  function diaryNotesText(d){ return (d && d.notes && typeof d.notes === 'object') ? [d.notes.good,d.notes.problem,d.notes.next].filter(Boolean).join('\n') : String((d && (d.notesText || d.notes)) || ''); }
 
   function ensureState(){
     if(!Array.isArray(state.diary)) state.diary = [];
@@ -25,16 +80,24 @@
     if(sessionId && state.diary.some(x=>x.sourceSession === sessionId && x.dishId === dish.id)) return null;
     if(!sessionId && state.diary.some(x=>x.dishId === dish.id && x.date === today() && !x.completed)) return null;
     const now = new Date().toISOString();
-    const entry = {
-      id: uidSafe(), dishId: dish.id, dishName: dish.name || '菜品',
-      date: today(), startedAt: now, finishedAt: '', actualMinutes: 0,
-      tasteRating: 0, lookRating: 0, difficultyRating: 0,
-      photos: [], notes: '', familyRatings: [],
-      ingredientsSnapshot: JSON.parse(JSON.stringify(dish.ingredients || [])),
-      stepsSnapshot: typeof parseCookSteps === 'function' ? parseCookSteps(dish).map(s=>s.text) : [],
-      completed: false, sourceSession: sessionId || '',
+    const stepsSnapshot = typeof parseCookSteps === 'function' ? parseCookSteps(dish).map(s=>s.text).filter(Boolean) : [];
+    const ingsSnapshot = JSON.parse(JSON.stringify(dish.ingredients || []));
+    const entry = normalizeDiaryEntry({
+      id: uidSafe(), dishId: dish.id, dishName: dish.name || '菜品', title: dish.name || '菜品',
+      date: today(), startedAt: now, finishedAt: '', prepTime: 0, cookTime: 0, actualMinutes: 0,
+      taste: 0, appearance: 0, difficulty: 0, tasteRating: 0, lookRating: 0, difficultyRating: 0,
+      photos: [], notes: { good:'', problem:'', next:'' }, notesText: '', familyRatings: [],
+      actualIngredients: ingsSnapshot.map(x=>{
+        if(typeof x === 'string') return x;
+        if(!x || typeof x !== 'object') return '';
+        return [x.name || x.ingredient || '', x.amount || x.quantity || '', x.unit || ''].filter(Boolean).join(' ');
+      }).filter(Boolean).join('\n'),
+      stepsLog: stepsSnapshot.join('\n'),
+      ingredientsSnapshot: ingsSnapshot,
+      stepsSnapshot: stepsSnapshot,
+      tags: [], completed: false, sourceSession: sessionId || '',
       createdAt: now, updatedAt: now
-    };
+    });
     state.diary.push(entry);
     if(!Array.isArray(state.dietEvents)) state.dietEvents = [];
     state.dietEvents.push({ id:uidSafe(), type:'cook', timestamp:Date.now(), dishId:dish.id, dishName:dish.name, amount:0, cost:0, memberId:null, sourceId:entry.id });
@@ -47,21 +110,39 @@
   window.createDiaryDraft = createDiaryDraft;
 
 
+  // BUG-008: native photo saves are serialized; a failed/timed-out save never falls
+  // back to Base64 in app data. Browser/no-bridge mode still uses data URLs by design.
   let diaryPhotoWaiter = null;
+  let diaryPhotoQueue = Promise.resolve();
+  let diaryPhotoIgnoreUntil = 0;
   window.onNativeDiaryPhoto = function(url){
+    if(Date.now() < diaryPhotoIgnoreUntil) return;
     const w = diaryPhotoWaiter; diaryPhotoWaiter = null;
     if(w) w(url || '');
   };
   function saveDiaryPhotoData(dataUrl){
-    if(window.AndroidBridge && AndroidBridge.saveDiaryPhoto){
-      return new Promise(resolve=>{
-        diaryPhotoWaiter = resolve;
+    if(!(window.AndroidBridge && AndroidBridge.saveDiaryPhoto)) return Promise.resolve(dataUrl);
+    const run = async ()=>{
+      const wait = diaryPhotoIgnoreUntil - Date.now();
+      if(wait > 0) await new Promise(r=>setTimeout(r, wait + 20));
+      return await new Promise(resolve=>{
+        let settled = false;
+        const finish = (url, timedOut)=>{
+          if(settled) return; settled = true;
+          clearTimeout(timer);
+          diaryPhotoWaiter = null;
+          if(timedOut){ diaryPhotoIgnoreUntil = Date.now() + 5000; try{ log.error('日记照片保存超时，未写入 Base64，请重试'); }catch(e){} }
+          resolve(url || '');
+        };
+        diaryPhotoWaiter = (url)=>finish(url, false);
         try{ AndroidBridge.saveDiaryPhoto(dataUrl); }
-        catch(e){ diaryPhotoWaiter = null; resolve(dataUrl); }
-        setTimeout(()=>{ if(diaryPhotoWaiter){ diaryPhotoWaiter = null; resolve(dataUrl); } }, 10000);
+        catch(e){ finish('', false); }
+        const timer = setTimeout(()=>finish('', true), 15000);
       });
-    }
-    return Promise.resolve(dataUrl);
+    };
+    const p = diaryPhotoQueue.then(run, run);
+    diaryPhotoQueue = p.catch(()=>{});
+    return p;
   }
   async function migrateDiaryPhotos(){
     if(!window.AndroidBridge || !AndroidBridge.saveDiaryPhoto) return;
@@ -72,6 +153,7 @@
         if(String(d.photos[i]).startsWith('data:image/')){
           const url = await saveDiaryPhotoData(d.photos[i]);
           if(url && url !== d.photos[i]){ d.photos[i] = url; changed++; }
+          else if(!url){ log.warn('日记照片迁移失败，已保留原数据等待重试'); }
         }
       }
       if(changed >= 20) break;
@@ -87,8 +169,8 @@
     if(count) count.textContent = list.length ? list.length + ' 条' : '';
     if(!list.length){ box.innerHTML = '<p class="hint" style="margin:10px 0">完成一次做饭后会自动生成日记草稿。</p>'; return; }
     box.innerHTML = list.slice(0,30).map(d=>`<div class="body-row">
-      <span>${esc(d.date)}</span><b>${esc(d.dishName)}</b>
-      <span class="memo-meta">${d.tasteRating ? '味道 ' + d.tasteRating + '/5' : '未评分'}${d.photos && d.photos.length ? ' · ' + d.photos.length + ' 张' : ''}</span>
+      <span>${esc(d.date)}</span><b>${esc(d.title || d.dishName || '烹饪日记')}</b>
+      <span class="memo-meta">${(d.taste || d.tasteRating) ? '味道 ' + (d.taste || d.tasteRating) + '/5' : '未评分'}${d.photos && d.photos.length ? ' · ' + d.photos.length + ' 张' : ''}</span>
       <span class="sp"></span>
       <button class="mini" data-diary-open="${esc(d.id)}" type="button">查看/编辑</button>
     </div>`).join('');
@@ -99,18 +181,18 @@
     if(!d) return;
     const history = getDiary().filter(x=>x.dishId === d.dishId && x.id !== d.id).slice(-5).reverse();
     openModal(`<h3>烹饪日记</h3>
-      <label>菜品<input type="text" value="${esc(d.dishName)}" disabled></label>
+      <label>菜品<input type="text" value="${esc(d.dishName || d.title || '自由烹饪')}" disabled></label>
       <label>日期<input type="date" id="diaryDate" value="${esc(d.date)}"></label>
       <div class="row" style="gap:8px;flex-wrap:wrap">
-        ${['tasteRating','lookRating','difficultyRating'].map((k,i)=>`<label style="flex:1;min-width:110px">${['味道','外观','难度'][i]}<select id="${k}">${[0,1,2,3,4,5].map(n=>`<option value="${n}" ${d[k]===n?'selected':''}>${n?n+'/5':'未评分'}</option>`).join('')}</select></label>`).join('')}
+        ${['taste','appearance','difficulty'].map((k,i)=>`<label style="flex:1;min-width:110px">${['味道','外观','难度'][i]}<select id="${k}">${[0,1,2,3,4,5].map(n=>`<option value="${n}" ${Number(d[k] || 0)===n?'selected':''}>${n?n+'/5':'未评分'}</option>`).join('')}</select></label>`).join('')}
       </div>
       <label>实际耗时（分钟）<input type="number" id="diaryActual" min="0" max="1440" value="${d.actualMinutes || ''}" placeholder="可选"></label>
-      <label>心得<textarea id="diaryNotes" rows="4" maxlength="5000" placeholder="这次的味道、火候、下次改进…">${esc(d.notes || '')}</textarea></label>
+      <label>心得<textarea id="diaryNotes" rows="4" maxlength="5000" placeholder="这次的味道、火候、下次改进…">${esc(diaryNotesText(d))}</textarea></label>
       <label style="display:block;margin-top:8px">照片（最多 4 张，本地保存）
         <input type="file" id="diaryPhotoFile" accept="image/*" multiple style="margin-top:6px">
       </label>
       <div id="diaryPhotoPreview" class="thumbs">${(d.photos||[]).map(u=>`<img src="${esc(u)}" alt="成品照片">`).join('')}</div>
-      ${history.length ? `<p class="hint" style="margin:10px 0 0">同一道菜最近记录：${history.map(x=>esc(x.date)+' '+(x.tasteRating||'-')+'/5').join('、')}</p>` : ''}
+      ${history.length ? `<p class="hint" style="margin:10px 0 0">同一道菜最近记录：${history.map(x=>esc(x.date)+' '+((x.taste||x.tasteRating)||'-')+'/5').join('、')}</p>` : ''}
       <div class="actions" style="flex-wrap:wrap">
         <button class="btn danger" id="diaryDelete" type="button">删除日记</button>
         <button class="btn" onclick="closeModal()" type="button">关闭</button>
@@ -124,22 +206,24 @@
       e.target.value = '';
       for(const file of files){
         if(draftPhotos.length >= 4) break;
-        try{ const data = await compressImage(file); draftPhotos.push(await saveDiaryPhotoData(data)); }catch(err){ log.warn('日记照片压缩失败: ' + (err.message||err)); }
+        try{ const data = await compressImage(file); const url = await saveDiaryPhotoData(data); if(url) draftPhotos.push(url); else toast('照片保存失败，请重试'); }catch(err){ log.warn('日记照片压缩失败: ' + (err.message||err)); }
       }
       paint();
     };
     $('#diarySave').onclick = ()=>{
       d.date = $('#diaryDate').value || d.date;
-      d.tasteRating = Number($('#tasteRating').value) || 0;
-      d.lookRating = Number($('#lookRating').value) || 0;
-      d.difficultyRating = Number($('#difficultyRating').value) || 0;
-      d.actualMinutes = Math.max(0, Number($('#diaryActual').value) || 0);
-      d.notes = $('#diaryNotes').value.slice(0,5000);
+      const actualMinutes = Math.max(0, Number($('#diaryActual').value) || 0);
+      d.prepTime = actualMinutes; d.cookTime = 0; d.actualMinutes = actualMinutes;
+      d.taste = Number($('#taste').value) || 0; d.appearance = Number($('#appearance').value) || 0; d.difficulty = Number($('#difficulty').value) || 0;
+      d.tasteRating = d.taste; d.lookRating = d.appearance; d.difficultyRating = d.difficulty;
+      const noteText = $('#diaryNotes').value.slice(0,5000);
+      d.notes = { good:noteText, problem:'', next:'' }; d.notesText = noteText;
       d.photos = draftPhotos.slice(0,4);
       d.completed = true;
       d.finishedAt = d.finishedAt || new Date().toISOString();
       d.updatedAt = new Date().toISOString();
-      save(); closeModal(); renderDiary(); toast('日记已保存');
+      normalizeDiaryEntry(d);
+      save(); closeModal(); renderDiary(); renderCookDiaryPage?.(); toast('日记已保存');
     };
     $('#diaryDelete').onclick = async ()=>{
       const ok = await confirmDanger('删除日记', '日记会移入回收站，可在工具页恢复。', '删除');
@@ -209,13 +293,24 @@
   function buildSchedule(){
     if(schedSelected.size < 2){ toast('至少选择 2 道菜'); return; }
     const dishes = Array.from(schedSelected).map(id=>state.dishes.find(d=>d.id===id)).filter(Boolean);
+    if(dishes.length < 2){ toast('有效菜品不足 2 道，请重新选择'); return; }
+    // BUG-003: never create a zero-second schedule from dishes without usable steps.
+    const prepared = dishes.map(d=>{
+      const raw = (typeof parseCookSteps === 'function' ? parseCookSteps(d) : []);
+      const steps = raw.map(x=>String((x && x.text) || x || '').trim()).filter(Boolean);
+      return { dish:d, steps };
+    });
+    const missing = prepared.filter(x=>!x.steps.length);
+    if(missing.length){
+      toast('无法创建调度：' + missing.map(x=>x.dish.name || '未命名菜品').join('、') + ' 没有有效步骤');
+      return;
+    }
     const lanes = [0,0];
     const tasks = [];
-    dishes.forEach(d=>{
-      const steps = (typeof parseCookSteps === 'function' ? parseCookSteps(d) : []).map(s=>s.text);
+    prepared.forEach(({dish:d, steps})=>{
       let prev = 0;
       steps.forEach((text, idx)=>{
-        const duration = stepDuration(text);
+        const duration = Math.max(1, Number(stepDuration(text)) || 60);
         let lane = lanes[0] <= lanes[1] ? 0 : 1;
         const start = Math.max(lanes[lane], prev);
         const end = start + duration;
@@ -224,7 +319,10 @@
         prev = end;
       });
     });
-    const total = Math.max(...lanes);
+    const total = Math.max(0, ...lanes);
+    if(!tasks.length || !Number.isFinite(total) || total <= 0){
+      toast('没有可计算的烹饪步骤，无法创建调度'); return;
+    }
     state.cookingSession = {
       id:uidSafe(), status:'planned', createdAt:Date.now(), startAt:0,
       tasks, totalSeconds:total, dishIds:dishes.map(d=>d.id)
@@ -470,7 +568,7 @@
     else if(kind === 'quarter') d.setMonth(d.getMonth() - 2, 1);
     else if(kind === 'year') d.setMonth(0, 1);
     else return null;
-    return d.toISOString().slice(0,10);
+    return localDateStr(d);
   }
   function renderAnalytics(){
     const kind = ($('#analyticsRange') && $('#analyticsRange').value) || 'month';
@@ -480,8 +578,8 @@
     const summary = $('#analyticsSummary');
     if(summary){
       const avgTaste = diary.filter(d=>d.tasteRating).length ? (diary.filter(d=>d.tasteRating).reduce((s,d)=>s+d.tasteRating,0) / diary.filter(d=>d.tasteRating).length).toFixed(1) : '--';
-      const expiring = (state.pantry || []).filter(p=>p.expiry && p.expiry >= today() && p.expiry <= new Date(Date.now()+3*86400000).toISOString().slice(0,10)).length;
-      const events = (state.dietEvents || []).filter(e=>!start || new Date(e.timestamp).toISOString().slice(0,10) >= start);
+      const expiring = (state.pantry || []).filter(p=>p.expiry && p.expiry >= today() && p.expiry <= localDateStr(Date.now()+3*86400000)).length;
+      const events = (state.dietEvents || []).filter(e=>!start || localDateStr(e.timestamp) >= start);
       const purchaseCost = events.filter(e=>e.type==='purchase').reduce((s,e)=>s+(Number(e.cost)||0),0);
       const wasteCost = events.filter(e=>e.type==='discard').reduce((s,e)=>s+(Number(e.cost)||0),0);
       summary.innerHTML = `<div><b>${cooks.length}</b><small>做饭次数</small></div>
@@ -551,11 +649,13 @@
     }
     return appCfg.syncDeviceId;
   }
+  let syncUploading = false;
   function syncAutoUpload(){
     try{
+      if(syncUploading) return;
       const pass = $('#webdavPass') && $('#webdavPass').value || '';
       if(!appCfg.syncAuto || pass.length < 6) return;
-      syncUpload();
+      syncUpload({ auto:true });
     }catch(e){}
   }
 
@@ -754,7 +854,12 @@
     const el = $('#syncDeviceInfo');
     if(el) el.textContent = '设备 ID：' + deviceId() + (appCfg.syncLastAt ? ' · 上次同步 ' + new Date(appCfg.syncLastAt).toLocaleString('zh-CN',{hour12:false}) : ' · 尚未同步') + (appCfg.syncAuto ? ' · 自动上传开' : '');
   }
-  async function syncUpload(){
+  async function syncUpload(options){
+    const auto = !!(options && options.auto);
+    if(syncUploading){ if(!auto) toast('同步上传进行中，请稍候'); return { ok:false, busy:true }; }
+    syncUploading = true;
+    const btn = $('#syncUpload');
+    if(btn) btn.disabled = true;
     try{
       const pass = $('#webdavPass') && $('#webdavPass').value || '';
       if(pass.length < 6) throw new Error('请先填写 WebDAV 密码（至少 6 位）');
@@ -767,8 +872,10 @@
       const res = await webdavNativeWithRetry('同步上传', ()=>AndroidBridge.webdavUpload(url, user, authPass, b64));
       if(!res.ok) throw new Error(res.message || '上传失败');
       appCfg.syncLastAt = Date.now(); saveCfg(); syncInfo();
-      toast('同步快照已上传');
-    }catch(e){ toast('同步上传失败：' + (e.message||e)); }
+      if(!auto) toast('同步快照已上传');
+      return { ok:true };
+    }catch(e){ if(!auto) toast('同步上传失败：' + (e.message||e)); else log.warn('自动同步失败: ' + (e.message||e)); return { ok:false, error:String(e.message||e) }; }
+    finally{ syncUploading = false; if(btn) btn.disabled = false; }
   }
   async function syncMerge(){
     try{
@@ -810,7 +917,7 @@
 
   /* ---------------- boot ---------------- */
   function renderAll(){
-    ensureState(); renderDiary(); renderSchedPicker(); renderGraphSelect(); renderAnalytics(); renderCookWall(); updateCookWallDir(); renderTagManager(); renderMemoTodos(); renderMemoTags(); renderTrash(); renderLeftovers(); renderVersions(); renderDataSafety(); syncInfo();
+    ensureState(); normalizeAllDiaries(); renderDiary(); renderSchedPicker(); renderGraphSelect(); renderAnalytics(); renderCookWall(); updateCookWallDir(); renderTagManager(); renderMemoTodos(); renderMemoTags(); renderTrash(); renderLeftovers(); renderVersions(); renderDataSafety(); syncInfo();
   }
 
   /* ---------------- restored UI modules ---------------- */
@@ -1015,7 +1122,7 @@
     openModal(`<h3>记录剩菜/备餐</h3>
       <label>菜品<select id="leftDish">${(state.dishes||[]).map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select></label>
       <label>份数<input type="number" id="leftPortions" min="1" max="20" value="2"></label>
-      <label>保质到<input type="date" id="leftExpiry" value="${new Date(Date.now()+2*86400000).toISOString().slice(0,10)}"></label>
+      <label>保质到<input type="date" id="leftExpiry" value="${localDateStr(Date.now()+2*86400000)}"></label>
       <div class="actions"><button class="btn" onclick="closeModal()" type="button">取消</button><button class="btn primary" id="leftSave" type="button">保存</button></div>`);
     $('#leftSave').onclick=()=>{ const d=(state.dishes||[]).find(x=>x.id===$('#leftDish').value); if(!d)return; state.leftovers.push({id:uidSafe(),dishId:d.id,dishName:d.name,portions:Math.max(1,Number($('#leftPortions').value)||1),expiry:$('#leftExpiry').value,createdAt:Date.now()}); save(); closeModal(); renderLeftovers(); toast('已记录'); };
   }
@@ -1051,7 +1158,8 @@
     const el=$('#dataSafetyInfo'); if(!el) return; ensureLifecycle();
     const photos=(state.diary||[]).reduce((n,d)=>n+((d.photos||[]).length),0);
     const images=(state.dishes||[]).reduce((n,d)=>n+((d.images||[]).length),0);
-    el.textContent='日记照片 '+photos+' 张 · 菜品图片 '+images+' 张 · 回收站 '+state.trash.length+' 项 · 剩菜 '+state.leftovers.length+' 条。媒体文件保存在本机图片目录；完整备份不含原图。';
+    const wall=(state.wallImages||[]).length;
+    el.textContent='日记照片 '+photos+' 张 · 菜品图片 '+images+' 张 · 图片墙 '+wall+' 张 · 回收站 '+state.trash.length+' 项 · 剩菜 '+state.leftovers.length+' 条。媒体文件保存在本机图片目录；完整备份会打包本地照片原图，立即备份/自动快照不含原图。';
   }
   $('#leftoverAdd') && ($('#leftoverAdd').onclick=openLeftoverForm);
   $('#exportRecipes') && ($('#exportRecipes').onclick=exportRecipesCsv);
@@ -1081,7 +1189,7 @@
   let diaryDraftPhotos = [];
   const DIARY_DRAFT_KEY = 'menu-cook-diary-draft-v1';
   function diaryEsc(v){ return esc(String(v == null ? '' : v)); }
-  function diaryDate(){ return new Date().toISOString().slice(0,10); }
+  function diaryDate(){ return today(); }
   function diaryList(){
     ensureState();
     return state.diary.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')) || String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
@@ -1148,10 +1256,13 @@
     return `<label>${label}${type==='textarea'?`<textarea id="${id}" rows="3">${diaryEsc(value)}</textarea>`:`<input id="${id}" type="${type||'text'}" value="${diaryEsc(value)}" ${extra||''}>`}</label>`;
   }
   function renderDiaryEditor(host){
-    const d = diaryEditingId ? (diaryList().find(x=>x.id===diaryEditingId)||{}) : {};
+    let d = diaryEditingId ? (diaryList().find(x=>x.id===diaryEditingId)||{}) : {};
     let draft=null; try{ draft=JSON.parse(localStorage.getItem(DIARY_DRAFT_KEY)||'null'); }catch(e){}
-    if(!diaryEditingId && draft && draft.data && Date.now()-(draft.savedAt||0)<7*86400000) d=draft.data;
-    if(!diaryEditingId) diaryDraftPhotos=(d.photos||[]).slice();
+    if(!diaryEditingId && draft && draft.data && typeof draft.data === 'object' && Date.now()-(Number(draft.savedAt)||0)<7*86400000){
+      d = Object.assign({}, draft.data);
+      d.photos = Array.isArray(d.photos) ? d.photos : [];
+    }
+    if(!diaryEditingId) diaryDraftPhotos=(Array.isArray(d.photos)?d.photos:[]).slice();
     const dishes=state.dishes||[];
     const options=dishes.map(x=>`<option value="${diaryEsc(x.id)}" ${d.dishId===x.id?'selected':''}>${diaryEsc(x.name)}</option>`).join('');
     const notes=d.notes||{};
@@ -1182,7 +1293,7 @@
     document.getElementById('diaryPhotoFile').onchange=async e=>{
       const files=Array.from(e.target.files||[]); e.target.value='';
       for(const f of files.slice(0, Math.max(0,6-diaryDraftPhotos.length))){
-        try{ const data=await compressImage(f); const url=await saveDiaryPhotoData(data); if(url) diaryDraftPhotos.push(url); }catch(err){ log.warn('日记照片失败: '+(err.message||err)); }
+        try{ const data=await compressImage(f); const url=await saveDiaryPhotoData(data); if(url) diaryDraftPhotos.push(url); else toast('照片保存失败，请重试'); }catch(err){ log.warn('日记照片失败: '+(err.message||err)); toast('照片保存失败，请重试'); }
       }
       renderDiaryPhotoBox(); saveDiaryDraft(true);
     };
@@ -1204,6 +1315,11 @@
       taste:Number(val('diaryTaste'))||0, difficulty:Number(val('diaryDifficulty'))||0, appearance:Number(val('diaryAppearance'))||0,
       actualIngredients:val('diaryIngredients'), stepsLog:val('diarySteps'),
       notes:{good:val('diaryGood'),problem:val('diaryProblem'),next:val('diaryNext')},
+      notesText:[val('diaryGood'),val('diaryProblem'),val('diaryNext')].filter(Boolean).join('\n'),
+      tasteRating:Number(val('diaryTaste'))||0, lookRating:Number(val('diaryAppearance'))||0, difficultyRating:Number(val('diaryDifficulty'))||0,
+      actualMinutes:(Number(val('diaryPrep'))||0)+(Number(val('diaryCook'))||0),
+      ingredientsSnapshot:String(val('diaryIngredients')||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean),
+      stepsSnapshot:String(val('diarySteps')||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean),
       tags:val('diaryTags').split(',').map(x=>x.trim()).filter(Boolean).slice(0,12),
       photos:diaryDraftPhotos.slice(0,6)
     };
@@ -1221,9 +1337,9 @@
     ensureState();
     if(diaryEditingId){
       const d=state.diary.find(x=>x.id===diaryEditingId);
-      if(d) Object.assign(d,data,{updatedAt:new Date().toISOString(),completed:true});
+      if(d) Object.assign(d,data,{updatedAt:new Date().toISOString(),completed:true}), normalizeDiaryEntry(d);
     }else{
-      state.diary.push(Object.assign({id:uidSafe(),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),completed:true},data));
+      state.diary.push(normalizeDiaryEntry(Object.assign({id:uidSafe(),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),completed:true},data)));
     }
     if(state.diary.length>2000) state.diary=state.diary.slice(-2000);
     save(); localStorage.removeItem(DIARY_DRAFT_KEY);
@@ -1337,6 +1453,11 @@
   }
 
   window.mmRenderAll = renderAll;
+  window.mmSyncUpload = syncUpload;
+  window.mmGetSyncUploading = ()=>syncUploading;
+  window.mmNormalizeDiaryEntry = normalizeDiaryEntry;
+  window.mmBuildSchedule = buildSchedule;
+  window.mmSaveDiaryPhotoData = saveDiaryPhotoData;
   window.mmRenderMemoTags = renderMemoTags;
   window.mmSyncPackage = buildSyncPackage;
   window.mmMergeSync = mergeSyncPackage;
