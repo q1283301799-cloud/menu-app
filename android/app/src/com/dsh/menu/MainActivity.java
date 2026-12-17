@@ -2854,8 +2854,41 @@ public class MainActivity extends Activity {
             if (host == null) return false;
             String h = host.toLowerCase(java.util.Locale.US);
             return h.equals("api.github.com") || h.equals("github.com") || h.equals("objects.githubusercontent.com")
+                    || h.equals("release-assets.githubusercontent.com")
                     || h.equals("gh-proxy.com") || h.equals("ghproxy.net") || h.equals("gh-proxy.net")
                     || h.equals("ghfast.top") || h.equals("github.moeyy.xyz");
+        }
+
+        /**
+         * 打开 HTTPS 连接并手动跟随重定向（最多 5 跳）。
+         * 每一跳都重新校验协议与主机白名单，防止 302 跳转到白名单外的地址；
+         * 浏览器/HttpURLConnection 自带的 setInstanceFollowRedirects(true) 不会复验跳转目标。
+         */
+        private java.net.HttpURLConnection openChecked(String url, boolean updater, int connectMs, int readMs, String ua, String accept, String denyMsg) throws Exception {
+            String current = String.valueOf(url == null ? "" : url).trim();
+            for (int hop = 0; hop < 6; hop++) {
+                java.net.URL u = new java.net.URL(current);
+                if (!"https".equalsIgnoreCase(u.getProtocol())) throw new Exception(denyMsg);
+                String host = u.getHost();
+                boolean allowed = updater ? updateHostAllowed(host) : externalHostAllowed(host);
+                if (!allowed) throw new Exception(denyMsg);
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) u.openConnection();
+                c.setInstanceFollowRedirects(false);
+                c.setConnectTimeout(connectMs);
+                c.setReadTimeout(readMs);
+                c.setRequestProperty("User-Agent", ua);
+                if (accept != null) c.setRequestProperty("Accept", accept);
+                int code = c.getResponseCode();
+                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                    String loc = c.getHeaderField("Location");
+                    c.disconnect();
+                    if (loc == null || loc.trim().isEmpty()) throw new Exception("重定向缺少目标地址");
+                    current = new java.net.URL(u, loc.trim()).toString();
+                    continue;
+                }
+                return c;
+            }
+            throw new Exception("重定向次数过多");
         }
 
         @JavascriptInterface
@@ -2863,12 +2896,7 @@ public class MainActivity extends Activity {
             new Thread(new Runnable() {
                 public void run() {
                     try {
-                        java.net.URL u = new java.net.URL(url);
-                        if (!"https".equalsIgnoreCase(u.getProtocol()) || !updateHostAllowed(u.getHost())) throw new Exception("不允许的更新地址");
-                        java.net.HttpURLConnection c = (java.net.HttpURLConnection) u.openConnection();
-                        c.setConnectTimeout(8000); c.setReadTimeout(8000);
-                        c.setRequestProperty("User-Agent", "MenuApp-Updater");
-                        c.setRequestProperty("Accept", "application/vnd.github+json");
+                        java.net.HttpURLConnection c = openChecked(url, true, 8000, 8000, "MenuApp-Updater", "application/vnd.github+json", "不允许的更新地址");
                         int code = c.getResponseCode();
                         java.io.InputStream is = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
                         java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
@@ -2900,13 +2928,7 @@ public class MainActivity extends Activity {
             new Thread(new Runnable() {
                 public void run() {
                     try {
-                        java.net.URL u = new java.net.URL(url);
-                        if (!"https".equalsIgnoreCase(u.getProtocol()) || !externalHostAllowed(u.getHost())) throw new Exception("不允许的外部服务地址");
-                        java.net.HttpURLConnection c = (java.net.HttpURLConnection) u.openConnection();
-                        c.setInstanceFollowRedirects(true);
-                        c.setConnectTimeout(9000); c.setReadTimeout(12000);
-                        c.setRequestProperty("User-Agent", "MenuApp/3.102 (Android)");
-                        c.setRequestProperty("Accept", "application/json");
+                        java.net.HttpURLConnection c = openChecked(url, false, 9000, 12000, "MenuApp/3.105 (Android)", "application/json", "不允许的外部服务地址");
                         int code = c.getResponseCode();
                         java.io.InputStream is = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
                         java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
@@ -2931,15 +2953,10 @@ public class MainActivity extends Activity {
                     java.io.InputStream is = null;
                     java.net.HttpURLConnection c = null;
                     try {
-                        java.net.URL u = new java.net.URL(url);
-                        if (!"https".equalsIgnoreCase(u.getProtocol()) || !updateHostAllowed(u.getHost())) throw new Exception("不允许的下载地址");
                         String expected = expectedSha == null ? "" : expectedSha.trim().toLowerCase(java.util.Locale.US);
                         if (!expected.matches("[0-9a-f]{64}")) throw new Exception("缺少有效的安装包 SHA-256，已拒绝下载安装");
                         DownloadService.start(MainActivity.this, "安装包");
-                        c = (java.net.HttpURLConnection) u.openConnection();
-                        c.setInstanceFollowRedirects(true);
-                        c.setConnectTimeout(15000); c.setReadTimeout(60000);
-                        c.setRequestProperty("User-Agent", "MenuApp-Updater");
+                        c = openChecked(url, true, 15000, 60000, "MenuApp-Updater", null, "不允许的下载地址");
                         int code = c.getResponseCode();
                         if (code < 200 || code >= 300) throw new Exception("HTTP " + code);
                         long total = c.getContentLengthLong();

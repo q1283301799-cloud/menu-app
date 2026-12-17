@@ -29,6 +29,7 @@ $ver = ([regex]::Match((Get-Content "$app\AndroidManifest.xml" -Raw), 'android:v
 $idxPath = "$app\assets\index.html"
 $idxHtml = Get-Content $idxPath -Raw -Encoding UTF8
 $idxHtml = [regex]::Replace($idxHtml, 'menu-modules\.js\?v=[0-9.]+', "menu-modules.js?v=$ver")
+$idxHtml = [regex]::Replace($idxHtml, 'api-center\.js\?v=[0-9.]+', "api-center.js?v=$ver")
 [System.IO.File]::WriteAllText($idxPath, $idxHtml, (New-Object System.Text.UTF8Encoding($false)))
 
 Step '1/8 aapt2 compile resources'
@@ -43,8 +44,8 @@ Step '2/8 aapt2 link'
     -A "$app\assets" `
     --min-sdk-version 24 `
     --target-sdk-version 34 `
-    --version-code 125 `
-    --version-name 3.104 `
+    --version-code 126 `
+    --version-name 3.105 `
     "$out\res.zip"
 Check $LASTEXITCODE 'aapt2 link'
 

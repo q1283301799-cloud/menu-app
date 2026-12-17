@@ -1,4 +1,4 @@
-/* Menu App 3.102: unified API management center + Open Food Facts nutrition lookup.
+/* Menu App 3.105: unified API management center + Open Food Facts nutrition lookup.
    Real requests only; planned/unconfigured services are explicitly labelled. */
 (function(){
   const $ = s=>document.querySelector(s);
@@ -145,15 +145,47 @@
   function per100FromProduct(p){
     const n = (p && p.nutriments) || {};
     let kcal = num(n['energy-kcal_100g']);
-    if(!kcal) kcal = Math.round(num(n['energy-kj_100g']) / 4.184);
+    if(!kcal) kcal = num(n['energy-kj_100g']) / 4.184;
+    /* 部分商品只填了 energy_100g（Open Food Facts 约定单位为 kJ） */
+    if(!kcal) kcal = num(n['energy_100g']) / 4.184;
+    /* 部分商品只填 salt_100g：钠(g) ≈ 盐(g) / 2.5 */
+    let sodium = num(n.sodium_100g);
+    if(!sodium) sodium = num(n.salt_100g) / 2.5;
     return {
       kcal: Math.round(kcal),
       protein: Math.round(num(n.proteins_100g) * 10) / 10,
       fat: Math.round(num(n.fat_100g) * 10) / 10,
       carbs: Math.round(num(n.carbohydrates_100g) * 10) / 10,
       fiber: Math.round(num(n.fiber_100g) * 10) / 10,
-      sodiumMg: Math.round(num(n.sodium_100g) * 1000)
+      sodiumMg: Math.round(sodium * 1000)
     };
+  }
+  /* Open Food Facts 查询结果缓存（localStorage，7 天有效，最多 40 条）：减少重复的外部请求与超时 */
+  const OFF_CACHE_KEY = 'menu-off-cache-v1';
+  const OFF_CACHE_TTL = 7 * 24 * 3600 * 1000;
+  const OFF_CACHE_MAX = 40;
+  function offCacheGet(url){
+    try{
+      const raw = localStorage.getItem(OFF_CACHE_KEY);
+      if(!raw) return null;
+      const obj = JSON.parse(raw) || {};
+      const hit = obj[url];
+      if(!hit || !hit.at || Date.now() - hit.at > OFF_CACHE_TTL || !hit.data) return null;
+      return hit.data;
+    }catch(e){ return null; }
+  }
+  function offCacheSet(url, data){
+    try{
+      const raw = localStorage.getItem(OFF_CACHE_KEY);
+      let obj = raw ? (JSON.parse(raw) || {}) : {};
+      obj[url] = { at:Date.now(), data };
+      const keys = Object.keys(obj);
+      if(keys.length > OFF_CACHE_MAX){
+        keys.sort((a, b)=>(obj[a].at || 0) - (obj[b].at || 0));
+        keys.slice(0, keys.length - OFF_CACHE_MAX).forEach(k=>{ delete obj[k]; });
+      }
+      localStorage.setItem(OFF_CACHE_KEY, JSON.stringify(obj));
+    }catch(e){}
   }
   let nutritionCandidates = [];
   function renderNutritionResults(){
@@ -215,10 +247,15 @@
     const box = $('#nutritionResults'); if(box) box.innerHTML = '<span class="hint">正在查询 Open Food Facts…</span>';
     try{
       const url = 'https://world.openfoodfacts.org/cgi/search.pl?search_terms=' + encodeURIComponent(term) + '&search_simple=1&action=process&json=1&page_size=8&fields=code,product_name,product_name_zh,brands,nutriments';
-      const data = await externalFetchJson(url);
+      let data = offCacheGet(url), fromCache = !!data;
+      if(!data){
+        /* 原生端连接 9s + 读取 12s，JS 超时放宽到 25s，避免原生还在重试 JS 已提前判超时 */
+        data = await externalFetchJson(url, 25000);
+        offCacheSet(url, data);
+      }
       const products = Array.isArray(data.products) ? data.products : [];
       nutritionCandidates = products.map(mapProduct).filter(p=>p.name && p.name !== '未命名');
-      apiRecord('nutrition', true, '搜索：' + term + '（' + nutritionCandidates.length + ' 条）');
+      apiRecord('nutrition', true, '搜索：' + term + '（' + nutritionCandidates.length + ' 条' + (fromCache ? '，缓存' : '') + '）');
       renderNutritionResults();
       if(!nutritionCandidates.length) toast('未找到结果，可尝试换关键词或手动录入');
     }catch(e){
@@ -234,7 +271,12 @@
     if(!apiEnabled('nutrition')){ toast('食材营养 API 已停用'); return; }
     const box = $('#nutritionResults'); if(box) box.innerHTML = '<span class="hint">正在查询条码…</span>';
     try{
-      const data = await externalFetchJson('https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(code) + '.json?fields=code,product_name,product_name_zh,brands,nutriments');
+      const url = 'https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(code) + '.json?fields=code,product_name,product_name_zh,brands,nutriments';
+      let data = offCacheGet(url);
+      if(!data){
+        data = await externalFetchJson(url, 25000);
+        if(data && Number(data.status) === 1 && data.product) offCacheSet(url, data);
+      }
       if(!data || Number(data.status) !== 1 || !data.product) throw new Error('未找到该条码');
       nutritionCandidates = [mapProduct(data.product)];
       apiRecord('nutrition', true, '条码：' + code);
@@ -301,7 +343,29 @@
     }
     return { grams:n };
   }
-  window.__menuNutritionTest = { parseIngredientGrams, countUnitGrams, ensureNutrition };
+  /* 食材名匹配本地营养库：精确同名最优先；其次「食材包含库名」按库名更长、多余字符更少优先；再其次「库名包含食材」 */
+  function bestNutritionMatch(iname){
+    const norm = s=>String(s||'').toLowerCase().replace(/\s+/g,'');
+    const b = norm(iname); if(!b) return null;
+    let best = null, bestScore = 0;
+    for(const x of state.nutritionLibrary){
+      const a = norm(x && x.name); if(!a) continue;
+      let score = 0;
+      if(a === b) score = 100000;
+      else if(b.includes(a)){
+        /* 库名出现在食材名里：词根越界越少越好；处于词尾（花生|油）比词头（鸡|蛋清）更可信 */
+        score = 2000 + a.length * 100 - (b.length - a.length);
+        if(b.endsWith(a)) score += 1500;
+        else if(b.startsWith(a)) score += 800;
+      }else if(a.includes(b)){
+        score = 500 + b.length * 100 - (a.length - b.length);
+        if(a.endsWith(b)) score += 200;
+      }
+      if(score > bestScore){ bestScore = score; best = x; }
+    }
+    return best;
+  }
+  window.__menuNutritionTest = { parseIngredientGrams, countUnitGrams, ensureNutrition, per100FromProduct, bestNutritionMatch };
   function estimateDish(){
     ensureNutrition();
     const dishId = $('#nutritionDish') && $('#nutritionDish').value;
@@ -315,8 +379,7 @@
     for(const ing of ings){
       const iname = String(ing && (ing.name || ing.ingredient) || '').trim();
       if(!iname) continue;
-      const norm = s=>String(s||'').toLowerCase().replace(/\s+/g,'');
-      const lib = state.nutritionLibrary.find(x=>{ const a=norm(x.name), b=norm(iname); return a && b && (a.includes(b) || b.includes(a)); });
+      const lib = bestNutritionMatch(iname);
       if(!lib){ unmatched.push(iname); continue; }
       const p = parseIngredientGrams(ing);
       if(p.grams == null){ uncounted.push(iname + '（' + p.reason + '）'); continue; }

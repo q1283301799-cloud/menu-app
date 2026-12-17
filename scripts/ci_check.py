@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""跨平台源码自检（GitHub Actions 与本地 Linux/macOS 均可运行）。
+
+覆盖：JS 语法（含 index.html 内联脚本）、Java 语法解析、版本号一致性、资源体积红线。
+不依赖 PowerShell，也不依赖 Android SDK。
+"""
+import glob
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ASSETS = os.path.join(ROOT, 'android', 'app', 'assets')
+errors = []
+
+
+def check(name, ok, detail=''):
+    print(('PASS ' if ok else 'FAIL ') + name + ((' | ' + str(detail)) if detail else ''))
+    if not ok:
+        errors.append(name)
+
+
+def node_check(source, suffix='.js'):
+    node = shutil.which('node')
+    if not node:
+        return None
+    with tempfile.NamedTemporaryFile('w', suffix=suffix, delete=False, encoding='utf-8') as f:
+        f.write(source)
+        path = f.name
+    try:
+        r = subprocess.run([node, '--check', path], capture_output=True, text=True)
+        return r.returncode == 0, r.stderr.strip()
+    finally:
+        os.unlink(path)
+
+
+def check_js():
+    index = open(os.path.join(ASSETS, 'index.html'), encoding='utf-8').read()
+    scripts = re.findall(r'<script>(.*?)</script>', index, re.S)
+    if shutil.which('node') is None:
+        check('JS syntax (node)', True, 'node not found, skipped')
+        return
+    bad = []
+    for i, s in enumerate(scripts):
+        res = node_check(s)
+        if res and not res[0]:
+            bad.append(f'inline#{i}: {res[1].splitlines()[-1] if res[1] else "error"}')
+    for name in ('menu-modules.js', 'api-center.js', 'potato-game.js'):
+        p = os.path.join(ASSETS, 'js', name)
+        if not os.path.exists(p):
+            bad.append(name + ' missing')
+            continue
+        res = node_check(open(p, encoding='utf-8').read())
+        if res and not res[0]:
+            bad.append(f'{name}: {res[1].splitlines()[-1] if res[1] else "error"}')
+    check('JS syntax', not bad, f'{len(scripts)} inline + 3 modules' + (' | ' + '; '.join(bad) if bad else ''))
+
+
+def check_java():
+    files = sorted(glob.glob(os.path.join(ROOT, 'android', 'app', 'src', '**', '*.java'), recursive=True))
+    try:
+        import javalang
+    except Exception:
+        check('Java syntax', True, 'javalang not installed, skipped')
+        return
+    bad = []
+    for p in files:
+        try:
+            javalang.parse.parse(open(p, encoding='utf-8').read())
+        except Exception as e:
+            bad.append(f'{os.path.basename(p)}: {e}')
+    check('Java syntax', not bad, f'{len(files)} files' + (' | ' + '; '.join(bad) if bad else ''))
+
+
+def check_versions():
+    man = open(os.path.join(ROOT, 'android', 'app', 'AndroidManifest.xml'), encoding='utf-8').read()
+    idx = open(os.path.join(ASSETS, 'index.html'), encoding='utf-8').read()
+    bld = open(os.path.join(ROOT, 'android', 'build.ps1'), encoding='utf-8-sig').read()
+    chg = open(os.path.join(ROOT, 'CHANGELOG.md'), encoding='utf-8-sig').read()
+    m_ver = re.search(r'android:versionName="([^"]+)"', man)
+    m_code = re.search(r'android:versionCode="([^"]+)"', man)
+    ver = m_ver.group(1) if m_ver else ''
+    code = m_code.group(1) if m_code else ''
+    problems = []
+    if not ver or not code:
+        problems.append('manifest version unreadable')
+    if f'--version-name {ver}' not in bld:
+        problems.append('build.ps1 version-name != ' + ver)
+    if f'--version-code {code}' not in bld:
+        problems.append('build.ps1 version-code != ' + code)
+    if f"const APP_VERSION_FALLBACK = '{ver}'" not in idx:
+        problems.append('APP_VERSION_FALLBACK != ' + ver)
+    if f"version:'{ver}'" not in idx:
+        problems.append('APP_CHANGELOG missing ' + ver)
+    if f'menu-modules.js?v={ver}' not in idx:
+        problems.append('menu-modules.js cache-buster != ' + ver)
+    if f'api-center.js?v={ver}' not in idx:
+        problems.append('api-center.js cache-buster != ' + ver)
+    if not re.search(r'(?m)^##\s*v' + re.escape(ver) + r'\b', chg):
+        problems.append('CHANGELOG.md missing v' + ver)
+    check('version consistency', not problems, f'{ver} ({code})' + (' | ' + '; '.join(problems) if problems else ''))
+
+
+def check_assets():
+    fonts = [p for p in glob.glob(os.path.join(ASSETS, 'fonts', '*'))
+             if os.path.splitext(p)[1].lower() in ('.woff2', '.ttf', '.otf')]
+    heavy = [p for p in glob.glob(os.path.join(ASSETS, '**', '*'), recursive=True)
+             if os.path.isfile(p) and os.path.getsize(p) > 2 * 1024 * 1024]
+    check('bundled font count <= 2', len(fonts) <= 2, f'{len(fonts)} font files')
+    check('no asset > 2MB', not heavy, ', '.join(os.path.basename(p) for p in heavy))
+
+
+if __name__ == '__main__':
+    check_js()
+    check_java()
+    check_versions()
+    check_assets()
+    print('CI CHECK ' + ('PASS' if not errors else 'FAIL: ' + ', '.join(errors)))
+    sys.exit(0 if not errors else 1)

@@ -107,7 +107,7 @@
 - 更新签名校验使用 `GET_SIGNATURES` 兼容路径，待真机验证；如未来发布签名变更，需提供迁移说明。
 - 更新通道仅稳定版；不支持预发布通道。
 - API 日志仅保存在本机 `appCfg`，未上报。
-- 未实现全局请求取消、并发队列、断点续传。
+- 未实现全局请求取消、断点续传；同一 URL 的并发查询已在 v3.104 用回调队列串行化。
 
 ## 9. 测试结果（v3.102）
 
@@ -125,3 +125,14 @@
 - LocalServer 端口重试与 + 号安全解码；file:// 回退明确提示
 - 同 URL 外部查询并发队列
 - 测试：40 项回归 + 23 项模拟实机通过
+
+## 11. v3.105 加固与精简
+
+- 更新/外部查询：`openChecked` 手动跟随 HTTPS 重定向（≤5 跳），每跳复验协议与主机白名单；不再使用不校验跳转目标的 `setInstanceFollowRedirects(true)`
+- 更新白名单补全 `release-assets.githubusercontent.com`；外部查询 UA 升到 `MenuApp/3.105`
+- 营养查询：本地缓存 7 天/40 条（key `menu-off-cache-v1`）；JS 超时 25s 对齐原生 9s 连接 + 12s 读取；`energy_100g`(kJ) 与 `salt_100g` 回退换算
+- 营养估算匹配：精确同名 > 词尾包含 > 词头包含 > 普通包含 的评分规则
+- 设备同步：勾选自动上传但缺 WebDAV 密码时给出明确提示
+- 图片墙：>60 张时说明预览区仅显示前 60 张、保存全部为全部图片
+- 构建/发版：build.ps1 同时同步 `menu-modules.js` 与 `api-center.js` 的 `?v=`；新增 `scripts/ci_check.py` 与 `.github/workflows/ci.yml`
+- 测试：sim-test 23 项 + bugfix-regression 全部通过（见 tests/sim-device/README.md）

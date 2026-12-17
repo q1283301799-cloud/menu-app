@@ -661,11 +661,20 @@
     return appCfg.syncDeviceId;
   }
   let syncUploading = false;
+  let syncAutoWarned = false;
+  function syncAutoMissingPass(){
+    if(syncAutoWarned) return;
+    syncAutoWarned = true;
+    const st = $('#syncStatus');
+    if(st) st.textContent = '自动上传已开启，但 WebDAV 密码尚未填写（密码不保存，重启后需重填）；填好密码后每 5 分钟会自动上传快照。';
+  }
   function syncAutoUpload(){
     try{
       if(syncUploading) return;
+      if(!appCfg.syncAuto) return;
       const pass = $('#webdavPass') && $('#webdavPass').value || '';
-      if(!appCfg.syncAuto || pass.length < 6) return;
+      if(pass.length < 6){ syncAutoMissingPass(); return; }
+      syncAutoWarned = false;
       syncUpload({ auto:true });
     }catch(e){}
   }
@@ -925,7 +934,12 @@
   $('#syncUpload') && ($('#syncUpload').onclick = syncUpload);
   if($('#syncAuto')){
     $('#syncAuto').checked = !!appCfg.syncAuto;
-    $('#syncAuto').onchange = ()=>{ appCfg.syncAuto = $('#syncAuto').checked; saveCfg(); syncInfo(); };
+    $('#syncAuto').onchange = ()=>{
+      appCfg.syncAuto = $('#syncAuto').checked; saveCfg(); syncInfo();
+      if(appCfg.syncAuto && ($('#webdavPass') && $('#webdavPass').value || '').length < 6){
+        toast('自动上传已开启：请先填写 WebDAV 密码，否则不会自动上传');
+      }
+    };
     setInterval(syncAutoUpload, 300000);
   }
   $('#syncMerge') && ($('#syncMerge').onclick = syncMerge);
@@ -1537,6 +1551,7 @@
   window.mmRenderAll = renderAll;
   window.mmSyncUpload = syncUpload;
   window.mmGetSyncUploading = ()=>syncUploading;
+  window.mmSyncAutoUpload = syncAutoUpload;
   window.mmNormalizeDiaryEntry = normalizeDiaryEntry;
   window.mmBuildSchedule = buildSchedule;
   window.mmSaveDiaryPhotoData = saveDiaryPhotoData;

@@ -36,3 +36,7 @@ node_modules/
 # Keep the published release APK
 !release/
 !release/*.apk
+
+# Generated test artifacts
+tests/sim-device/artifacts/*.png
+tests/sim-device/artifacts/*.json

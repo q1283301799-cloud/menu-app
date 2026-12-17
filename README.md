@@ -8,13 +8,14 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.104**（versionCode 125）
+> 当前源码版本：**3.105**（versionCode 126）
 >
-> Release APK：[`release/menu-v3.61-arm64.apk`](release/menu-v3.61-arm64.apk)
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（已发布 v3.105，versionCode 126）
 >
-> SHA-256：`ea028334b0470411fc3053511702b2d06e3dbddd4d21c4581c6b7af1bbd4dbaa`
+> v3.105 arm64 SHA-256：`384c4d9f3ba2a2b37b8c7dc1f3537185e807704d46f4bd4598d868cee13d49d8`
+> v3.104 arm64 SHA-256：`46b2fa3932afebf069726a5ee1f49430d9f2ca020eb526fab974bd645e6ac1e0`
 >
-> 主包 arm64 约 10.17MB（内置 2 款中文字体）；32 位老设备用 `menu-v3.61-armv7.apk`；不确定架构用 `menu-v3.61-universal.apk`。内置音乐已移除，音乐包单独下载。
+> v3.105 安装包体积：arm64 8,890,589 字节、armv7 8,104,159 字节、universal 14,313,770 字节（内置 2 款中文字体）；32 位老设备用 armv7，不确定架构用 universal。内置音乐已移除，音乐包单独下载。
 
 ## 截图
 
@@ -333,7 +334,7 @@
 
 ## 下载安装
 
-1. 下载 [`release/menu-v3.61-arm64.apk`](release/menu-v3.61-arm64.apk)
+1. 下载 [GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases) 中的 `menu-v*-arm64.apk`（或 `release/` 目录内的同版安装包）
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载
@@ -405,7 +406,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 │  ├─ RELEASE_CHECKLIST.md
 │  └─ screenshots/
 ├─ release/
-│  ├─ menu-v3.61-arm64.apk
+│  ├─ menu-v3.104-arm64.apk / armv7 / universal（随 Release 发布，源码包不含）
 │  ├─ README.md
 │  └─ SHA256SUMS.txt
 ├─ CHANGELOG.md

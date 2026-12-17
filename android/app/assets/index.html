@@ -3920,7 +3920,7 @@ function renderImageWall(){
     });
   }
   const status = $('#imageWallStatus');
-  if(status) status.textContent = images.length ? '共 ' + images.length + ' 张图片' : '';
+  if(status) status.textContent = images.length ? ('共 ' + images.length + ' 张图片' + (images.length > 60 ? '（预览区显示前 60 张，「保存全部」会保存全部 ' + images.length + ' 张）' : '')) : '';
   updateImageWallDirInfo();
 }
 function blobToBase64(blob){
@@ -12250,7 +12250,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.104';
+const APP_VERSION_FALLBACK = '3.105';
 
 function getAppVersionKey(){
   let version = '';
@@ -12261,6 +12261,9 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.105', date:'2026-12-18', requireReConsent:false, summary:[
+    '更新/外部查询重定向逐跳校验白名单并补全 GitHub 资源域名；营养查询缓存与超时对齐、盐/能量字段回退、食材匹配精确优先；自动上传缺密码提示与图片墙计数说明' 
+  ]},
   { version:'3.104', date:'2026-12-18', requireReConsent:false, summary:[
     '合并 14 项修复：份量换算与估算取整、API 开关补全、营养库备份、更新下载清理/续装、LocalServer 重试与+号路径、并发查询队列' 
   ]},
@@ -14041,8 +14044,8 @@ function ensureTermsConsent(){
 })();
 
 </script>
-<script src="/js/menu-modules.js?v=3.99"></script>
-<script src="/js/api-center.js?v=3.102"></script>
+<script src="/js/menu-modules.js?v=3.105"></script>
+<script src="/js/api-center.js?v=3.105"></script>
 <script>
 (function(){
   window.__openMovedTool=function(id){

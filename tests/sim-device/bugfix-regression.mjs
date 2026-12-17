@@ -199,6 +199,24 @@ const gateRes = await ev(`(async()=>{ const r=await window.mmSyncUpload(); retur
 ok('WebDAV API disable blocks sync upload', gateRes && gateRes.ok === false && /停用/.test(String(gateRes.error||'')), JSON.stringify(gateRes));
 await ev(`(()=>{ appCfg.apiEnabled=Object.assign({},appCfg.apiEnabled,{webdav:true}); saveCfg(); return true; })()`);
 
+// ---------- v3.105: redirect whitelist, nutrition accuracy/cache, auto-upload hint, image wall count ----------
+ok('v3.105 HTTP redirects are re-validated hop by hop', /openChecked\(url, true, 8000, 8000/.test(javaSrc) && /openChecked\(url, false, 9000, 12000/.test(javaSrc) && /openChecked\(url, true, 15000, 60000/.test(javaSrc) && /c\.setInstanceFollowRedirects\(false\)/.test(javaSrc) && !/c\.setInstanceFollowRedirects\(true\)/.test(javaSrc) && /release-assets\.githubusercontent\.com/.test(javaSrc) && /code == 308/.test(javaSrc));
+
+const nut105 = await ev(`(()=>{ const t=window.__menuNutritionTest; if(!t || !t.per100FromProduct || !t.bestNutritionMatch) return null; const a=t.per100FromProduct({nutriments:{'energy_100g':1000,'salt_100g':2.5,proteins_100g:1}}); const b=t.per100FromProduct({nutriments:{'energy-kj_100g':418.4,'sodium_100g':0.5}}); const prev=state.nutritionLibrary; state.nutritionLibrary=[{id:'o',name:'油',per100:{kcal:899}},{id:'p',name:'花生',per100:{kcal:567}},{id:'ol',name:'橄榄油',per100:{kcal:884}},{id:'s',name:'盐',per100:{kcal:0,sodiumMg:39000}}]; const pick=n=>{const m=t.bestNutritionMatch(n); return m?m.name:null;}; const names={peanutOil:pick('花生油'),oliveOil:pick('橄榄油'),oil:pick('油'),salt:pick('食用盐'),none:pick('牛肉')}; state.nutritionLibrary=prev; return {a,b,names}; })()`);
+ok('nutrition falls back to energy_100g (kJ) and salt_100g', nut105 && nut105.a && nut105.a.kcal === 239 && nut105.a.sodiumMg === 1000 && nut105.b && nut105.b.kcal === 100 && nut105.b.sodiumMg === 500, JSON.stringify(nut105 && {a:nut105.a,b:nut105.b}));
+ok('nutrition name matcher prefers exact/suffix matches', nut105 && nut105.names.peanutOil === '油' && nut105.names.oliveOil === '橄榄油' && nut105.names.oil === '油' && nut105.names.salt === '盐' && nut105.names.none === null, JSON.stringify(nut105 && nut105.names));
+
+const cacheRes = await ev(`(async()=>{ localStorage.removeItem('menu-off-cache-v1'); let calls=0; const orig=window.fetch; window.fetch=async (u,o)=>{ if(String(u).includes('openfoodfacts.org/cgi/search.pl')){ calls++; return new Response(JSON.stringify({products:[{code:'105',product_name:'缓存燕麦',nutriments:{'energy-kcal_100g':370}}]}), {status:200,headers:{'content-type':'application/json'}}); } return orig(u,o); }; try{ await window.nutritionSearch('缓存测试'); await window.nutritionSearch('缓存测试'); }finally{ window.fetch=orig; } return {calls, rows: document.querySelectorAll('#nutritionResults [data-nut-add]').length, cached: !!localStorage.getItem('menu-off-cache-v1')}; })()`);
+ok('nutrition search caches OFF results and reuses them', cacheRes && cacheRes.calls === 1 && cacheRes.rows === 1 && cacheRes.cached === true, JSON.stringify(cacheRes));
+await ev(`localStorage.removeItem('menu-off-cache-v1')`);
+
+const autoWarn = await ev(`(()=>{ const st=document.querySelector('#syncStatus'); const old=st?st.textContent:''; const oldAuto=!!appCfg.syncAuto; if(st) st.textContent=''; appCfg.syncAuto=true; const p=document.querySelector('#webdavPass'); const oldPass=p?p.value:''; if(p) p.value=''; try{ if(window.mmSyncAutoUpload) window.mmSyncAutoUpload(); }catch(e){} const t=st?st.textContent:''; appCfg.syncAuto=oldAuto; if(p) p.value=oldPass; if(st) st.textContent=old; return t; })()`);
+ok('auto upload warns when WebDAV password is missing', /WebDAV 密码尚未填写/.test(String(autoWarn||'')), String(autoWarn).slice(0,120));
+
+const wallRes = await ev(`(()=>{ const old=state.wallImages; const arr=[]; for(let i=0;i<65;i++) arr.push('data:image/svg+xml;base64,'+btoa('P'+i)); state.wallImages=arr; renderImageWall(); const t=document.querySelector('#imageWallStatus')?.textContent||''; state.wallImages=old; renderImageWall(); return t; })()`);
+const wallNums = (String(wallRes).match(/\d+/g) || []).map(Number);
+ok('image wall status explains 60-item preview cap', /前 60 张/.test(String(wallRes)) && wallNums.length >= 3 && wallNums[0] > 60 && wallNums[0] === wallNums[wallNums.length-1], String(wallRes));
+
 ok('no runtime exceptions', errors.filter(e => !/mojo|net::ERR/i.test(e)).length === 0, errors.join(' | ').slice(0, 500));
 const report = { startedAt: new Date().toISOString(), results, errors };
 fs.writeFileSync(path.join(__dirname, 'artifacts', 'bugfix-report.json'), JSON.stringify(report, null, 2));
