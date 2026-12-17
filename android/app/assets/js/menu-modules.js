@@ -288,7 +288,11 @@
     const box = $('#schedDishPick');
     if(!box) return;
     const dishes = state.dishes || [];
-    box.innerHTML = dishes.slice(0,80).map(d=>`<button type="button" class="mini ${schedSelected.has(d.id)?'on':''}" data-sched-dish="${esc(d.id)}">${esc(d.name)}</button>`).join('') || '<span class="hint">还没有菜品</span>';
+    if(schedSelected.size){
+      const validIds = new Set(dishes.map(d=>d.id));
+      Array.from(schedSelected).forEach(id=>{ if(!validIds.has(id)) schedSelected.delete(id); });
+    }
+    box.innerHTML = dishes.slice(0,80).map(d=>`<button type="button" class="mini ${schedSelected.has(d.id)?'on':''}" data-sched-dish="${esc(d.id)}" aria-pressed="${schedSelected.has(d.id)?'true':'false'}">${esc(d.name)}</button>`).join('') || '<span class="hint" style="margin:0">还没有菜品</span>';
     $$('#schedDishPick [data-sched-dish]').forEach(b=>b.onclick = ()=>{
       const id = b.dataset.schedDish;
       if(schedSelected.has(id)) schedSelected.delete(id);
@@ -297,12 +301,19 @@
         schedSelected.add(id);
       }
       renderSchedPicker();
-      const info = $('#schedInfo'); if(info) info.textContent = schedSelected.size ? '已选 ' + schedSelected.size + ' 道菜' : '未选择菜品';
+      syncSchedInfo();
     });
-    const info = $('#schedInfo'); if(info) info.textContent = schedSelected.size ? '已选 ' + schedSelected.size + ' 道菜' : '未选择菜品';
+    syncSchedInfo();
+  }
+  function syncSchedInfo(){
+    const info = $('#schedInfo'); if(!info) return;
+    const n = schedSelected.size;
+    info.textContent = n === 0 ? '未选择菜品（请选择 2–8 道菜）' : n === 1 ? '已选 1 道菜（至少再选 1 道）' : '已选 ' + n + ' 道菜，可点「生成调度」';
   }
   function buildSchedule(){
     if(schedSelected.size < 2){ toast('至少选择 2 道菜'); return; }
+    const curSession = state.cookingSession;
+    if(curSession && curSession.status !== 'done'){ toast('已有进行中的调度，请先打开「调度台」完成或取消'); openScheduler(); return; }
     const dishes = Array.from(schedSelected).map(id=>state.dishes.find(d=>d.id===id)).filter(Boolean);
     if(dishes.length < 2){ toast('有效菜品不足 2 道，请重新选择'); return; }
     // BUG-003: never create a zero-second schedule from dishes without usable steps.
@@ -341,9 +352,18 @@
     save();
     openScheduler();
   }
+  function schedElapsed(s, now){
+    if(!s) return 0;
+    if(s.status === 'running') return Math.max(0, Math.floor((now - s.startAt) / 1000));
+    if(s.status === 'paused') return Math.max(0, Math.floor(((s.pausedAt || now) - s.startAt) / 1000));
+    if(s.status === 'done') return Math.max(0, Number(s.totalSeconds) || 0);
+    return 0;
+  }
   function scheduleTaskState(t, now){
-    if(state.cookingSession.status !== 'running') return t.status;
-    const elapsed = Math.max(0, Math.floor((now - state.cookingSession.startAt) / 1000));
+    const s = state.cookingSession;
+    if(!s) return t.status || 'pending';
+    if(s.status === 'planned') return 'pending';
+    const elapsed = schedElapsed(s, now);
     if(elapsed >= t.endOffset) return 'done';
     if(elapsed >= t.offset) return 'running';
     return 'pending';
@@ -353,23 +373,31 @@
     const box = $('#schedTimeline');
     if(!s || !box) return;
     const now = Date.now();
-    const elapsed = s.status === 'running' ? Math.max(0, Math.floor((now - s.startAt) / 1000)) : 0;
-    box.innerHTML = s.tasks.map(t=>{
+    const elapsed = schedElapsed(s, now);
+    const ordered = s.tasks.slice().sort((a, b)=>(a.offset - b.offset) || (a.lane - b.lane));
+    box.innerHTML = ordered.map(t=>{
       const stateText = scheduleTaskState(t, now);
-      const label = stateText === 'done' ? '完成' : stateText === 'running' ? '进行中' : '等待';
+      const label = stateText === 'done' ? '完成' : stateText === 'running' ? (s.status === 'paused' ? '已暂停' : '进行中') : '等待';
       const remain = stateText === 'running' ? Math.max(0, t.endOffset - elapsed) : 0;
-      return `<div class="body-row">
+      return `<div class="body-row" style="${stateText==='running'?'border-radius:10px;padding-left:6px;background:var(--accent-soft)':stateText==='done'?'opacity:.62':''}">
         <span class="tag">${t.lane+1}号灶</span>
         <b>${esc(t.dishName)}</b>
         <span class="memo-meta">步骤 ${t.stepIndex+1} · ${Math.round(t.duration/60*10)/10} 分</span>
         <span class="sp"></span>
-        <span class="memo-meta">${stateText==='running' ? '剩 ' + fmtSchedule(remain) : label}</span>
+        <span class="memo-meta">${stateText==='running' ? (s.status === 'paused' ? '暂停 · 剩 ' + fmtSchedule(remain) : '剩 ' + fmtSchedule(remain)) : label}</span>
       </div>`;
     }).join('');
     const info = $('#schedTimelineInfo');
     if(info) info.textContent = s.status === 'running'
       ? '已进行 ' + fmtSchedule(elapsed) + ' / 预计 ' + fmtSchedule(s.totalSeconds)
-      : s.status === 'done' ? '已完成，日记草稿已生成' : '预计总时长 ' + fmtSchedule(s.totalSeconds);
+      : s.status === 'paused' ? '已暂停 · 已进行 ' + fmtSchedule(elapsed) + ' / 预计 ' + fmtSchedule(s.totalSeconds)
+      : s.status === 'done' ? '已完成（总时长 ' + fmtSchedule(s.totalSeconds) + '），日记草稿已生成'
+      : '预计总时长 ' + fmtSchedule(s.totalSeconds) + '；点「开始」开始计时';
+    const btn = $('#schedStartPause');
+    if(btn){
+      btn.textContent = s.status === 'running' ? '暂停' : s.status === 'paused' ? '继续' : s.status === 'done' ? '已完成' : '开始';
+      btn.disabled = s.status === 'done';
+    }
   }
   function fmtSchedule(sec){
     const s = Math.max(0, Math.round(Number(sec) || 0));
@@ -453,6 +481,19 @@
   });
 
   /* ---------------- recipe graph / explore ---------------- */
+  const ING_CANON = { '西红柿':'番茄', '马铃薯':'土豆', '洋芋':'土豆', '芫荽':'香菜' };
+  function normIngName(name){
+    const v = String(name == null ? '' : name).trim().toLowerCase().replace(/\s+/g, '');
+    return ING_CANON[v] || v;
+  }
+  function dishIngredients(d){
+    return (Array.isArray(d && d.ingredients) ? d.ingredients : []).map(i=>{
+      if(typeof i === 'string') return i.trim();
+      if(i && typeof i === 'object') return String(i.name || i.ingredient || i.food || '').trim();
+      return '';
+    }).filter(Boolean);
+  }
+  function dishTags(d){ return (d.tags || []).map(String); }
   function jaccard(a,b){
     const A = new Set(a), B = new Set(b);
     if(!A.size && !B.size) return 0;
@@ -460,10 +501,8 @@
     A.forEach(x=>{ if(B.has(x)) inter++; });
     return inter / (A.size + B.size - inter);
   }
-  function dishIngredients(d){ return (d.ingredients || []).map(i=>String(i.name || '').trim()).filter(Boolean); }
-  function dishTags(d){ return (d.tags || []).map(String); }
   function similarity(a,b){
-    const ing = jaccard(dishIngredients(a), dishIngredients(b));
+    const ing = jaccard(dishIngredients(a).map(normIngName), dishIngredients(b).map(normIngName));
     const tag = jaccard(dishTags(a), dishTags(b));
     const cat = a.cat && a.cat === b.cat ? 1 : 0;
     return 0.5 * ing + 0.3 * tag + 0.2 * cat;
@@ -471,20 +510,50 @@
   function renderGraphSelect(){
     const sel = $('#graphDish');
     if(!sel) return;
+    const prev = sel.value || '';
     sel.innerHTML = (state.dishes || []).map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('');
+    if(prev && (state.dishes || []).some(d=>d.id === prev)) sel.value = prev;
   }
-  function renderGraphResult(list, title){
+  function graphOpenDish(id){ if(typeof openDetail === 'function') openDetail(id); }
+  function renderGraphResult(list, title, d, emptyHint){
     const box = $('#graphResult');
     if(!box) return;
-    if(!list.length){ box.innerHTML = '<p class="hint" style="margin:10px 0">没有找到关联菜品</p>'; return; }
-    box.innerHTML = (title ? `<div class="backup-info">${esc(title)}</div>` : '') + list.map(x=>`<div class="body-row">
-      <b>${esc(x.name)}</b><span class="memo-meta">${esc(x.cat || '')}${x.score != null ? ' · 相似度 ' + Math.round(x.score*100) + '%' : ''}</span>
-      <span class="sp"></span>
-      <button class="mini" data-graph-open="${esc(x.id)}" type="button">查看</button>
-    </div>`).join('');
-    $$('#graphResult [data-graph-open]').forEach(b=>b.onclick = ()=>{ if(typeof openDetail === 'function') openDetail(b.dataset.graphOpen); });
+    const edges = (state.graphEdges || []).filter(e=>{
+      if(!d || !e) return false;
+      if(e.from === d.id) return true;
+      return !!e.toId && e.toId === d.id;
+    });
+    let html = '';
+    if(title) html += `<div class="backup-info">${esc(title)}</div>`;
+    let rows = 0;
+    rows += edges.length;
+    if(edges.length){
+      html += edges.map(e=>{
+        const isReverse = e.from !== d.id;
+        const openBtn = e.toId ? `<button class="mini" data-graph-open="${esc(e.toId)}" type="button">查看</button>` : '';
+        return `<div class="body-row"><span class="tag">${esc(isReverse ? (e.relation || '关联') + '（反向）' : (e.relation || '关联'))}</span><b>${esc(e.label || e.to || '')}</b><span class="sp"></span>${openBtn}<button class="mini danger" data-graph-del="${esc(e.id)}" type="button">删除</button></div>`;
+      }).join('');
+    }
+    if(list && list.length){
+      rows += list.length;
+      html += list.map(x=>{
+        const hit = x.__hit ? `<span class="memo-meta">命中：${esc(x.__hit)}</span>` : '';
+        const similar = x.score != null ? ' · 相似度 ' + Math.round(x.score*100) + '%' : '';
+        return `<div class="body-row">
+          <b>${esc(x.name)}</b><span class="memo-meta">${esc(x.cat || '')}${similar}</span>${hit}
+          <span class="sp"></span>
+          <button class="mini" data-graph-open="${esc(x.id)}" type="button">查看</button>
+        </div>`;
+      }).join('');
+    }
+    if(!rows) html += `<p class="hint" style="margin:10px 0">${esc(emptyHint || '没有找到关联菜品')}</p>`;
+    box.innerHTML = html;
+    $$('#graphResult [data-graph-open]').forEach(b=>b.onclick = ()=>graphOpenDish(b.dataset.graphOpen));
+    $$('#graphResult [data-graph-del]').forEach(b=>b.onclick = ()=>{
+      state.graphEdges = (state.graphEdges || []).filter(e=>e.id !== b.dataset.graphDel);
+      save(); exploreGraph(); toast('关系已删除');
+    });
   }
-
   function renderGraphCanvas(d, related){
     const canvas = $('#graphCanvas');
     if(!canvas || !d) return;
@@ -505,69 +574,78 @@
       ctx.fillStyle='rgba(128,128,128,.95)'; ctx.font='9px sans-serif'; ctx.fillText(String(n.label).slice(0,8), n.x, n.y+18);
     });
   }
-  function renderGraphResult(list, title, d){
-    const box = $('#graphResult');
-    if(!box) return;
-    const manual = d ? (state.graphEdges || []).filter(e=>e.from === d.id) : [];
-    let html = '';
-    if(title) html += `<div class="backup-info">${esc(title)}</div>`;
-    if(manual.length){
-      html += manual.map(e=>`<div class="body-row"><span class="tag">${esc(e.relation)}</span><b>${esc(e.label)}</b><span class="sp"></span><button class="mini danger" data-graph-del="${esc(e.id)}" type="button">删除</button></div>`).join('');
-    }
-    if(!list.length && !manual.length){ html += '<p class="hint" style="margin:10px 0">没有找到关联菜品</p>'; }
-    else{
-      html += list.map(x=>`<div class="body-row">
-        <b>${esc(x.name)}</b><span class="memo-meta">${esc(x.cat || '')}${x.score != null ? ' · 相似度 ' + Math.round(x.score*100) + '%' : ''}</span>
-        <span class="sp"></span>
-        <button class="mini" data-graph-open="${esc(x.id)}" type="button">查看</button>
-      </div>`).join('');
-    }
-    box.innerHTML = html;
-    $$('#graphResult [data-graph-open]').forEach(b=>b.onclick = ()=>{ if(typeof openDetail === 'function') openDetail(b.dataset.graphOpen); });
-    $$('#graphResult [data-graph-del]').forEach(b=>b.onclick = ()=>{
-      state.graphEdges = (state.graphEdges || []).filter(e=>e.id !== b.dataset.graphDel);
-      save(); exploreGraph(); toast('关系已删除');
-    });
-  }
   function openGraphRelation(){
     const id = $('#graphDish') && $('#graphDish').value;
     const d = (state.dishes || []).find(x=>x.id===id);
-    if(!d) return;
+    if(!d){ toast('请先选择菜品'); return; }
     openModal(`<h3>添加菜品关系</h3>
       <label>当前菜品<input type="text" value="${esc(d.name)}" disabled></label>
       <label>关系类型<select id="graphRelType">
         <option value="使用食材">使用食材</option><option value="替代食材">替代食材</option>
         <option value="相似菜品">相似菜品</option><option value="同菜系">同菜系</option><option value="同技法">同技法</option>
       </select></label>
-      <label>目标<input type="text" id="graphRelTarget" maxlength="50" placeholder="食材/菜品/技法名称"></label>
+      <label>目标<input type="text" id="graphRelTarget" maxlength="50" placeholder="食材/菜品/技法名称；填已有菜名会自动双向关联"></label>
       <p class="hint">手动关系只用于本机探索，不会改变菜品原始食材数据。</p>
       <div class="actions"><button class="btn" onclick="closeModal()" type="button">取消</button><button class="btn primary" id="graphRelSave" type="button">保存</button></div>`);
     $('#graphRelSave').onclick = ()=>{
       const label = $('#graphRelTarget').value.trim();
       if(!label){ toast('请输入目标'); return; }
       state.graphEdges = state.graphEdges || [];
-      state.graphEdges.push({ id:uidSafe(), from:d.id, to:label, label, relation:$('#graphRelType').value, createdAt:Date.now() });
+      const relation = $('#graphRelType').value;
+      const target = (state.dishes || []).find(x=>x.id !== d.id && String(x.name || '').trim().toLowerCase() === label.toLowerCase());
+      const dup = state.graphEdges.some(e=>e && e.from === d.id && ((target && e.toId === target.id) || (!target && String(e.label || '').toLowerCase() === label.toLowerCase() && e.relation === relation)));
+      if(dup){ toast('这条关系已经存在'); return; }
+      state.graphEdges.push({ id:uidSafe(), from:d.id, to:label, label: target ? target.name : label, relation, toId: target ? target.id : '', createdAt:Date.now() });
       if(state.graphEdges.length > 1000) state.graphEdges = state.graphEdges.slice(-1000);
-      save(); closeModal(); exploreGraph(); toast('关系已添加');
+      save(); closeModal(); exploreGraph(); toast(target ? ('已关联「' + target.name + '」（双向）') : '关系已添加');
     };
   }
 
   function exploreGraph(){
     const id = $('#graphDish') && $('#graphDish').value;
     const d = (state.dishes || []).find(x=>x.id===id);
-    if(!d) return;
-    const list = (state.dishes || []).filter(x=>x.id !== d.id).map(x=>({ ...x, score:similarity(d,x) })).filter(x=>x.score > 0.12).sort((a,b)=>b.score-a.score).slice(0,10);
-    renderGraphResult(list, '与「' + d.name + '」相关', d);
-    renderGraphCanvas(d, list);
+    if(!d){ renderGraphResult([], '', null, '还没有菜品，先去添加菜品吧'); return; }
+    const linked = new Set((state.graphEdges || []).filter(e=>e && ((e.from === d.id && e.toId) || e.toId === d.id)).map(e=>e.from === d.id ? e.toId : e.from));
+    const list = (state.dishes || []).filter(x=>x.id !== d.id).map(x=>({ ...x, score:similarity(d,x) })).filter(x=>x.score > 0.12 || linked.has(x.id)).sort((a,b)=>b.score-a.score).slice(0,10);
+    renderGraphResult(list, '与「' + d.name + '」相关（' + list.length + ' 道）', d, '暂无相似菜品：可在菜品里补充食材/标签，或点下方「添加关系」手动关联');
+    renderGraphCanvas(d, list.slice(0,6));
+  }
+  function graphQueryTerms(q){
+    const parts = String(q || '').toLowerCase().replace(/[，,、;；\/]+/g,' ').split(/\s+/).map(x=>x.trim()).filter(Boolean);
+    const out = [];
+    parts.forEach(p=>{
+      let set = [p];
+      try{ if(typeof searchTerms === 'function') set = set.concat(searchTerms(p)); }catch(e){}
+      out.push(Array.from(new Set(set.map(x=>String(x).toLowerCase()))));
+    });
+    return out;
   }
   function searchGraphIngredient(){
-    const q = ($('#graphIngredient') && $('#graphIngredient').value || '').trim().toLowerCase();
-    if(!q){ renderGraphResult([], ''); return; }
-    const list = (state.dishes || []).filter(d=>dishIngredients(d).some(n=>n.toLowerCase().includes(q)));
-    renderGraphResult(list, '含「' + q + '」的菜品', (state.dishes||[]).find(x=>x.id===$('#graphDish')?.value));
+    const raw = String(($('#graphIngredient') && $('#graphIngredient').value) || '').trim();
+    const terms = graphQueryTerms(raw);
+    if(!terms.length){
+      renderGraphResult([], '按食材找菜品', null, '请输入食材名，例如：番茄、鸡蛋、土豆（多个食材用空格分开）');
+      return;
+    }
+    const list = [];
+    (state.dishes || []).forEach(d=>{
+      const ings = dishIngredients(d);
+      const norm = ings.map(normIngName);
+      const hits = [];
+      const allMatch = terms.every(aliases=>{
+        const idx = norm.findIndex(n=>aliases.some(a=>n.includes(a)));
+        if(idx >= 0){ if(!hits.includes(ings[idx])) hits.push(ings[idx]); return true; }
+        return false;
+      });
+      if(allMatch) list.push({ ...d, __hit: hits.join('、') });
+    });
+    renderGraphResult(list, '含「' + raw + '」的菜品（' + list.length + ' 道）', null,
+      '没有含「' + raw + '」的菜品。可检查菜品的食材写法，或换同义词试试（番茄/西红柿、土豆/马铃薯、香菜/芫荽）。');
   }
   $('#graphExplore') && ($('#graphExplore').onclick = exploreGraph);
+  $('#graphDish') && ($('#graphDish').onchange = exploreGraph);
   $('#graphSearch') && ($('#graphSearch').onclick = searchGraphIngredient);
+  $('#graphIngredient') && $('#graphIngredient').addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); searchGraphIngredient(); } });
   $('#graphAddRelation') && ($('#graphAddRelation').onclick = openGraphRelation);
 
   /* ---------------- diet analytics ---------------- */
@@ -912,23 +990,37 @@
       const text = new TextDecoder().decode(base64ToArrayBuffer(res.data));
       const remote = JSON.parse(await decryptTextWithPassword(JSON.parse(text), pass));
       await verifyBackupIntegrity(remote);
-      const ok = await confirmDanger('合并同步', '将把云端中本机不存在的记录合并进来，同 ID 冲突时保留本机版本。确定继续？', '合并');
+      const mediaCount = Array.isArray(remote.mediaFiles) ? remote.mediaFiles.length : 0;
+      const ok = await confirmDanger('合并同步', '将把云端中本机不存在的记录合并进来，同 ID 冲突时保留本机版本' + (mediaCount ? '；并恢复云端打包的 ' + mediaCount + ' 个媒体（图片/视频等）' : '') + '。确定继续？', '合并');
       if(!ok) return;
       let added = 0;
+      let mediaInfo = null;
+      if(mediaCount && typeof window.__menuRestoreMediaFiles === 'function'){
+        toast('正在恢复云端媒体（' + mediaCount + ' 个）…');
+        try{ mediaInfo = await window.__menuRestoreMediaFiles(remote.mediaFiles); }catch(e){ log.warn('恢复云端媒体失败: ' + (e.message||e)); }
+      }
+      if(Array.isArray(remote.booksContent)){
+        for(const b of remote.booksContent){ try{ if(b && b.id && typeof window.putBookContent === 'function') await window.putBookContent(b.id, b.content, b.name); }catch(e){} }
+      }
+      if(Array.isArray(remote.musicContent)){
+        for(const m of remote.musicContent){ try{ if(m && m.id && typeof window.putMusicData === 'function') await window.putMusicData(m.id, window.base64ToArrayBuffer(m.data), m.name); }catch(e){} }
+      }
       const mergeList = (key, remoteList)=>{
         if(!Array.isArray(remoteList)) return;
         if(!Array.isArray(state[key])) state[key] = [];
         const ids = new Set(state[key].map(x=>x && x.id).filter(Boolean));
         remoteList.forEach(x=>{ if(x && x.id && !ids.has(x.id)){ state[key].push(x); ids.add(x.id); added++; } });
       };
-      ['dishes','memos','diary','pantry','profiles','books','music'].forEach(k=>mergeList(k, remote[k]));
+      ['dishes','memos','diary','pantry','profiles','books','music','wallImages','cookHistory','leftovers','nutritionLibrary','tagGroups','graphEdges'].forEach(k=>mergeList(k, remote[k]));
       if(remote.body && remote.body.records && state.body){
         const keys = new Set((state.body.records||[]).map(r=>r.memberId+'|'+r.date));
         (remote.body.records||[]).forEach(r=>{ const k=r.memberId+'|'+r.date; if(!keys.has(k)){ state.body.records.push(r); keys.add(k); added++; } });
       }
+      if(typeof window.__menuNormalizeMediaUrls === 'function') window.__menuNormalizeMediaUrls(new Set((mediaInfo && mediaInfo.videoNames) || []));
       save(); if(typeof renderDishes==='function') renderDishes(); if(typeof renderMemos==='function') renderMemos(); if(typeof renderBody==='function') renderBody(); renderDiary();
+      try{ if(typeof renderAll === 'function') renderAll(); }catch(e){}
       appCfg.syncLastAt = Date.now(); saveCfg(); syncInfo();
-      toast('合并完成：新增 ' + added + ' 条记录');
+      toast('合并完成：新增 ' + added + ' 条记录' + (mediaInfo ? '，恢复媒体 ' + mediaInfo.restored + ' 个' + (mediaInfo.failed ? '（失败 ' + mediaInfo.failed + '）' : '') : ''));
     }catch(e){ toast('合并同步失败：' + (e.message||e)); }
   }
   $('#syncUpload') && ($('#syncUpload').onclick = syncUpload);
@@ -996,6 +1088,10 @@
   }
 
   /* ---------------- restored UI modules ---------------- */
+  function tagHas(dish, key, t){
+    if(!dish || !Array.isArray(dish.tags)) return false;
+    return dish.tags.includes(key) || dish.tags.includes(t);
+  }
   function renderTagManager(){
     const box = $('#tagGroupsBox');
     if(!box) return;
@@ -1006,28 +1102,67 @@
         { id:'scene', name:'场景', tags:['快手','下饭','宴客','早餐'] },
         { id:'style', name:'风格', tags:['家常','川味','粤式','西式'] }
       ];
+      save();
     }
     const sel = $('#tagDish');
-    if(sel) sel.innerHTML = (state.dishes||[]).map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('');
+    const prev = sel ? (sel.value || '') : '';
+    if(sel){
+      sel.innerHTML = (state.dishes||[]).map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('');
+      if(prev && (state.dishes||[]).some(d=>d.id === prev)) sel.value = prev;
+      sel.onchange = ()=>{ renderTagManager(); };
+    }
+    if(!(state.dishes||[]).length){
+      box.innerHTML = '<p class="hint" style="margin:10px 0">还没有菜品，请先到「菜品库」添加菜品后再打标签。</p>';
+      return;
+    }
     const dish = (state.dishes||[]).find(d=>d.id === (sel && sel.value));
-    box.innerHTML = state.tagGroups.map(g=>`<div class="body-row" style="align-items:flex-start;flex-wrap:wrap">
-      <b style="min-width:48px">${esc(g.name)}</b>
-      ${(g.tags||[]).map(t=>{ const key=g.name+'/'+t; const on=dish && (dish.tags||[]).includes(key);
-        return `<button class="mini ${on?'on':''}" data-tag-toggle="${esc(key)}" type="button">${esc(t)}</button>`; }).join('')}
-      <span class="sp"></span><button class="mini" data-tag-add="${esc(g.id)}" type="button">＋标签</button>
-    </div>`).join('') + '<div class="row" style="margin-top:6px"><button class="mini" id="tagManageDish" type="button">编辑所选菜品标签</button></div>';
+    box.innerHTML = state.tagGroups.map((g, gIdx)=>`<div class="body-row" style="align-items:flex-start;flex-wrap:wrap;gap:8px;margin:10px 0">
+      <b style="min-width:48px;padding-top:6px">${esc(g.name)}</b>
+      <div class="tag-pick" style="flex:1;min-width:0">
+        ${(g.tags||[]).map((t, tIdx)=>{ const key=g.name+'/'+t; const on=dish && tagHas(dish, key, t);
+          return `<span class="tag-cell"><button class="mini ${on?'on':''}" data-tag-toggle="${esc(key)}" data-tag-name="${esc(t)}" type="button" aria-pressed="${on?'true':'false'}">${esc(t)}</button><button class="tag-x" data-tag-del-tag="${gIdx}|${tIdx}" type="button" aria-label="删除标签 ${esc(t)}">×</button></span>`; }).join('') || '<span class="hint" style="margin:0;padding-top:6px">暂无标签</span>'}
+        <button class="mini" data-tag-add="${esc(g.id)}" type="button">＋标签</button>
+      </div>
+      <button class="mini danger" data-tag-del-group="${gIdx}" type="button">删组</button>
+    </div>`).join('') +
+      `<div class="row" style="margin-top:6px"><button class="mini" id="tagManageDish" type="button">编辑所选菜品标签</button>${dish ? `<span class="memo-meta">当前：${esc(dish.name)}</span>` : ''}</div>`;
     box.querySelectorAll('[data-tag-toggle]').forEach(b=>b.onclick = ()=>{
-      const d=(state.dishes||[]).find(x=>x.id===(sel&&sel.value)); if(!d) return;
+      const d=(state.dishes||[]).find(x=>x.id===(sel&&sel.value)); if(!d){ toast('请先选择菜品'); return; }
       if(!Array.isArray(d.tags)) d.tags=[];
-      const key=b.dataset.tagToggle;
-      if(d.tags.includes(key)) d.tags=d.tags.filter(x=>x!==key); else d.tags.push(key);
+      const key=b.dataset.tagToggle, t=b.dataset.tagName || key.split('/').pop();
+      const wasOn = d.tags.includes(key) || d.tags.includes(t);
+      d.tags = d.tags.filter(x=>x !== key && x !== t);
+      if(!wasOn) d.tags.push(key);
       save(); renderTagManager(); if(typeof renderDishes==='function') renderDishes();
+      toast((wasOn ? '已移除：' : '已添加：') + key);
     });
     box.querySelectorAll('[data-tag-add]').forEach(b=>b.onclick = ()=>{
       const g=state.tagGroups.find(x=>x.id===b.dataset.tagAdd); if(!g) return;
       openModal(`<h3>添加标签 · ${esc(g.name)}</h3><label>标签名<input type="text" id="tagNewName" maxlength="12" placeholder="例如 微辣"></label>
         <div class="actions"><button class="btn" onclick="closeModal()" type="button">取消</button><button class="btn primary" id="tagNewSave" type="button">添加</button></div>`);
-      $('#tagNewSave').onclick=()=>{ const name=$('#tagNewName').value.trim(); if(!name){toast('请输入标签名');return;} if(!g.tags.includes(name)) g.tags.push(name); save(); closeModal(); renderTagManager(); toast('标签已添加'); };
+      $('#tagNewSave').onclick=()=>{ const name=$('#tagNewName').value.trim(); if(!name){toast('请输入标签名');return;} if(name.includes('/')){toast('标签名不能包含 /');return;} if(g.tags.includes(name)){toast('标签已存在');return;} g.tags.push(name); save(); closeModal(); renderTagManager(); toast('标签已添加'); };
+    });
+    box.querySelectorAll('[data-tag-del-tag]').forEach(b=>b.onclick = async ()=>{
+      const [gi, ti] = String(b.dataset.tagDelTag).split('|').map(Number);
+      const g = state.tagGroups[gi]; if(!g) return;
+      const t = g.tags[ti]; if(t == null) return;
+      const key = g.name + '/' + t;
+      const sure = await confirmDanger('删除标签', '将删除标签「' + key + '」，并同时从所有菜品中移除。确定继续？', '删除');
+      if(!sure) return;
+      g.tags.splice(ti, 1);
+      (state.dishes||[]).forEach(d=>{ if(d && Array.isArray(d.tags)) d.tags = d.tags.filter(x=>x !== key && x !== t); });
+      save(); renderTagManager(); if(typeof renderDishes==='function') renderDishes(); toast('标签已删除');
+    });
+    box.querySelectorAll('[data-tag-del-group]').forEach(b=>b.onclick = async ()=>{
+      const gi = Number(b.dataset.tagDelGroup);
+      const g = state.tagGroups[gi]; if(!g) return;
+      const sure = await confirmDanger('删除标签组', '将删除「' + g.name + '」组及其 ' + (g.tags||[]).length + ' 个标签，并同步从菜品中移除对应标签。确定继续？', '删除');
+      if(!sure) return;
+      const keys = new Set((g.tags||[]).map(t=>g.name + '/' + t));
+      const bare = new Set(g.tags||[]);
+      (state.dishes||[]).forEach(d=>{ if(d && Array.isArray(d.tags)) d.tags = d.tags.filter(x=>!keys.has(x) && !bare.has(x)); });
+      state.tagGroups.splice(gi, 1);
+      save(); renderTagManager(); if(typeof renderDishes==='function') renderDishes(); toast('标签组已删除');
     });
     const manage=$('#tagManageDish');
     if(manage) manage.onclick=()=>{
@@ -1041,7 +1176,7 @@
   $('#tagAddGroup') && ($('#tagAddGroup').onclick = ()=>{
     openModal(`<h3>新建标签组</h3><label>组名<input type="text" id="tagGroupName" maxlength="12" placeholder="例如 辣度"></label>
       <div class="actions"><button class="btn" onclick="closeModal()" type="button">取消</button><button class="btn primary" id="tagGroupSave" type="button">创建</button></div>`);
-    $('#tagGroupSave').onclick=()=>{ const name=$('#tagGroupName').value.trim(); if(!name){toast('请输入组名');return;} state.tagGroups.push({id:uidSafe(),name,tags:[]}); save(); closeModal(); renderTagManager(); toast('标签组已创建'); };
+    $('#tagGroupSave').onclick=()=>{ const name=$('#tagGroupName').value.trim(); if(!name){toast('请输入组名');return;} if(name.includes('/')){toast('组名不能包含 /');return;} if(state.tagGroups.some(g=>g.name===name)){toast('该标签组已存在');return;} state.tagGroups.push({id:uidSafe(),name,tags:[]}); save(); closeModal(); renderTagManager(); toast('标签组已创建'); };
   });
 
   function renderMemoTodos(){
@@ -1111,16 +1246,33 @@
   function renderCookWall(){
     const grid=$('#cookWallGrid'); if(!grid) return;
     const all=collectCookWall(); const list=cookWallFilter==='all'?all:all.filter(x=>x.type===cookWallFilter);
-    $$('#cookWallCard [data-cook-wall-filter]').forEach(b=>b.classList.toggle('on',b.dataset.cookWallFilter===cookWallFilter));
+    $$('#cookWallCard [data-cook-wall-filter]').forEach(b=>{ const on=b.dataset.cookWallFilter===cookWallFilter; b.classList.toggle('on',on); b.setAttribute('aria-pressed', on?'true':'false'); });
     const count=$('#cookWallCount'); if(count) count.textContent=list.length?list.length+' 张':'';
-    if(!list.length){ grid.innerHTML='<div class="cook-wall-empty">还没有图片。可在日记里添加成品照片、给菜品添加图片，或点右上角「上传图片」。</div>'; return; }
+    if(!list.length){
+      const emptyText = all.length ? '当前分类下没有图片，点「全部」查看其它图片。' : '还没有图片。可在日记里添加成品照片、给菜品添加图片，或点右上角「上传图片」。';
+      grid.innerHTML='<div class="cook-wall-empty">'+emptyText+'</div>'; return;
+    }
     grid.innerHTML=list.map((item,i)=>`<button type="button" data-cook-wall="${i}" title="${esc(item.name)}"><img src="${esc(item.url)}" alt="${esc(item.name)}" loading="lazy" decoding="async"></button>`).join('');
     grid.querySelectorAll('[data-cook-wall]').forEach(b=>b.onclick=()=>{ const item=list[Number(b.dataset.cookWall)]; if(item&&typeof previewWallImage==='function') previewWallImage(item); });
-    $$('#cookWallCard [data-cook-wall-filter]').forEach(b=>b.onclick=()=>{ cookWallFilter=b.dataset.cookWallFilter; renderCookWall(); });
   }
   function updateCookWallDir(){ const el=$('#cookWallDirInfo'); if(el) el.textContent=nativeFolders.image?'保存到：'+nativeFolders.image:'未选择保存文件夹（将保存到系统下载目录）'; }
+  window.mmUpdateCookWallDir = updateCookWallDir;
+  $$('#cookWallCard [data-cook-wall-filter]').forEach(b=>b.onclick=()=>{ cookWallFilter=b.dataset.cookWallFilter; renderCookWall(); });
   $('#cookWallPick') && ($('#cookWallPick').onclick=()=>{ if(typeof hasNativeFolderApi==='function'&&hasNativeFolderApi()){try{AndroidBridge.pickFolder('image');}catch(e){toast('无法选择文件夹');}}else toast('当前环境不支持选择文件夹'); });
-  $('#cookWallSaveAll') && ($('#cookWallSaveAll').onclick=async()=>{ const list=collectCookWall().filter(x=>cookWallFilter==='all'||x.type===cookWallFilter); if(!list.length){toast('没有可保存的照片');return;} let ok=0; for(const item of list){try{if(await saveWallImage(item,true))ok++;}catch(e){}} toast('已保存 '+ok+' / '+list.length+' 张'); });
+  $('#cookWallSaveAll') && ($('#cookWallSaveAll').onclick=async()=>{
+    const btn = $('#cookWallSaveAll'); if(btn && btn.disabled) return;
+    const list=collectCookWall().filter(x=>cookWallFilter==='all'||x.type===cookWallFilter);
+    if(!list.length){toast('没有可保存的照片');return;}
+    if(btn) btn.disabled = true;
+    let ok=0;
+    try{
+      for(let i=0;i<list.length;i++){
+        if(btn) btn.textContent = '保存中 ' + (i+1) + '/' + list.length;
+        try{ if(await saveWallImage(list[i],true)) ok++; }catch(e){}
+      }
+    }finally{ if(btn){ btn.disabled=false; btn.textContent='全部保存'; } }
+    toast('已保存 '+ok+' / '+list.length+' 张');
+  });
 
 
   $('#wallUpload') && ($('#wallUpload').onclick=()=>{ const f=$('#wallFile'); if(f) f.click(); });
@@ -1134,6 +1286,7 @@
       catch(err){ failed++; log.warn('图片墙上传失败: '+(err.message||err)); }
     }
     if(state.wallImages.length>200) state.wallImages=state.wallImages.slice(-200);
+    if(added){ cookWallFilter = 'upload'; }
     save(); renderCookWall(); renderDataSafety();
     if(typeof renderImageWall==='function') renderImageWall();
     toast(added ? ('已加入图片墙 ' + added + ' 张' + (failed ? '，失败 ' + failed + ' 张' : '')) : '图片保存失败，请重试');

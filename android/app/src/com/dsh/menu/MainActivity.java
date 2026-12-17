@@ -1770,7 +1770,7 @@ public class MainActivity extends Activity {
                     ContentValues cv = new ContentValues();
                     cv.put(MediaStore.MediaColumns.DISPLAY_NAME, safe);
                     cv.put(MediaStore.MediaColumns.MIME_TYPE,
-                            isJson ? "application/json" : "application/octet-stream");
+                            isJson ? "application/json" : mimeFor(safe));
                     cv.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
                     Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
                     if (uri == null) throw new RuntimeException("无法创建文件");
@@ -2739,8 +2739,11 @@ public class MainActivity extends Activity {
                 int idx = url == null ? -1 : url.indexOf("/media/");
                 if (idx < 0) return;
                 String name = url.substring(idx + 7);
+                if (name.startsWith("videos/")) name = name.substring("videos/".length());
                 if (!name.matches("[A-Za-z0-9._-]+")) return;
-                new File(mediaDir, name).delete();
+                File f = new File(mediaDir, name);
+                if (!f.exists()) f = new File(new File(mediaDir, "videos"), name);
+                f.delete();
             } catch (Exception ignored) {
             }
         }
@@ -2928,7 +2931,7 @@ public class MainActivity extends Activity {
             new Thread(new Runnable() {
                 public void run() {
                     try {
-                        java.net.HttpURLConnection c = openChecked(url, false, 9000, 12000, "MenuApp/3.105 (Android)", "application/json", "不允许的外部服务地址");
+                        java.net.HttpURLConnection c = openChecked(url, false, 9000, 12000, "MenuApp/3.106 (Android)", "application/json", "不允许的外部服务地址");
                         int code = c.getResponseCode();
                         java.io.InputStream is = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
                         java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
@@ -3261,7 +3264,7 @@ public class MainActivity extends Activity {
         public boolean restoreMediaFile(final String folder, final String name, final String base64) {
             try {
                 String f = folder == null ? "images" : folder;
-                if (!f.matches("images|videos|audio|documents")) return false;
+                if (!f.matches("images|videos|audio|documents|pdfbooks/[A-Za-z0-9._-]{1,64}")) return false;
                 String safe = new File(name == null ? "" : name).getName();
                 if (safe.isEmpty() || !safe.matches("[A-Za-z0-9._-]+")) return false;
                 byte[] bytes = Base64.decode(base64 == null ? "" : base64, Base64.DEFAULT);

@@ -136,3 +136,13 @@
 - 图片墙：>60 张时说明预览区仅显示前 60 张、保存全部为全部图片
 - 构建/发版：build.ps1 同时同步 `menu-modules.js` 与 `api-center.js` 的 `?v=`；新增 `scripts/ci_check.py` 与 `.github/workflows/ci.yml`
 - 测试：sim-test 23 项 + bugfix-regression 全部通过（见 tests/sim-device/README.md）
+
+## 12. v3.106 五大功能修复
+
+- 菜谱探索：按食材找菜品支持同义词规范化（番茄/西红柿、土豆/马铃薯/洋芋、香菜/芫荽）与多食材（全部命中）；回车即搜；`#graphDish` 绑定 onchange 且保留选中；手动关联写入 `toId` 并双向展示/删除；空态与无命中给出明确提示；相似度按规范化食材计算
+- 两级标签：补齐 `.mini.on` 等样式使已选态可见；切换菜品保留选择；`组/标签` 与旧版裸标签互通；新增删除标签/删除标签组（确认后清理全部菜品）；新增标签校验格式与重名
+- 烹饪展示墙：筛选按钮在模块加载时一次性绑定（空墙也能点）；上传成功自动切到「我上传的」；「全部保存」禁点防连发并显示 `保存中 i/N`，文件名追加序号防同秒重名；选目录后刷新 `#cookWallDirInfo`；空态区分「当前分类无图」与「还没有图片」
+- 网盘/完整备份：`backupPhotoName` 识别根目录视频 `/media/v_xxx.mp4`；单文件上限提升到 32MB（总量 80MB）；备份摘要（含视频数/跳过原因）回显到网盘页；PDF 图片书逐页（≤500 页）纳入媒体清单并在恢复时写回 `pdfbooks/<pdfId>/`；不再丢弃 `pdf-images` 书籍、不再截断书籍正文；补全 `diet` 与回收站照片/视频；恢复后视频重写到 `/media/videos/` 并归一化本机媒体 URL 到当前 origin；WebDAV 合并模式恢复媒体/书库/音乐与扩展列表
+- 并行烹饪调度：新增 `schedElapsed` 统一计算进度（暂停不再归零、完成态所有任务显示完成）；时间轴按 start offset 排序并高亮进行中；按钮文字/禁用随状态同步；存在未完成调度时阻止覆盖；选菜提示与残留选择清理
+- Java：`restoreMediaFile` 支持 `pdfbooks/<id>` 子目录；`deleteVideo` 兼容 `videos/` 前缀；`saveFile` 的 MediaStore MIME 改用 `mimeFor`
+- 测试：sim-test 23 项 + bugfix-regression 71 项（新增 19 项 v3.106 断言）全部通过；ci_check PASS

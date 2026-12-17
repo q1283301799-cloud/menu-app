@@ -467,6 +467,13 @@ body.reader-open{overflow:hidden}
 [data-theme="dark"] .mini{background:#2a2a2a;color:#aaa}
 .mini:active{background:#eae9e5}
 [data-theme="dark"] .mini:active{background:#333}
+.mini.on{background:var(--accent);color:var(--on-accent);font-weight:600}
+.mini.danger{color:var(--danger)}
+.mini:disabled{opacity:.5;cursor:default}
+.tag-pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tag-cell{display:inline-flex;align-items:center;gap:2px}
+.tag-cell .tag-x{width:22px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--faint);font-size:12px;line-height:1;cursor:pointer;position:relative;z-index:3}
+.tag-cell .tag-x:active{background:var(--line)}
 .pills{display:flex;flex-wrap:wrap;gap:8px;position:relative;z-index:3}
 .pill{display:inline-flex;align-items:center;gap:6px;background:#f5f4f1;border-radius:9px;padding:6px 6px 6px 12px;font-size:13.5px;cursor:pointer;position:relative;z-index:3}
 [data-theme="dark"] .pill{background:#2a2a2a}
@@ -989,9 +996,10 @@ body.terms-blocked{overflow:hidden}
         <button class="btn sm" id="graphExplore" type="button">关联</button>
       </div>
       <div class="row" style="margin:0 0 8px">
-        <input type="search" id="graphIngredient" placeholder="按食材找菜品，如 番茄" style="flex:1">
+        <input type="search" id="graphIngredient" placeholder="按食材找菜品：番茄 / 空格分隔多个，如 番茄 鸡蛋" style="flex:1">
         <button class="btn sm" id="graphSearch" type="button">搜索</button>
       </div>
+      <p class="hint" id="graphHint" style="margin:0 0 8px">输入食材名后点搜索或按回车；支持同义词（番茄≈西红柿、土豆≈马铃薯）。</p>
       <canvas id="graphCanvas" class="body-chart" height="150"></canvas>
       <div class="row" style="margin:6px 0 0">
         <button class="btn sm" id="graphAddRelation" type="button">添加关系 / 替代食材</button>
@@ -1005,7 +1013,7 @@ body.terms-blocked{overflow:hidden}
         <span class="sp"></span>
         <button class="mini" id="tagAddGroup" type="button">＋组</button>
       </div>
-      <p class="hint" style="margin:0 0 8px">标签格式：组/标签，例如「口味/微辣」。选择菜品后点标签即可添加或移除。</p>
+      <p class="hint" style="margin:0 0 8px">标签格式：组/标签，例如「口味/微辣」。先选菜品，再点标签添加或移除（橙色为已选）；标签后的 × 可删除整个标签。</p>
       <div class="row" style="margin:0 0 8px">
         <select id="tagDish" style="flex:1"></select>
       </div>
@@ -3308,6 +3316,7 @@ try{
   state = clone(DEF);
   loadError = true;
 }
+try{ normalizeMediaStateUrls(null); }catch(e){}
 
 function prunePlans(){
   Object.keys(state.plans||{}).forEach(date=>{
@@ -3972,7 +3981,8 @@ async function saveWallImage(item, quiet){
   try{
     if(status) status.textContent = '正在处理：' + item.name;
     const payload = await imageUrlToPayload(item.url, item.name);
-    const fileName = safeImageName(item.name) + '_' + TimeUtil.nowFull() + '.' + payload.ext;
+    window.__wallSaveSeq = (window.__wallSaveSeq || 0) + 1;
+    const fileName = safeImageName(item.name) + '_' + TimeUtil.nowFull() + '_' + window.__wallSaveSeq + '.' + payload.ext;
     if(window.AndroidBridge && AndroidBridge.saveFileEx){
       AndroidBridge.saveFileEx(fileName, payload.base64, 'image');
       if(status) status.textContent = '已提交保存：' + fileName;
@@ -6930,6 +6940,7 @@ window.onNativeFolderPicked = function(kind, name){
   updateBookDirInfo();
   if(typeof updateMusicDirInfo === 'function') updateMusicDirInfo();
   if(typeof updateImageWallDirInfo === 'function') updateImageWallDirInfo();
+  if(typeof window.mmUpdateCookWallDir === 'function') window.mmUpdateCookWallDir();
   if(typeof updateFontDirInfo === 'function') updateFontDirInfo();
   if(typeof updateBodyDirInfo === 'function') updateBodyDirInfo();
   toast(name ? '已选择文件夹：' + name : '已取消文件夹选择');
@@ -7178,7 +7189,8 @@ function buildBackupData(){
     dishVersions: clone(state.dishVersions || {}),
     leftovers: clone(state.leftovers || []),
     wallImages: clone(state.wallImages || []),
-    nutritionLibrary: clone(state.nutritionLibrary || [])
+    nutritionLibrary: clone(state.nutritionLibrary || []),
+    diet: clone(state.diet || { allergens:[], avoid:[] })
   };
   if(backupCfg.includeMenu) data.plans = clone(state.plans);
   return data;
@@ -7207,7 +7219,22 @@ function backupMediaRefs(){
   add(state.wallImages, 'wall', '', '图片/图片墙');
   (state.dishes || []).forEach(d=>add(d && d.images, 'dish', d && d.id, '图片/菜品'));
   (state.dishes || []).forEach(d=>{ if(d && d.video && typeof d.video === 'object') add([d.video.url], 'dish-video', d.id, '视频/菜品'); });
-  (state.trash || []).forEach(d=>{ if(d && typeof d === 'object'){ const o = d.original || d.data || {}; add(o.images, 'trash', d.id || '', '图片/回收站'); } });
+  (state.trash || []).forEach(d=>{ if(d && typeof d === 'object'){ const o = d.original || d.data || {}; add(o.images, 'trash', d.id || '', '图片/回收站'); add(o.photos, 'trash', d.id || '', '图片/回收站'); if(o.video && typeof o.video === 'object') add([o.video.url], 'trash-video', d.id || '', '视频/回收站'); } });
+  /* PDF 图片书的每一页也纳入完整备份（恢复时写回 media/pdfbooks/<pdfId>/） */
+  (state.books || []).forEach(b=>{
+    if(!b || b.kind !== 'pdf-images' || !b.pdfId) return;
+    const base = b.pageBase || ('/media/pdfbooks/' + encodeURIComponent(b.pdfId) + '/page_');
+    const pages = Math.min(Math.max(0, Number(b.pageCount) || 0), 500);
+    const safeBookName = String(b.name || 'PDF').replace(/[\\/:*?"<>|]/g, '_').slice(0, 40);
+    for(let pg = 1; pg <= pages; pg++){
+      const padded = String(pg).padStart(4, '0');
+      const pageName = 'page_' + padded + '.jpg';
+      const url = location.origin + base + padded + '.jpg';
+      if(seen.has(url)) continue;
+      seen.add(url);
+      out.push({ url, module:'book-pdf', recordId:b.id, originalFolder:'文档/PDF书籍/' + safeBookName, name:pageName, folder:'pdfbooks/' + String(b.pdfId).replace(/[^A-Za-z0-9._-]/g, '_') });
+    }
+  });
   return out;
 }
 function backupPhotoRefs(){ return backupMediaRefs().map(x=>x.url); }
@@ -7220,7 +7247,7 @@ function backupPhotoName(url){
   try{
     const u = new URL(url, location.href);
     if(u.hostname !== '127.0.0.1' && u.hostname !== 'localhost') return '';
-    const m = u.pathname.match(/\/media\/(?:images|videos|audio|documents)\/([^/?#]+)$/);
+    const m = u.pathname.match(/\/media\/(?:(?:images|videos|audio|documents)\/)?([^/?#]+)$/);
     return m ? decodeURIComponent(m[1]) : '';
   }catch(e){ return ''; }
 }
@@ -7239,7 +7266,7 @@ async function buildFullBackupData(){
   data.createdAt = new Date().toISOString();
   data.scope = 'state+books+music+photos';
   data.appCfg = clone(appCfg);
-  data.books = clone((state.books || []).filter(b=>b.kind !== 'pdf-images'));
+  data.books = clone(state.books || []);
   data.body = clone(state.body || { profiles:{}, records:[] });
   data.diary = clone(state.diary || []);
   data.dietEvents = clone(state.dietEvents || []);
@@ -7259,10 +7286,11 @@ async function buildFullBackupData(){
   data.shop = clone(state.shop || { budget:0, prices:{} });
   data.booksContent = [];
   for(const b of (state.books||[])){
+    if(!b || b.kind === 'pdf-images') continue;
     try{
       const rec = await getBookContent(b.id);
       if(rec && typeof rec.content === 'string'){
-        data.booksContent.push({ id:b.id, name:b.name, format:b.format, content:rec.content.slice(0, 5000000) });
+        data.booksContent.push({ id:b.id, name:b.name, format:b.format, content:rec.content });
       }
     }catch(e){ log.warn('读取书库正文失败: ' + b.name); }
   }
@@ -7282,19 +7310,22 @@ async function buildFullBackupData(){
   const mediaSummary = { totalRefs: 0, included: 0, skipped: 0, bytes: 0, skippedReasons: [], byType:{} };
   const mediaManifest = [];
   const seenMediaNames = new Set();
-  let mediaBudget = 80 * 1024 * 1024;
+  const MEDIA_MAX_FILE = 32 * 1024 * 1024;
+  const MEDIA_MAX_TOTAL = 80 * 1024 * 1024;
+  let mediaBudget = MEDIA_MAX_TOTAL;
   for(const ref of backupMediaRefs()){
     mediaSummary.totalRefs++;
-    const url = ref.url; const name = backupPhotoName(url);
+    const url = ref.url; const name = ref.name || backupPhotoName(url);
     if(!name){ mediaSummary.skipped++; if(mediaSummary.skippedReasons.length < 5) mediaSummary.skippedReasons.push('非本地媒体：' + String(url).slice(0,80)); continue; }
-    if(seenMediaNames.has(name)){ continue; }
-    seenMediaNames.add(name);
+    const dedupeKey = (ref.folder ? ref.folder + '/' : '') + name;
+    if(seenMediaNames.has(dedupeKey)){ continue; }
+    seenMediaNames.add(dedupeKey);
     try{
       const res = await fetch(url, { cache:'force-cache' });
       if(!res.ok) throw new Error('HTTP ' + res.status);
       const buf = await res.arrayBuffer();
-      if(buf.byteLength > 12 * 1024 * 1024) throw new Error('单个媒体超过 12MB');
-      if(buf.byteLength > mediaBudget) throw new Error('媒体备份总量超过 80MB 上限');
+      if(buf.byteLength > MEDIA_MAX_FILE) throw new Error('单个媒体超过 ' + Math.round(MEDIA_MAX_FILE/1048576) + 'MB');
+      if(buf.byteLength > mediaBudget) throw new Error('媒体备份总量超过 ' + Math.round(MEDIA_MAX_TOTAL/1048576) + 'MB 上限');
       mediaBudget -= buf.byteLength;
       const mime = res.headers.get('content-type') || (/\.png$/i.test(name) ? 'image/png' : /\.mp4$/i.test(name) ? 'video/mp4' : /\.(mp3|m4a|wav|ogg)$/i.test(name) ? 'audio/mpeg' : 'image/jpeg');
       const type = mime.startsWith('video/') ? 'video' : mime.startsWith('audio/') ? 'audio' : mime === 'application/pdf' ? 'document' : 'image';
@@ -7302,9 +7333,12 @@ async function buildFullBackupData(){
       const sha = await sha256BytesHex(buf);
       const fileId = backupStableId([ref.module, ref.recordId, relativePath].join('|'));
       const entry = { name, mime, type, relativePath, module:ref.module, recordId:ref.recordId, data: arrayBufferToBase64(buf) };
+      if(ref.folder) entry.folder = ref.folder;
       data.mediaFiles.push(entry);
       if(type === 'image') data.photoFiles.push(entry);
-      mediaManifest.push({ fileId, originalName:name, fileType:type, mimeType:mime, module:ref.module, recordId:ref.recordId, originalFolder:ref.originalFolder, relativePath, fileSize:buf.byteLength, sha256:sha, encryptedObject:'', modifiedAt:new Date().toISOString(), encryptionVersion:'none', backupVersion, status:'included' });
+      const manifestEntry = { fileId, originalName:name, fileType:type, mimeType:mime, module:ref.module, recordId:ref.recordId, originalFolder:ref.originalFolder, relativePath, fileSize:buf.byteLength, sha256:sha, encryptedObject:'', modifiedAt:new Date().toISOString(), encryptionVersion:'none', backupVersion, status:'included' };
+      if(ref.folder) manifestEntry.folder = ref.folder;
+      mediaManifest.push(manifestEntry);
       mediaSummary.included++; mediaSummary.bytes += buf.byteLength; mediaSummary.byType[type] = (mediaSummary.byType[type]||0)+1;
     }catch(e){ mediaSummary.skipped++; if(mediaSummary.skippedReasons.length < 5) mediaSummary.skippedReasons.push(name + '：' + (e.message||e)); }
   }
@@ -7459,21 +7493,38 @@ async function makeCloudBackupJson(){
   data.type = 'menu-full-backup';
   data.createdAt = new Date().toISOString();
   data.cloudTarget = 'baidu-quark';
+  try{ window.__lastCloudSummary = data.mediaSummary || null; }catch(e){}
   return JSON.stringify(data);
 }
+function cloudMediaNote(){
+  const sum = window.__lastCloudSummary;
+  if(!sum) return '';
+  const parts = ['图片/视频等媒体 ' + (sum.included||0) + ' 个'];
+  if(sum.byType && sum.byType.video) parts.push('含视频 ' + sum.byType.video + ' 个');
+  if(sum.skipped){ const why = ((sum.skippedReasons||[]).slice(0,2).join('；')) || '原因见日志'; parts.push('跳过 ' + sum.skipped + ' 个（' + why + '）'); }
+  return parts.join('，');
+}
 function setCloudInfo(t){ const el=$('#cloudBackupInfo'); if(el) el.textContent=t; }
-window.onCloudBackupSaved = function(name){ setCloudInfo(name ? '已保存到所选网盘目录：' + name : '已取消保存'); toast(name ? '云盘备份已保存' : '已取消'); };
+window.onCloudBackupSaved = function(name){
+  const note = cloudMediaNote();
+  setCloudInfo(name ? ('已保存到所选网盘目录：' + name + (note ? '（' + note + '）' : '')) : '已取消保存');
+  toast(name ? '云盘备份已保存' : '已取消');
+};
 window.onCloudBackupError = function(msg){ setCloudInfo('备份失败：' + (msg||'未知错误')); toast('网盘备份失败'); };
-window.onCloudBackupShared = function(target){ setCloudInfo(target === 'chooser' ? '已打开分享面板，请选择百度网盘/夸克保存' : '已调用网盘 App 保存'); };
+window.onCloudBackupShared = function(target){
+  const note = cloudMediaNote();
+  setCloudInfo((target === 'chooser' ? '已打开分享面板，请选择百度网盘/夸克保存' : '已调用网盘 App 保存') + (note ? '（' + note + '）' : ''));
+};
 async function cloudBackup(mode){
   const buttons=['#cloudSaf','#cloudBaidu','#cloudQuark'].map(x=>$(x)).filter(Boolean);
   buttons.forEach(b=>b.disabled=true); setCloudInfo('正在打包完整备份…');
   try{
     const json=await makeCloudBackupJson();
     const name=cloudBackupFileName();
+    const earlyNote = cloudMediaNote();
     if(window.AndroidBridge && AndroidBridge.saveBackupToDocument){
-      if(mode==='saf'){ AndroidBridge.saveBackupToDocument(json,name); setCloudInfo('请在文件选择器中选择百度网盘/夸克目录'); }
-      else if(window.AndroidBridge.shareBackupToCloud){ AndroidBridge.shareBackupToCloud(json,name,mode); setCloudInfo('正在调用网盘分享…'); }
+      if(mode==='saf'){ AndroidBridge.saveBackupToDocument(json,name); setCloudInfo('请在文件选择器中选择百度网盘/夸克目录' + (earlyNote ? '（' + earlyNote + '）' : '')); }
+      else if(window.AndroidBridge.shareBackupToCloud){ AndroidBridge.shareBackupToCloud(json,name,mode); setCloudInfo('正在调用网盘分享…' + (earlyNote ? '（' + earlyNote + '）' : '')); }
       else throw new Error('当前版本不支持分享到网盘');
     }else{
       const blob=new Blob([json],{type:'application/json'});
@@ -7509,6 +7560,53 @@ $('#fullBackup').onclick = async ()=>{
   });
 };
 $('#fullRestore').onclick = ()=>$('#fullRestoreFile').click();
+async function restoreBackupMediaFiles(mediaList){
+  let restored = 0, failed = 0, publicRestored = 0, publicFailed = 0;
+  const videoNames = new Set();
+  const publicMode = appCfg.restorePublicCopy !== false;
+  for(const mf of (Array.isArray(mediaList) ? mediaList : [])){
+    try{
+      if(!mf || !mf.name || !mf.data){ failed++; continue; }
+      const folder = (typeof mf.folder === 'string' && /^pdfbooks\/[A-Za-z0-9._-]{1,64}$/.test(mf.folder)) ? mf.folder
+        : mf.type === 'video' ? 'videos' : mf.type === 'audio' ? 'audio' : mf.type === 'document' ? 'documents' : 'images';
+      let ok = false;
+      if(window.AndroidBridge && AndroidBridge.restoreMediaFile) ok = AndroidBridge.restoreMediaFile(folder, mf.name, mf.data);
+      else if(folder === 'images' && window.AndroidBridge && AndroidBridge.restoreImageFile) ok = AndroidBridge.restoreImageFile(mf.name, mf.data);
+      if(ok){ restored++; if(folder === 'videos') videoNames.add(mf.name); } else failed++;
+      if(publicMode && window.AndroidBridge && AndroidBridge.getRestoreTreeUri && AndroidBridge.getRestoreTreeUri() && AndroidBridge.saveRestoreFile){
+        const rel = mf.relativePath || ((folder === 'images' ? '图片' : folder === 'videos' ? '视频' : folder === 'audio' ? '音频' : '文档') + '/' + mf.name);
+        if(AndroidBridge.saveRestoreFile(rel, mf.data)) publicRestored++; else publicFailed++;
+      }
+    }catch(e){ failed++; }
+  }
+  return { restored, failed, publicRestored, publicFailed, videoNames: Array.from(videoNames) };
+}
+function rewriteLocalMediaUrl(u, videoNames){
+  if(typeof u !== 'string' || u.indexOf('/media/') < 0) return u;
+  try{
+    const url = new URL(u, location.href);
+    if(url.hostname !== '127.0.0.1' && url.hostname !== 'localhost') return u;
+    let path = url.pathname;
+    const m = path.match(/^\/media\/([^/]+)$/);
+    if(m && videoNames && videoNames.has(m[1])) path = '/media/videos/' + m[1];
+    return location.origin + path + (url.search || '') + (url.hash || '');
+  }catch(e){ return u; }
+}
+/* 统一修正本机媒体地址：1) 端口变化时改回当前 origin；2) 恢复备份后把视频指向 /media/videos/<name> */
+function normalizeMediaStateUrls(videoNames){
+  if(!state) return state;
+  const fixList = list=>{ if(Array.isArray(list)){ for(let i=0;i<list.length;i++){ if(typeof list[i] === 'string') list[i] = rewriteLocalMediaUrl(list[i], videoNames); } } };
+  const fixObj = o=>{ if(!o || typeof o !== 'object') return; fixList(o.images); fixList(o.photos); if(o.video && typeof o.video === 'object' && o.video.url) o.video.url = rewriteLocalMediaUrl(o.video.url, videoNames); };
+  (state.dishes || []).forEach(fixObj);
+  (state.diary || []).forEach(fixObj);
+  fixList(state.wallImages);
+  (state.trash || []).forEach(t=>{ if(t && typeof t === 'object') fixObj(t.data || t.original); });
+  return state;
+}
+window.__menuRestoreMediaFiles = restoreBackupMediaFiles;
+window.__menuNormalizeMediaUrls = normalizeMediaStateUrls;
+window.normalizeMediaStateUrls = normalizeMediaStateUrls;
+
 async function applyFullBackup(data){
   await verifyBackupIntegrity(data);
   pushSnapshot('恢复备份前');
@@ -7523,23 +7621,9 @@ async function applyFullBackup(data){
     for(const m of (data.musicContent||[])){
       await putMusicData(m.id, base64ToArrayBuffer(m.data), m.name);
     }
-    let restoredPhotos = 0, failedPhotos = 0, publicRestored = 0, publicFailed = 0;
     const mediaList = Array.isArray(data.mediaFiles) ? data.mediaFiles : (Array.isArray(data.photoFiles) ? data.photoFiles : []);
-    const publicMode = appCfg.restorePublicCopy !== false;
-    for(const mf of mediaList){
-      try{
-        if(!mf || !mf.name || !mf.data) { failedPhotos++; continue; }
-        const folder = mf.type === 'video' ? 'videos' : mf.type === 'audio' ? 'audio' : mf.type === 'document' ? 'documents' : 'images';
-        let ok = false;
-        if(window.AndroidBridge && AndroidBridge.restoreMediaFile) ok = AndroidBridge.restoreMediaFile(folder, mf.name, mf.data);
-        else if(folder === 'images' && window.AndroidBridge && AndroidBridge.restoreImageFile) ok = AndroidBridge.restoreImageFile(mf.name, mf.data);
-        if(ok) restoredPhotos++; else failedPhotos++;
-        if(publicMode && window.AndroidBridge && AndroidBridge.getRestoreTreeUri && AndroidBridge.getRestoreTreeUri() && AndroidBridge.saveRestoreFile){
-          const rel = mf.relativePath || ((folder === 'images' ? '图片' : folder === 'videos' ? '视频' : folder === 'audio' ? '音频' : '文档') + '/' + mf.name);
-          if(AndroidBridge.saveRestoreFile(rel, mf.data)) publicRestored++; else publicFailed++;
-        }
-      }catch(e){ failedPhotos++; }
-    }
+    const mediaInfo = await restoreBackupMediaFiles(mediaList);
+    const restoredPhotos = mediaInfo.restored, failedPhotos = mediaInfo.failed, publicRestored = mediaInfo.publicRestored, publicFailed = mediaInfo.publicFailed;
     if(failedPhotos) log.warn('恢复备份时有 ' + failedPhotos + ' 个媒体未能写入应用目录');
     if(publicFailed) log.warn('恢复备份时有 ' + publicFailed + ' 个媒体未能写入公共目录');
     if(Array.isArray(data.cats)) state.cats = data.cats;
@@ -7557,7 +7641,7 @@ async function applyFullBackup(data){
     if(Array.isArray(data.wallImages)) state.wallImages = data.wallImages;
     if(data.cookingSession) state.cookingSession = data.cookingSession;
     if(Array.isArray(data.memos)) state.memos = data.memos;
-    if(Array.isArray(data.books)) state.books = data.books.filter(b=>b && b.kind !== 'pdf-images');
+    if(Array.isArray(data.books)) state.books = data.books.filter(Boolean);
     if(data.diet && typeof data.diet === 'object') state.diet = data.diet;
     if(Array.isArray(data.music)) state.music = data.music;
     if(Array.isArray(data.pantry)) state.pantry = data.pantry;
@@ -7575,6 +7659,7 @@ async function applyFullBackup(data){
     }
     if(data.shop && typeof data.shop === 'object') state.shop = data.shop;
     if(data.appCfg && typeof data.appCfg === 'object') appCfg = Object.assign({}, appCfg, data.appCfg);
+    normalizeMediaStateUrls(new Set(mediaInfo.videoNames || []));
     saveCfg();
     flushSave();
     toast('恢复完成' + (restoredPhotos ? '，已恢复 ' + restoredPhotos + ' 个媒体' : '') + (publicRestored ? '，公共目录 ' + publicRestored + ' 个' : '') + ((failedPhotos || publicFailed) ? '，' + (failedPhotos + publicFailed) + ' 个需处理' : '') + '，正在重新加载…');
@@ -12250,7 +12335,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.105';
+const APP_VERSION_FALLBACK = '3.106';
 
 function getAppVersionKey(){
   let version = '';
@@ -12261,6 +12346,9 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.106', date:'2026-12-18', requireReConsent:false, summary:[
+    '五大功能集中修复：菜谱探索（同义词/多食材/换菜/双向关联）、两级标签（已选高亮/删除/保留选中）、烹饪展示墙（筛选高亮/批量保存防重/目录提示）、网盘完整备份（视频与PDF书页、端口归一化、完整恢复媒体与数据）、并行烹饪调度（暂停/完成状态与按钮同步）' 
+  ]},
   { version:'3.105', date:'2026-12-18', requireReConsent:false, summary:[
     '更新/外部查询重定向逐跳校验白名单并补全 GitHub 资源域名；营养查询缓存与超时对齐、盐/能量字段回退、食材匹配精确优先；自动上传缺密码提示与图片墙计数说明' 
   ]},
@@ -14044,8 +14132,8 @@ function ensureTermsConsent(){
 })();
 
 </script>
-<script src="/js/menu-modules.js?v=3.105"></script>
-<script src="/js/api-center.js?v=3.105"></script>
+<script src="/js/menu-modules.js?v=3.106"></script>
+<script src="/js/api-center.js?v=3.106"></script>
 <script>
 (function(){
   window.__openMovedTool=function(id){

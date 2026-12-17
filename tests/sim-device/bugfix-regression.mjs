@@ -217,6 +217,288 @@ const wallRes = await ev(`(()=>{ const old=state.wallImages; const arr=[]; for(l
 const wallNums = (String(wallRes).match(/\d+/g) || []).map(Number);
 ok('image wall status explains 60-item preview cap', /前 60 张/.test(String(wallRes)) && wallNums.length >= 3 && wallNums[0] > 60 && wallNums[0] === wallNums[wallNums.length-1], String(wallRes));
 
+// ---------- v3.106: explore graph / two-level tags / cook wall / full cloud backup / scheduler ----------
+const css106 = indexSrc.includes('.mini.on{') && indexSrc.includes('.tag-pick{') && indexSrc.includes('.tag-cell .tag-x{') && indexSrc.includes('.mini.danger{');
+ok('v3.106 missing CSS states (.mini.on/.tag-pick/.tag-cell/.mini.danger) added', css106);
+ok('v3.106 graph renderer no longer duplicated and uses canonical ingredients + bidirectional edges', (moduleSrc.match(/function renderGraphResult\s*\(/g) || []).length === 1 && /ING_CANON/.test(moduleSrc) && /toId/.test(moduleSrc) && /normIngName/.test(moduleSrc) && /graphQueryTerms/.test(moduleSrc) && !/function renderGraphResult\(list, title, d\)\{\s*const box=\$\('#graphResult'\); if\(!box\) return;/.test(moduleSrc.replace(/\s+/g,' ')));
+ok('v3.106 graph bindings: dish select onchange + Enter key on ingredient input', /\$\('#graphDish'\)\.onchange = exploreGraph/.test(moduleSrc) && /addEventListener\('keydown', e=>\{ if\(e\.key === 'Enter'\)/.test(moduleSrc));
+ok('v3.106 tag manager has selected highlight/toggle/delete handlers + legacy bare-tag compat', /tagHas\(/.test(moduleSrc) && /data-tag-toggle/.test(moduleSrc) && /data-tag-del-tag/.test(moduleSrc) && /data-tag-del-group/.test(moduleSrc) && /sel\.onchange = \(\)=>\{ renderTagManager\(\); \}/.test(moduleSrc));
+ok('v3.106 cook wall: one-time filter binding, save-all guard/progress, exported dir updater', /window\.mmUpdateCookWallDir = updateCookWallDir/.test(moduleSrc) && /if\(btn && btn\.disabled\) return;/.test(moduleSrc) && /保存中 ' \+ \(i\+1\)/.test(moduleSrc) && /if\(added\)\{ cookWallFilter = 'upload'; \}/.test(moduleSrc) && /当前分类下没有图片/.test(moduleSrc));
+ok('v3.106 index backup: root videos recognised, diet included, pdf pages, media restore + url normalization', /const m = u\.pathname\.match\(\/\\\/media\\\/\(\?:\(\?:images\|videos\|audio\|documents\)\\\/\)\?\(\[\^\/\?#\]\+\)\$\/\)/.test(indexSrc) && /diet: clone\(state\.diet \|\| \{ allergens:\[\], avoid:\[\] \}\)/.test(indexSrc) && /folder:'pdfbooks\//.test(indexSrc) && /async function restoreBackupMediaFiles\(/.test(indexSrc) && /function normalizeMediaStateUrls\(/.test(indexSrc) && /window\.__menuRestoreMediaFiles = restoreBackupMediaFiles/.test(indexSrc) && /try\{ normalizeMediaStateUrls\(null\); \}/.test(indexSrc) && /window\.__lastCloudSummary = data\.mediaSummary/.test(indexSrc));
+ok('v3.106 java: restoreMediaFile allows pdfbooks/<id>, deleteVideo handles videos/ prefix, saveFile uses mimeFor', /pdfbooks\/\[A-Za-z0-9\._-\]\{1,64\}/.test(javaSrc) && /name\.startsWith\("videos\/"\)/.test(javaSrc) && /new File\(new File\(mediaDir, "videos"\), name\)/.test(javaSrc) && /isJson \? "application\/json" : mimeFor\(safe\)/.test(javaSrc));
+
+const gRes = await ev(`(async()=>{
+  const oldD=state.dishes, oldE=state.graphEdges, oldSel=document.querySelector('#graphDish')?.value;
+  const out={};
+  try{
+    state.dishes=[
+      {id:'gd1',name:'番茄炒蛋',cat:'家常',tags:['家常'],ingredients:['番茄','鸡蛋'],steps:['番茄切块 2 分钟','鸡蛋打散炒熟后合炒 3 分钟']},
+      {id:'gd2',name:'酸辣土豆丝',cat:'家常',tags:['下饭'],ingredients:[{name:'马铃薯'},'醋'],steps:['土豆切丝 2 分钟','大火快炒 3 分钟']},
+      {id:'gd3',name:'香菜牛肉',cat:'川菜',tags:['微辣'],ingredients:['香菜','牛肉'],steps:['牛肉切片炒熟 4 分钟']}
+    ];
+    state.graphEdges=[];
+    openToolPanel('graphCard');
+    const sel=document.querySelector('#graphDish');
+    sel.value='gd2'; sel.dispatchEvent(new Event('change'));
+    out.afterChangeVal=sel.value;
+    out.relatedText=document.querySelector('#graphResult').textContent;
+    const inp=document.querySelector('#graphIngredient');
+    inp.value='西红柿'; document.querySelector('#graphSearch').click();
+    out.syn=document.querySelector('#graphResult').textContent;
+    out.synOpen=document.querySelectorAll('#graphResult [data-graph-open]').length;
+    inp.value='番茄，鸡蛋'; inp.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+    out.multi=document.querySelector('#graphResult').textContent;
+    out.multiRows=document.querySelectorAll('#graphResult [data-graph-open]').length;
+    inp.value='番茄 牛肉'; document.querySelector('#graphSearch').click();
+    out.miss=document.querySelector('#graphResult').textContent;
+    out.missRows=document.querySelectorAll('#graphResult [data-graph-open]').length;
+    inp.value=''; document.querySelector('#graphSearch').click();
+    out.empty=document.querySelector('#graphResult').textContent;
+    sel.value='gd1'; sel.dispatchEvent(new Event('change'));
+    document.querySelector('#graphAddRelation').click();
+    document.querySelector('#graphRelTarget').value='香菜牛肉';
+    document.querySelector('#graphRelSave').click();
+    out.edge=state.graphEdges[0] ? {toId:state.graphEdges[0].toId} : null;
+    sel.value='gd3'; sel.dispatchEvent(new Event('change'));
+    out.reverse=document.querySelector('#graphResult').textContent;
+    out.reverseOpen=document.querySelectorAll('#graphResult [data-graph-open]').length;
+    const m=document.querySelector('#graphResult').textContent.match(/相关（([0-9]+) 道）/);
+    out.reverseCount=m?Number(m[1]):-1;
+  }catch(e){ out.err=String(e && e.stack || e); }
+  finally{
+    closeModal(); if(typeof window.closeToolPanel==='function') window.closeToolPanel();
+    state.dishes=oldD; state.graphEdges=oldE;
+    if(oldSel && document.querySelector('#graphDish')){ try{ document.querySelector('#graphDish').value=oldSel; }catch(e){} }
+  }
+  return out;
+})()`);
+ok('v3.106 graph: switching dish select keeps selection and refreshes relations', gRes && gRes.afterChangeVal === 'gd2' && /与「酸辣土豆丝」相关/.test(String(gRes.relatedText||'')) && /番茄炒蛋/.test(String(gRes.relatedText||'')), JSON.stringify({v:gRes&&gRes.afterChangeVal, err:gRes&&gRes.err}).slice(0,300));
+ok('v3.106 graph: ingredient search understands synonyms (西红柿→番茄)', gRes && /含「西红柿」的菜品（1 道）/.test(String(gRes.syn||'')) && gRes.synOpen === 1 && /番茄炒蛋/.test(String(gRes.syn||'')), String(gRes&&gRes.syn).slice(0,120));
+ok('v3.106 graph: multi-ingredient search via Enter requires all ingredients', gRes && gRes.multiRows === 1 && /番茄炒蛋/.test(String(gRes.multi||'')) && /含「番茄，鸡蛋」的菜品（1 道）/.test(String(gRes.multi||'')), String(gRes&&gRes.multi).slice(0,120));
+ok('v3.106 graph: miss and empty searches show guidance instead of blank list', gRes && gRes.missRows === 0 && /没有含「番茄 牛肉」的菜品/.test(String(gRes.miss||'')) && /请输入食材名/.test(String(gRes.empty||'')), JSON.stringify({miss:String(gRes&&gRes.miss).slice(0,80),empty:String(gRes&&gRes.empty).slice(0,80)}));
+ok('v3.106 graph: manual relation to an existing dish stores toId and appears bidirectionally', gRes && gRes.edge && gRes.edge.toId === 'gd3' && gRes.reverseCount === 1 && /番茄炒蛋/.test(String(gRes.reverse||'')) && gRes.reverseOpen >= 1, JSON.stringify({edge:gRes&&gRes.edge,count:gRes&&gRes.reverseCount,err:gRes&&gRes.err}).slice(0,300));
+
+const tRes = await ev(`(async()=>{
+  const oldD=state.dishes, oldG=state.tagGroups, oldSel=document.querySelector('#tagDish')?.value, oldConfirm=window.confirmDanger;
+  const out={}; const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  try{
+    state.dishes=[
+      {id:'td1',name:'番茄炒蛋',cat:'家常',tags:['家常'],ingredients:['番茄','鸡蛋'],steps:['炒 2 分钟']},
+      {id:'td2',name:'水煮肉片',cat:'川菜',tags:['口味/微辣'],ingredients:['牛肉'],steps:['煮 3 分钟']}
+    ];
+    state.tagGroups=[{id:'taste',name:'口味',tags:['清淡','微辣']},{id:'style',name:'风格',tags:['家常','下饭']}];
+    openToolPanel('tagCard');
+    const sel=document.querySelector('#tagDish');
+    sel.value='td2'; sel.dispatchEvent(new Event('change'));
+    out.selKept=document.querySelector('#tagDish').value;
+    const btnOf=(key)=>Array.from(document.querySelectorAll('#tagGroupsBox [data-tag-toggle]')).find(b=>b.dataset.tagToggle===key);
+    const mic=btnOf('口味/微辣');
+    out.micOn=!!mic && mic.classList.contains('on') && mic.getAttribute('aria-pressed')==='true';
+    sel.value='td1'; sel.dispatchEvent(new Event('change'));
+    const home=btnOf('风格/家常');
+    out.legacyOn=!!home && home.classList.contains('on');
+    const qing=btnOf('口味/清淡'); qing.click();
+    out.added=state.dishes.find(d=>d.id==='td1').tags.includes('口味/清淡');
+    const qing2=btnOf('口味/清淡');
+    out.rerenderOn=!!qing2 && qing2.classList.contains('on');
+    qing2.click();
+    out.removed=!state.dishes.find(d=>d.id==='td1').tags.includes('口味/清淡');
+    window.confirmDanger=async()=>true;
+    const delMic=document.querySelector('#tagGroupsBox [data-tag-del-tag="0|1"]'); delMic.click(); await wait(60);
+    out.tagDeleted=state.tagGroups[0].tags.indexOf('微辣')<0;
+    out.dishCleaned=!state.dishes.find(d=>d.id==='td2').tags.some(t=>t==='口味/微辣'||t==='微辣');
+    const delGroup=document.querySelector('#tagGroupsBox [data-tag-del-group="1"]'); delGroup.click(); await wait(60);
+    out.groupDeleted=state.tagGroups.length===1 && state.tagGroups[0].name==='口味';
+    out.groupCleaned=!state.dishes.find(d=>d.id==='td1').tags.includes('家常') && !state.dishes.find(d=>d.id==='td1').tags.includes('风格/家常');
+    document.querySelector('#tagGroupsBox [data-tag-add]').click();
+    document.querySelector('#tagNewName').value='香辣';
+    document.querySelector('#tagNewSave').click();
+    out.tagAdded=state.tagGroups[0].tags.includes('香辣');
+  }catch(e){ out.err=String(e && e.stack || e); }
+  finally{
+    window.confirmDanger=oldConfirm; closeModal(); if(typeof window.closeToolPanel==='function') window.closeToolPanel();
+    state.dishes=oldD; state.tagGroups=oldG;
+    if(oldSel && document.querySelector('#tagDish')){ try{ document.querySelector('#tagDish').value=oldSel; }catch(e){} }
+  }
+  return out;
+})()`);
+ok('v3.106 tags: switching dish keeps selection; keyed tag and legacy bare tag highlight as selected', tRes && tRes.selKept === 'td2' && tRes.micOn === true && tRes.legacyOn === true, JSON.stringify({sel:tRes&&tRes.selKept,mic:tRes&&tRes.micOn,legacy:tRes&&tRes.legacyOn,err:tRes&&tRes.err}).slice(0,300));
+ok('v3.106 tags: toggle adds/removes and re-renders on state; delete tag/group cleans dishes; add tag works', tRes && tRes.added && tRes.rerenderOn && tRes.removed && tRes.tagDeleted && tRes.dishCleaned && tRes.groupDeleted && tRes.groupCleaned && tRes.tagAdded, JSON.stringify(tRes).slice(0,300));
+
+const wRes = await ev(`(async()=>{
+  const oldW=state.wallImages, oldD=state.dishes, oldDiary=state.diary, oldImgDir=nativeFolders.image, oldBridgeSave=window.AndroidBridge && window.AndroidBridge.saveFileEx, oldOnPick=window.onNativeFolderPicked;
+  const out={}; const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  try{
+    const png2='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+    state.dishes=[]; state.diary=[]; state.wallImages=[];
+    openToolPanel('cookWallCard');
+    const upBtn=document.querySelector('#cookWallCard [data-cook-wall-filter="upload"]');
+    out.emptyBefore=document.querySelector('#cookWallGrid').textContent;
+    upBtn.click();
+    out.filterOnEmpty=upBtn.classList.contains('on') && upBtn.getAttribute('aria-pressed')==='true';
+    state.diary=[{id:'wd2',title:'日记成品',date:'2026-12-18',photos:['data:image/svg+xml;base64,PHN2Zz48L3N2Zz4='],completed:true}];
+    upBtn.click();
+    out.emptyAfter=document.querySelector('#cookWallGrid').textContent;
+    state.wallImages=[png,png2];
+    const allBtn=document.querySelector('#cookWallCard [data-cook-wall-filter="all"]'); allBtn.click();
+    out.gridCountAll=document.querySelectorAll('#cookWallGrid [data-cook-wall]').length;
+    upBtn.click();
+    out.gridCount=document.querySelectorAll('#cookWallGrid [data-cook-wall]').length;
+    allBtn.click();
+    out.filterOn=allBtn.classList.contains('on') && !upBtn.classList.contains('on');
+    upBtn.click();
+    window.onNativeFolderPicked('image','/sdcard/Pictures/CookWall');
+    out.dirText=document.querySelector('#cookWallDirInfo').textContent;
+    window.AndroidBridge.saveFileEx=(name,b64,type)=>{ window.__savedFiles=window.__savedFiles||[]; window.__savedFiles.push(name); };
+    window.__savedFiles=[];
+    document.querySelector('#cookWallSaveAll').click();
+    for(let i=0;i<60 && (window.__savedFiles.length<2 || document.querySelector('#cookWallSaveAll').disabled); i++) await wait(50);
+    await wait(80);
+    const firstRun=(window.__savedFiles||[]).slice();
+    document.querySelector('#cookWallSaveAll').click();
+    for(let i=0;i<60 && (window.__savedFiles.length<4 || document.querySelector('#cookWallSaveAll').disabled); i++) await wait(50);
+    await wait(80);
+    out.firstRunCount=firstRun.length;
+    out.saved=(window.__savedFiles||[]).slice();
+    out.btnText=document.querySelector('#cookWallSaveAll').textContent;
+    out.btnDisabled=document.querySelector('#cookWallSaveAll').disabled;
+  }catch(e){ out.err=String(e && e.stack || e); }
+  finally{
+    if(window.AndroidBridge){ if(oldBridgeSave) window.AndroidBridge.saveFileEx=oldBridgeSave; else try{ delete window.AndroidBridge.saveFileEx; }catch(e){} }
+    state.wallImages=oldW; state.dishes=oldD; state.diary=oldDiary;
+    if(typeof window.closeToolPanel==='function') window.closeToolPanel();
+    try{ if(oldImgDir===undefined) delete nativeFolders.image; else nativeFolders.image=oldImgDir; }catch(e){}
+  }
+  return out;
+})()`);
+ok('v3.106 wall: filter buttons work on an empty wall, highlight, and show distinct empty-state text', wRes && /还没有图片/.test(String(wRes.emptyBefore||'')) && wRes.filterOnEmpty === true && /当前分类下没有图片/.test(String(wRes.emptyAfter||'')) && wRes.gridCountAll === 3 && wRes.gridCount === 2 && wRes.filterOn === true, JSON.stringify({a:String(wRes&&wRes.emptyBefore).slice(0,30),b:String(wRes&&wRes.emptyAfter).slice(0,30),g:wRes&&wRes.gridCount,ga:wRes&&wRes.gridCountAll,fo:wRes&&wRes.filterOnEmpty,err:wRes&&wRes.err}).slice(0,400));
+ok('v3.106 wall: folder picker callback refreshes cook wall dir label', wRes && /保存到：\/sdcard\/Pictures\/CookWall/.test(String(wRes.dirText||'')), String(wRes&&wRes.dirText));
+const wSaved = (wRes && wRes.saved) || [];
+ok('v3.106 wall: save-all guards double click and produces unique filenames across runs', wRes && wRes.firstRunCount === 2 && wSaved.length === 4 && new Set(wSaved).size === 4 && wRes.btnText === '全部保存' && wRes.btnDisabled === false, JSON.stringify({f:wRes&&wRes.firstRunCount,s:wSaved.length,u:new Set(wSaved).size,txt:wRes&&wRes.btnText,err:wRes&&wRes.err}).slice(0,300));
+
+const sRes = await ev(`(async()=>{
+  const oldS=state.cookingSession, oldD=state.dishes, oldDiary=state.diary;
+  const out={}; const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  try{
+    state.dishes=[
+      {id:'sd1',name:'番茄炒蛋',cat:'家常',tags:[],ingredients:['番茄'],steps:['番茄切块 2 分钟']},
+      {id:'sd2',name:'水煮肉片',cat:'川菜',tags:[],ingredients:['牛肉'],steps:['牛肉焯水 3 分钟']}
+    ];
+    state.cookingSession=null;
+    window.mmSetScheduleDishes(['sd1','sd2']);
+    out.info2=document.querySelector('#schedInfo')?.textContent||'';
+    window.mmSetScheduleDishes(['sd1']);
+    out.info1=document.querySelector('#schedInfo')?.textContent||'';
+    window.mmSetScheduleDishes([]);
+    out.info0=document.querySelector('#schedInfo')?.textContent||'';
+    window.mmSetScheduleDishes(['sd1','sd2','gone-id']);
+    out.pickCleaned=!document.querySelector('#schedDishPick [data-sched-dish="gone-id"]');
+    document.querySelector('#schedGenerate').click();
+    const btn=()=>document.querySelector('#schedStartPause');
+    out.plannedStatus=state.cookingSession && state.cookingSession.status;
+    out.plannedBtn=btn() && btn().textContent;
+    out.plannedInfo=document.querySelector('#schedTimelineInfo')?.textContent||'';
+    btn().click();
+    out.runningStatus=state.cookingSession.status; out.runningBtn=btn().textContent;
+    state.cookingSession.startAt=Date.now()-20000;
+    btn().click(); // pause
+    out.pausedStatus=state.cookingSession.status; out.pausedBtn=btn().textContent;
+    out.pausedInfo=document.querySelector('#schedTimelineInfo')?.textContent||'';
+    out.pausedRows=document.querySelectorAll('#schedTimeline .body-row').length;
+    out.pausedHasPausedLabel=/已暂停|暂停 · 剩/.test(document.querySelector('#schedTimeline').textContent);
+    // interception while an unfinished session exists
+    const beforeId=state.cookingSession.id;
+    out.oldInfo=document.querySelector('#schedInfo')?.textContent||'';
+    window.mmBuildSchedule();
+    out.blockedSame=state.cookingSession && state.cookingSession.id===beforeId;
+    closeModal();
+    // resume then let ticker finish
+    window.mmOpenScheduler();
+    document.querySelector('#schedStartPause').click();
+    out.resumedStatus=state.cookingSession.status; out.resumedBtn=document.querySelector('#schedStartPause').textContent;
+    state.cookingSession.startAt=Date.now()-(state.cookingSession.totalSeconds+2)*1000;
+    for(let i=0;i<30 && state.cookingSession.status!=='done'; i++) await wait(100);
+    out.doneStatus=state.cookingSession.status;
+    out.doneBtn=document.querySelector('#schedStartPause')?.textContent||'';
+    out.doneDisabled=document.querySelector('#schedStartPause')?.disabled;
+    out.doneInfo=document.querySelector('#schedTimelineInfo')?.textContent||'';
+    out.doneRowsDone=/完成/.test(document.querySelector('#schedTimeline')?.textContent||'');
+  }catch(e){ out.err=String(e && e.stack || e); }
+  finally{
+    closeModal(); state.cookingSession=oldS; state.dishes=oldD; state.diary=oldDiary;
+    if(typeof window.mmSetScheduleDishes==='function') window.mmSetScheduleDishes([]);
+  }
+  return out;
+})()`);
+ok('v3.106 scheduler: picker hint text, stale ids cleaned, unfinished session blocks overwrite', sRes && /已选 2 道菜，可点「生成调度」/.test(String(sRes.info2||'')) && /已选 1 道菜（至少再选 1 道）/.test(String(sRes.info1||'')) && /未选择菜品（请选择 2–8 道菜）/.test(String(sRes.info0||'')) && sRes.pickCleaned === true && sRes.blockedSame === true, JSON.stringify({i2:sRes&&sRes.info2,i1:sRes&&sRes.info1,i0:sRes&&sRes.info0,clean:sRes&&sRes.pickCleaned,block:sRes&&sRes.blockedSame,err:sRes&&sRes.err}).slice(0,300));
+ok('v3.106 scheduler: planned→running→paused keeps elapsed progress and syncs button label', sRes && sRes.plannedStatus === 'planned' && sRes.plannedBtn === '开始' && sRes.runningStatus === 'running' && sRes.runningBtn === '暂停' && sRes.pausedStatus === 'paused' && sRes.pausedBtn === '继续' && /已暂停 · 已进行 0:2\d/.test(String(sRes.pausedInfo||'')) && sRes.pausedHasPausedLabel === true && sRes.resumedStatus === 'running' && sRes.resumedBtn === '暂停', JSON.stringify({pb:sRes&&sRes.plannedBtn,rb:sRes&&sRes.runningBtn,pb2:sRes&&sRes.pausedBtn,pi:sRes&&sRes.pausedInfo,err:sRes&&sRes.err}).slice(0,300));
+ok('v3.106 scheduler: completion shows 完成 rows, 已完成 disabled button and done summary', sRes && sRes.doneStatus === 'done' && sRes.doneBtn === '已完成' && sRes.doneDisabled === true && /已完成（总时长/.test(String(sRes.doneInfo||'')) && sRes.doneRowsDone === true, JSON.stringify({s:sRes&&sRes.doneStatus,b:sRes&&sRes.doneBtn,d:sRes&&sRes.doneDisabled,err:sRes&&sRes.err}).slice(0,300));
+
+const bRes = await ev(`(async()=>{
+  const oldD=state.dishes, oldDiary=state.diary, oldW=state.wallImages, oldTrash=state.trash, oldBooks=state.books, oldDiet=state.diet, oldFetch=window.fetch, oldRB=window.AndroidBridge && window.AndroidBridge.restoreMediaFile;
+  const out={};
+  try{
+    const vUrl=location.origin+'/media/v_test_123.mp4';
+    const iUrl=location.origin+'/media/images/img_v106.jpg';
+    state.dishes=[{id:'bd1',name:'视频菜',cat:'家常',tags:[],ingredients:['番茄'],steps:['炒 2 分钟'],images:[iUrl],video:{url:vUrl}}];
+    state.diary=[{id:'dy1',title:'带照片日记',photos:[iUrl]}];
+    state.wallImages=[]; 
+    state.trash=[{id:'tr1',type:'diary',deletedAt:1,data:{photos:[iUrl],video:{url:location.origin+'/media/v_trash_9.mp4'}}}];
+    state.books=[{id:'b-pdf',kind:'pdf-images',pdfId:'pdf1',name:'测试/书',pageCount:2,pageBase:'/media/pdfbooks/pdf1/page_'},{id:'b-txt',name:'文字书',format:'txt'}];
+    state.diet={allergens:['花生'],avoid:['香菜']};
+    window.fetch=async (u,o)=>{
+      const s=String(u);
+      if(s.indexOf('/media/v_test_123.mp4')>=0) return new Response(new Uint8Array(2048),{status:200,headers:{'content-type':'video/mp4'}});
+      if(s.indexOf('/media/v_trash_9.mp4')>=0) return new Response(new Uint8Array(128),{status:200,headers:{'content-type':'video/mp4'}});
+      if(s.indexOf('/media/pdfbooks/pdf1/')>=0) return new Response(new Uint8Array(256),{status:200,headers:{'content-type':'image/jpeg'}});
+      if(s.indexOf('/media/images/img_v106.jpg')>=0) return new Response(new Uint8Array(64),{status:200,headers:{'content-type':'image/jpeg'}});
+      return oldFetch(u,o);
+    };
+    const raw=await window.makeCloudBackupJson();
+    const data=JSON.parse(raw);
+    const mf=data.mediaFiles||[];
+    const vid=mf.find(x=>x.name==='v_test_123.mp4');
+    const trashVid=mf.find(x=>x.name==='v_trash_9.mp4');
+    const pdfPage=mf.find(x=>x.folder==='pdfbooks/pdf1' && x.name==='page_0001.jpg');
+    const pdfPage2=mf.find(x=>x.name==='page_0002.jpg');
+    out.summary=data.mediaSummary;
+    out.hasVideo=!!vid && vid.type==='video';
+    out.hasTrashVideo=!!trashVid;
+    out.hasPdf1=!!pdfPage && !!pdfPage2 && pdfPage.type==='image';
+    out.manifestFolder=!!((((data.manifest||{}).files)||[]).find(x=>x.originalName==='page_0001.jpg')||{}).folder;
+    out.booksKeepPdf=(data.books||[]).length===2 && !(data.booksContent||[]).some(x=>x.id==='b-pdf');
+    out.diet=data.diet && Array.isArray(data.diet.allergens) && data.diet.allergens[0]==='花生';
+    // restore path
+    window.__restoreMedia=[]; window.__restorePdf=[];
+    window.AndroidBridge.restoreMediaFile=(folder,name,b64)=>{ window.__restoreMedia.push(folder+'/'+name); return true; };
+    const info=await window.__menuRestoreMediaFiles(mf);
+    out.restored=info.restored; out.failed=info.failed;
+    out.videoNames=info.videoNames;
+    out.restoreCalls=window.__restoreMedia.slice();
+    out.vidPath=(window.__restoreMedia||[]).indexOf('videos/v_test_123.mp4')>=0;
+    out.pdfPath=(window.__restoreMedia||[]).indexOf('pdfbooks/pdf1/page_0001.jpg')>=0;
+    // url normalization after restore: old port + root video → current origin + videos/
+    state.dishes=[{id:'n1',name:'x',images:['http://127.0.0.1:9999/media/images/img_v106.jpg'],video:{url:'http://127.0.0.1:9999/media/v_test_123.mp4'},tags:[]}];
+    state.diary=[{id:'d1',photos:['http://127.0.0.1:9999/media/images/img_v106.jpg'],tags:[]}];
+    window.__menuNormalizeMediaUrls(new Set(info.videoNames));
+    out.normImg=state.dishes[0].images[0];
+    out.normVid=state.dishes[0].video.url;
+    out.normDiary=state.diary[0].photos[0];
+  }catch(e){ out.err=String(e && e.stack || e); }
+  finally{
+    window.fetch=oldFetch; state.dishes=oldD; state.diary=oldDiary; state.wallImages=oldW; state.trash=oldTrash; state.books=oldBooks; state.diet=oldDiet;
+    if(window.AndroidBridge){ if(oldRB) window.AndroidBridge.restoreMediaFile=oldRB; else try{ delete window.AndroidBridge.restoreMediaFile; }catch(e){} }
+  }
+  return out;
+})()`);
+const summ = bRes && bRes.summary || {};
+ok('v3.106 backup: root-layout videos + trash videos + pdf pages are packed, summary shows videos with no skips', bRes && bRes.hasVideo && bRes.hasTrashVideo && bRes.hasPdf1 && bRes.manifestFolder === true && summ.byType && summ.byType.video === 2 && summ.skipped === 0 && summ.included >= 5, JSON.stringify({vid:bRes&&bRes.hasVideo,tv:bRes&&bRes.hasTrashVideo,pdf:bRes&&bRes.hasPdf1,folder:bRes&&bRes.manifestFolder,sum:summ,err:bRes&&bRes.err}).slice(0,400));
+ok('v3.106 backup: pdf-images books kept, booksContent skips pdf, diet included', bRes && bRes.booksKeepPdf === true && bRes.diet === true, JSON.stringify({books:bRes&&bRes.booksKeepPdf,diet:bRes&&bRes.diet}).slice(0,200));
+ok('v3.106 restore: media written to videos/ and pdfbooks/<id>/ folders; videoNames tracked', bRes && bRes.failed === 0 && bRes.restored >= 5 && bRes.vidPath === true && bRes.pdfPath === true && (bRes.videoNames||[]).indexOf('v_test_123.mp4') >= 0, JSON.stringify({r:bRes&&bRes.restored,f:bRes&&bRes.failed,vp:bRes&&bRes.vidPath,pp:bRes&&bRes.pdfPath,vn:bRes&&bRes.videoNames,err:bRes&&bRes.err}).slice(0,400));
+ok('v3.106 restore: url normalization rewrites old port/origin and maps restored root videos into videos/', bRes && bRes.normImg === base.replace(/\/$/, '') + '/media/images/img_v106.jpg' && bRes.normVid === base.replace(/\/$/, '') + '/media/videos/v_test_123.mp4' && bRes.normDiary === base.replace(/\/$/, '') + '/media/images/img_v106.jpg', JSON.stringify({img:bRes&&bRes.normImg,vid:bRes&&bRes.normVid,diary:bRes&&bRes.normDiary}).slice(0,300));
+ok('v3.106 sync merge restores media files and re-normalizes media urls', /__menuRestoreMediaFiles/.test(moduleSrc) && /__menuNormalizeMediaUrls/.test(moduleSrc) && /'wallImages','cookHistory'/.test(moduleSrc) && /putBookContent/.test(moduleSrc));
+
 ok('no runtime exceptions', errors.filter(e => !/mojo|net::ERR/i.test(e)).length === 0, errors.join(' | ').slice(0, 500));
 const report = { startedAt: new Date().toISOString(), results, errors };
 fs.writeFileSync(path.join(__dirname, 'artifacts', 'bugfix-report.json'), JSON.stringify(report, null, 2));
