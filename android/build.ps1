@@ -1,5 +1,12 @@
-﻿$ErrorActionPreference = 'Continue'
-$root = 'C:\Users\Administrator\Documents\deepseek-harness\default-workspace\android-build'
+$ErrorActionPreference = 'Continue'
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$workspace = Join-Path (Split-Path -Parent (Split-Path -Parent $here)) 'android-build'
+$root = if (Test-Path (Join-Path $workspace 'tools')) { $workspace } else { $here }
+# Build through the shared toolchain workspace when it is present (single source of build logic).
+if (Test-Path (Join-Path $workspace 'build.ps1')) {
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $workspace 'build.ps1')
+    exit $LASTEXITCODE
+}
 $tools = Join-Path $root 'tools'
 $jdk   = Join-Path $tools 'jdk_tmp\jdk-17.0.2'
 $bt    = Join-Path $tools 'bt_tmp\android-14'
