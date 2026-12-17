@@ -1838,7 +1838,18 @@ body.terms-blocked{overflow:hidden}
         <button class="btn" id="fullRestore" style="flex:0 0 auto" type="button">恢复完整备份</button>
       </div>
       <input type="file" id="fullRestoreFile" accept=".json,application/json" style="display:none">
-      <div class="backup-info" id="fullBackupInfo">完整备份包含书库正文、自定义音乐和本地照片原文件（照片以 Base64 写入，文件可能较大）。自动快照/立即备份不含原图。</div>
+      <div class="backup-info" id="fullBackupInfo">完整备份包含书库正文、自定义音乐、本地图片/视频原文件和文件清单（媒体以 Base64 写入，文件可能较大）。自动快照/立即备份不含原图。</div>
+      <div class="backup-info" id="backupHistoryInfo" style="margin-top:8px">最近完整备份：暂无记录</div>
+      <div class="lbl" style="margin-top:14px">跨设备恢复选项</div>
+      <div class="backup-info" id="restoreTreeInfo">未选择公共目录：恢复时只写回应用内目录。</div>
+      <div class="row" style="margin:8px 0">
+        <button class="btn" id="restoreTreePick" style="flex:1" type="button">选择公共恢复目录</button>
+        <button class="btn" id="restoreTreeClear" style="flex:0 0 auto" type="button">清除</button>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer">
+        <input type="checkbox" id="restorePublicCopy" checked> 恢复时同时复制媒体到公共目录（按 图片/视频/音频/文档 分类）
+      </label>
+      <p class="hint" style="margin:8px 0 0">完整恢复始终写回应用内目录以重建菜品/日记关联；公共目录副本便于系统文件管理器访问。未选择公共目录时仅恢复应用内数据。</p>
       <div class="row" style="margin-top:10px">
         <button class="btn" id="snapshotRestore" style="flex:1" type="button">回滚最近快照</button>
         <button class="btn" id="snapshotClear" style="flex:0 0 auto" type="button">清除</button>
@@ -1966,11 +1977,19 @@ body.terms-blocked{overflow:hidden}
       <div class="backup-info" id="errorHistoryInfo" style="margin-top:10px">错误历史：0 / 50（独立保存）</div>
       <div class="log-box" id="errorHistoryBox" style="max-height:180px;margin-top:8px">暂无错误</div>
     </div>
+      <div class="card" style="margin-top:14px" id="netdiskManagerCard">
+      <h4 style="margin-bottom:8px">网盘管理与跨设备恢复</h4>
+      <div class="body-row"><b>百度网盘</b><span class="memo-meta">未接入：缺少开放平台 AppKey/Secret 与 OAuth 审核授权</span><span class="sp"></span><button class="btn sm" id="baiduInfo" type="button">接入条件</button></div>
+      <div class="body-row"><b>夸克网盘</b><span class="memo-meta">系统分享/文件选择器（无需账号 API）</span><span class="sp"></span><span class="memo-meta">可用</span></div>
+      <div class="body-row"><b>WebDAV</b><span class="memo-meta">已有加密备份与恢复</span><span class="sp"></span><span class="memo-meta">可用</span></div>
+      <p class="hint" style="margin:8px 0 0">百度网盘须使用官方 OAuth 与获批权限；在未配置真实凭据前，本应用不会伪造授权或上传成功。当前跨设备方案：完整备份文件通过系统网盘/分享保存，在新设备恢复并可选复制到公共目录。</p>
+    </div>
+
       <div class="card" style="margin-top:14px">
-      <h4 style="margin-bottom:8px">百度网盘 / 夸克网盘备份</h4>
-      <p class="hint" style="margin:0 0 10px">把本机全部菜单、菜品、日记、图片、音乐、书库等信息打包备份。通过系统文件选择器或分享面板调用已安装的百度网盘/夸克，不经过开发者服务器。</p>
+      <h4 style="margin-bottom:8px">系统分享 / 文件选择器保存（百度网盘 App / 夸克 App，非官方 API）</h4>
+      <p class="hint" style="margin:0 0 10px">把本机全部菜单、菜品、日记、图片、音乐、书库和文件清单打包备份，再通过系统文件选择器或分享面板交给已安装的百度网盘/夸克 App。此方式不是开放平台 OAuth 接入，上传进度与结果由网盘 App 决定。</p>
       <div class="row"><button class="btn primary" id="cloudSaf" style="flex:1" type="button">选择网盘目录保存</button></div>
-      <div class="row" style="margin-top:8px"><button class="btn" id="cloudBaidu" style="flex:1" type="button">发送到百度网盘</button><button class="btn" id="cloudQuark" style="flex:1" type="button">发送到夸克</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="cloudBaidu" style="flex:1" type="button">系统分享到百度网盘 App</button><button class="btn" id="cloudQuark" style="flex:1" type="button">系统分享到夸克 App</button></div>
       <div class="backup-info" id="cloudBackupInfo" style="margin-top:8px">需要手机已安装对应网盘 App；通过系统分享或文件选择器完成上传。</div>
     </div>
 
@@ -2312,6 +2331,8 @@ const DEFAULT_CFG = {
   toolsTab: 'all',
   webdavUrl: '',
   webdavUser: '',
+  restorePublicCopy: true,
+  backupHistory: [],
   bg: { image: '', opacity: 0.25, blur: 18 }
 };
 
@@ -7144,22 +7165,37 @@ async function sha256Hex(text){
   for(let i=0;i<text.length;i++){ h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
   return 'fnv1a-' + (h >>> 0).toString(16);
 }
-function backupPhotoRefs(){
-  const urls = new Set();
-  const add = list=>{ if(Array.isArray(list)) list.forEach(u=>{ if(typeof u === 'string' && u) urls.add(u); }); };
-  (state.diary || []).forEach(d=>add(d && d.photos));
-  add(state.wallImages);
-  (state.dishes || []).forEach(d=>add(d && d.images));
-  (state.trash || []).forEach(d=>{ if(d && typeof d === 'object'){ add(d.images); if(d.original) add(d.original.images); } });
-  return Array.from(urls);
+function backupMediaRefs(){
+  const seen = new Set(); const out = [];
+  const add = (list, module, recordId, folder)=>{ if(!Array.isArray(list)) return; list.forEach(url=>{ if(typeof url !== 'string' || !url || seen.has(url)) return; seen.add(url); out.push({url, module, recordId:recordId || '', originalFolder:folder}); }); };
+  (state.diary || []).forEach(d=>add(d && d.photos, 'diary', d && d.id, '图片/烹饪日记'));
+  add(state.wallImages, 'wall', '', '图片/图片墙');
+  (state.dishes || []).forEach(d=>add(d && d.images, 'dish', d && d.id, '图片/菜品'));
+  (state.dishes || []).forEach(d=>{ if(d && d.video && typeof d.video === 'object') add([d.video.url], 'dish-video', d.id, '视频/菜品'); });
+  (state.trash || []).forEach(d=>{ if(d && typeof d === 'object'){ const o = d.original || d.data || {}; add(o.images, 'trash', d.id || '', '图片/回收站'); } });
+  return out;
+}
+function backupPhotoRefs(){ return backupMediaRefs().map(x=>x.url); }
+function backupStableId(text){ let h = 2166136261; const s = String(text || ''); for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return 'file_' + (h >>> 0).toString(16).padStart(8,'0'); }
+async function sha256BytesHex(buf){
+  if(window.crypto && crypto.subtle){ const d = await crypto.subtle.digest('SHA-256', buf); return Array.from(new Uint8Array(d)).map(b=>b.toString(16).padStart(2,'0')).join(''); }
+  return sha256Hex(Array.from(new Uint8Array(buf)).join(','));
 }
 function backupPhotoName(url){
   try{
     const u = new URL(url, location.href);
     if(u.hostname !== '127.0.0.1' && u.hostname !== 'localhost') return '';
-    const m = u.pathname.match(/\/media\/images\/([^/?#]+)$/);
+    const m = u.pathname.match(/\/media\/(?:images|videos|audio|documents)\/([^/?#]+)$/);
     return m ? decodeURIComponent(m[1]) : '';
   }catch(e){ return ''; }
+}
+function updateBackupHistoryUI(){
+  const el = document.getElementById('backupHistoryInfo');
+  if(!el) return;
+  const list = Array.isArray(appCfg.backupHistory) ? appCfg.backupHistory : [];
+  if(!list.length){ el.textContent = '最近完整备份：暂无记录'; return; }
+  const last = list[list.length-1];
+  el.textContent = '最近完整备份：' + new Date(last.at).toLocaleString('zh-CN',{hour12:false}) + ' · ' + fmtSize(last.size) + ' · 媒体 ' + (last.media||0) + ' 个' + (last.mediaSkipped ? '（跳过 ' + last.mediaSkipped + '）' : '') + ' · 共 ' + list.length + ' 条记录';
 }
 async function buildFullBackupData(){
   const data = buildBackupData();
@@ -7203,30 +7239,42 @@ async function buildFullBackupData(){
       }
     }catch(e){ log.warn('读取音乐数据失败: ' + m.name); }
   }
-  // BUG-009: include original local photo files so a device change can restore them.
+  // BUG-009 + manifest: include original local media files and a stable file manifest.
   data.photoFiles = [];
-  const photoSummary = { totalRefs: 0, included: 0, skipped: 0, bytes: 0, skippedReasons: [] };
-  const seenPhotoNames = new Set();
-  let photoBudget = 80 * 1024 * 1024;
-  for(const url of backupPhotoRefs()){
-    photoSummary.totalRefs++;
-    const name = backupPhotoName(url);
-    if(!name){ photoSummary.skipped++; if(photoSummary.skippedReasons.length < 5) photoSummary.skippedReasons.push('非本地图片：' + String(url).slice(0,80)); continue; }
-    if(seenPhotoNames.has(name)){ continue; }
-    seenPhotoNames.add(name);
+  data.mediaFiles = [];
+  const backupVersion = 'v' + (typeof APP_VERSION_FALLBACK !== 'undefined' ? APP_VERSION_FALLBACK : '0') + '-' + Date.now();
+  const mediaSummary = { totalRefs: 0, included: 0, skipped: 0, bytes: 0, skippedReasons: [], byType:{} };
+  const mediaManifest = [];
+  const seenMediaNames = new Set();
+  let mediaBudget = 80 * 1024 * 1024;
+  for(const ref of backupMediaRefs()){
+    mediaSummary.totalRefs++;
+    const url = ref.url; const name = backupPhotoName(url);
+    if(!name){ mediaSummary.skipped++; if(mediaSummary.skippedReasons.length < 5) mediaSummary.skippedReasons.push('非本地媒体：' + String(url).slice(0,80)); continue; }
+    if(seenMediaNames.has(name)){ continue; }
+    seenMediaNames.add(name);
     try{
       const res = await fetch(url, { cache:'force-cache' });
       if(!res.ok) throw new Error('HTTP ' + res.status);
       const buf = await res.arrayBuffer();
-      if(buf.byteLength > 12 * 1024 * 1024) throw new Error('单张超过 12MB');
-      if(buf.byteLength > photoBudget) throw new Error('照片备份总量超过 80MB 上限');
-      photoBudget -= buf.byteLength;
-      const mime = res.headers.get('content-type') || (/\.png$/i.test(name) ? 'image/png' : 'image/jpeg');
-      data.photoFiles.push({ name, mime, data: arrayBufferToBase64(buf) });
-      photoSummary.included++; photoSummary.bytes += buf.byteLength;
-    }catch(e){ photoSummary.skipped++; if(photoSummary.skippedReasons.length < 5) photoSummary.skippedReasons.push(name + '：' + (e.message||e)); }
+      if(buf.byteLength > 12 * 1024 * 1024) throw new Error('单个媒体超过 12MB');
+      if(buf.byteLength > mediaBudget) throw new Error('媒体备份总量超过 80MB 上限');
+      mediaBudget -= buf.byteLength;
+      const mime = res.headers.get('content-type') || (/\.png$/i.test(name) ? 'image/png' : /\.mp4$/i.test(name) ? 'video/mp4' : /\.(mp3|m4a|wav|ogg)$/i.test(name) ? 'audio/mpeg' : 'image/jpeg');
+      const type = mime.startsWith('video/') ? 'video' : mime.startsWith('audio/') ? 'audio' : mime === 'application/pdf' ? 'document' : 'image';
+      const relativePath = (ref.originalFolder || (type === 'image' ? '图片' : type === 'video' ? '视频' : type === 'audio' ? '音频' : '文档')) + '/' + name;
+      const sha = await sha256BytesHex(buf);
+      const fileId = backupStableId([ref.module, ref.recordId, relativePath].join('|'));
+      const entry = { name, mime, type, relativePath, module:ref.module, recordId:ref.recordId, data: arrayBufferToBase64(buf) };
+      data.mediaFiles.push(entry);
+      if(type === 'image') data.photoFiles.push(entry);
+      mediaManifest.push({ fileId, originalName:name, fileType:type, mimeType:mime, module:ref.module, recordId:ref.recordId, originalFolder:ref.originalFolder, relativePath, fileSize:buf.byteLength, sha256:sha, encryptedObject:'', modifiedAt:new Date().toISOString(), encryptionVersion:'none', backupVersion, status:'included' });
+      mediaSummary.included++; mediaSummary.bytes += buf.byteLength; mediaSummary.byType[type] = (mediaSummary.byType[type]||0)+1;
+    }catch(e){ mediaSummary.skipped++; if(mediaSummary.skippedReasons.length < 5) mediaSummary.skippedReasons.push(name + '：' + (e.message||e)); }
   }
-  data.photoSummary = photoSummary;
+  data.mediaSummary = mediaSummary;
+  data.photoSummary = mediaSummary;
+  data.manifest = { schemaVersion:1, backupVersion, createdAt:data.createdAt, files:mediaManifest, summary:{ totalRefs:mediaSummary.totalRefs, included:mediaSummary.included, skipped:mediaSummary.skipped, bytes:mediaSummary.bytes, byType:mediaSummary.byType } };
   data.checksum = await sha256Hex(JSON.stringify(data));
   return data;
 }
@@ -7412,6 +7460,11 @@ $('#fullBackup').onclick = async ()=>{
       const info = $('#fullBackupInfo');
       const ps = data.photoSummary || { included: 0, skipped: 0 };
       if(info) info.textContent = '完整备份完成：' + fileName + ' · ' + fmtSize(json.length) + ' · ' + data.booksContent.length + ' 本书 / ' + data.musicContent.length + ' 首音乐 / ' + ps.included + ' 张照片' + (ps.skipped ? '（跳过 ' + ps.skipped + ' 张，详见日志）' : '');
+      try{
+        const hist = Array.isArray(appCfg.backupHistory) ? appCfg.backupHistory.slice(-9) : [];
+        hist.push({ at:Date.now(), fileName, size:json.length, version:String(data.manifest && data.manifest.backupVersion || ''), media:ps.included, mediaSkipped:ps.skipped, books:data.booksContent.length, music:data.musicContent.length });
+        appCfg.backupHistory = hist.slice(-10); saveCfg(); updateBackupHistoryUI();
+      }catch(e){}
       toast('完整备份已导出');
       log.info('完整备份完成: ' + fileName);
     });
@@ -7432,14 +7485,25 @@ async function applyFullBackup(data){
     for(const m of (data.musicContent||[])){
       await putMusicData(m.id, base64ToArrayBuffer(m.data), m.name);
     }
-    let restoredPhotos = 0, failedPhotos = 0;
-    for(const pf of (data.photoFiles || [])){
+    let restoredPhotos = 0, failedPhotos = 0, publicRestored = 0, publicFailed = 0;
+    const mediaList = Array.isArray(data.mediaFiles) ? data.mediaFiles : (Array.isArray(data.photoFiles) ? data.photoFiles : []);
+    const publicMode = appCfg.restorePublicCopy !== false;
+    for(const mf of mediaList){
       try{
-        if(pf && pf.name && pf.data && window.AndroidBridge && AndroidBridge.restoreImageFile && AndroidBridge.restoreImageFile(pf.name, pf.data)) restoredPhotos++;
-        else failedPhotos++;
+        if(!mf || !mf.name || !mf.data) { failedPhotos++; continue; }
+        const folder = mf.type === 'video' ? 'videos' : mf.type === 'audio' ? 'audio' : mf.type === 'document' ? 'documents' : 'images';
+        let ok = false;
+        if(window.AndroidBridge && AndroidBridge.restoreMediaFile) ok = AndroidBridge.restoreMediaFile(folder, mf.name, mf.data);
+        else if(folder === 'images' && window.AndroidBridge && AndroidBridge.restoreImageFile) ok = AndroidBridge.restoreImageFile(mf.name, mf.data);
+        if(ok) restoredPhotos++; else failedPhotos++;
+        if(publicMode && window.AndroidBridge && AndroidBridge.getRestoreTreeUri && AndroidBridge.getRestoreTreeUri() && AndroidBridge.saveRestoreFile){
+          const rel = mf.relativePath || ((folder === 'images' ? '图片' : folder === 'videos' ? '视频' : folder === 'audio' ? '音频' : '文档') + '/' + mf.name);
+          if(AndroidBridge.saveRestoreFile(rel, mf.data)) publicRestored++; else publicFailed++;
+        }
       }catch(e){ failedPhotos++; }
     }
-    if(failedPhotos) log.warn('恢复备份时有 ' + failedPhotos + ' 张照片未能写入本地');
+    if(failedPhotos) log.warn('恢复备份时有 ' + failedPhotos + ' 个媒体未能写入应用目录');
+    if(publicFailed) log.warn('恢复备份时有 ' + publicFailed + ' 个媒体未能写入公共目录');
     if(Array.isArray(data.cats)) state.cats = data.cats;
     if(Array.isArray(data.dishes)) state.dishes = data.dishes;
     if(data.plans && typeof data.plans === 'object') state.plans = data.plans;
@@ -7465,8 +7529,8 @@ async function applyFullBackup(data){
     if(data.appCfg && typeof data.appCfg === 'object') appCfg = Object.assign({}, appCfg, data.appCfg);
     saveCfg();
     flushSave();
-    toast('恢复完成' + (restoredPhotos ? '，已恢复 ' + restoredPhotos + ' 张照片' : '') + (failedPhotos ? '，' + failedPhotos + ' 张照片需手动补回' : '') + '，正在重新加载…');
-    setTimeout(()=>location.reload(), failedPhotos ? 2600 : 600);
+    toast('恢复完成' + (restoredPhotos ? '，已恢复 ' + restoredPhotos + ' 个媒体' : '') + (publicRestored ? '，公共目录 ' + publicRestored + ' 个' : '') + ((failedPhotos || publicFailed) ? '，' + (failedPhotos + publicFailed) + ' 个需处理' : '') + '，正在重新加载…');
+    setTimeout(()=>location.reload(), (failedPhotos || publicFailed) ? 2800 : 700);
   }catch(e){
     try{
       state = JSON.parse(snapshotState);
@@ -12110,7 +12174,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.100';
+const APP_VERSION_FALLBACK = '3.101';
 
 function getAppVersionKey(){
   let version = '';
@@ -12121,6 +12185,9 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.101', date:'2026-12-18', requireReConsent:false, summary:[
+    '跨设备恢复升级：媒体文件清单、SHA-256、稳定文件ID、公共目录 SAF 恢复、备份历史与网盘状态透明化' 
+  ]},
   { version:'3.100', date:'2026-12-18', requireReConsent:false, summary:[
     '按 Bug 检测报告修复：日记草稿崩溃、日记数据统一、调度零秒任务、同步互斥、本地日期、拖拽捕获、照片超时与完整备份原图' 
   ]},

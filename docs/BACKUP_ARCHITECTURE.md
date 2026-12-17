@@ -1,0 +1,117 @@
+# 备份、网盘与跨设备恢复（v3.101）
+
+> 对应需求：`百度网盘优先_全量备份与跨设备恢复_完整开发需求.txt`
+> 日期：2026-12-18
+
+## 1. 现状审计
+
+### 业务数据
+
+全部业务数据位于 WebView `localStorage` 的 `state` / `appCfg` 中，完整备份包含：
+
+- 菜品、分类、菜单计划、标签、图谱边、收藏、历史、版本、回收站、剩菜
+- 烹饪日记（v3.100 起统一新旧字段）
+- 身体记录、饮食事件、采购/丢弃记录
+- 库存、购物、家庭档案、店铺/游戏配置
+- 书库正文（IndexedDB `bookContent`）与自定义音乐数据（IndexedDB `musicData`）
+
+### 媒体文件
+
+| 媒体 | 位置 | 业务关联 |
+|---|---|---|
+| 日记照片 | 应用私有 `menu-media/images/<name>`，经 `/media/images/` 暴露 | `diary[].photos[]` |
+| 菜品图片 | 同上 | `dishes[].images[]` |
+| 图片墙 | 同上 | `wallImages[]` |
+| 本地菜品视频 | `menu-media/videos/<name>`（若存在本地 URL） | `dishes[].video.url` |
+| 书籍正文 | IndexedDB | `books[].id` |
+| 音乐数据 | IndexedDB | `music[].id` |
+
+## 2. 已实现（v3.101）
+
+### 2.1 文件清单与备份格式 v5
+
+完整备份（`menu-full-backup`）新增：
+
+- `mediaFiles[]`：`{name, mime, type, relativePath, module, recordId, data}`，原文件 Base64。
+- `manifest`：
+  - `schemaVersion`
+  - `backupVersion`（`v<应用版本>-<时间戳>`）
+  - `files[]`：`fileId / originalName / fileType / mimeType / module / recordId / originalFolder / relativePath / fileSize / sha256 / encryptedObject / backupVersion / status`
+- `mediaSummary`：总引用、已包含、跳过、字节数、按类型统计。
+- 旧字段 `photoFiles` / `photoSummary` 继续写入，兼容 v3.100 恢复逻辑。
+- 每个文件 `fileId` 由 `module + recordId + relativePath` 稳定哈希生成；SHA-256 为文件字节哈希。
+- 媒体上限：单个 12MB，单次备份总量 80MB；超限写入 `skippedReasons`，不静默丢弃。
+
+### 2.2 恢复与业务关联
+
+`applyFullBackup()`：
+
+1. 校验 checksum / 文件清单。
+2. 媒体先写回应用内目录：`restoreMediaFile(folder, name, base64)`，按 images/videos/audio/documents 分类。
+3. 可选复制到用户选择的公共目录（SAF 目录树），路径保持 `图片|视频|音频|文档 / 原始分类 / 文件名`。
+4. 再恢复 IndexedDB 书库/音乐、`state`、`appCfg`。
+5. 失败时回滚内存 state/appCfg；媒体写入失败会统计并提示需处理数量。
+
+业务 URL 仍指向应用内 `/media/...`，恢复后菜品、日记、图片墙关联自动恢复；公共目录是供系统文件管理器访问的额外副本。
+
+### 2.3 公共目录（SAF）
+
+Android 原生新增：
+
+- `chooseRestoreTree()`：`ACTION_OPEN_DOCUMENT_TREE`，持久化读写权限。
+- `getRestoreTreeName()` / `getRestoreTreeUri()` / `clearRestoreTree()`。
+- `saveRestoreFile(relativePath, base64)`：按相对路径自动创建目录并写入文件。
+- `restoreMediaFile(folder, name, base64)`：写回应用内媒体目录。
+
+WebView 设置 → 数据 → 跨设备恢复选项：
+
+- 选择/清除公共恢复目录。
+- 「恢复时同时复制媒体到公共目录」开关。
+- 未选择公共目录时仅恢复应用内数据。
+- 恢复前明确提示会替换当前数据；恢复前自动快照。
+
+### 2.4 备份版本与历史
+
+- 每次完整备份生成 `manifest.backupVersion`。
+- `appCfg.backupHistory` 保存最近 10 条完整备份记录：时间、文件名、大小、媒体数量、跳过数量、书库/音乐数量。
+- 设置页展示最近一次完整备份摘要（仅记录，不保存备份文件本体）。
+- 云备份/WebDAV 上传复用同一 `manifest` 和 `mediaFiles`。
+
+### 2.5 网盘状态（如实说明）
+
+| 网盘 | 状态 | 说明 |
+|---|---|---|
+| 百度网盘 | **未接入** | 缺少开放平台 AppKey/Secret、开发者审核与 OAuth 权限；未实现真实 API 授权/上传/下载，不显示虚假成功。 |
+| 夸克网盘 | 系统分享方式可用 | 通过系统分享/文件选择器保存完整备份，非官方 API。 |
+| WebDAV | 可用 | 保留原有 AES-GCM + PBKDF2 加密备份/恢复；上传带 JS 互斥锁。 |
+| 本地文件/SAF | 可用 | 完整备份 JSON 导出与恢复。 |
+
+「网盘管理」卡片提供「接入条件」弹窗，列出百度开放平台所需步骤；在配置真实凭据前不会启用虚假百度上传按钮。
+
+## 3. 百度网盘正式接入前置条件
+
+1. 在百度网盘开放平台创建应用，获得 AppKey / SecretKey，并完成开发者认证与应用审核。
+2. 申请文件读写、上传、下载、列表、删除等实际权限，确认账号可用能力与配额。
+3. 配置官方 OAuth 回调；Access Token / Refresh Token 由 Android 原生层安全存储。
+4. 核实并实现：授权、刷新、用户信息、创建目录、文件列表/信息、简单上传、分片上传、下载授权、删除、限流与错误码。
+5. 通过真实账号上传、下载、跨设备恢复验收后，才能标记为「已接入」。
+
+禁止：模拟登录、抓取网页私有接口、盗用 Cookie、保存明文密码、用模拟进度冒充上传。
+
+## 4. 已知限制
+
+- 百度网盘官方 API 尚未接入（无凭据/未审核）。
+- 云端备份版本列表、分片上传、断点续传、后台任务未实现；当前完整备份为单 JSON 文件。
+- 增量去重未实现；每次完整备份包含全部媒体。单文件 12MB、单次 80MB 上限。
+- 视频仅打包本地 `/media/videos/` URL；外链视频不会下载进备份（记录为跳过）。
+- 音频通过 IndexedDB `musicData` 备份；书库通过 `bookContent` 备份。
+- 公共目录恢复依赖 Android SAF；不同厂商文件管理器行为可能不同。
+- 恢复期间需保持应用前台；大备份可能耗时较长。
+- 完整备份本地导出不加密；WebDAV 上传使用原有加密。建议把含照片的备份保存到可信位置。
+- 未在真实设备上完成 SAF 写入与跨设备恢复验收；当前通过模拟测试、Java 编译、静态检查验证。
+
+## 5. 测试
+
+- `tests/sim-device/sim-test.mjs`：23 项通过
+- `tests/sim-device/bugfix-regression.mjs`：18 项通过（含 manifest、媒体打包、恢复接口静态检查）
+- `scripts/selfcheck.ps1`：通过

@@ -915,9 +915,55 @@
   }
   $('#syncMerge') && ($('#syncMerge').onclick = syncMerge);
 
+
+  /* ---------------- cross-device restore destination + cloud adapter status ---------------- */
+  function updateRestoreTreeUI(){
+    const info = document.getElementById('restoreTreeInfo');
+    const clearBtn = document.getElementById('restoreTreeClear');
+    const chk = document.getElementById('restorePublicCopy');
+    let name = '';
+    try{ if(window.AndroidBridge && AndroidBridge.getRestoreTreeName) name = AndroidBridge.getRestoreTreeName() || ''; }catch(e){}
+    if(info) info.textContent = name ? ('公共恢复目录：' + name + '（恢复时按分类复制媒体）') : '未选择公共目录：恢复时只写回应用内目录。';
+    if(clearBtn) clearBtn.disabled = !name;
+    if(chk) chk.checked = appCfg.restorePublicCopy !== false;
+  }
+  window.onRestoreTreePicked = function(name){
+    if(name) toast('已选择公共恢复目录：' + name); else toast('未选择公共恢复目录');
+    updateRestoreTreeUI();
+  };
+  const restorePick = document.getElementById('restoreTreePick');
+  if(restorePick) restorePick.onclick = ()=>{
+    if(window.AndroidBridge && AndroidBridge.chooseRestoreTree) AndroidBridge.chooseRestoreTree();
+    else toast('当前环境不支持公共目录选择');
+  };
+  const restoreClear = document.getElementById('restoreTreeClear');
+  if(restoreClear) restoreClear.onclick = ()=>{
+    try{ if(window.AndroidBridge && AndroidBridge.clearRestoreTree) AndroidBridge.clearRestoreTree(); }catch(e){}
+    updateRestoreTreeUI(); toast('已清除公共恢复目录');
+  };
+  const restoreCopy = document.getElementById('restorePublicCopy');
+  if(restoreCopy) restoreCopy.onchange = ()=>{ appCfg.restorePublicCopy = !!restoreCopy.checked; saveCfg(); };
+  const baiduInfo = document.getElementById('baiduInfo');
+  if(baiduInfo) baiduInfo.onclick = ()=>{
+    openModal(`<h3>百度网盘接入条件</h3>
+      <div class="backup-info" style="line-height:1.8">当前状态：<b>未接入</b>，未完成真实授权与上传下载验收。</div>
+      <p style="font-size:13px;line-height:1.75">正式接入需要：</p>
+      <ol style="font-size:13px;line-height:1.75;padding-left:20px">
+        <li>在百度网盘开放平台创建应用，获得 AppKey / SecretKey，并完成开发者认证与审核。</li>
+        <li>申请网盘文件读写、上传、下载、列表、删除等实际权限，确认当前账号可用的接口与配额。</li>
+        <li>配置官方 OAuth 回调地址，由 Android 原生层安全保存 Access Token / Refresh Token。</li>
+        <li>按官方 API 完成授权、刷新、分片上传、下载授权、错误码与限流处理。</li>
+        <li>通过真实账号上传下载与跨设备恢复验收后，才能标记为可用。</li>
+      </ol>
+      <p class="hint">未配置真实凭据前，本应用不会伪造百度网盘授权、上传进度或“上传成功”。当前可用方案：完整备份文件通过系统网盘/分享保存，再在新设备恢复。</p>
+      <div class="actions"><button class="btn primary" onclick="closeModal()" type="button">知道了</button></div>`);
+  };
+  updateRestoreTreeUI();
+  if(typeof updateBackupHistoryUI === 'function') updateBackupHistoryUI();
+
   /* ---------------- boot ---------------- */
   function renderAll(){
-    ensureState(); normalizeAllDiaries(); renderDiary(); renderSchedPicker(); renderGraphSelect(); renderAnalytics(); renderCookWall(); updateCookWallDir(); renderTagManager(); renderMemoTodos(); renderMemoTags(); renderTrash(); renderLeftovers(); renderVersions(); renderDataSafety(); syncInfo();
+    ensureState(); normalizeAllDiaries(); renderDiary(); renderSchedPicker(); renderGraphSelect(); renderAnalytics(); renderCookWall(); updateCookWallDir(); renderTagManager(); renderMemoTodos(); renderMemoTags(); renderTrash(); renderLeftovers(); renderVersions(); renderDataSafety(); syncInfo(); if(typeof updateBackupHistoryUI === 'function') updateBackupHistoryUI();
   }
 
   /* ---------------- restored UI modules ---------------- */

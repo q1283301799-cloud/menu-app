@@ -113,6 +113,7 @@ public class MainActivity extends Activity {
     private static final int REQ_NOTIFY = 1009;
     private static final int REQ_MUSIC_FOLDER = 1010;
     private static final int REQ_CLOUD_BACKUP = 1011;
+    private static final int REQ_RESTORE_TREE = 1012;
     private byte[] pendingCloudBackupBytes = null;
     private String pendingCloudBackupName = null;
     private static final int REQ_FONT_FOLDER = 1011;
@@ -505,6 +506,23 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQ_RESTORE_TREE) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                Uri tree = data.getData();
+                try {
+                    getContentResolver().takePersistableUriPermission(tree,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                    prefs.edit().putString("restore_tree_uri", tree.toString())
+                            .putString("restore_tree_name", queryTreeName(tree)).apply();
+                    notifyJs("onRestoreTreePicked", queryTreeName(tree));
+                } catch (Throwable e) {
+                    notifyJs("onRestoreTreePicked", "");
+                }
+            } else {
+                notifyJs("onRestoreTreePicked", "");
+            }
+            return;
+        }
         if (requestCode == REQ_CLOUD_BACKUP) {
             try {
                 if (resultCode == RESULT_OK && data != null && data.getData() != null && pendingCloudBackupBytes != null) {
@@ -3007,6 +3025,126 @@ public class MainActivity extends Activity {
                     }});
                 } catch (Throwable e) { notifyJs("onCloudBackupError", "生成备份文件失败"); }
             }}).start();
+        }
+
+
+        @JavascriptInterface
+        public void chooseRestoreTree() {
+            runOnUiThread(new Runnable() { public void run() {
+                try {
+                    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                    startActivityForResult(i, REQ_RESTORE_TREE);
+                } catch (Throwable e) { notifyJs("onRestoreTreePicked", ""); }
+            }});
+        }
+
+        @JavascriptInterface
+        public String getRestoreTreeName() {
+            return prefs.getString("restore_tree_name", "");
+        }
+
+        @JavascriptInterface
+        public String getRestoreTreeUri() {
+            return prefs.getString("restore_tree_uri", "");
+        }
+
+        @JavascriptInterface
+        public void clearRestoreTree() {
+            String uri = prefs.getString("restore_tree_uri", "");
+            try {
+                if (!uri.isEmpty()) getContentResolver().releasePersistableUriPermission(Uri.parse(uri),
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            } catch (Throwable ignored) { }
+            prefs.edit().remove("restore_tree_uri").remove("restore_tree_name").apply();
+        }
+
+        private String findChildDoc(Uri tree, String parentDocId, String name, boolean wantDir) {
+            try {
+                Uri children = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentDocId);
+                android.database.Cursor c = getContentResolver().query(children, new String[]{
+                        android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                        android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                        android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE}, null, null, null);
+                if (c != null) {
+                    while (c.moveToNext()) {
+                        String n = c.getString(1);
+                        String mime = c.getString(2);
+                        boolean isDir = android.provider.DocumentsContract.Document.MIME_TYPE_DIR.equals(mime);
+                        if (name.equals(n) && (!wantDir || isDir)) { String id = c.getString(0); c.close(); return id; }
+                    }
+                    c.close();
+                }
+            } catch (Throwable ignored) { }
+            return null;
+        }
+
+        private boolean writeToRestoreTree(String relativePath, String base64) {
+            try {
+                String treeStr = prefs.getString("restore_tree_uri", "");
+                if (treeStr.isEmpty()) return false;
+                Uri tree = Uri.parse(treeStr);
+                if (!"content".equals(tree.getScheme())) return false;
+                String[] parts = relativePath.replace('\\', '/').split("/");
+                if (parts.length == 0 || parts.length > 8) return false;
+                for (String part : parts) {
+                    if (part.isEmpty() || part.equals(".") || part.equals("..") || part.contains("\\")) return false;
+                }
+                String parentId = android.provider.DocumentsContract.getTreeDocumentId(tree);
+                String safeName = parts[parts.length - 1];
+                for (int i = 0; i < parts.length - 1; i++) {
+                    String dir = parts[i];
+                    String found = findChildDoc(tree, parentId, dir, true);
+                    if (found == null) {
+                        Uri parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, parentId);
+                        Uri created = android.provider.DocumentsContract.createDocument(getContentResolver(), parent,
+                                android.provider.DocumentsContract.Document.MIME_TYPE_DIR, dir);
+                        if (created == null) return false;
+                        found = android.provider.DocumentsContract.getDocumentId(created);
+                    }
+                    if (found == null) return false;
+                    parentId = found;
+                }
+                Uri parentUri = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, parentId);
+                String old = findChildDoc(tree, parentId, safeName, false);
+                if (old != null) {
+                    try { android.provider.DocumentsContract.deleteDocument(getContentResolver(),
+                            android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, old)); } catch (Throwable ignored) { }
+                }
+                byte[] bytes = Base64.decode(base64 == null ? "" : base64, Base64.DEFAULT);
+                if (bytes.length <= 0 || bytes.length > 20 * 1024 * 1024) return false;
+                String mime = safeName.toLowerCase().endsWith(".png") ? "image/png" : safeName.toLowerCase().endsWith(".webp") ? "image/webp" : "image/jpeg";
+                Uri file = android.provider.DocumentsContract.createDocument(getContentResolver(), parentUri, mime, safeName);
+                if (file == null) return false;
+                java.io.OutputStream os = getContentResolver().openOutputStream(file);
+                if (os == null) return false;
+                os.write(bytes); os.flush(); os.close();
+                return true;
+            } catch (Throwable e) { return false; }
+        }
+
+        @JavascriptInterface
+        public boolean saveRestoreFile(final String relativePath, final String base64) {
+            return writeToRestoreTree(relativePath, base64);
+        }
+
+
+        @JavascriptInterface
+        public boolean restoreMediaFile(final String folder, final String name, final String base64) {
+            try {
+                String f = folder == null ? "images" : folder;
+                if (!f.matches("images|videos|audio|documents")) return false;
+                String safe = new File(name == null ? "" : name).getName();
+                if (safe.isEmpty() || !safe.matches("[A-Za-z0-9._-]+")) return false;
+                byte[] bytes = Base64.decode(base64 == null ? "" : base64, Base64.DEFAULT);
+                if (bytes.length <= 0 || bytes.length > 20 * 1024 * 1024) return false;
+                File dir = new File(mediaDir, f);
+                if (!dir.exists() && !dir.mkdirs()) return false;
+                File out = new File(dir, safe);
+                FileOutputStream fos = new FileOutputStream(out);
+                fos.write(bytes); fos.close();
+                return true;
+            } catch (Throwable e) { return false; }
         }
 
         @JavascriptInterface

@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-17T18:28:50.597Z",
+  "startedAt": "2026-12-17T18:35:21.610Z",
   "results": [
     {
       "name": "BUG-001 external game advances after perfect/burn",
@@ -8,6 +8,16 @@
     },
     {
       "name": "BUG-007 game uses pointer capture and cancel handling",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "cross-device restore: public tree picker + categorized writer",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "cross-device restore UI + honest Baidu status",
       "pass": true,
       "detail": ""
     },
@@ -69,7 +79,12 @@
     {
       "name": "BUG-009 full backup packs local photo files",
       "pass": true,
-      "detail": "{\"scope\":\"state+books+music+photos\",\"photos\":1,\"name\":\"reg-test.jpg\",\"included\":1}"
+      "detail": "{\"scope\":\"state+books+music+photos\",\"photos\":1,\"media\":1,\"name\":\"reg-test.jpg\",\"included\":1,\"manifest\":1,\"fileId\":\"file_80860a34\",\"sha\":\"74f81fe167d99b4cb41d6d0ccda82278caee9f3e2f25d5e5a3936ff3dcec60d0\",\"rel\":\"图片/图片墙/reg-test.jpg\"}"
+    },
+    {
+      "name": "backup manifest has stable file identity/hash/path",
+      "pass": true,
+      "detail": "{\"scope\":\"state+books+music+photos\",\"photos\":1,\"media\":1,\"name\":\"reg-test.jpg\",\"included\":1,\"manifest\":1,\"fileId\":\"file_80860a34\",\"sha\":\"74f81fe167d99b4cb41d6d0ccda82278caee9f3e2f25d5e5a3936ff3dcec60d0\",\"rel\":\"图片/图片墙/reg-test.jpg\"}"
     },
     {
       "name": "no runtime exceptions",
