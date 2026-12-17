@@ -8,7 +8,7 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前版本：**3.101**（versionCode 122）
+> 当前版本：**3.102**（versionCode 123）
 >
 > Release APK：[`release/menu-v3.61-arm64.apk`](release/menu-v3.61-arm64.apk)
 >

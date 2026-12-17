@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-17T18:35:21.610Z",
+  "startedAt": "2026-12-17T18:55:27.298Z",
   "results": [
     {
       "name": "BUG-001 external game advances after perfect/burn",
@@ -13,6 +13,16 @@
     },
     {
       "name": "cross-device restore: public tree picker + categorized writer",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "update flow enforces SHA-256 and signature verification",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "API center + nutrition are wired",
       "pass": true,
       "detail": ""
     },
@@ -85,6 +95,36 @@
       "name": "backup manifest has stable file identity/hash/path",
       "pass": true,
       "detail": "{\"scope\":\"state+books+music+photos\",\"photos\":1,\"media\":1,\"name\":\"reg-test.jpg\",\"included\":1,\"manifest\":1,\"fileId\":\"file_80860a34\",\"sha\":\"74f81fe167d99b4cb41d6d0ccda82278caee9f3e2f25d5e5a3936ff3dcec60d0\",\"rel\":\"图片/图片墙/reg-test.jpg\"}"
+    },
+    {
+      "name": "API center lists services with honest status",
+      "pass": true,
+      "detail": "软件更新 GitHub Release API · 软件更新\n可手动检查\n成功 0 · 失败 0\n启用\n已启用\n检查更新\nWebDAV 云端备份 自建/第三方 WebDAV · 云端备份\n未配置\n成功 1 · 失败 0\n启用\n未配置/未接入\n打开\n局域网设备迁移 本机 HTTP + 配对 Token · 局域网通信\n当前环境不支持\n成功 0 · 失败 0\n启用\n未配置/未接入\n打开\nP2P / Torrent 下载 libtorrent4j 原生引擎 · P2P 下载\n当前环境不支持\n成功 0 · 失败 0\n启用\n未配置/未接入\n打开\n食材营养查询 Open Food Facts · 营养数据"
+    },
+    {
+      "name": "API center can disable a service",
+      "pass": true,
+      "detail": "{\"enabled\":false}"
+    },
+    {
+      "name": "auto upload defaults off",
+      "pass": true,
+      "detail": "{\"cfg\":false,\"checked\":false}"
+    },
+    {
+      "name": "nutrition search returns parsed Open Food Facts result",
+      "pass": true,
+      "detail": "{\"rows\":1,\"text\":\"\\n        \\n          燕麦片 测试牌 · 1234567890123\\n          每100g：380 kcal · 蛋白 13g · 脂肪 7g · 碳水 65g · 钠 10mg\\n        \\n        保存到食材库\\n      \"}"
+    },
+    {
+      "name": "nutrition result saves to local library",
+      "pass": true,
+      "detail": "{\"count\":1,\"name\":\"燕麦片\",\"kcal\":380}"
+    },
+    {
+      "name": "dish nutrition estimate uses local library",
+      "pass": true,
+      "detail": "估算结果（每份，共 2 份）\n      热量 95 kcal · 蛋白质 3.25g · 脂肪 1.75g · 碳水 16.25g · 膳食纤维 2.5g · 钠 3mg\n      已匹配 1/1 种食材。结果为估算值，仅供参考。"
     },
     {
       "name": "no runtime exceptions",

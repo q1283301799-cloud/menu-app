@@ -57,6 +57,8 @@ ok('BUG-007 game uses pointer capture and cancel handling', /setPointerCapture/.
 const javaSrc = fs.readFileSync(path.join(repoRoot, 'android/app/src/com/dsh/menu/MainActivity.java'), 'utf8');
 ok('cross-device restore: public tree picker + categorized writer', /ACTION_OPEN_DOCUMENT_TREE/.test(javaSrc) && /saveRestoreFile/.test(javaSrc) && /writeToRestoreTree/.test(javaSrc) && /restoreMediaFile/.test(javaSrc));
 const moduleSrc = fs.readFileSync(path.join(repoRoot, 'android/app/assets/js/menu-modules.js'), 'utf8');
+ok('update flow enforces SHA-256 and signature verification', /asset\.digest/.test(indexSrc) && /SHA-256/.test(indexSrc) && /downloadUpdate\(url, asset\.name \|\| 'menu-update\.apk', expectedSha\)/.test(indexSrc) && /verifyUpdateApkSignature/.test(javaSrc) && /SHA-256 校验失败/.test(javaSrc));
+ok('API center + nutrition are wired', /id="settingsApiPane"/.test(indexSrc) && /api-center\.js/.test(indexSrc) && /id="nutritionCard"/.test(indexSrc) && /apiEnabled/.test(moduleSrc));
 ok('cross-device restore UI + honest Baidu status', /restoreTreePick/.test(indexSrc) && /restorePublicCopy/.test(indexSrc) && /未接入/.test(indexSrc) && /不会伪造百度网盘授权/.test(moduleSrc));
 
 ok('app boots', await ev(`typeof runPropertyTests === 'function' && !!document.querySelector('.seg')`));
@@ -119,6 +121,32 @@ ok('BUG-008 photo timeout returns empty (no Base64 fallback)', photoRes && photo
 const backupRes = await ev(`(async()=>{ const origFetch=window.fetch; window.fetch=async (u,o)=>{ if(String(u).includes('/media/images/reg-test.jpg')) return new Response(new Uint8Array([1,2,3,4,5]), {status:200, headers:{'content-type':'image/jpeg'}}); return origFetch(u,o); }; state.wallImages=['http://127.0.0.1:18766/media/images/reg-test.jpg']; try{ const d=await buildFullBackupData(); return {scope:d.scope, photos:d.photoFiles&&d.photoFiles.length, media:d.mediaFiles&&d.mediaFiles.length, name:d.photoFiles&&d.photoFiles[0]&&d.photoFiles[0].name, included:d.photoSummary&&d.photoSummary.included, manifest:d.manifest&&d.manifest.files&&d.manifest.files.length, fileId:d.manifest&&d.manifest.files&&d.manifest.files[0]&&d.manifest.files[0].fileId, sha:d.manifest&&d.manifest.files&&d.manifest.files[0]&&d.manifest.files[0].sha256, rel:d.manifest&&d.manifest.files&&d.manifest.files[0]&&d.manifest.files[0].relativePath}; } finally { window.fetch=origFetch; state.wallImages=[]; } })()`);
 ok('BUG-009 full backup packs local photo files', backupRes && backupRes.photos === 1 && backupRes.name === 'reg-test.jpg' && backupRes.included === 1 && String(backupRes.scope).includes('photos'), JSON.stringify(backupRes));
 ok('backup manifest has stable file identity/hash/path', backupRes && backupRes.manifest === 1 && backupRes.media === 1 && /^file_/.test(String(backupRes.fileId)) && String(backupRes.sha).length === 64 && backupRes.rel === '图片/图片墙/reg-test.jpg', JSON.stringify(backupRes));
+
+// API management center: real status labels + honest unavailable services.
+await ev(`openSettings('api')`); await sleep(300);
+const apiText = await ev(`document.querySelector('#apiCenterList')?.innerText || ''`);
+ok('API center lists services with honest status', /软件更新/.test(apiText) && /WebDAV/.test(apiText) && /食材营养/.test(apiText) && /百度网盘/.test(apiText) && /未接入/.test(apiText) && /菜谱数据库/.test(apiText), apiText.slice(0,300));
+const toggleRes = await ev(`(()=>{const cb=document.querySelector('[data-api-toggle="nutrition"]'); if(!cb) return {no:true}; cb.checked=false; cb.dispatchEvent(new Event('change')); return {enabled: window.apiEnabled('nutrition')};})()`);
+ok('API center can disable a service', toggleRes && toggleRes.enabled === false, JSON.stringify(toggleRes));
+await ev(`(()=>{const cb=document.querySelector('[data-api-toggle="nutrition"]'); if(cb){cb.checked=true; cb.dispatchEvent(new Event('change'));} return true})()`);
+await ev(`closeSettings()`); await sleep(200);
+
+// Default: automatic WebDAV upload stays off unless explicitly enabled.
+const autoRes = await ev(`({cfg: appCfg.syncAuto === true, checked: !!(document.querySelector('#syncAuto') && document.querySelector('#syncAuto').checked)})`);
+ok('auto upload defaults off', autoRes && autoRes.cfg === false && autoRes.checked === false, JSON.stringify(autoRes));
+
+// Nutrition: mocked Open Food Facts response -> results -> local library -> dish estimate.
+await ev(`(()=>{ window.__origFetch = window.fetch; window.fetch = async (u,o)=>{ if(String(u).includes('openfoodfacts.org/cgi/search.pl')) return new Response(JSON.stringify({products:[{code:'1234567890123',product_name:'燕麦片',brands:'测试牌',nutriments:{'energy-kcal_100g':380,proteins_100g:13,fat_100g:7,carbohydrates_100g:65,fiber_100g:10,sodium_100g:0.01}}]}), {status:200,headers:{'content-type':'application/json'}}); return window.__origFetch(u,o); }; state.nutritionLibrary=[]; state.dishes=[{id:'oats',name:'燕麦粥',ingredients:[{name:'燕麦片',amount:'50',unit:'g'}]}]; return true; })()`);
+await ev(`window.nutritionSearch('燕麦')`); await sleep(400);
+const nutSearch = await ev(`({rows: document.querySelectorAll('#nutritionResults [data-nut-add]').length, text: document.querySelector('#nutritionResults')?.innerText||''})`);
+ok('nutrition search returns parsed Open Food Facts result', nutSearch.rows === 1 && /燕麦片/.test(nutSearch.text) && /380 kcal/.test(nutSearch.text), JSON.stringify(nutSearch).slice(0,250));
+await ev(`document.querySelector('#nutritionResults [data-nut-add]')?.click()`); await sleep(250);
+const nutSaved = await ev(`({count: (state.nutritionLibrary||[]).length, name: (state.nutritionLibrary||[])[0]?.name, kcal: (state.nutritionLibrary||[])[0]?.per100?.kcal})`);
+ok('nutrition result saves to local library', nutSaved.count === 1 && nutSaved.name === '燕麦片' && nutSaved.kcal === 380, JSON.stringify(nutSaved));
+await ev(`(()=>{const sel=document.querySelector('#nutritionDish'); if(sel) sel.value='oats'; document.querySelector('#nutritionEstimate')?.click(); return true})()`); await sleep(250);
+const nutEst = await ev(`document.querySelector('#nutritionEstimateResult')?.innerText || ''`);
+ok('dish nutrition estimate uses local library', /估算结果/.test(nutEst) && /已匹配 1\/1/.test(nutEst) && /kcal/.test(nutEst), nutEst.slice(0,250));
+await ev(`window.fetch = window.__origFetch || window.fetch;`);
 
 ok('no runtime exceptions', errors.filter(e => !/mojo|net::ERR/i.test(e)).length === 0, errors.join(' | ').slice(0, 500));
 const report = { startedAt: new Date().toISOString(), results, errors };

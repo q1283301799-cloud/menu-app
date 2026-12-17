@@ -1,0 +1,117 @@
+# API 接口审计与功能扩展（v3.102）
+
+> 对应需求：`现有软件_API接口审计与功能扩展_完整工作流.txt`
+> 日期：2026-12-18
+> 说明：以下为当前源码审计与本次实现范围；标注“待真机验收/计划中”的能力不视为已可用。
+
+## 1. 审计方法
+
+- 重新检查当前 `D:\菜单\MenuApp` 源码、`MainActivity.java`、`index.html`、`menu-modules.js`、`api-center.js`。
+- 自动提取 `@JavascriptInterface` 方法 92 个。
+- 检查主脚本中的外部 URL、原生桥接入口、定时器、P2P 入口、WebDAV、局域网同步、更新流程。
+- 本次审计为静态源码审查；未做完整 DEX 反编译与真机端到端验收。
+
+## 2. AndroidBridge 方法清单（按能力分组）
+
+### 文件与媒体
+`saveFile`、`saveFileEx`、`openExportFolder`、`openDownloadFolder`、`getDownloadDir`、`pickFolder`、`getFolderName`、`clearFolder`、`pickImage`、`getImageDir`、`getVideoDir`、`openVideo`、`openVideoDir`、`getVideoStorageInfo`、`pickVideo`、`importVideoData`、`deleteVideo`、`cancelVideoImport`、`importImageData`、`renameImage`、`moveImage`、`deleteImage`、`saveWallPhoto`、`saveDiaryPhoto`、`restoreImageFile`、`restoreMediaFile`、`chooseRestoreTree`、`getRestoreTreeName`、`getRestoreTreeUri`、`clearRestoreTree`、`saveRestoreFile`、`pickPdfBook`、`cancelPdfImport`、`deletePdfBook`、`deleteBookFile`、`pickMusicFolder`、`deleteImportedMusic`、`cancelMusicImport`、`pickFontFolder`、`refreshFontFolder`、`listImportedFonts`、`pickAlarmSound`、`pickAlarmFile`、`getAlarmSoundName`、`clearAlarmSound`。
+
+### 网络、同步与备份
+`webdavUpload`、`webdavDownload`、`startLanSync`、`stopLanSync`、`updateLanSyncData`、`getLanSyncPending`、`startP2PMagnet`、`pickTorrentP2P`、`pickTorrentFile`、`openMagnet`、`cancelP2P`、`getP2PDir`、`downloadFile`、`cancelDownload`、`saveBackupToDocument`、`shareBackupToCloud`。
+
+### 更新
+`fetchUpdateJson`（受限白名单）、`fetchExternalJson`（新增，受限白名单）、`downloadUpdate`（新增 SHA-256 期望值参数）、`installUpdateApk`、`getAppVersion`、`getDeviceAbi`。
+
+### 设备与系统
+`getHardwareInfo`、`getMemoryInfo`、`clearCache`、`getLocaleState`、`setAppLocale`、`getMediaVolume`、`setMediaVolume`、`adjustMediaVolume`、`vibrate`、`speakText`、`stopSpeakText`、`setKeepScreenOn`、`startCookingAlarm`、`stopCookingAlarm`、`playAlarmSound`、`stopAlarmSound`、`startCompass`、`stopCompass`、`startAltimeter`、`stopAltimeter`、`refreshAltitude`、`exitApp`、`saveMemo`、`deleteMemo`、`getMemoDir`。
+
+## 3. 外部域名与用途
+
+| 域名 | 用途 | 凭证 |
+|---|---|---|
+| `api.github.com` | Release 更新检查 | 无（公开 API） |
+| `github.com` / `objects.githubusercontent.com` | Release APK 与 SHA256SUMS 下载 | 无 |
+| `gh-proxy.com` / `ghproxy.net` / `gh-poxy.net` / `ghfast.top` / `github.moeyy.xyz` | 更新下载备用镜像 | 无 |
+| `world.openfoodfacts.org` | 食材搜索、条码查询（新增） | 无；遵守 ODbL 与使用条款 |
+| 用户配置的 WebDAV 地址 | 加密备份上传/下载 | 密码仅存内存输入框，不写入普通配置/日志 |
+| 局域网设备地址 | 手动迁移/同步 | 配对 Token，仅局域网 |
+| `www.themealdb.com`（白名单预留） | 未来菜谱 API | 本版未调用 |
+
+## 4. 凭证与安全检查
+
+- 未发现硬编码的 API Key、Token 或密码。
+- WebDAV 密码不写入 `appCfg`；只从输入框读取，用于当次请求；日志不记录密码或 Base64 数据。
+- 更新仅允许 HTTPS 白名单主机；新增 SHA-256 校验与 APK 签名/包名/版本校验，失败拒绝安装。
+- 外部营养请求仅允许白名单 HTTPS 域名；不发送日记、备份、设备标识等私人数据。
+- `syncAuto` 默认关闭；只有用户勾选后才每 5 分钟自动上传，且可在 API 管理中心停用 WebDAV。
+- P2P 仅用于用户有权内容；界面提示 IP 暴露风险；不用于日记/备份传播。
+- 未接入百度 OAuth；无模拟登录、Cookie 盗用或私有接口抓取。
+
+## 5. 功能分类：已实现 / 待验证 / 计划中
+
+### A. 代码已实现并可定位
+
+- GitHub Release 检查、更新日志展示、ABI 选择、镜像回退、下载进度、安装入口。
+- 本次新增：更新资产 SHA-256 强制校验、APK 签名与包名/版本校验、校验失败拒绝安装。
+- WebDAV 加密上传/下载/恢复、上传互斥锁、完整性 checksum。
+- 局域网 HTTP 数据交换、增量实体与删除标记、手动同步。
+- P2P 磁力/种子文件入口与下载任务（原生 libtorrent4j）。
+- 备份/恢复：媒体清单、照片原文件、SAF 公共目录恢复（v3.101）。
+- 本次新增：独立“API 管理中心”、每服务启停与调用统计/日志、真实状态展示。
+- 本次新增：Open Food Facts 食材搜索、条码查询、本地营养库、手动录入、菜品营养估算（明确标记估算）。
+- 本次新增：外部请求超时、错误处理、失败降级；营养 API 失败不阻断菜品管理。
+
+### B. 有入口但需真机验证
+
+- 更新下载后的签名校验与系统安装流程（编译通过，待真机）。
+- 公共目录 SAF 恢复与跨设备恢复。
+- WebDAV 与镜像网络在真实网络环境下的稳定性。
+- 局域网媒体文件传输、二维码配对、冲突预览：现有能力以文字数据为主，媒体未完整覆盖。
+- P2P 下载速度/节点/暂停恢复等细节取决于 libtorrent4j 实际回调。
+
+### C. 尚未实现 / 计划中
+
+- 百度网盘官方 OAuth 与上传下载（无 AppKey/Secret/审核权限）。
+- 菜谱数据库 API 与一键导入（TheMealDB 白名单已预留，本版未调用）。
+- AI 菜谱助手（无用户密钥/服务端代理；不伪造成果）。
+- 统一 ApiManager 的完整接口（当前 API 管理中心 + 各功能调用封装；未做请求队列/断点续传/取消令牌）。
+- WebDAV 分片上传、断点续传、云端版本列表（单 JSON 上传 + 本地备份历史）。
+- 局域网二维码配对、媒体分块传输、冲突可视化。
+- P2P 资源包导入格式、主题/字体/菜谱包导入。
+- 稳定版/测试版更新通道切换（当前 `/releases/latest` 稳定版）。
+
+## 6. API 管理中心
+
+设置 → **API** 标签页：
+
+- 列出 8 个服务：软件更新、WebDAV、局域网、P2P、食材营养、菜谱数据库、AI 助手、百度网盘。
+- 每个服务显示：名称、类型、分组、真实状态、成功/失败次数、最近错误。
+- 可停用/启用：软件更新、WebDAV、局域网、P2P、食材营养；计划中/未接入服务不可启用。
+- 测试/打开按钮：执行真实检查或打开对应管理位置；未接入服务不提供假测试。
+- 调用日志：仅服务名、成功/失败、简短错误，最多 50 条，不记录密码/Token/备份内容。
+- 停用更新后，检查更新被阻止；停用 WebDAV 后同步上传被阻止；停用营养后查询被阻止。
+- 单服务失败不会阻塞菜品、日记、游戏、本地备份等核心功能。
+
+## 7. 营养查询说明
+
+- 数据源：Open Food Facts 公开 API（`/cgi/search.pl`、`/api/v2/product/{code}.json`）。
+- 字段：每 100g 热量、蛋白质、脂肪、碳水、膳食纤维、钠。
+- 支持保存到 `state.nutritionLibrary`（最多 300 条），参与完整备份。
+- 菜品估算：按菜品食材名匹配本地食材库，解析克数/千克/斤/两/ml，按份数折算；未匹配会列出。结果为估算值。
+- 离线/失败：提示错误，可重试或手动录入；不影响菜品管理。
+
+## 8. 已知限制
+
+- 上述 B/C 类未完成项未声称已可用。
+- 营养数据库数值来自用户查询结果与手动录入；不同品牌/加工方式差异较大，估算不构成营养建议。
+- 更新签名校验使用 `GET_SIGNATURES` 兼容路径，待真机验证；如未来发布签名变更，需提供迁移说明。
+- 更新通道仅稳定版；不支持预发布通道。
+- API 日志仅保存在本机 `appCfg`，未上报。
+- 未实现全局请求取消、并发队列、断点续传。
+
+## 9. 测试结果（v3.102）
+
+- 模拟实机：23 项通过
+- 回归/API 测试：26 项通过
+- selfcheck：PASS
+- APK：versionCode 123 / versionName 3.102

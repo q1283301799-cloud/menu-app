@@ -1,7 +1,7 @@
 {
   "device": "Chromium headless 390x844 @2x touch (simulated Android WebView)",
   "base": "http://127.0.0.1:18767",
-  "startedAt": "2026-12-17T18:34:59.925Z",
+  "startedAt": "2026-12-17T18:55:04.144Z",
   "results": [
     {
       "name": "app boots",
@@ -96,7 +96,7 @@
     {
       "name": "gun shoot drops shards",
       "pass": true,
-      "detail": "5 -> 6"
+      "detail": "5 -> 7"
     },
     {
       "name": "gun haptic called",

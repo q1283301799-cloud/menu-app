@@ -2865,13 +2865,52 @@ public class MainActivity extends Activity {
             }).start();
         }
 
+
+        private boolean externalHostAllowed(String host) {
+            if (host == null) return false;
+            String h = host.toLowerCase(java.util.Locale.US);
+            return h.equals("world.openfoodfacts.org") || h.equals("api.openfoodfacts.org")
+                    || h.equals("www.themealdb.com") || h.equals("themealdb.com")
+                    || h.equals("api.github.com");
+        }
+
         @JavascriptInterface
-        public void downloadUpdate(final String url, final String name) {
+        public void fetchExternalJson(final String url) {
             new Thread(new Runnable() {
                 public void run() {
                     try {
                         java.net.URL u = new java.net.URL(url);
+                        if (!"https".equalsIgnoreCase(u.getProtocol()) || !externalHostAllowed(u.getHost())) throw new Exception("不允许的外部服务地址");
+                        java.net.HttpURLConnection c = (java.net.HttpURLConnection) u.openConnection();
+                        c.setInstanceFollowRedirects(true);
+                        c.setConnectTimeout(9000); c.setReadTimeout(12000);
+                        c.setRequestProperty("User-Agent", "MenuApp/3.102 (Android)");
+                        c.setRequestProperty("Accept", "application/json");
+                        int code = c.getResponseCode();
+                        java.io.InputStream is = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
+                        java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+                        if (is != null) { byte[] b = new byte[8192]; int n; while ((n = is.read(b)) > 0 && bos.size() < 2 * 1024 * 1024) bos.write(b, 0, n); is.close(); }
+                        c.disconnect();
+                        String body = new String(bos.toByteArray(), "UTF-8");
+                        final String result = code >= 200 && code < 300 ? body : "";
+                        runOnUiThread(new Runnable() { public void run() { notifyJs("onNativeExternalJson", url, code >= 200 && code < 300 ? "1" : "0", result); } });
+                    } catch (final Throwable e) {
+                        runOnUiThread(new Runnable() { public void run() { notifyJs("onNativeExternalJson", url, "0", e.getMessage() == null ? "网络失败" : e.getMessage()); } });
+                    }
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void downloadUpdate(final String url, final String name, final String expectedSha) {
+            new Thread(new Runnable() {
+                public void run() {
+                    File out = null;
+                    try {
+                        java.net.URL u = new java.net.URL(url);
                         if (!"https".equalsIgnoreCase(u.getProtocol()) || !updateHostAllowed(u.getHost())) throw new Exception("不允许的下载地址");
+                        String expected = expectedSha == null ? "" : expectedSha.trim().toLowerCase(java.util.Locale.US);
+                        if (!expected.matches("[0-9a-f]{64}")) throw new Exception("缺少有效的安装包 SHA-256，已拒绝下载安装");
                         DownloadService.start(MainActivity.this, "安装包");
                         java.net.HttpURLConnection c = (java.net.HttpURLConnection) u.openConnection();
                         c.setInstanceFollowRedirects(true);
@@ -2881,16 +2920,30 @@ public class MainActivity extends Activity {
                         if (code < 200 || code >= 300) throw new Exception("HTTP " + code);
                         long total = c.getContentLengthLong();
                         java.io.InputStream is = c.getInputStream();
-                        File out = UpdateFileProvider.file(MainActivity.this);
+                        out = UpdateFileProvider.file(MainActivity.this);
                         java.io.FileOutputStream fos = new java.io.FileOutputStream(out);
+                        java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
                         byte[] b = new byte[16384]; long done = 0; long last = 0; int n;
                         while ((n = is.read(b)) > 0) {
-                            fos.write(b, 0, n); done += n;
+                            fos.write(b, 0, n); md.update(b, 0, n); done += n;
                             long now = System.currentTimeMillis();
                             if (now - last > 250) { last = now; final int pct = total > 0 ? (int)(done*100/total) : -1; final long d = done, t = total; runOnUiThread(new Runnable(){public void run(){notifyJs("onNativeUpdateProgress", String.valueOf(pct), String.valueOf(d), String.valueOf(t));}}); }
                         }
                         fos.close(); is.close(); c.disconnect();
-                        runOnUiThread(new Runnable(){public void run(){notifyJs("onNativeUpdateProgress","100",String.valueOf(out.length()),String.valueOf(out.length()));}});
+                        StringBuilder hex = new StringBuilder();
+                        for (byte x : md.digest()) hex.append(String.format("%02x", x & 0xff));
+                        String actual = hex.toString();
+                        if (!expected.equals(actual)) {
+                            try { out.delete(); } catch (Throwable ignored) { }
+                            throw new Exception("安装包 SHA-256 校验失败，已删除下载文件");
+                        }
+                        String sigErr = verifyUpdateApkSignature(out);
+                        if (sigErr != null) {
+                            try { out.delete(); } catch (Throwable ignored) { }
+                            throw new Exception(sigErr);
+                        }
+                        final File doneFile = out;
+                        runOnUiThread(new Runnable(){public void run(){notifyJs("onNativeUpdateProgress","100",String.valueOf(doneFile.length()),String.valueOf(doneFile.length()));}});
                         installUpdateApk();
                     } catch (final Throwable e) {
                         DownloadService.stop(MainActivity.this);
@@ -2898,6 +2951,33 @@ public class MainActivity extends Activity {
                     }
                 }
             }).start();
+        }
+
+        private String verifyUpdateApkSignature(File apk) {
+            try {
+                android.content.pm.PackageManager pm = getPackageManager();
+                android.content.pm.PackageInfo archive = pm.getPackageArchiveInfo(apk.getAbsolutePath(), android.content.pm.PackageManager.GET_SIGNATURES);
+                if (archive == null) return "安装包无法解析";
+                if (!getPackageName().equals(archive.packageName)) return "安装包包名与当前应用不一致";
+                android.content.pm.PackageInfo own = pm.getPackageInfo(getPackageName(), android.content.pm.PackageManager.GET_SIGNATURES);
+                if (archive.signatures == null || archive.signatures.length == 0 || own.signatures == null || own.signatures.length == 0) return "无法读取安装包签名";
+                java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+                String a = hexOf(md.digest(archive.signatures[0].toByteArray()));
+                String o = hexOf(md.digest(own.signatures[0].toByteArray()));
+                if (!a.equals(o)) return "安装包签名与当前应用不一致，已拒绝安装";
+                long newCode = android.os.Build.VERSION.SDK_INT >= 28 ? archive.getLongVersionCode() : archive.versionCode;
+                long oldCode = android.os.Build.VERSION.SDK_INT >= 28 ? own.getLongVersionCode() : own.versionCode;
+                if (newCode <= oldCode) return "安装包版本未高于当前版本，已拒绝安装";
+                return null;
+            } catch (Throwable e) {
+                return "安装包签名校验失败：" + (e.getMessage() == null ? "未知错误" : e.getMessage());
+            }
+        }
+
+        private String hexOf(byte[] bytes) {
+            StringBuilder sb = new StringBuilder();
+            for (byte x : bytes) sb.append(String.format("%02x", x & 0xff));
+            return sb.toString();
         }
 
         @JavascriptInterface

@@ -844,6 +844,7 @@ body.terms-blocked{overflow:hidden}
         <button class="tools-tab on" type="button" data-settings-tab="general">通用</button>
         <button class="tools-tab" type="button" data-settings-tab="appearance">外观</button>
         <button class="tools-tab" type="button" data-settings-tab="data">数据</button>
+        <button class="tools-tab" type="button" data-settings-tab="api">API</button>
         <button class="tools-tab" type="button" data-settings-tab="about">关于</button>
       </div>
       <div class="settings-body">
@@ -862,6 +863,18 @@ body.terms-blocked{overflow:hidden}
         </section>
         <div id="settingsAppearanceHost"></div>
         <div id="settingsDataHost"></div>
+        <section class="settings-pane" id="settingsApiPane">
+          <div class="card" style="margin-top:0">
+            <div class="row" style="margin:0 0 8px"><h4 style="margin:0;font-size:16px">API 管理中心</h4><span class="sp"></span><button class="mini" id="apiCenterRefresh" type="button">刷新</button></div>
+            <p class="hint" style="margin:0 0 10px">各服务独立管理；未配置/未接入会明确标注，不会显示模拟成功。停用后对应新请求会被阻止，已有核心功能不受影响。</p>
+            <div id="apiCenterList" class="body-history" style="max-height:46vh"></div>
+          </div>
+          <div class="card">
+            <div class="row" style="margin:0 0 8px"><h4 style="margin:0;font-size:15px">API 调用日志</h4><span class="sp"></span><button class="mini" id="apiCenterClearLogs" type="button">清空</button></div>
+            <div id="apiCenterLogs" class="body-history" style="max-height:180px"></div>
+            <p class="hint" style="margin:8px 0 0">日志只记录服务名、成功/失败与简短错误，不记录密码、Token 或完整备份内容。外部数据源：GitHub、Open Food Facts。</p>
+          </div>
+        </section>
         <section class="settings-pane" id="settingsAboutPane">
           <div class="card" style="margin-top:0">
             <h4 style="margin-bottom:8px">检查更新</h4>
@@ -1262,6 +1275,19 @@ body.terms-blocked{overflow:hidden}
       <div class="tools-subtabs" id="toolsSubTabs" hidden></div>
       <button class="tools-subpin" id="toolsSubPin" type="button" title="固定二级工具菜单" aria-label="固定二级工具菜单" hidden>📌</button>
       <button class="tools-subpin" id="toolsSubCollapse" type="button" title="收起二级工具菜单" aria-label="收起二级工具菜单" hidden>▾</button>
+    </div>
+
+    <div class="card tools-card" data-tool-group="utility" id="nutritionCard">
+      <div class="row" style="margin:0 0 8px"><h4 style="margin:0;font-size:16px">食材营养查询与估算</h4><span class="sp"></span><button class="mini" id="nutritionRefresh" type="button">刷新</button></div>
+      <div class="row" style="margin:0 0 8px"><input type="search" id="nutritionQuery" placeholder="输入食材/品牌，如 燕麦" style="flex:1"><button class="btn" id="nutritionSearch" type="button">查询</button></div>
+      <div class="row" style="margin:0 0 8px"><input type="search" id="nutritionBarcode" placeholder="输入条码（6-14 位）" style="flex:1"><button class="btn" id="nutritionBarcodeSearch" type="button">条码查询</button><button class="btn" id="nutritionManual" type="button">手动录入</button></div>
+      <div id="nutritionResults" class="body-history" style="max-height:240px"></div>
+      <div class="row" style="margin:10px 0 6px"><b>本地食材营养库</b><span class="sp"></span><span class="memo-meta" id="nutritionLibCount"></span></div>
+      <div id="nutritionLibrary" class="body-history" style="max-height:200px"></div>
+      <div class="lbl" style="margin-top:12px">菜品营养估算</div>
+      <div class="row" style="margin:6px 0"><select id="nutritionDish" style="flex:1"></select><select id="nutritionServings" style="width:90px"><option value="1">1 份</option><option value="2" selected>2 份</option><option value="3">3 份</option><option value="4">4 份</option><option value="6">6 份</option></select><button class="btn" id="nutritionEstimate" type="button">估算</button></div>
+      <div class="backup-info" id="nutritionEstimateResult">选择菜品后按本地食材库估算；未匹配食材会列出。</div>
+      <p class="hint" style="margin:8px 0 0">数据来自 Open Food Facts（ODbL），可能不完整；估算值仅供参考，可按需手动录入覆盖。查询失败不影响菜品管理和其他核心功能。</p>
     </div>
 
     <div class="card tools-card" id="hardwareCard">
@@ -8084,6 +8110,7 @@ function compareVersion(a,b){
 }
 function updateStatus(text){ const el=$('#updateStatus'); if(el) el.textContent=text; }
 async function checkAppUpdate(){
+  if(typeof apiEnabled === 'function' && !apiEnabled('update')){ updateStatus('软件更新 API 已在 API 管理中心停用'); toast('更新 API 已停用'); return; }
   const btn=$('#updateCheck'); if(btn) btn.disabled=true;
   updateStatus('正在连接更新服务器…');
   try{
@@ -8108,9 +8135,24 @@ async function checkAppUpdate(){
     else if(abi.indexOf('armv7') >= 0 || abi.indexOf('armeabi') >= 0) asset = assets.find(a=>/armv7|armeabi/i.test(a.name));
     if(!asset) asset = assets.find(a=>/universal/i.test(a.name)) || assets.find(a=>/arm64/i.test(a.name)) || assets[0];
     if(!asset) throw new Error('Release 中没有 APK');
+    let expectedSha = String(asset.digest || '').toLowerCase().replace(/^sha256:/, '').trim();
+    if(!/^[0-9a-f]{64}$/.test(expectedSha)){
+      const sums = assets.find(a=>/SHA256SUMS/i.test(a.name || ''));
+      if(sums && sums.browser_download_url){
+        try{
+          const txt = await nativeFetchUpdate(sums.browser_download_url);
+          const line = String(txt||'').split(/\r?\n/).find(l=>l.toLowerCase().includes(String(asset.name||'').toLowerCase()));
+          const m = line && line.match(/\b([0-9a-fA-F]{64})\b/);
+          if(m) expectedSha = m[1].toLowerCase();
+        }catch(e){ log.warn('读取 SHA256SUMS 失败: ' + (e.message||e)); }
+      }
+    }
+    if(!/^[0-9a-f]{64}$/.test(expectedSha)) throw new Error('发布资产缺少 SHA-256，已拒绝更新（请联系发布者）');
     openModal(`<h3>发现新版本 v${esc(latest)}</h3>
       <div class="backup-info">当前 v${esc(current)} · ${fmtSize(asset.size||0)} · 线路：${esc(usedMode)}</div>
+      <div class="backup-info" style="margin-top:6px;word-break:break-all">SHA-256：${esc(expectedSha)}</div>
       <div class="memo-rendered" style="max-height:180px;overflow:auto;margin-top:10px">${renderMemoMarkdown(String(release.body||'') .slice(0,4000))}</div>
+      <p class="hint" style="margin-top:8px">下载后会校验 SHA-256、APK 签名与当前应用一致，且版本号更高，校验失败将拒绝安装。</p>
       <div class="actions"><button class="btn" onclick="closeModal()" type="button">稍后</button><button class="btn primary" id="updateDownload" type="button">下载并安装</button></div>`);
     $('#updateDownload').onclick = ()=>{
       const mode = ($('#updateMirror') && $('#updateMirror').value) || 'auto';
@@ -8120,11 +8162,14 @@ async function checkAppUpdate(){
       else if(mode === 'ghproxy_net') url = 'https://ghproxy.net/' + url;
       closeModal();
       updateStatus('正在下载安装包…');
-      try{ if(window.AndroidBridge && AndroidBridge.downloadUpdate) AndroidBridge.downloadUpdate(url, asset.name || 'menu-update.apk'); else window.open(url,'_blank'); }
-      catch(e){ updateStatus('下载失败：' + (e.message||e)); }
+      try{
+        if(window.AndroidBridge && AndroidBridge.downloadUpdate) AndroidBridge.downloadUpdate(url, asset.name || 'menu-update.apk', expectedSha);
+        else updateStatus('当前环境不支持自动安装，请手动下载并核对 SHA-256：' + url);
+      }catch(e){ updateStatus('下载失败：' + (e.message||e)); }
     };
     updateStatus('发现新版本 v' + latest + '（线路 ' + usedMode + '）');
-  }catch(e){ updateStatus('检查失败：' + (e.message||e)); toast('检查更新失败'); }
+    if(typeof apiRecord === 'function') apiRecord('update', true, '发现 v' + latest);
+  }catch(e){ updateStatus('检查失败：' + (e.message||e)); toast('检查更新失败'); if(typeof apiRecord === 'function') apiRecord('update', false, e.message||'检查失败'); }
   finally{ if(btn) btn.disabled=false; }
 }
 window.onNativeUpdateProgress = function(pct, done, total){
@@ -11692,7 +11737,7 @@ document.addEventListener('keydown', e=>{
   if(e.key === 'Escape' && $('#bookOverlay')?.classList.contains('open')) closeBookLibrary();
 });
 function switchSettingsTab(tab){
-  const active = ['general','appearance','data','about'].includes(tab) ? tab : 'general';
+  const active = ['general','appearance','data','api','about'].includes(tab) ? tab : 'general';
   appCfg.settingsTab = active;
   saveCfg();
   $$('#settingsTabs [data-settings-tab]').forEach(btn=>btn.classList.toggle('on', btn.dataset.settingsTab === active));
@@ -11701,9 +11746,14 @@ function switchSettingsTab(tab){
   const ah = $('#settingsAppearanceHost');
   const dh = $('#settingsDataHost');
   const ab = $('#settingsAboutPane');
+  const ap = $('#settingsApiPane');
   if(ah) ah.classList.toggle('on', active === 'appearance');
   if(dh) dh.classList.toggle('on', active === 'data');
+  if(ap) ap.classList.toggle('on', active === 'api');
   if(ab) ab.classList.toggle('on', active === 'about');
+  if(active === 'api'){
+    try{ if(typeof window.renderApiCenter === 'function') window.renderApiCenter(); }catch(e){ log.warn('刷新 API 管理中心失败: ' + (e.message||e)); }
+  }
   if(active === 'appearance'){
     try{ loadPrefsUI(); applyBg(); applyPerfMode(); renderImageWall(); renderFontSelect(); applyFont(); startFontWatch(); }catch(e){ log.warn('刷新外观设置失败: ' + (e.message||e)); }
   }
@@ -12174,7 +12224,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.101';
+const APP_VERSION_FALLBACK = '3.102';
 
 function getAppVersionKey(){
   let version = '';
@@ -12185,6 +12235,9 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.102', date:'2026-12-18', requireReConsent:false, summary:[
+    'API 管理中心与审计、GitHub 更新 SHA-256/签名校验、食材营养查询与菜品估算、自动上传默认关闭' 
+  ]},
   { version:'3.101', date:'2026-12-18', requireReConsent:false, summary:[
     '跨设备恢复升级：媒体文件清单、SHA-256、稳定文件ID、公共目录 SAF 恢复、备份历史与网盘状态透明化' 
   ]},
@@ -13957,6 +14010,7 @@ function ensureTermsConsent(){
 
 </script>
 <script src="/js/menu-modules.js?v=3.99"></script>
+<script src="/js/api-center.js?v=3.102"></script>
 <script>
 (function(){
   window.__openMovedTool=function(id){

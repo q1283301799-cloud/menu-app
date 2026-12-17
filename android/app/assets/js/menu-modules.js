@@ -861,6 +861,7 @@
     const btn = $('#syncUpload');
     if(btn) btn.disabled = true;
     try{
+      if(typeof apiEnabled === 'function' && !apiEnabled('webdav')) throw new Error('WebDAV API 已停用，可在 API 管理中心启用');
       const pass = $('#webdavPass') && $('#webdavPass').value || '';
       if(pass.length < 6) throw new Error('请先填写 WebDAV 密码（至少 6 位）');
       if(!window.AndroidBridge || !AndroidBridge.webdavUpload) throw new Error('当前环境不支持 WebDAV');
@@ -872,9 +873,10 @@
       const res = await webdavNativeWithRetry('同步上传', ()=>AndroidBridge.webdavUpload(url, user, authPass, b64));
       if(!res.ok) throw new Error(res.message || '上传失败');
       appCfg.syncLastAt = Date.now(); saveCfg(); syncInfo();
+      if(typeof apiRecord === 'function') apiRecord('webdav', true, '同步上传成功');
       if(!auto) toast('同步快照已上传');
       return { ok:true };
-    }catch(e){ if(!auto) toast('同步上传失败：' + (e.message||e)); else log.warn('自动同步失败: ' + (e.message||e)); return { ok:false, error:String(e.message||e) }; }
+    }catch(e){ if(typeof apiRecord === 'function') apiRecord('webdav', false, e.message||'同步上传失败'); if(!auto) toast('同步上传失败：' + (e.message||e)); else log.warn('自动同步失败: ' + (e.message||e)); return { ok:false, error:String(e.message||e) }; }
     finally{ syncUploading = false; if(btn) btn.disabled = false; }
   }
   async function syncMerge(){
