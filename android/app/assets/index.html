@@ -1535,8 +1535,11 @@ body.terms-blocked{overflow:hidden}
       <div class="row" style="margin:0 0 8px">
         <h4 style="margin:0;font-size:16px">烹饪日记</h4>
         <span class="sp"></span>
+        <button class="mini" id="diaryCardAll" type="button">查看全部</button>
+        <button class="mini" id="diaryCardNew" type="button">＋ 写日记</button>
         <span class="backup-info" id="diaryCount" style="margin:0"></span>
       </div>
+      <p class="hint" style="margin:0 0 6px">点击条目进入新版日记详情；也可从顶部「日记」页搜索、新建、编辑、分享和删除。</p>
       <div class="body-history" id="diaryList" style="max-height:280px"></div>
     </div>
 
@@ -1712,7 +1715,7 @@ body.terms-blocked{overflow:hidden}
 
     <div class="card" style="margin-top:14px">
       <h4>图片墙</h4>
-      <p class="hint" style="margin:0 0 10px">展示菜品图片和背景图；点图片可预览并单独保存，也可以一次保存全部。</p>
+      <p class="hint" style="margin:0 0 10px">展示日记成品、菜品图片、我上传的图片和背景图；点图片可预览并单独保存，也可以一次保存全部。</p>
       <div class="backup-info" id="imageWallDirInfo">未选择图片保存文件夹（将保存到系统下载目录）</div>
       <div class="row" style="margin:10px 0">
         <button class="btn" id="imageWallPickDir" style="flex:1" type="button">选择保存文件夹</button>
@@ -3877,15 +3880,20 @@ $('#blurSlider').oninput = throttle(()=>{
 function collectWallImages(){
   const out = [];
   const seen = new Set();
-  const push = (url, name)=>{
+  const push = (url, name, type)=>{
     if(!url || seen.has(url)) return;
     seen.add(url);
-    out.push({ url, name });
+    out.push({ url, name, type:type || 'image' });
   };
-  if(appCfg.bg && appCfg.bg.image) push(appCfg.bg.image, '背景图');
-  (state.dishes || []).forEach(d=>{
-    (d.images || []).forEach((url, i)=>push(url, (d.name || '菜品') + '_' + (i + 1)));
-  });
+  // Association order: diary photos -> dish images -> user uploads -> background.
+  if(typeof window.mmCollectCookWall === 'function'){
+    (window.mmCollectCookWall() || []).forEach(x=>push(x.url, x.name, x.type));
+  }else{
+    (state.diary || []).forEach(d=>(d.photos || []).forEach((u, i)=>push(u, (d.title || d.dishName || '烹饪') + ' 成品 ' + (i + 1), 'diary')));
+    (state.dishes || []).forEach(d=>(d.images || []).forEach((u, i)=>push(u, (d.name || '菜品') + ' 图片 ' + (i + 1), 'dish')));
+    (state.wallImages || []).forEach((u, i)=>push(u, '我上传的 ' + (i + 1), 'upload'));
+  }
+  if(appCfg.bg && appCfg.bg.image) push(appCfg.bg.image, '背景图', 'bg');
   return out;
 }
 function updateImageWallDirInfo(){
@@ -3900,7 +3908,7 @@ function renderImageWall(){
   if(!box) return;
   const images = collectWallImages();
   if(!images.length){
-    box.innerHTML = '<div class="image-wall-empty">还没有图片。菜品里添加的图片和背景图会出现在这里。</div>';
+    box.innerHTML = '<div class="image-wall-empty">还没有图片。日记成品、菜品图片、我上传的图片和背景图会出现在这里。</div>';
   }else{
     box.innerHTML = images.slice(0, 60).map((img, i)=>`
       <button class="image-tile" type="button" data-wall-index="${i}" aria-label="预览 ${esc(img.name)}">
@@ -12224,7 +12232,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.102';
+const APP_VERSION_FALLBACK = '3.103';
 
 function getAppVersionKey(){
   let version = '';
@@ -12235,6 +12243,9 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.103', date:'2026-12-18', requireReConsent:false, summary:[
+    '修复菜谱探索/标签二级面板入口、图片墙归属与上传、日记入口与详情跳转' 
+  ]},
   { version:'3.102', date:'2026-12-18', requireReConsent:false, summary:[
     'API 管理中心与审计、GitHub 更新 SHA-256/签名校验、食材营养查询与菜品估算、自动上传默认关闭' 
   ]},
@@ -14016,13 +14027,15 @@ function ensureTermsConsent(){
   window.__openMovedTool=function(id){
     try{
       const card=document.getElementById(id);
-      if(!card){ alert('功能卡片不存在：'+id); return; }
+      if(!card){ toast('功能卡片不存在：'+id); return; }
       if(typeof window.openToolPanel==='function'){ window.openToolPanel(id); return; }
+      // Module still loading or secondary-panel code unavailable: open the tools view
+      // and reveal the card instead of scrolling a hidden element.
+      if(currentPage !== 'tools'){ const tb=document.querySelector('[data-view="tools"]'); if(tb) tb.click(); }
+      try{ if(typeof switchToolsTab==='function') switchToolsTab('all'); }catch(e){}
       card.hidden=false; card.style.display='block';
-      card.scrollIntoView({behavior:'smooth',block:'start'});
-      card.style.boxShadow='0 0 0 3px var(--accent)';
-      setTimeout(()=>{ card.style.boxShadow=''; },1200);
-    }catch(e){ alert('打开失败：'+(e.message||e)); }
+      setTimeout(()=>{ try{ card.scrollIntoView({behavior:'smooth',block:'start'}); card.style.boxShadow='0 0 0 3px var(--accent)'; setTimeout(()=>{ card.style.boxShadow=''; },1200); }catch(e){} }, 120);
+    }catch(e){ toast('打开失败：'+(e.message||e)); }
   };
   window.__toolPanelsFallbackReady=true;
 })();

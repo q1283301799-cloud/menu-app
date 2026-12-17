@@ -83,9 +83,8 @@ ok('BUG-004 new diary stores canonical fields', saved.taste === 5 && saved.taste
 ok('BUG-004 new diary mirrors legacy fields', saved.prepTime === 8 && saved.cookTime === 17 && saved.actualMinutes === 25 && saved.notesIsObj && typeof saved.notesText === 'string', JSON.stringify(saved));
 ok('BUG-004 auto diary normalized', await ev(`(()=>{const dish={id:'reg-dish',name:'回归菜',ingredients:[{name:'土豆',amount:'2',unit:'个'}],steps:'1. 切块 5分钟\\n2. 下锅 10分钟'}; state.dishes=state.dishes||[]; state.dishes.push(dish); const e=createDiaryDraft(dish,2,'reg-session'); if(!e) return {ok:false}; const r={taste:e.taste,tasteRating:e.tasteRating,prepTime:e.prepTime,actualMinutes:e.actualMinutes,title:e.title,notesObj:!!(e.notes&&typeof e.notes==='object'),ingredients:e.actualIngredients}; e.completed=true; e.title='自动日记'; save(); return r;})()`));
 
-// BUG-004 compatibility: legacy diary modal still reads/writes unified entries.
-await ev(`document.querySelector('[data-view="tools"]').click()`); await sleep(250);
-await ev(`document.querySelector('#diaryList [data-diary-open]')?.click()`); await sleep(250);
+// BUG-004 compatibility: legacy diary modal (kept for old entry points) reads/writes unified entries.
+await ev(`(()=>{ const d=state.diary.find(x=>x.title==='自动日记')||state.diary[state.diary.length-1]; if(d && typeof window.mmOpenDiary==='function') window.mmOpenDiary(d.id); return !!d; })()`); await sleep(300);
 const legacyModal = await ev(`({open: document.querySelector('#modal').classList.contains('show'), taste: !!document.querySelector('#taste'), notes: document.querySelector('#diaryNotes')?.value || ''})`);
 await ev(`(()=>{const set=(id,v)=>{const e=document.querySelector(id); if(e)e.value=v;}; set('#taste','2'); set('#appearance','2'); set('#difficulty','2'); set('#diaryActual','33'); set('#diaryNotes','旧弹窗编辑'); document.querySelector('#diarySave')?.click(); return true})()`); await sleep(300);
 const legacySaved = await ev(`(()=>{const d=state.diary.find(x=>x.title==='自动日记')||state.diary[state.diary.length-1]; return {taste:d.taste,tasteRating:d.tasteRating,actualMinutes:d.actualMinutes,prepTime:d.prepTime,notesText:d.notesText,notesObj:!!(d.notes&&typeof d.notes==='object')};})()`);
@@ -121,6 +120,22 @@ ok('BUG-008 photo timeout returns empty (no Base64 fallback)', photoRes && photo
 const backupRes = await ev(`(async()=>{ const origFetch=window.fetch; window.fetch=async (u,o)=>{ if(String(u).includes('/media/images/reg-test.jpg')) return new Response(new Uint8Array([1,2,3,4,5]), {status:200, headers:{'content-type':'image/jpeg'}}); return origFetch(u,o); }; state.wallImages=['http://127.0.0.1:18766/media/images/reg-test.jpg']; try{ const d=await buildFullBackupData(); return {scope:d.scope, photos:d.photoFiles&&d.photoFiles.length, media:d.mediaFiles&&d.mediaFiles.length, name:d.photoFiles&&d.photoFiles[0]&&d.photoFiles[0].name, included:d.photoSummary&&d.photoSummary.included, manifest:d.manifest&&d.manifest.files&&d.manifest.files.length, fileId:d.manifest&&d.manifest.files&&d.manifest.files[0]&&d.manifest.files[0].fileId, sha:d.manifest&&d.manifest.files&&d.manifest.files[0]&&d.manifest.files[0].sha256, rel:d.manifest&&d.manifest.files&&d.manifest.files[0]&&d.manifest.files[0].relativePath}; } finally { window.fetch=origFetch; state.wallImages=[]; } })()`);
 ok('BUG-009 full backup packs local photo files', backupRes && backupRes.photos === 1 && backupRes.name === 'reg-test.jpg' && backupRes.included === 1 && String(backupRes.scope).includes('photos'), JSON.stringify(backupRes));
 ok('backup manifest has stable file identity/hash/path', backupRes && backupRes.manifest === 1 && backupRes.media === 1 && /^file_/.test(String(backupRes.fileId)) && String(backupRes.sha).length === 64 && backupRes.rel === '图片/图片墙/reg-test.jpg', JSON.stringify(backupRes));
+
+// Secondary panels: exported opener, recipe explorer, tag tools, and unified image wall.
+const panelRes = await ev(`(()=>{ const nav=document.querySelector('[data-view="lib"]'); if(nav) nav.click(); const btn=document.querySelector('.view-subnav [data-panel="graphCard"]'); if(btn) btn.click(); const open=!document.querySelector('#toolPanelOverlay').hidden; const title=document.querySelector('#toolPanelTitle')?.textContent||''; const hasExplore=!!document.querySelector('#graphExplore'); document.querySelector('#toolPanelClose')?.click(); const tagBtn=document.querySelector('.view-subnav [data-panel="tagCard"]'); if(tagBtn) tagBtn.click(); const tagOpen=!document.querySelector('#toolPanelOverlay').hidden; const hasTag=!!document.querySelector('#tagGroupsBox'); document.querySelector('#toolPanelClose')?.click(); return {open,title,hasExplore,tagOpen,hasTag,exported:typeof window.openToolPanel==='function'}; })()`);
+ok('recipe explorer and tag tools open in secondary panel', panelRes && panelRes.exported && panelRes.open && panelRes.title === '菜谱探索' && panelRes.hasExplore && panelRes.tagOpen && panelRes.hasTag, JSON.stringify(panelRes));
+
+const wallTypes = await ev(`(()=>{ state.diary=[{id:'wd',title:'测试日记',date:'2026-12-18',photos:['data:image/svg+xml;base64,AA=='],completed:true}]; state.dishes=[{id:'wd1',name:'测试菜',images:['data:image/svg+xml;base64,BB==']}]; state.wallImages=['data:image/svg+xml;base64,CC==']; if(window.renderAll) window.renderAll(); const types=(window.mmCollectCookWall?window.mmCollectCookWall():[]).map(x=>x.type); const settings=(typeof collectWallImages==='function'?collectWallImages():[]).map(x=>x.type); return {types,settings}; })()`);
+ok('image wall associations include diary, dish and uploaded images', wallTypes && wallTypes.types.includes('diary') && wallTypes.types.includes('dish') && wallTypes.types.includes('upload') && wallTypes.settings.includes('upload') && wallTypes.settings.includes('diary'), JSON.stringify(wallTypes));
+
+await ev(`document.querySelector('[data-view="tools"]')?.click()`); await sleep(250);
+await ev(`document.querySelector('#diaryCardNew')?.click()`); await sleep(500);
+const cardNew = await ev(`({editor:!!document.querySelector('#diaryTitle'), view:!!document.querySelector('#v-diary')?.classList.contains('on')})`);
+ok('tools diary card opens new diary editor', cardNew && cardNew.editor && cardNew.view, JSON.stringify(cardNew));
+await ev(`document.querySelector('#diaryCancel')?.click()`); await sleep(350);
+await ev(`document.querySelector('#diaryRows .diary-card')?.click()`); await sleep(350);
+const cardDetail = await ev(`({text:document.querySelector('#v-diary')?.innerText?.slice(0,100)||'', hasEdit:!!document.querySelector('#diaryEdit')})`);
+ok('diary list opens working detail page', cardDetail && cardDetail.hasEdit && /测试日记/.test(cardDetail.text), JSON.stringify(cardDetail));
 
 // API management center: real status labels + honest unavailable services.
 await ev(`openSettings('api')`); await sleep(300);

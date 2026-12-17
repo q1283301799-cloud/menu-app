@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-17T18:55:27.298Z",
+  "startedAt": "2026-12-17T19:04:55.089Z",
   "results": [
     {
       "name": "BUG-001 external game advances after perfect/burn",
@@ -95,6 +95,26 @@
       "name": "backup manifest has stable file identity/hash/path",
       "pass": true,
       "detail": "{\"scope\":\"state+books+music+photos\",\"photos\":1,\"media\":1,\"name\":\"reg-test.jpg\",\"included\":1,\"manifest\":1,\"fileId\":\"file_80860a34\",\"sha\":\"74f81fe167d99b4cb41d6d0ccda82278caee9f3e2f25d5e5a3936ff3dcec60d0\",\"rel\":\"图片/图片墙/reg-test.jpg\"}"
+    },
+    {
+      "name": "recipe explorer and tag tools open in secondary panel",
+      "pass": true,
+      "detail": "{\"open\":true,\"title\":\"菜谱探索\",\"hasExplore\":true,\"tagOpen\":true,\"hasTag\":true,\"exported\":true}"
+    },
+    {
+      "name": "image wall associations include diary, dish and uploaded images",
+      "pass": true,
+      "detail": "{\"types\":[\"diary\",\"dish\",\"upload\"],\"settings\":[\"diary\",\"dish\",\"upload\"]}"
+    },
+    {
+      "name": "tools diary card opens new diary editor",
+      "pass": true,
+      "detail": "{\"editor\":true,\"view\":true}"
+    },
+    {
+      "name": "diary list opens working detail page",
+      "pass": true,
+      "detail": "{\"text\":\"测试日记\\n返回\\n2026-12-18 · · · 1 人份\\n菜品：自由烹饪 · 耗时 0 分钟 · 口味 0/5 · 难度 0/5 · 卖相 0/5\\n编辑\\n分享\\n删除\",\"hasEdit\":true}"
     },
     {
       "name": "API center lists services with honest status",

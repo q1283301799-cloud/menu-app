@@ -167,14 +167,14 @@
     const list = getDiary().slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)) || String(b.createdAt).localeCompare(String(a.createdAt)));
     const count = $('#diaryCount');
     if(count) count.textContent = list.length ? list.length + ' 条' : '';
-    if(!list.length){ box.innerHTML = '<p class="hint" style="margin:10px 0">完成一次做饭后会自动生成日记草稿。</p>'; return; }
+    if(!list.length){ box.innerHTML = '<p class="hint" style="margin:10px 0">还没有日记。点上方「＋ 写日记」或完成一次做饭后自动生成草稿。</p>'; return; }
     box.innerHTML = list.slice(0,30).map(d=>`<div class="body-row">
       <span>${esc(d.date)}</span><b>${esc(d.title || d.dishName || '烹饪日记')}</b>
       <span class="memo-meta">${(d.taste || d.tasteRating) ? '味道 ' + (d.taste || d.tasteRating) + '/5' : '未评分'}${d.photos && d.photos.length ? ' · ' + d.photos.length + ' 张' : ''}</span>
       <span class="sp"></span>
       <button class="mini" data-diary-open="${esc(d.id)}" type="button">查看/编辑</button>
     </div>`).join('');
-    $$('#diaryList [data-diary-open]').forEach(b=>b.onclick = ()=>openDiary(b.dataset.diaryOpen));
+    $$('#diaryList [data-diary-open]').forEach(b=>b.onclick = ()=>openDiaryDetailFromCard(b.dataset.diaryOpen));
   }
   function openDiary(id){
     const d = diaryById(id);
@@ -261,6 +261,17 @@
     const edit = e.target.closest('[data-diary-edit]');
     if(edit) openDiary(edit.dataset.diaryEdit);
   });
+  function openDiaryDetailFromCard(id){
+    diaryEditingId = id; diaryMode = 'detail'; diarySearch = '';
+    const nav = document.querySelector('[data-view="diary"]');
+    if(nav) nav.click(); else if(typeof renderCookDiaryPage === 'function') renderCookDiaryPage();
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+  $('#diaryCardNew') && ($('#diaryCardNew').onclick=()=>{
+    const nav=document.querySelector('[data-view="diary"]'); if(nav) nav.click();
+    setTimeout(()=>{ const n=document.getElementById('diaryNew'); if(n) n.click(); else openDiaryEditor(null); }, 80);
+  });
+  $('#diaryCardAll') && ($('#diaryCardAll').onclick=()=>{ const nav=document.querySelector('[data-view="diary"]'); if(nav) nav.click(); });
 
   /* ---------------- multi-dish scheduler ---------------- */
   let schedSelected = new Set();
@@ -1046,23 +1057,39 @@
 
   function collectCookWall(){
     const out=[], seen=new Set(); const push=(url,name,type)=>{ if(!url||seen.has(url))return; seen.add(url); out.push({url,name,type}); };
-    getDiary().forEach(d=>(d.photos||[]).forEach((u,i)=>push(u,(d.dishName||'烹饪')+' 成品 '+(i+1),'diary')));
+    getDiary().forEach(d=>(d.photos||[]).forEach((u,i)=>push(u,(d.title||d.dishName||'烹饪')+' 成品 '+(i+1),'diary')));
     (state.dishes||[]).forEach(d=>(d.images||[]).forEach((u,i)=>push(u,(d.name||'菜品')+' 图片 '+(i+1),'dish')));
+    (state.wallImages||[]).forEach((u,i)=>push(u,'我上传的 '+(i+1),'upload'));
     return out;
   }
+  window.mmCollectCookWall = collectCookWall;
   let cookWallFilter='all';
 
-  let wallPhotoWaiter = null;
-  window.onNativeWallPhoto = function(url){ const w=wallPhotoWaiter; wallPhotoWaiter=null; if(w) w(url||''); };
+  let wallPhotoWaiter = null, wallPhotoQueue = Promise.resolve(), wallPhotoIgnoreUntil = 0;
+  window.onNativeWallPhoto = function(url){
+    if(Date.now() < wallPhotoIgnoreUntil) return;
+    const w=wallPhotoWaiter; wallPhotoWaiter=null; if(w) w(url||'');
+  };
   function saveWallPhotoData(dataUrl){
-    if(window.AndroidBridge && AndroidBridge.saveWallPhoto){
-      return new Promise(resolve=>{
-        wallPhotoWaiter=resolve;
-        try{ AndroidBridge.saveWallPhoto(dataUrl); }catch(e){ wallPhotoWaiter=null; resolve(dataUrl); }
-        setTimeout(()=>{ if(wallPhotoWaiter){ wallPhotoWaiter=null; resolve(dataUrl); } },10000);
+    if(!(window.AndroidBridge && AndroidBridge.saveWallPhoto)) return Promise.resolve(dataUrl);
+    const run = async ()=>{
+      const wait = wallPhotoIgnoreUntil - Date.now();
+      if(wait > 0) await new Promise(r=>setTimeout(r, wait + 20));
+      return await new Promise(resolve=>{
+        let settled=false;
+        const finish=(url, timedOut)=>{
+          if(settled) return; settled=true; clearTimeout(timer); wallPhotoWaiter=null;
+          if(timedOut){ wallPhotoIgnoreUntil=Date.now()+5000; try{ log.error('图片墙照片保存超时，未写入 Base64，请重试'); }catch(e){} }
+          resolve(url||'');
+        };
+        wallPhotoWaiter=(url)=>finish(url,false);
+        try{ AndroidBridge.saveWallPhoto(dataUrl); }catch(e){ finish('',false); }
+        const timer=setTimeout(()=>finish('',true), 15000);
       });
-    }
-    return Promise.resolve(dataUrl);
+    };
+    const p = wallPhotoQueue.then(run, run);
+    wallPhotoQueue = p.catch(()=>{});
+    return p;
   }
 
   function renderCookWall(){
@@ -1070,7 +1097,7 @@
     const all=collectCookWall(); const list=cookWallFilter==='all'?all:all.filter(x=>x.type===cookWallFilter);
     $$('#cookWallCard [data-cook-wall-filter]').forEach(b=>b.classList.toggle('on',b.dataset.cookWallFilter===cookWallFilter));
     const count=$('#cookWallCount'); if(count) count.textContent=list.length?list.length+' 张':'';
-    if(!list.length){ grid.innerHTML='<div class="cook-wall-empty">还没有成品照片。做饭完成后在日记里添加照片。</div>'; return; }
+    if(!list.length){ grid.innerHTML='<div class="cook-wall-empty">还没有图片。可在日记里添加成品照片、给菜品添加图片，或点右上角「上传图片」。</div>'; return; }
     grid.innerHTML=list.map((item,i)=>`<button type="button" data-cook-wall="${i}" title="${esc(item.name)}"><img src="${esc(item.url)}" alt="${esc(item.name)}" loading="lazy" decoding="async"></button>`).join('');
     grid.querySelectorAll('[data-cook-wall]').forEach(b=>b.onclick=()=>{ const item=list[Number(b.dataset.cookWall)]; if(item&&typeof previewWallImage==='function') previewWallImage(item); });
     $$('#cookWallCard [data-cook-wall-filter]').forEach(b=>b.onclick=()=>{ cookWallFilter=b.dataset.cookWallFilter; renderCookWall(); });
@@ -1085,12 +1112,15 @@
     const files=Array.from(e.target.files||[]); e.target.value='';
     if(!files.length) return;
     if(!Array.isArray(state.wallImages)) state.wallImages=[];
+    let added=0, failed=0;
     for(const f of files){
-      try{ const data=await compressImage(f); const url=await saveWallPhotoData(data); if(url) state.wallImages.push(url); }
-      catch(err){ log.warn('图片墙上传失败: '+(err.message||err)); }
+      try{ const data=await compressImage(f); const url=await saveWallPhotoData(data); if(url){ state.wallImages.push(url); added++; } else failed++; }
+      catch(err){ failed++; log.warn('图片墙上传失败: '+(err.message||err)); }
     }
     if(state.wallImages.length>200) state.wallImages=state.wallImages.slice(-200);
-    save(); renderCookWall(); renderDataSafety(); toast('图片已加入图片墙');
+    save(); renderCookWall(); renderDataSafety();
+    if(typeof renderImageWall==='function') renderImageWall();
+    toast(added ? ('已加入图片墙 ' + added + ' 张' + (failed ? '，失败 ' + failed + ' 张' : '')) : '图片保存失败，请重试');
   });
 
   function openDietEventForm(){
@@ -1486,6 +1516,8 @@
     return true;
   }
   window.closeToolPanel=closeToolPanel;
+  window.openToolPanel=openToolPanel;
+  window.restoreToolPanel=restoreToolPanel;
   function initViewSubnavs(){
     const close=document.getElementById('toolPanelClose');
     if(close) close.onclick=()=>{ closeToolPanel(); };
@@ -1519,7 +1551,8 @@
   try{ window.trackSyncChanges(); }catch(e){}
   document.querySelectorAll('[data-view="tools"]').forEach(el=>el.addEventListener('click', ()=>setTimeout(renderAll, 60)));
   document.querySelector('[data-settings-tab="data"]')?.addEventListener('click', ()=>setTimeout(syncInfo, 60));
-  renderAll();
-  try{ relocateDiaryCards(); initViewSubnavs(); window.__toolPanelsBound=true; }catch(e){ try{ console.error('工具二级菜单初始化失败', e); }catch(_){} try{ log.error('工具二级菜单初始化失败: '+(e.message||e)); }catch(_){} }
+  try{ relocateDiaryCards(); }catch(e){ try{ log.error('整理功能卡片失败: '+(e.message||e)); }catch(_){} }
+  try{ initViewSubnavs(); window.__toolPanelsBound=true; }catch(e){ try{ log.error('工具二级菜单初始化失败: '+(e.message||e)); }catch(_){} }
+  try{ renderAll(); }catch(e){ try{ console.error('模块渲染失败', e); }catch(_){} try{ log.error('模块渲染失败: '+(e.message||e)); }catch(_){} }
   setTimeout(()=>{ migrateDiaryPhotos().catch(()=>{}); }, 1500);
 })();
