@@ -48,13 +48,27 @@ final class LocalServer implements Runnable {
     }
 
     void start() throws IOException {
-        ServerSocket s = new ServerSocket();
-        s.setReuseAddress(true);
-        s.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), LOOPBACK_PORT), 8);
-        socket = s;
-        thread = new Thread(this, "asset-server");
-        thread.setDaemon(true);
-        thread.start();
+        IOException last = null;
+        // 端口固定（origin 依赖端口，不能换号）；偶发被上一次进程/其他应用占用时短暂重试几次
+        for (int attempt = 0; attempt < 5; attempt++) {
+            ServerSocket s = new ServerSocket();
+            try {
+                s.setReuseAddress(true);
+                s.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), LOOPBACK_PORT), 8);
+                socket = s;
+                thread = new Thread(this, "asset-server");
+                thread.setDaemon(true);
+                thread.start();
+                return;
+            } catch (IOException e) {
+                last = e;
+                try { s.close(); } catch (IOException ignored) { }
+                if (attempt < 4) {
+                    try { Thread.sleep(200); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); break; }
+                }
+            }
+        }
+        throw last != null ? last : new IOException("无法绑定本地端口 " + LOOPBACK_PORT);
     }
 
     int getPort() {
@@ -115,7 +129,8 @@ final class LocalServer implements Runnable {
             }
 
             if (path.equals("/") || path.isEmpty()) path = "/" + entry;
-            path = URLDecoder.decode(path, "UTF-8");
+            // 路径只做百分号解码：URLDecoder 会把 '+' 解成空格，导致含 '+' 的文件名（如 2024+1.jpg）404
+            path = URLDecoder.decode(path.replace("+", "%2B"), "UTF-8");
             if (path.contains("..")) path = "/" + entry;
 
             String assetPath = path.startsWith("/") ? path.substring(1) : path;

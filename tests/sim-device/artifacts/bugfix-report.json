@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-17T19:04:55.089Z",
+  "startedAt": "2026-12-17T19:13:00.410Z",
   "results": [
     {
       "name": "BUG-001 external game advances after perfect/burn",
@@ -13,6 +13,21 @@
     },
     {
       "name": "cross-device restore: public tree picker + categorized writer",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "v3.104 update download cleanup + 2MB cap + resume install",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "v3.104 LocalServer retry and plus-safe decoding",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "v3.104 remaining API gates and waiter queue",
       "pass": true,
       "detail": ""
     },
@@ -144,7 +159,42 @@
     {
       "name": "dish nutrition estimate uses local library",
       "pass": true,
-      "detail": "估算结果（每份，共 2 份）\n      热量 95 kcal · 蛋白质 3.25g · 脂肪 1.75g · 碳水 16.25g · 膳食纤维 2.5g · 钠 3mg\n      已匹配 1/1 种食材。结果为估算值，仅供参考。"
+      "detail": "估算结果（每份，共 2 份）\n      热量 95 kcal · 蛋白质 3.3g · 脂肪 1.8g · 碳水 16.3g · 膳食纤维 2.5g · 钠 3mg\n      已匹配 1/1 种食材。结果为估算值，仅供参考。\n      按「个/只/杯/把/勺」计量的食材已按常见份量折算，改成克数会更准确。"
+    },
+    {
+      "name": "portion parser: count units and fuzzy amounts",
+      "pass": true,
+      "detail": "{\"tomato\":{\"grams\":320,\"estimated\":true,\"unit\":\"个\"},\"egg\":{\"grams\":150,\"estimated\":true,\"unit\":\"个\"},\"garlic\":{\"grams\":20,\"estimated\":true,\"unit\":\"瓣\"},\"rice\":{\"grams\":400,\"estimated\":true,\"unit\":\"杯\"},\"scallion\":{\"grams\":50,\"estimated\":true,\"unit\":\"小把\"},\"g500\":{\"grams\":500},\"jin\":{\"grams\":750},\"ml\":{\"grams\":250},\"vague\":{\"grams\":null,\"reason\":\"适量/模糊份量\"},\"people\":{\"grams\":null,\"reason\":\"单位不明\"}}"
+    },
+    {
+      "name": "nutrition estimate rounds per-serving values",
+      "pass": true,
+      "detail": "估算结果（每份，共 3 份）\n      热量 72 kcal · 蛋白质 6.9g · 脂肪 4.8g · 碳水 0.5g · 膳食纤维 0g · 钠 70mg\n      已匹配 1/2 种食材；份量未计入：盐（适量/模糊份量）。结果为估算值，仅供参考。\n      按「个/只/杯/把/勺」计量的食材已按常见份量折算，改成克数会更准确。"
+    },
+    {
+      "name": "nutrition estimate lists uncounted fuzzy amounts",
+      "pass": true,
+      "detail": "估算结果（每份，共 3 份）\n      热量 72 kcal · 蛋白质 6.9g · 脂肪 4.8g · 碳水 0.5g · 膳食纤维 0g · 钠 70mg\n      已匹配 1/2 种食材；份量未计入：盐（适量/模糊份量）。结果为估算值，仅供参考。\n      按「个/只/杯/把/勺」计量的食材已按常见份量折算，改成克数会更准确。"
+    },
+    {
+      "name": "missing per100 is repaired without breaking panel",
+      "pass": true,
+      "detail": "{\"has\":true,\"text\":\"\\n      缺字段食材 \\n      每100g：0 kcal · 蛋白 0g · 脂肪 0g · 碳水 0g · 钠 0mg\\n      删除\\n    \"}"
+    },
+    {
+      "name": "manual nutrition entry clamps values",
+      "pass": true,
+      "detail": "{\"kcal\":900,\"protein\":0,\"fat\":100,\"carbs\":0,\"fiber\":100,\"sodiumMg\":200000}"
+    },
+    {
+      "name": "nutrition library is included in backups",
+      "pass": true,
+      "detail": "{\"normal\":2,\"full\":2,\"name\":\"缺字段食材\"}"
+    },
+    {
+      "name": "WebDAV API disable blocks sync upload",
+      "pass": true,
+      "detail": "{\"ok\":false,\"error\":\"WebDAV API 已停用，可在 API 管理中心启用\"}"
     },
     {
       "name": "no runtime exceptions",

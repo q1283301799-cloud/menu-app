@@ -3,9 +3,13 @@
 (function(){
   const $ = s=>document.querySelector(s);
   const escHtml = s=>String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const externalWaiters = new Map();
+  /* 同一 URL 可能被连续点击并发请求：每个请求独立排队，超时只清理自己，避免互相覆盖/误删 */
+  const externalWaiters = new Map(); // url -> [handler, ...]
   window.onNativeExternalJson = function(url, ok, body){
-    const w = externalWaiters.get(url);
+    const q = externalWaiters.get(url);
+    if(!q || !q.length) return;
+    const w = q.shift();
+    if(!q.length) externalWaiters.delete(url);
     if(w) w(ok === '1', body);
   };
   function externalFetchJson(url, timeoutMs){
@@ -13,13 +17,21 @@
       const timeout = timeoutMs || 13000;
       if(window.AndroidBridge && AndroidBridge.fetchExternalJson){
         let done = false;
-        const timer = setTimeout(()=>{ if(!done){ done=true; externalWaiters.delete(url); reject(new Error('请求超时')); } }, timeout);
-        externalWaiters.set(url, (ok, body)=>{
-          if(done) return; done = true; clearTimeout(timer); externalWaiters.delete(url);
+        let handler = null;
+        const removeSelf = ()=>{
+          const q = externalWaiters.get(url); if(!q) return;
+          const i = q.indexOf(handler); if(i >= 0) q.splice(i, 1);
+          if(!q.length) externalWaiters.delete(url);
+        };
+        const timer = setTimeout(()=>{ if(!done){ done=true; removeSelf(); reject(new Error('请求超时')); } }, timeout);
+        handler = (ok, body)=>{
+          if(done) return; done = true; clearTimeout(timer);
           if(!ok) return reject(new Error(String(body || '网络失败').slice(0,120)));
           try{ resolve(JSON.parse(body)); }catch(e){ reject(new Error('返回数据不是有效 JSON')); }
-        });
-        try{ AndroidBridge.fetchExternalJson(url); }catch(e){ if(!done){ done=true; clearTimeout(timer); externalWaiters.delete(url); reject(e); } }
+        };
+        if(!externalWaiters.has(url)) externalWaiters.set(url, []);
+        externalWaiters.get(url).push(handler);
+        try{ AndroidBridge.fetchExternalJson(url); }catch(e){ if(!done){ done=true; clearTimeout(timer); removeSelf(); reject(e); } }
         return;
       }
       const ctrl = new AbortController();
@@ -121,7 +133,13 @@
   /* ---------------- nutrition (Open Food Facts) ---------------- */
   function ensureNutrition(){
     if(!Array.isArray(state.nutritionLibrary)) state.nutritionLibrary = [];
-    state.nutritionLibrary = state.nutritionLibrary.filter(x=>x && typeof x === 'object').slice(-300);
+    state.nutritionLibrary = state.nutritionLibrary
+      .filter(x=>x && typeof x === 'object')
+      .map(x=>{
+        if(!x.per100 || typeof x.per100 !== 'object') x.per100 = { kcal:0, protein:0, fat:0, carbs:0, fiber:0, sodiumMg:0 };
+        return x;
+      })
+      .slice(-300);
   }
   function num(v){ const n = Number(v); return Number.isFinite(n) ? n : 0; }
   function per100FromProduct(p){
@@ -167,11 +185,14 @@
     const box = $('#nutritionLibrary'); if(!box) return;
     const count = $('#nutritionLibCount'); if(count) count.textContent = state.nutritionLibrary.length + ' 条';
     if(!state.nutritionLibrary.length){ box.innerHTML = '<span class="hint">还没有本地食材；查询后点「保存到食材库」或手动录入。</span>'; }
-    else box.innerHTML = state.nutritionLibrary.slice().reverse().map(x=>`<div class="body-row">
+    else box.innerHTML = state.nutritionLibrary.slice().reverse().map(x=>{
+      const p = x.per100 || {};
+      return `<div class="body-row">
       <div style="flex:1;min-width:0"><b>${escHtml(x.name)}</b> <span class="memo-meta">${escHtml(x.brand||'')}</span>
-      <div class="memo-meta">每100g：${num(x.per100.kcal)} kcal · 蛋白 ${num(x.per100.protein)}g · 脂肪 ${num(x.per100.fat)}g · 碳水 ${num(x.per100.carbs)}g · 钠 ${num(x.per100.sodiumMg)}mg</div></div>
+      <div class="memo-meta">每100g：${num(p.kcal)} kcal · 蛋白 ${num(p.protein)}g · 脂肪 ${num(p.fat)}g · 碳水 ${num(p.carbs)}g · 钠 ${num(p.sodiumMg)}mg</div></div>
       <button class="mini" data-nut-del="${escHtml(x.id)}" type="button">删除</button>
-    </div>`).join('');
+    </div>`;
+    }).join('');
     box.querySelectorAll('[data-nut-del]').forEach(btn=>btn.onclick=()=>{
       ensureNutrition(); state.nutritionLibrary = state.nutritionLibrary.filter(x=>x.id!==btn.dataset.nutDel); save(); renderNutritionLibrary(); renderNutritionDishSelect();
     });
@@ -240,22 +261,47 @@
       <div class="actions"><button class="btn" onclick="closeModal()" type="button">取消</button><button class="btn primary" id="nutmSave" type="button">保存到食材库</button></div>`);
     $('#nutmSave').onclick = ()=>{
       const name = $('#nutmName').value.trim(); if(!name){ toast('请输入食材名称'); return; }
+      const clampNum = (v, max)=>{ const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : 0; };
       ensureNutrition();
-      state.nutritionLibrary.push({ id:'nut_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6), name, brand:$('#nutmBrand').value.trim(), code:'', per100:{ kcal:Math.round(num($('#nutmKcal').value)), protein:num($('#nutmProtein').value), fat:num($('#nutmFat').value), carbs:num($('#nutmCarbs').value), fiber:num($('#nutmFiber').value), sodiumMg:num($('#nutmSodium').value) }, source:'manual', updatedAt:Date.now() });
+      state.nutritionLibrary.push({ id:'nut_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6), name, brand:$('#nutmBrand').value.trim(), code:'', per100:{ kcal:Math.round(clampNum($('#nutmKcal').value, 900)), protein:clampNum($('#nutmProtein').value, 100), fat:clampNum($('#nutmFat').value, 100), carbs:clampNum($('#nutmCarbs').value, 100), fiber:clampNum($('#nutmFiber').value, 100), sodiumMg:clampNum($('#nutmSodium').value, 200000) }, source:'manual', updatedAt:Date.now() });
       state.nutritionLibrary = state.nutritionLibrary.slice(-300); save(); closeModal(); renderNutritionLibrary(); toast('已保存到本地食材营养库');
     };
   }
-  function parseIngredientGrams(ing){
-    const text = [ing && ing.amount, ing && ing.unit, ing && ing.name].filter(Boolean).join(' ');
-    const m = String(text).match(/(\d+(?:\.\d+)?)\s*(kg|千克|公斤|g|克|斤|两|ml|毫升)?/i);
-    if(!m) return 100;
-    const n = Number(m[1]) || 0; const u = String(m[2] || '').toLowerCase();
-    if(u === 'kg' || u === '千克' || u === '公斤') return n * 1000;
-    if(u === '斤') return n * 500;
-    if(u === '两') return n * 50;
-    if(u === 'ml' || u === '毫升') return n;
-    return n > 0 ? n : 100;
+  /* 份量解析：只把明确重量单位换算成克；个/只/杯/把等按常见份量估算；适量/几滴不参与估算并提示 */
+  const COUNT_GRAMS = { '个':150, '只':150, '根':80, '条':150, '瓣':5, '片':15, '块':30, '棵':200, '颗':10, '枚':50, '把':100, '小把':50, '杯':200, '碗':250, '勺':15, '大勺':15, '小勺':5, '汤匙':15, '茶匙':5, '滴':0.05 };
+  const NAME_UNIT_GRAMS = [
+    [/蛋/, 50], [/蒜/, 5], [/姜/, 20], [/辣椒|小米辣/, 8],
+    [/馒头|包子|饼/, 100], [/番茄|西红柿/, 160], [/土豆/, 200],
+    [/洋葱/, 180], [/青椒|彩椒/, 120], [/黄瓜/, 200], [/茄子/, 250],
+    [/苹果|梨|橙|橘/, 180], [/香蕉/, 120]
+  ];
+  function countUnitGrams(name, unit){
+    if(unit === '个' || unit === '只'){
+      for(const [re, g] of NAME_UNIT_GRAMS){ if(re.test(String(name || ''))) return g; }
+    }
+    return COUNT_GRAMS[unit] || 100;
   }
+  function parseIngredientGrams(ing){
+    const amt = [ing && ing.amount, ing && ing.unit].filter(Boolean).join(' ').trim();
+    if(!amt) return { grams:null, reason:'未写份量' };
+    if(/适量|少许|少量|若干|随意|几滴|数滴/.test(amt)) return { grams:null, reason:'适量/模糊份量' };
+    const m = String(amt).match(/(\d+(?:\.\d+)?)\s*(kg|千克|公斤|g|克|斤|两|ml|毫升|小把|小勺|大勺|汤匙|茶匙|个|只|根|条|瓣|片|块|棵|颗|枚|把|杯|碗|勺|滴)?/i);
+    if(!m) return { grams:null, reason:'无法识别份量' };
+    const n = Number(m[1]) || 0;
+    const u = String(m[2] || '').toLowerCase();
+    if(!u){
+      return /^\d+(?:\.\d+)?$/.test(amt) ? { grams:n } : { grams:null, reason:'单位不明' };
+    }
+    if(u === 'kg' || u === '千克' || u === '公斤') return { grams:n * 1000 };
+    if(u === '斤') return { grams:n * 500 };
+    if(u === '两') return { grams:n * 50 };
+    if(u === 'ml' || u === '毫升') return { grams:n };
+    if(COUNT_GRAMS[u] != null){
+      return { grams:Math.round(n * countUnitGrams(ing && ing.name, u) * 10) / 10, estimated:true, unit:u };
+    }
+    return { grams:n };
+  }
+  window.__menuNutritionTest = { parseIngredientGrams, countUnitGrams, ensureNutrition };
   function estimateDish(){
     ensureNutrition();
     const dishId = $('#nutritionDish') && $('#nutritionDish').value;
@@ -265,22 +311,24 @@
     const servings = Math.max(1, Math.min(20, Number($('#nutritionServings') && $('#nutritionServings').value) || 1));
     const ings = Array.isArray(dish.ingredients) ? dish.ingredients : [];
     const total = { kcal:0, protein:0, fat:0, carbs:0, fiber:0, sodiumMg:0 };
-    let matched = 0; const unmatched = [];
+    let matched = 0; const unmatched = []; const uncounted = [];
     for(const ing of ings){
       const iname = String(ing && (ing.name || ing.ingredient) || '').trim();
       if(!iname) continue;
       const norm = s=>String(s||'').toLowerCase().replace(/\s+/g,'');
       const lib = state.nutritionLibrary.find(x=>{ const a=norm(x.name), b=norm(iname); return a && b && (a.includes(b) || b.includes(a)); });
       if(!lib){ unmatched.push(iname); continue; }
+      const p = parseIngredientGrams(ing);
+      if(p.grams == null){ uncounted.push(iname + '（' + p.reason + '）'); continue; }
       matched++;
-      const g = parseIngredientGrams(ing);
-      const p = lib.per100 || {};
-      ['kcal','protein','fat','carbs','fiber','sodiumMg'].forEach(k=>{ total[k] += num(p[k]) * g / 100; });
+      const p100 = lib.per100 || {};
+      ['kcal','protein','fat','carbs','fiber','sodiumMg'].forEach(k=>{ total[k] += num(p100[k]) * p.grams / 100; });
     }
-    const r = k=>Math.round(total[k] * 10) / 10;
+    const per = k=>Math.round(total[k] / servings * 10) / 10;
     if(out) out.innerHTML = `<b>估算结果（每份，共 ${servings} 份）</b>
-      <div class="memo-meta">热量 ${Math.round(total.kcal/servings)} kcal · 蛋白质 ${r('protein')/servings}g · 脂肪 ${r('fat')/servings}g · 碳水 ${r('carbs')/servings}g · 膳食纤维 ${r('fiber')/servings}g · 钠 ${Math.round(total.sodiumMg/servings)}mg</div>
-      <div class="memo-meta">已匹配 ${matched}/${ings.length} 种食材${unmatched.length ? '；未匹配：' + escHtml(unmatched.join('、')) : ''}。结果为估算值，仅供参考。</div>`;
+      <div class="memo-meta">热量 ${Math.round(total.kcal/servings)} kcal · 蛋白质 ${per('protein')}g · 脂肪 ${per('fat')}g · 碳水 ${per('carbs')}g · 膳食纤维 ${per('fiber')}g · 钠 ${Math.round(total.sodiumMg/servings)}mg</div>
+      <div class="memo-meta">已匹配 ${matched}/${ings.length} 种食材${unmatched.length ? '；未匹配：' + escHtml(unmatched.join('、')) : ''}${uncounted.length ? '；份量未计入：' + escHtml(uncounted.join('、')) : ''}。结果为估算值，仅供参考。</div>
+      <div class="memo-meta">按「个/只/杯/把/勺」计量的食材已按常见份量折算，改成克数会更准确。</div>`;
     toast('营养估算完成');
   }
   const ns = $('#nutritionSearch'); if(ns) ns.onclick = ()=>nutritionSearch($('#nutritionQuery')?.value);

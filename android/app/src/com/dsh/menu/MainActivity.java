@@ -135,6 +135,8 @@ public class MainActivity extends Activity {
     private Bridge bridge;
     private P2PService.LocalBinder p2pBinder;
     private boolean p2pBound = false;
+    /** 用户因缺少「安装未知应用」权限被带去系统设置后，授权返回时自动继续安装已校验的 APK */
+    private boolean pendingUpdateInstall = false;
     private SensorManager sensorManager;
     private Sensor accelerometer;
     private Sensor magnetometer;
@@ -415,6 +417,7 @@ public class MainActivity extends Activity {
             web.loadUrl("http://127.0.0.1:" + server.getPort() + "/index.html");
         } catch (Exception e) {
             web.loadUrl("file:///android_asset/index.html");
+            try { toast("本地页面服务启动失败（端口被占用），本次读不到已保存的数据，请关闭占用端口的应用后重新打开"); } catch (Throwable ignored) { }
         }
         web.postDelayed(new Runnable() {
             public void run() {
@@ -1126,6 +1129,22 @@ public class MainActivity extends Activity {
         stopCompassInternal();
         stopAltimeterInternal();
         if (hadSensors) notifyJs("onNativeSensorsPaused");
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        try {
+            if (!pendingUpdateInstall) return;
+            pendingUpdateInstall = false;
+            if (android.os.Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                toast("尚未允许安装未知应用，授权后请重新检查更新");
+                return;
+            }
+            if (bridge != null && UpdateFileProvider.file(this).isFile()) {
+                bridge.installUpdateApk();
+            }
+        } catch (Throwable ignored) { }
     }
 
     @Override
@@ -2853,8 +2872,10 @@ public class MainActivity extends Activity {
                         int code = c.getResponseCode();
                         java.io.InputStream is = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
                         java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
-                        if (is != null) { byte[] b = new byte[8192]; int n; while ((n = is.read(b)) > 0) bos.write(b, 0, n); is.close(); }
+                        boolean tooLarge = false;
+                        if (is != null) { byte[] b = new byte[8192]; int n; while ((n = is.read(b)) > 0) { if (bos.size() + n > 2 * 1024 * 1024) { tooLarge = true; break; } bos.write(b, 0, n); } is.close(); }
                         c.disconnect();
+                        if (tooLarge) throw new Exception("更新信息响应过大");
                         String body = new String(bos.toByteArray(), "UTF-8");
                         final String result = code >= 200 && code < 300 ? body : "";
                         runOnUiThread(new Runnable() { public void run() { notifyJs("onNativeUpdateJson", url, code >= 200 && code < 300 ? "1" : "0", result); } });
@@ -2906,22 +2927,25 @@ public class MainActivity extends Activity {
             new Thread(new Runnable() {
                 public void run() {
                     File out = null;
+                    java.io.FileOutputStream fos = null;
+                    java.io.InputStream is = null;
+                    java.net.HttpURLConnection c = null;
                     try {
                         java.net.URL u = new java.net.URL(url);
                         if (!"https".equalsIgnoreCase(u.getProtocol()) || !updateHostAllowed(u.getHost())) throw new Exception("不允许的下载地址");
                         String expected = expectedSha == null ? "" : expectedSha.trim().toLowerCase(java.util.Locale.US);
                         if (!expected.matches("[0-9a-f]{64}")) throw new Exception("缺少有效的安装包 SHA-256，已拒绝下载安装");
                         DownloadService.start(MainActivity.this, "安装包");
-                        java.net.HttpURLConnection c = (java.net.HttpURLConnection) u.openConnection();
+                        c = (java.net.HttpURLConnection) u.openConnection();
                         c.setInstanceFollowRedirects(true);
                         c.setConnectTimeout(15000); c.setReadTimeout(60000);
                         c.setRequestProperty("User-Agent", "MenuApp-Updater");
                         int code = c.getResponseCode();
                         if (code < 200 || code >= 300) throw new Exception("HTTP " + code);
                         long total = c.getContentLengthLong();
-                        java.io.InputStream is = c.getInputStream();
+                        is = c.getInputStream();
                         out = UpdateFileProvider.file(MainActivity.this);
-                        java.io.FileOutputStream fos = new java.io.FileOutputStream(out);
+                        fos = new java.io.FileOutputStream(out);
                         java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
                         byte[] b = new byte[16384]; long done = 0; long last = 0; int n;
                         while ((n = is.read(b)) > 0) {
@@ -2929,23 +2953,29 @@ public class MainActivity extends Activity {
                             long now = System.currentTimeMillis();
                             if (now - last > 250) { last = now; final int pct = total > 0 ? (int)(done*100/total) : -1; final long d = done, t = total; runOnUiThread(new Runnable(){public void run(){notifyJs("onNativeUpdateProgress", String.valueOf(pct), String.valueOf(d), String.valueOf(t));}}); }
                         }
-                        fos.close(); is.close(); c.disconnect();
+                        fos.flush();
+                        fos.close(); fos = null;
+                        is.close(); is = null;
+                        c.disconnect(); c = null;
                         StringBuilder hex = new StringBuilder();
                         for (byte x : md.digest()) hex.append(String.format("%02x", x & 0xff));
                         String actual = hex.toString();
                         if (!expected.equals(actual)) {
-                            try { out.delete(); } catch (Throwable ignored) { }
                             throw new Exception("安装包 SHA-256 校验失败，已删除下载文件");
                         }
                         String sigErr = verifyUpdateApkSignature(out);
                         if (sigErr != null) {
-                            try { out.delete(); } catch (Throwable ignored) { }
                             throw new Exception(sigErr);
                         }
                         final File doneFile = out;
                         runOnUiThread(new Runnable(){public void run(){notifyJs("onNativeUpdateProgress","100",String.valueOf(doneFile.length()),String.valueOf(doneFile.length()));}});
                         installUpdateApk();
                     } catch (final Throwable e) {
+                        // 下载中断/校验失败：关闭流并删除半截 APK，避免残留损坏文件与文件描述符泄漏
+                        try { if (fos != null) fos.close(); } catch (Throwable ignored) { }
+                        try { if (is != null) is.close(); } catch (Throwable ignored) { }
+                        try { if (c != null) c.disconnect(); } catch (Throwable ignored) { }
+                        if (out != null) { try { out.delete(); } catch (Throwable ignored) { } }
                         DownloadService.stop(MainActivity.this);
                         runOnUiThread(new Runnable(){public void run(){notifyJs("onNativeUpdateError", e.getMessage() == null ? "下载失败" : e.getMessage());}});
                     }
@@ -2992,8 +3022,9 @@ public class MainActivity extends Activity {
                             try {
                                 Intent i = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                                         Uri.parse("package:" + getPackageName()));
+                                pendingUpdateInstall = true;
                                 startActivity(i);
-                            } catch (Throwable ignored) { }
+                            } catch (Throwable ignored) { pendingUpdateInstall = false; }
                             return;
                         }
                         Uri uri = Uri.parse("content://" + UpdateFileProvider.AUTHORITY + "/" + UpdateFileProvider.FILE_NAME);

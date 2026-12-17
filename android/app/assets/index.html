@@ -7177,7 +7177,8 @@ function buildBackupData(){
     trash: clone(state.trash || []),
     dishVersions: clone(state.dishVersions || {}),
     leftovers: clone(state.leftovers || []),
-    wallImages: clone(state.wallImages || [])
+    wallImages: clone(state.wallImages || []),
+    nutritionLibrary: clone(state.nutritionLibrary || [])
   };
   if(backupCfg.includeMenu) data.plans = clone(state.plans);
   return data;
@@ -7254,6 +7255,7 @@ async function buildFullBackupData(){
   data.pantry = clone(state.pantry || []);
   data.cookHistory = clone(state.cookHistory || []);
   data.profiles = clone(state.profiles || []);
+  data.nutritionLibrary = clone(state.nutritionLibrary || []);
   data.shop = clone(state.shop || { budget:0, prices:{} });
   data.booksContent = [];
   for(const b of (state.books||[])){
@@ -7406,6 +7408,7 @@ async function webdavNativeWithRetry(label, fn){
 $('#webdavUploadBtn').onclick = async ()=>{
   await withLoading('正在加密并上传 WebDAV…', async ()=>{
     try{
+      if(typeof apiEnabled === 'function' && !apiEnabled('webdav')) throw new Error('WebDAV API 已停用，可在 API 管理中心启用');
       const pass = $('#webdavPass').value || '';
       if(pass.length < 6) throw new Error('备份密码至少 6 位');
       const { url, user, pass: authPass } = webdavParams();
@@ -7430,6 +7433,7 @@ $('#webdavUploadBtn').onclick = async ()=>{
 };
 $('#webdavDownloadBtn').onclick = async ()=>{
   try{
+    if(typeof apiEnabled === 'function' && !apiEnabled('webdav')) throw new Error('WebDAV API 已停用，可在 API 管理中心启用');
     const pass = $('#webdavPass').value || '';
     if(pass.length < 6) throw new Error('请输入备份密码（至少 6 位）');
     const { url, user, pass: authPass } = webdavParams();
@@ -7559,6 +7563,16 @@ async function applyFullBackup(data){
     if(Array.isArray(data.pantry)) state.pantry = data.pantry;
     if(Array.isArray(data.cookHistory)) state.cookHistory = data.cookHistory;
     if(Array.isArray(data.profiles)) state.profiles = data.profiles;
+    if(Array.isArray(data.nutritionLibrary)){
+      const num = v=>{ const n = Number(v); return Number.isFinite(n) ? Math.max(0, n) : 0; };
+      state.nutritionLibrary = data.nutritionLibrary
+        .filter(x=>x && typeof x === 'object')
+        .map(x=>{
+          const p = (x.per100 && typeof x.per100 === 'object') ? x.per100 : {};
+          return Object.assign({}, x, { per100:{ kcal:Math.round(num(p.kcal)), protein:num(p.protein), fat:num(p.fat), carbs:num(p.carbs), fiber:num(p.fiber), sodiumMg:num(p.sodiumMg) } });
+        })
+        .slice(-300);
+    }
     if(data.shop && typeof data.shop === 'object') state.shop = data.shop;
     if(data.appCfg && typeof data.appCfg === 'object') appCfg = Object.assign({}, appCfg, data.appCfg);
     saveCfg();
@@ -8134,7 +8148,7 @@ async function checkAppUpdate(){
     if(!release) throw new Error(lastErr ? lastErr.message : '无法获取版本信息');
     const latest = String(release.tag_name || '').replace(/^v/i,'');
     const current = String((typeof APP_VERSION_FALLBACK!=='undefined') ? APP_VERSION_FALLBACK : (window.AndroidBridge && AndroidBridge.getAppVersion ? AndroidBridge.getAppVersion() : '0'));
-    if(compareVersion(latest, current) <= 0){ updateStatus('已是最新版本：v' + current); toast('已是最新版本'); return; }
+    if(compareVersion(latest, current) <= 0){ updateStatus('已是最新版本：v' + current); toast('已是最新版本'); if(typeof apiRecord === 'function') apiRecord('update', true, '已是最新 v' + latest); return; }
     const assets = Array.isArray(release.assets) ? release.assets : [];
     let abi='';
     try{ if(window.AndroidBridge && AndroidBridge.getDeviceAbi) abi = String(AndroidBridge.getDeviceAbi()||''); }catch(e){}
@@ -8163,7 +8177,9 @@ async function checkAppUpdate(){
       <p class="hint" style="margin-top:8px">下载后会校验 SHA-256、APK 签名与当前应用一致，且版本号更高，校验失败将拒绝安装。</p>
       <div class="actions"><button class="btn" onclick="closeModal()" type="button">稍后</button><button class="btn primary" id="updateDownload" type="button">下载并安装</button></div>`);
     $('#updateDownload').onclick = ()=>{
-      const mode = ($('#updateMirror') && $('#updateMirror').value) || 'auto';
+      const picked = ($('#updateMirror') && $('#updateMirror').value) || 'auto';
+      /* auto 模式：沿用实际取到版本信息的线路，避免"镜像查到的版本却走直链下载" */
+      const mode = picked === 'auto' ? (usedMode || 'direct') : picked;
       let url = asset.browser_download_url || '';
       if(!url) return toast('下载地址缺失');
       if(mode === 'ghproxy') url = 'https://gh-proxy.com/' + url;
@@ -9938,6 +9954,7 @@ async function ensureP2PWarning(){
   return ok;
 }
 $('#btOpen').onclick = async ()=>{
+  if(typeof apiEnabled === 'function' && !apiEnabled('p2p')){ toast('P2P 已在 API 管理中心停用'); if($('#btStatus')) $('#btStatus').textContent = 'P2P 已停用'; return; }
   const magnet = $('#btMagnet').value.trim();
   const status = $('#btStatus');
   if(!looksLikeMagnet(magnet)){
@@ -9963,6 +9980,7 @@ $('#btOpen').onclick = async ()=>{
   }
 };
 $('#btPick').onclick = async ()=>{
+  if(typeof apiEnabled === 'function' && !apiEnabled('p2p')){ toast('P2P 已在 API 管理中心停用'); return; }
   if(window.AndroidBridge && AndroidBridge.pickTorrentP2P){
     if(!(await ensureP2PWarning())) return;
     try{
@@ -12232,7 +12250,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.103';
+const APP_VERSION_FALLBACK = '3.104';
 
 function getAppVersionKey(){
   let version = '';
@@ -12243,6 +12261,9 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.104', date:'2026-12-18', requireReConsent:false, summary:[
+    '合并 14 项修复：份量换算与估算取整、API 开关补全、营养库备份、更新下载清理/续装、LocalServer 重试与+号路径、并发查询队列' 
+  ]},
   { version:'3.103', date:'2026-12-18', requireReConsent:false, summary:[
     '修复菜谱探索/标签二级面板入口、图片墙归属与上传、日记入口与详情跳转' 
   ]},

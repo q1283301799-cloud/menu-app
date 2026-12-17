@@ -806,6 +806,7 @@
   }
   $('#lanStart') && ($('#lanStart').onclick = ()=>{
     try{
+      if(typeof apiEnabled === 'function' && !apiEnabled('lan')) throw new Error('局域网服务已在 API 管理中心停用');
       if(!window.AndroidBridge || !AndroidBridge.startLanSync){ toast('当前环境不支持局域网主机'); return; }
       const info = JSON.parse(AndroidBridge.startLanSync());
       if(!info.ok){ toast('启动失败：' + (info.error||'')); return; }
@@ -823,6 +824,7 @@
   });
   $('#lanConnect') && ($('#lanConnect').onclick = async ()=>{
     try{
+      if(typeof apiEnabled === 'function' && !apiEnabled('lan')) throw new Error('局域网服务已在 API 管理中心停用');
       const { ip, port, token } = lanParams();
       const sinceKey = 'lanSince:' + ip + ':' + port;
       const since = Number(appCfg[sinceKey] || 0);

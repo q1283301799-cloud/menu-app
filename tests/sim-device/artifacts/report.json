@@ -1,7 +1,7 @@
 {
   "device": "Chromium headless 390x844 @2x touch (simulated Android WebView)",
   "base": "http://127.0.0.1:18767",
-  "startedAt": "2026-12-17T19:04:30.505Z",
+  "startedAt": "2026-12-17T19:12:34.690Z",
   "results": [
     {
       "name": "app boots",

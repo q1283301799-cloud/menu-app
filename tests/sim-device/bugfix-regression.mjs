@@ -56,7 +56,12 @@ ok('BUG-001 external game advances after perfect/burn', /p\.timer\s*-=\s*dt/.tes
 ok('BUG-007 game uses pointer capture and cancel handling', /setPointerCapture/.test(indexSrc) && /lostpointercapture/.test(indexSrc) && /pointercancel/.test(indexSrc));
 const javaSrc = fs.readFileSync(path.join(repoRoot, 'android/app/src/com/dsh/menu/MainActivity.java'), 'utf8');
 ok('cross-device restore: public tree picker + categorized writer', /ACTION_OPEN_DOCUMENT_TREE/.test(javaSrc) && /saveRestoreFile/.test(javaSrc) && /writeToRestoreTree/.test(javaSrc) && /restoreMediaFile/.test(javaSrc));
+const localServerSrc = fs.readFileSync(path.join(repoRoot, 'android/app/src/com/dsh/menu/LocalServer.java'), 'utf8');
+const apiSrc = fs.readFileSync(path.join(repoRoot, 'android/app/assets/js/api-center.js'), 'utf8');
 const moduleSrc = fs.readFileSync(path.join(repoRoot, 'android/app/assets/js/menu-modules.js'), 'utf8');
+ok('v3.104 update download cleanup + 2MB cap + resume install', /pendingUpdateInstall/.test(javaSrc) && /onResume\(\)/.test(javaSrc) && /更新信息响应过大/.test(javaSrc) && /fos = null/.test(javaSrc) && /out\.delete\(\)/.test(javaSrc));
+ok('v3.104 LocalServer retry and plus-safe decoding', /for \(int attempt = 0; attempt < 5/.test(localServerSrc) && /path\.replace\("\+", "%2B"\)/.test(localServerSrc) && /端口被占用/.test(javaSrc));
+ok('v3.104 remaining API gates and waiter queue', /apiEnabled\('webdav'\)/.test(indexSrc) && /apiEnabled\('p2p'\)/.test(indexSrc) && /apiEnabled\('lan'\)/.test(moduleSrc) && /externalWaiters\.get\(url\)\.push\(handler\)/.test(apiSrc) && /usedMode \|\| 'direct'/.test(indexSrc) && /已是最新 v/.test(indexSrc));
 ok('update flow enforces SHA-256 and signature verification', /asset\.digest/.test(indexSrc) && /SHA-256/.test(indexSrc) && /downloadUpdate\(url, asset\.name \|\| 'menu-update\.apk', expectedSha\)/.test(indexSrc) && /verifyUpdateApkSignature/.test(javaSrc) && /SHA-256 校验失败/.test(javaSrc));
 ok('API center + nutrition are wired', /id="settingsApiPane"/.test(indexSrc) && /api-center\.js/.test(indexSrc) && /id="nutritionCard"/.test(indexSrc) && /apiEnabled/.test(moduleSrc));
 ok('cross-device restore UI + honest Baidu status', /restoreTreePick/.test(indexSrc) && /restorePublicCopy/.test(indexSrc) && /未接入/.test(indexSrc) && /不会伪造百度网盘授权/.test(moduleSrc));
@@ -162,6 +167,37 @@ await ev(`(()=>{const sel=document.querySelector('#nutritionDish'); if(sel) sel.
 const nutEst = await ev(`document.querySelector('#nutritionEstimateResult')?.innerText || ''`);
 ok('dish nutrition estimate uses local library', /估算结果/.test(nutEst) && /已匹配 1\/1/.test(nutEst) && /kcal/.test(nutEst), nutEst.slice(0,250));
 await ev(`window.fetch = window.__origFetch || window.fetch;`);
+
+// v3.104 patch checks: portion parsing, rounding, uncounted amounts, clamps, missing per100, backup.
+const gramsRes = await ev(`(()=>{const p=window.__menuNutritionTest&&window.__menuNutritionTest.parseIngredientGrams; if(!p) return null; const cases={tomato:{name:'番茄',amount:'2',unit:'个'},egg:{name:'鸡蛋',amount:'3',unit:'个'},garlic:{name:'蒜',amount:'4',unit:'瓣'},rice:{name:'大米',amount:'2',unit:'杯'},scallion:{name:'葱',amount:'1',unit:'小把'},g500:{name:'肉',amount:'500',unit:'g'},jin:{name:'肉',amount:'1.5',unit:'斤'},ml:{name:'奶',amount:'250',unit:'ml'},vague:{name:'盐',amount:'适量'},people:{name:'面',amount:'2人份'}}; const out={}; for(const k in cases) out[k]=p(cases[k]); return out;})()`);
+ok('portion parser: count units and fuzzy amounts', gramsRes && gramsRes.tomato.grams === 320 && gramsRes.egg.grams === 150 && gramsRes.garlic.grams === 20 && gramsRes.rice.grams === 400 && gramsRes.scallion.grams === 50 && gramsRes.g500.grams === 500 && gramsRes.jin.grams === 750 && gramsRes.ml.grams === 250 && gramsRes.vague.grams === null && gramsRes.people.grams === null, JSON.stringify(gramsRes));
+
+// Estimate with 3 servings and 13.7g protein/100g * 150g = 20.55g -> 6.85 -> 6.9 (no float tail).
+await ev(`(()=>{ state.nutritionLibrary=[{id:'egg',name:'鸡蛋',brand:'',per100:{kcal:143,protein:13.7,fat:9.5,carbs:1.1,fiber:0,sodiumMg:140}},{id:'salt',name:'盐',brand:'',per100:{kcal:0,protein:0,fat:0,carbs:0,fiber:0,sodiumMg:39000}}]; state.dishes=[{id:'eggdish',name:'炒蛋',ingredients:[{name:'鸡蛋',amount:'3',unit:'个'},{name:'盐',amount:'适量'}]}]; save(); document.querySelector('#nutritionRefresh')?.click(); const sel=document.querySelector('#nutritionDish'); if(sel) sel.value='eggdish'; const sv=document.querySelector('#nutritionServings'); if(sv) sv.value='3'; document.querySelector('#nutritionEstimate')?.click(); return true; })()`); await sleep(300);
+const estRes = await ev(`document.querySelector('#nutritionEstimateResult')?.innerText || ''`);
+ok('nutrition estimate rounds per-serving values', /蛋白质 6\.9g/.test(estRes) && !/\.\d{4,}/.test(estRes), estRes.slice(0,200));
+ok('nutrition estimate lists uncounted fuzzy amounts', /份量未计入：盐（适量\/模糊份量）/.test(estRes) && /已匹配 1\/2/.test(estRes), estRes.slice(0,260));
+
+// Missing per100 must not break library rendering.
+await ev(`(()=>{ state.nutritionLibrary=[{id:'bad',name:'缺字段食材'}]; save(); document.querySelector('#nutritionRefresh')?.click(); return true; })()`); await sleep(250);
+const missingPer100 = await ev(`(()=>{const x=state.nutritionLibrary[0]; return {has:!!(x&&x.per100), text:document.querySelector('#nutritionLibrary')?.innerText||''};})()`);
+ok('missing per100 is repaired without breaking panel', missingPer100 && missingPer100.has && /缺字段食材/.test(missingPer100.text), JSON.stringify(missingPer100).slice(0,180));
+
+// Manual entry clamps out-of-range values.
+await ev(`document.querySelector('#nutritionManual')?.click()`); await sleep(250);
+await ev(`(()=>{ const set=(id,v)=>{const e=document.querySelector(id); if(e) e.value=v;}; set('#nutmName','超限食材'); set('#nutmKcal','999'); set('#nutmProtein','-5'); set('#nutmFat','999'); set('#nutmCarbs','-1'); set('#nutmFiber','999'); set('#nutmSodium','999999'); document.querySelector('#nutmSave')?.click(); return true; })()`); await sleep(350);
+const clampRes = await ev(`(()=>{const x=(state.nutritionLibrary||[]).find(y=>y.name==='超限食材'); return x?x.per100:null;})()`);
+ok('manual nutrition entry clamps values', clampRes && clampRes.kcal === 900 && clampRes.protein === 0 && clampRes.fat === 100 && clampRes.carbs === 0 && clampRes.fiber === 100 && clampRes.sodiumMg === 200000, JSON.stringify(clampRes));
+
+// Nutrition library is part of normal/full backup.
+const nutBackup = await ev(`(async()=>{ const b=buildBackupData(); const f=await buildFullBackupData(); return {normal:Array.isArray(b.nutritionLibrary)&&b.nutritionLibrary.length, full:Array.isArray(f.nutritionLibrary)&&f.nutritionLibrary.length, name:(f.nutritionLibrary||[])[0]&&f.nutritionLibrary[0].name}; })()`);
+ok('nutrition library is included in backups', nutBackup && nutBackup.normal >= 1 && nutBackup.full >= 1, JSON.stringify(nutBackup));
+
+// WebDAV/LAN/P2P API switches are enforced at the remaining entry points.
+await ev(`(()=>{ appCfg.apiEnabled=Object.assign({},appCfg.apiEnabled,{webdav:false}); saveCfg(); return true; })()`);
+const gateRes = await ev(`(async()=>{ const r=await window.mmSyncUpload(); return r; })()`);
+ok('WebDAV API disable blocks sync upload', gateRes && gateRes.ok === false && /停用/.test(String(gateRes.error||'')), JSON.stringify(gateRes));
+await ev(`(()=>{ appCfg.apiEnabled=Object.assign({},appCfg.apiEnabled,{webdav:true}); saveCfg(); return true; })()`);
 
 ok('no runtime exceptions', errors.filter(e => !/mojo|net::ERR/i.test(e)).length === 0, errors.join(' | ').slice(0, 500));
 const report = { startedAt: new Date().toISOString(), results, errors };
