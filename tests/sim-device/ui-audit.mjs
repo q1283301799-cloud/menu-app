@@ -53,7 +53,7 @@ async function waitUntil(expr, timeout = 3000) {
   }
   return false;
 }
-const views = ['lib', 'rand', 'plan', 'week', 'shop', 'timer', 'memo', 'tools'];
+const views = ['lib', 'rand', 'plan', 'week', 'shop', 'timer', 'memo', 'diary', 'wall', 'tools'];
 
 await send('Runtime.enable');
 await send('Page.enable');
@@ -183,7 +183,7 @@ for (const vp of viewports) {
 const mobilePts = sweep.filter(s => s.w <= 899);
 ok('all views fit every viewport without horizontal overflow', sweep.every(s => s.badOverflow.length === 0), JSON.stringify(sweep.filter(s => s.badOverflow.length)));
 ok('mobile/tablet nav is a balanced 5-column x 2-row grid', mobilePts.every(s => s.nav.display === 'grid' && s.nav.cols === 5 && s.nav.rows === 2 && s.nav.perRow.every(n => n === 5) && s.nav.clipped.length === 0), JSON.stringify(mobilePts.map(s => ({ vp: s.name, nav: s.nav }))));
-ok('desktop (>=900px) nav collapses to single row with 8 tabs', sweep.filter(s => s.w >= 900).every(s => s.nav.rows === 1 && s.nav.visible === 8 && s.nav.clipped.length === 0), JSON.stringify(sweep.filter(s => s.w >= 900).map(s => ({ vp: s.name, nav: s.nav }))));
+ok('desktop (>=900px) nav collapses to single row with 10 tabs', sweep.filter(s => s.w >= 900).every(s => s.nav.rows === 1 && s.nav.visible === 10 && s.nav.clipped.length === 0), JSON.stringify(sweep.filter(s => s.w >= 900).map(s => ({ vp: s.name, nav: s.nav }))));
 ok('mobile nav buttons meet 40px touch height', mobilePts.every(s => s.nav.minH >= 40), JSON.stringify(mobilePts.map(s => ({ vp: s.name, minH: s.nav.minH }))));
 ok('visible buttons have accessible names', a11yIssues.length === 0, JSON.stringify(a11yIssues).slice(0, 600));
 

@@ -12,8 +12,8 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { spawnSync } = require('child_process');
 
-const APP_VERSION = '3.112';
-const VERSION_CODE = '133';
+const APP_VERSION = '3.113';
+const VERSION_CODE = '134';
 const APP_ID = 'com.dsh.menu.desktop';
 
 let localOrigin = '';
@@ -908,6 +908,25 @@ function desktopMigrationCommit(token) {
   return result;
 }
 
+function saveNativePhotoDataUrl(dataUrl, prefix, callbackName) {
+  try {
+    const m = /^data:image\/(png|jpe?g|webp);base64,(.+)$/is.exec(String(dataUrl || ''));
+    if (!m) throw new Error('无效图片数据');
+    const buf = Buffer.from(m[2], 'base64');
+    if (!buf.length || buf.length > 8 * 1024 * 1024) throw new Error('图片过大或为空');
+    const ext = m[1].toLowerCase() === 'jpeg' ? 'jpg' : m[1].toLowerCase();
+    const name = prefix + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+    ensureDir(imagesDir());
+    const target = path.join(imagesDir(), name);
+    if (!isInside(imagesDir(), target)) throw new Error('路径无效');
+    fs.writeFileSync(target, buf);
+    notifyJs(callbackName, [originMediaUrl('images/' + name)]);
+    return true;
+  } catch (e) {
+    try { notifyJs(callbackName, ['']); } catch (_) {}
+    return false;
+  }
+}
 function copyFileToImages(srcFile, originalName) {
   const ext = path.extname(originalName || srcFile) || '.jpg';
   const dest = uniqueFile(imagesDir(), 'img', ext, originalName || srcFile);
@@ -1116,6 +1135,12 @@ function handleSync(action, args) {
         fs.writeFileSync(target, buf);
         return true;
       } catch (_) { return false; }
+    }
+    case 'save-diary-photo': {
+      return saveNativePhotoDataUrl(args[0], 'diary', 'onNativeDiaryPhoto');
+    }
+    case 'save-wall-photo': {
+      return saveNativePhotoDataUrl(args[0], 'wall', 'onNativeWallPhoto');
     }
     case 'restore-image-file': {
       try {

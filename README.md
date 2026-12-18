@@ -8,17 +8,19 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前源码版本：**3.112**（Android versionCode 133；Windows 桌面版 3.112.0）
+> 当前源码版本：**3.113**（Android versionCode 134；Windows 桌面版 3.113.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（已发布 v3.112：Android APK + Windows 便携 EXE + 源码包）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.113：Android APK + Windows 便携 EXE + 源码包）
 >
-> v3.112 安装包（GitHub Releases 资产）：
-> - `menu-v3.112-arm64.apk`：8,898,781 字节，SHA-256 `cb13d723c82e94a30ee7c58587540d5de1c3789553dfc714ccc8c15459ec96da`
-> - `menu-v3.112-armv7.apk`：8,108,255 字节，SHA-256 `8f7fcac602260ea9a57a6b83a18bb9e4d047b3cc5694be7566417ccc81671006`
-> - `menu-v3.112-universal.apk`：14,321,962 字节，SHA-256 `b6367d5436cea6bf415cccf6688098efeb6108c42aa71c36929d7bb7ccc0b14c`
-> - `MenuApp-3.112.0-portable-x64.exe`：112,833,591 字节，SHA-256 `0a318219ac1ddb9449937daf90b3d0dd45138437dcbf652113f4f73a7bd06c25`
+> v3.113 变更：修复手机端二级面板跳转与调控台无响应；重新加入烹饪日记（照片、评分、搜索筛选、调度草稿）与菜品成果展示墙（上传、自定义文件夹保存、编辑/删除/搜索、聚合日记与菜品图）；数据迁移/备份/WebDAV 同步纳入日记与成果墙；手机导航仍为 10 项 5×2，桌面单行 10 项。
 >
-> v3.112 变更：修复导入/重载时备忘录被截断为 200 条的 BUG（上限提升到 50000），16000 条备忘分页渲染与“加载更多”；保存诊断指标与配额失败应急精简统计；新增媒体文档库容量预判与空间差额提示；压力测试扩至 160 项（16000 备忘、6000 次保存与序列化、6000 轮确认弹窗、60GB 视频+20GB 文档容量）并通过真实 60GiB+20GiB 稀疏文件存储实测。
+> v3.113 安装包（GitHub Releases 资产）：
+> - `menu-v3.113-arm64.apk`：8,906,973 字节，SHA-256 `fae0753f9453299b585c923278e959b091e2981b741efcfb4550b6f502b2bd15`
+> - `menu-v3.113-armv7.apk`：8,120,543 字节，SHA-256 `5dfc784ea6538f409c29253df595ebb1abb5b3cf649f0a4d54cbb246eec44158`
+> - `menu-v3.113-universal.apk`：14,330,154 字节，SHA-256 `c1c010e1933606b4cbe78516adc8f3d9b4fbf2f7a3c308d49f022df6fb2c68bf`
+> - `MenuApp-3.113.0-portable-x64.exe`：112,840,108 字节，SHA-256 `f917b76220a0a79b72dd12c354f91f6eec4a801845d4a6741e117b82bd8f93e9`
+>
+> 最新安装包与 SHA-256 见 `release/README.md` 与 GitHub Release v3.113。
 > 旧版安装包哈希见 `release/README.md` 与历史 Release。
 >
 > v3.105 arm64 SHA-256：`384c4d9f3ba2a2b37b8c7dc1f3537185e807704d46f4bd4598d868cee13d49d8`

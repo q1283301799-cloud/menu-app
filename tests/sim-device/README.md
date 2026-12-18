@@ -62,7 +62,7 @@ Extracts the production ZIP logic from `desktop/main.js` and runs it in Node wit
 then cross-validates archives with Python `zipfile` and Java `ZipOutputStream`/`ZipInputStream`.
 Report: `artifacts/desktop-migration-report.json`.
 
-## Packaged desktop EXE smoke (v3.112)
+## Packaged desktop EXE smoke (v3.113)
 
 With the portable EXE (or `win-unpacked\菜单.exe`) running with `--remote-debugging-port=9333`, run:
 
@@ -71,7 +71,7 @@ node tests\desktop-smoke.mjs 9333 tests\sim-device\artifacts
 ```
 
 The smoke script now completes first-run language selection + terms consent automatically before taking
-screenshots, and checks the 3.112 (133) desktop bridge, migration bridge/UI card, single-row navigation,
+screenshots, and checks the 3.113 (134) desktop bridge, migration bridge/UI card, single-row 10-tab navigation,
 wide-screen tools/settings two-column layouts, removal of trash/version history, rapid view switching
 and memo bridge.
 Report: `artifacts/desktop-smoke-report.json` and `desktop-exe-*.png` screenshots.

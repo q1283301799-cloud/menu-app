@@ -49,16 +49,14 @@ h1::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc
 .theme-toggle:hover{border-color:var(--accent);color:var(--accent)}
 .theme-toggle:active{transform:scale(.96)}
 .seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;background:color-mix(in srgb,var(--line) 62%,var(--card));border:1px solid var(--line);border-radius:15px;padding:6px;margin:0 auto 20px;max-width:560px;position:relative;z-index:3;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
-@media (min-width:720px){.seg{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (min-width:900px){.seg{grid-template-columns:repeat(10,minmax(0,1fr));max-width:720px}}
 [data-theme="dark"] .seg{background:#24211e;box-shadow:none}
 .seg button{min-width:0;min-height:40px;border:0;background:none;padding:9px 2px;border-radius:11px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;font-family:inherit;transition:.15s;position:relative;z-index:3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .seg button.on{background:var(--accent);color:var(--on-accent);box-shadow:0 4px 12px rgba(169,85,53,.25);font-weight:600}
 .seg button:not(.on):hover{background:var(--card);color:var(--text)}
-.seg.nav-collapsed{display:grid;max-width:180px;padding:4px}
-.seg.nav-collapsed button[data-view],.seg.nav-collapsed #navPin{display:none}
-.seg.nav-collapsed #navToggle{grid-column:1/-1;min-height:36px}
-.seg .seg-action{font-size:15px;color:var(--faint);padding:7px 2px}
-.seg .seg-action:hover{color:var(--accent)}
+.seg.nav-collapsed{display:none}
+.seg-action{width:30px!important;height:30px!important;font-size:13px!important;align-self:center;opacity:.85}
+.seg-action.on{color:var(--accent);border-color:var(--accent)}
 .tool-panel-overlay{position:fixed;inset:0;z-index:88;background:rgba(10,8,6,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px;backdrop-filter:blur(4px)}
 .tool-panel-overlay[hidden]{display:none}
 .tool-panel-sheet{width:100%;max-width:720px;max-height:88vh;overflow:auto;background:var(--bg);border:1px solid var(--line2);border-radius:18px;padding:14px;box-shadow:0 18px 60px rgba(0,0,0,.35)}
@@ -719,7 +717,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
   [data-theme="dark"] .seg{background:rgba(31,29,26,.9)}
   .seg.nav-collapsed{display:flex;max-width:none;padding:6px}
   .seg.nav-collapsed button[data-view]{display:block}
-  .seg #navPin,.seg #navToggle{display:none!important}
+  .seg .seg-action,header .seg-action{display:none!important}
   .seg button{flex:1 1 auto;min-height:42px;padding:10px 12px;font-size:14px;border-radius:12px;white-space:nowrap}
   .seg button.on{box-shadow:0 6px 16px rgba(169,85,53,.26)}
   .bar{gap:12px;margin-bottom:16px}
@@ -819,6 +817,50 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
   .wrap{max-width:1360px}
   .grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
   #v-tools.on{gap:18px}
+}
+/* v3.113: inline subpanels (replaces bottom-sheet overlay for subnav), diary & achievement wall */
+.view > .subpanel-card{display:none!important}
+.view.subpanel-on > *:not(.view-subnav):not(.subpanel-card){display:none!important}
+.view.subpanel-on > .subpanel-card{display:block!important;margin-top:0!important}
+.view-subnav button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.diary-hero{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.diary-stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 8px;text-align:center}
+.diary-stat b{display:block;font-size:20px;line-height:1.2;color:var(--accent-2)}
+.diary-stat small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.diary-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.diary-toolbar input[type="search"]{flex:1;min-width:150px}
+.diary-toolbar select{flex:0 0 118px}
+.diary-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.diary-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:8px;content-visibility:auto;contain-intrinsic-size:190px}
+.diary-card-head{display:flex;align-items:flex-start;gap:8px}
+.diary-card-head h4{margin:0;font-size:15px;line-height:1.4;flex:1;min-width:0;word-break:break-word}
+.diary-date{font-size:11px;color:var(--faint);white-space:nowrap}
+.diary-stars{color:#d59a2f;font-size:13px;letter-spacing:1px}
+.diary-photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.diary-photos img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer;background:var(--line)}
+.diary-content{font-size:13px;color:var(--muted);line-height:1.65;white-space:pre-wrap;word-break:break-word;max-height:150px;overflow:hidden}
+.diary-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:auto}
+.diary-editor-photos{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.diary-editor-photo{position:relative;width:74px;height:74px}
+.diary-editor-photo img{width:100%;height:100%;object-fit:cover;border-radius:9px;border:1px solid var(--line2)}
+.diary-editor-photo button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;padding:0;border-radius:50%;border:0;background:var(--danger);color:#fff;font-size:14px;line-height:1;cursor:pointer}
+.diary-empty{grid-column:1/-1;text-align:center;padding:26px 14px;color:var(--muted);background:var(--card);border:1px dashed var(--line2);border-radius:var(--r)}
+.wall-hero{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.wall-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.wall-tile{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);display:flex;flex-direction:column;min-width:0}
+.wall-tile img{width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--line);display:block;cursor:pointer}
+.wall-tile-body{padding:8px 9px 9px;display:flex;flex-direction:column;gap:5px}
+.wall-tile-body b{font-size:13px;line-height:1.35;word-break:break-word}
+.wall-tile-body .wall-meta{font-size:11px;color:var(--faint);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.wall-badge{display:inline-block;padding:1px 6px;border-radius:999px;background:var(--accent-soft);color:var(--accent-2);font-size:10px;font-weight:600}
+.wall-caption{font-size:12px;color:var(--muted);line-height:1.5;word-break:break-word;white-space:pre-wrap}
+.wall-tile .wall-actions{display:flex;gap:6px;flex-wrap:wrap}
+.wall-empty{grid-column:1/-1;text-align:center;padding:30px 16px;color:var(--muted);background:var(--card);border:1px dashed var(--line2);border-radius:var(--r);line-height:1.8}
+.wall-preview img{width:100%;max-height:58vh;object-fit:contain;border-radius:12px;background:#111;display:block}
+@media (max-width:640px){
+  .diary-hero{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .diary-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+  .wall-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 </style>
 <script>
@@ -965,6 +1007,8 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
     <button class="theme-toggle" id="themeToggle" title="切换深色模式">🌙</button>
     <button class="theme-toggle" id="mysteryBtn" title="汉娜沙县小吃" aria-label="打开汉娜沙县小吃" style="opacity:.9">🥔</button>
     <button class="theme-toggle" id="recommendBtn" title="推荐游戏" aria-label="推荐游戏">🎮</button>
+    <button class="theme-toggle seg-action" id="navPin" title="固定选项卡" aria-label="固定选项卡" type="button">📌</button>
+    <button class="theme-toggle seg-action" id="navToggle" title="收起选项卡" aria-label="收起选项卡" type="button">▴</button>
     <button class="theme-toggle" id="toolsSettingsBtn" title="设置" aria-label="设置">⚙</button>
   </header>
 
@@ -1071,9 +1115,9 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
     <button data-view="shop">购物</button>
     <button data-view="timer">计时</button>
     <button data-view="memo">备忘</button>
+    <button data-view="diary">日记</button>
+    <button data-view="wall">成果墙</button>
     <button data-view="tools">工具</button>
-    <button class="seg-action" id="navPin" title="固定选项卡" aria-label="固定选项卡" type="button">📌</button>
-    <button class="seg-action" id="navToggle" title="收起选项卡" aria-label="收起选项卡" type="button">▴</button>
   </nav>
 
   <section class="view on" id="v-lib">
@@ -1223,7 +1267,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
   </section>
 
   <section class="view" id="v-shop">
-    <div class="view-subnav"><button data-panel="" class="on" type="button">购物清单</button><button data-panel="leftoverCard" type="button" onclick="window.__openMovedTool && window.__openMovedTool('leftoverCard')">剩菜备餐</button></div>
+    <div class="view-subnav"><button data-panel="" class="on" type="button">购物清单</button><button data-panel="leftoverCard" type="button">剩菜备餐</button></div>
     <div class="card" style="margin-bottom:14px">
       <span class="lbl">统计范围</span>
       <div class="row" style="margin:0">
@@ -1271,7 +1315,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
   </section>
 
   <section class="view" id="v-timer">
-    <div class="view-subnav"><button data-panel="" class="on" type="button">做饭计时器</button><button data-panel="schedCard" type="button" onclick="window.__openMovedTool && window.__openMovedTool('schedCard')">并行烹饪调度</button></div>
+    <div class="view-subnav"><button data-panel="" class="on" type="button">做饭计时器</button><button data-panel="schedCard" type="button">并行烹饪调度</button></div>
     <div class="timer-card" id="timerCard">
       <div class="timer-label">做饭计时器</div>
       <div class="timer-display" id="timerDisplay">00:00</div>
@@ -1329,7 +1373,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
   </section>
 
   <section class="view" id="v-memo">
-    <div class="view-subnav"><button data-panel="" class="on" type="button">备忘</button><button data-panel="memoTodoCard" type="button" onclick="window.__openMovedTool && window.__openMovedTool('memoTodoCard')">待办总览</button></div>
+    <div class="view-subnav"><button data-panel="" class="on" type="button">备忘</button><button data-panel="memoTodoCard" type="button">待办总览</button></div>
     <div class="card" style="margin-bottom:12px">
       <div class="row" style="margin:0 0 10px">
         <h4 style="margin:0;font-size:16px">备忘录</h4>
@@ -1360,6 +1404,48 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
       <p class="hint" style="margin:0 0 8px">汇总所有备忘录里的 `- [ ]` 待办，点一下即可完成或恢复。</p>
       <div id="memoTodoList" class="body-history" style="max-height:240px"></div>
     </div>
+  </section>
+
+  <section class="view" id="v-diary">
+    <div class="diary-hero" id="diaryStats"></div>
+    <div class="diary-toolbar">
+      <input type="search" id="diarySearch" placeholder="搜索标题、菜品或内容…" aria-label="搜索日记">
+      <select id="diaryFilter" aria-label="筛选日记">
+        <option value="all">全部日记</option>
+        <option value="withPhotos">带照片</option>
+        <option value="highRated">4 星以上</option>
+      </select>
+      <button class="btn primary" id="diaryNew" type="button">＋ 写日记</button>
+    </div>
+    <div class="diary-grid" id="diaryList"></div>
+  </section>
+
+  <section class="view" id="v-wall">
+    <div class="card" style="margin-bottom:12px">
+      <div class="row" style="margin:0 0 6px">
+        <h4 style="margin:0;font-size:16px">🍲 菜品成果展示墙</h4>
+        <span class="sp"></span>
+        <span class="hint" id="wallCount" style="margin:0"></span>
+      </div>
+      <p class="hint" style="margin:0 0 10px">上传做好的成品照片，记录菜名与心得；可自定义保存文件夹，一键把成果图另存到手机或电脑文件夹。</p>
+      <div class="wall-hero">
+        <button class="btn primary" id="wallUploadBtn" type="button">＋ 上传菜品成果</button>
+        <input type="file" id="wallFile" accept="image/*" multiple hidden>
+        <button class="btn" id="wallPickDir" type="button">选择保存文件夹</button>
+        <button class="btn" id="wallSaveAll" type="button">全部保存到文件夹</button>
+      </div>
+      <div class="backup-info" id="wallDirInfo">正在读取保存文件夹…</div>
+      <div class="row" style="margin:10px 0 0;flex-wrap:wrap">
+        <input type="search" id="wallSearch" placeholder="搜索菜名或心得…" aria-label="搜索成果墙" style="flex:1;min-width:150px">
+        <select id="wallFilter" aria-label="筛选成果墙" style="flex:0 0 124px">
+          <option value="all">全部照片</option>
+          <option value="upload">我上传的</option>
+          <option value="diary">日记成品</option>
+          <option value="dish">菜品图片</option>
+        </select>
+      </div>
+    </div>
+    <div class="wall-grid" id="wallGrid"></div>
   </section>
 
   <section class="view" id="v-tools">
@@ -2779,6 +2865,8 @@ function onAppShow(){
     else if(currentPage === 'plan') renderMeals();
     else if(currentPage === 'week') renderWeek();
     else if(currentPage === 'shop') renderShopping();
+    else if(currentPage === 'diary' && typeof window.mmRenderDiary==='function') window.mmRenderDiary();
+    else if(currentPage === 'wall' && typeof window.mmRenderWall==='function') window.mmRenderWall();
   }catch(e){ log.warn('前台刷新失败: ' + (e.message||e)); }
 }
 document.addEventListener('visibilitychange', ()=>{
@@ -3005,6 +3093,8 @@ const DEF = {
   dishes:[],
   plans:{},
   memos:[],
+  diary:[],
+  wallImages:[],
   books:[],
   diet:{ allergens:[], avoid:[] },
   body:{ profiles:{}, records:[] },
@@ -3193,6 +3283,8 @@ function migrateAndValidate(raw){
     dishes: [],
     plans: {},
     memos: [],
+    diary: [],
+    wallImages: [],
     books: [],
     diet: { allergens: [], avoid: [] },
     body: { profiles:{}, records:[] },
@@ -3373,7 +3465,71 @@ function migrateAndValidate(raw){
   out.leftovers = Array.isArray(data.leftovers) ? data.leftovers.slice(-200) : [];
   out.cookingSession = data.cookingSession && typeof data.cookingSession === 'object' ? data.cookingSession : null;
 
-  log.info(`数据加载完成：${out.dishes.length} 道菜，${Object.keys(out.plans).length} 天菜单，${out.memos.length} 条备忘`);
+  if(Array.isArray(data.diary)){
+    const seenDiary = new Set();
+    data.diary.forEach(d=>{
+      if(!d || typeof d !== 'object') return;
+      let id = sanitizeString(d.id || '', 50).replace(/[^a-zA-Z0-9_-]/g,'');
+      if(!id || seenDiary.has(id)) id = uid();
+      if(seenDiary.has(id)) return;
+      seenDiary.add(id);
+      const title = sanitizeString(d.title || '烹饪日记', 100).trim() || '烹饪日记';
+      const photos = Array.isArray(d.photos)
+        ? d.photos.filter(x=>typeof x === 'string' && /^(data:image\/|https?:\/\/|\/media\/|media\/)/i.test(x)).slice(0, 12)
+        : [];
+      out.diary.push({
+        id,
+        date: /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? d.date : TimeUtil.today(),
+        title,
+        dishId: sanitizeString(d.dishId || '', 50),
+        dishName: sanitizeString(d.dishName || '', 100),
+        cookTime: Number.isFinite(Number(d.cookTime)) ? Math.max(0, Math.min(1440, Math.round(Number(d.cookTime)))) : 0,
+        rating: Number.isFinite(Number(d.rating)) ? Math.max(0, Math.min(5, Math.round(Number(d.rating)))) : 0,
+        content: sanitizeString(d.content || '', 5000),
+        photos,
+        draft: !!d.draft,
+        sourceSessionId: sanitizeString(d.sourceSessionId || '', 80),
+        createdAt: Number.isFinite(Number(d.createdAt)) ? Number(d.createdAt) : Date.now(),
+        updatedAt: Number.isFinite(Number(d.updatedAt)) ? Number(d.updatedAt) : Date.now(),
+        syncAt: Number.isFinite(Number(d.syncAt)) ? Number(d.syncAt) : 0,
+        syncDevice: sanitizeString(d.syncDevice || '', 40)
+      });
+    });
+    out.diary = out.diary.slice(-2000);
+  }
+
+  if(Array.isArray(data.wallImages)){
+    const seenWall = new Set();
+    const pickDate = v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : TimeUtil.today();
+    data.wallImages.forEach(w=>{
+      if(typeof w === 'string'){
+        if(!/^(data:image\/|https?:\/\/|\/media\/|media\/)/i.test(w)) return;
+        if(seenWall.has(w)) return; seenWall.add(w);
+        out.wallImages.push({ id:uid(), url:w, name:'菜品成果', caption:'', date:pickDate(''), dishId:'', dishName:'', createdAt:Date.now(), syncAt:0, syncDevice:'' });
+        return;
+      }
+      if(!w || typeof w !== 'object') return;
+      const url = typeof w.url === 'string' ? w.url.trim() : '';
+      if(!url || !/^(data:image\/|https?:\/\/|\/media\/|media\/)/i.test(url) || seenWall.has(url)) return;
+      seenWall.add(url);
+      let id = sanitizeString(w.id || '', 50).replace(/[^a-zA-Z0-9_-]/g,'');
+      if(!id) id = uid();
+      out.wallImages.push({
+        id, url,
+        name: sanitizeString(w.name || '菜品成果', 80).trim() || '菜品成果',
+        caption: sanitizeString(w.caption || '', 500),
+        date: pickDate(w.date),
+        dishId: sanitizeString(w.dishId || '', 50),
+        dishName: sanitizeString(w.dishName || '', 100),
+        createdAt: Number.isFinite(Number(w.createdAt)) ? Number(w.createdAt) : Date.now(),
+        syncAt: Number.isFinite(Number(w.syncAt)) ? Number(w.syncAt) : 0,
+        syncDevice: sanitizeString(w.syncDevice || '', 40)
+      });
+    });
+    out.wallImages = out.wallImages.slice(-500);
+  }
+
+  log.info(`数据加载完成：${out.dishes.length} 道菜，${Object.keys(out.plans).length} 天菜单，${out.memos.length} 条备忘，${out.diary.length} 篇日记`);
   return out;
 }
 
@@ -3469,10 +3625,14 @@ function saveNow(){
         const slim = JSON.parse(json);
         slim.cookHistory = (slim.cookHistory || []).slice(-300);
         slim.dietEvents = (slim.dietEvents || []).slice(-500);
+        if(Array.isArray(slim.diary)){
+          slim.diary = slim.diary.map(d=>Object.assign({}, d, { photos:(Array.isArray(d.photos) ? d.photos : []).filter(u=>!/^data:image\//i.test(String(u))).slice(0, 4) }));
+        }
         const slimJson = JSON.stringify(slim);
         if(safeLS.set(KEY, slimJson)){
           state.cookHistory = slim.cookHistory;
           state.dietEvents = slim.dietEvents;
+          if(Array.isArray(slim.diary)) state.diary = slim.diary;
           saveWriteCount++;
           saveLastBytes = slimJson.length;
           saveLastDurationMs = Math.round((performance.now() - saveT0) * 100) / 100;
@@ -3776,7 +3936,7 @@ function applyNavOrder(){
     const btn = buttons.find(b=>b.dataset.view===id);
     if(btn) nav.appendChild(btn);
   });
-  nav.querySelectorAll('.seg-action').forEach(a=>nav.appendChild(a));
+  nav.querySelectorAll('.seg-action').forEach(a=>{ try{ a.remove(); }catch(e){} });
 }
 function applyNavCollapsed(){
   const nav = document.querySelector('.seg');
@@ -4342,6 +4502,8 @@ $$('.seg button[data-view]').forEach(btn=>{
       stopAltimeter();
     }
     if(typeof window.closeToolPanel==='function') window.closeToolPanel();
+    $$('.view').forEach(v=>{ if(v.id !== 'v-'+btn.dataset.view && typeof window.mmResetViewSubpanel==='function') window.mmResetViewSubpanel(v.id.slice(2)); });
+    if(typeof window.mmResetViewSubpanel==='function') window.mmResetViewSubpanel(btn.dataset.view);
     currentPage = btn.dataset.view;
     $$('.seg button').forEach(b=>b.classList.toggle('on', b===btn));
     $$('.view').forEach(v=>v.classList.toggle('on', v.id==='v-'+btn.dataset.view));
@@ -4351,6 +4513,8 @@ $$('.seg button[data-view]').forEach(btn=>{
     if(btn.dataset.view==='shop') renderShopping();
     if(btn.dataset.view==='timer'){ renderTimerList(); updateAlarmSoundName(); }
     if(btn.dataset.view==='memo'){ updateMemoDirInfo(); renderMemos(); }
+    if(btn.dataset.view==='diary' && typeof window.mmRenderDiary==='function') window.mmRenderDiary();
+    if(btn.dataset.view==='wall' && typeof window.mmRenderWall==='function') window.mmRenderWall();
     if(btn.dataset.view==='tools'){
       refreshToolInfo();
       initToolsGroups();
@@ -7035,6 +7199,7 @@ window.onNativeFolderPicked = function(kind, name){
   updateBookDirInfo();
   if(typeof updateMusicDirInfo === 'function') updateMusicDirInfo();
   if(typeof updateImageWallDirInfo === 'function') updateImageWallDirInfo();
+  if(typeof window.mmUpdateWallDirInfo === 'function') window.mmUpdateWallDirInfo();
   if(typeof updateFontDirInfo === 'function') updateFontDirInfo();
   if(typeof updateBodyDirInfo === 'function') updateBodyDirInfo();
   toast(name ? '已选择文件夹：' + name : '已取消文件夹选择');
@@ -7273,6 +7438,8 @@ function buildBackupData(){
     cats: clone(state.cats),
     dishes: clone(state.dishes),
     memos: clone(state.memos || []),
+    diary: clone(state.diary || []),
+    wallImages: clone(state.wallImages || []),
     body: clone(state.body || { profiles:{}, records:[] }),
     dietEvents: clone(state.dietEvents || []),
     sync: clone(state.sync || { deviceId:'', tombstones:[] }),
@@ -7305,6 +7472,8 @@ function backupMediaRefs(){
   const add = (list, module, recordId, folder)=>{ if(!Array.isArray(list)) return; list.forEach(url=>{ if(typeof url !== 'string' || !url || seen.has(url)) return; seen.add(url); out.push({url, module, recordId:recordId || '', originalFolder:folder}); }); };
   (state.dishes || []).forEach(d=>add(d && d.images, 'dish', d && d.id, '图片/菜品'));
   (state.dishes || []).forEach(d=>{ if(d && d.video && typeof d.video === 'object') add([d.video.url], 'dish-video', d.id, '视频/菜品'); });
+  (state.diary || []).forEach(d=>add(d && d.photos, 'diary-photo', d && d.id, '图片/日记'));
+  (state.wallImages || []).forEach(w=>add(w && typeof w === 'object' ? [w.url] : [w], 'wall-photo', w && w.id, '图片/成果墙'));
   /* PDF 图片书的每一页也纳入完整备份（恢复时写回 media/pdfbooks/<pdfId>/） */
   (state.books || []).forEach(b=>{
     if(!b || b.kind !== 'pdf-images' || !b.pdfId) return;
@@ -7691,6 +7860,8 @@ function normalizeMediaStateUrls(videoNames){
   const fixList = list=>{ if(Array.isArray(list)){ for(let i=0;i<list.length;i++){ if(typeof list[i] === 'string') list[i] = rewriteLocalMediaUrl(list[i], videoNames); } } };
   const fixObj = o=>{ if(!o || typeof o !== 'object') return; fixList(o.images); fixList(o.photos); if(o.video && typeof o.video === 'object' && o.video.url) o.video.url = rewriteLocalMediaUrl(o.video.url, videoNames); };
   (state.dishes || []).forEach(fixObj);
+  (state.diary || []).forEach(fixObj);
+  (state.wallImages || []).forEach(w=>{ if(w && typeof w === 'object' && w.url) w.url = rewriteLocalMediaUrl(w.url, videoNames); });
   return state;
 }
 window.__menuRestoreMediaFiles = restoreBackupMediaFiles;
@@ -7726,6 +7897,8 @@ async function applyFullBackup(data, opts){
     if(Array.isArray(data.leftovers)) state.leftovers = data.leftovers;
     if(data.cookingSession) state.cookingSession = data.cookingSession;
     if(Array.isArray(data.memos)) state.memos = data.memos;
+    if(Array.isArray(data.diary)) state.diary = data.diary;
+    if(Array.isArray(data.wallImages)) state.wallImages = data.wallImages;
     if(Array.isArray(data.books)) state.books = data.books.filter(Boolean);
     if(data.diet && typeof data.diet === 'object') state.diet = data.diet;
     if(Array.isArray(data.music)) state.music = data.music;
@@ -12611,7 +12784,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.112';
+const APP_VERSION_FALLBACK = '3.113';
 
 function getAppVersionKey(){
   let version = '';
@@ -12622,6 +12795,12 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.113', date:'2026-12-18', requireReConsent:false, summary:[
+    '修复手机端二级面板跳转：「待办总览」「并行烹饪调度」「剩余食材」改为内联二级面板，不再搬运到底部弹层，点击顶部主选项卡自动复位；「调控台」无调度任务时也能打开厨房调度台并引导去选择菜品',
+    '重新加入烹饪日记：支持日期、关联菜品、耗时、评分、心得与最多 9 张成品照片，支持搜索与筛选，并行调度完成后自动生成去重草稿，删除不保留回收站',
+    '重新加入菜品成果展示墙：可上传多张成品照片、编辑菜名/日期/心得、删除、预览与保存，支持选择自定义保存文件夹并在上传时自动另存一份；同时聚合日记照片与菜品图片',
+    '完整备份、数据迁移、WebDAV 同步与数据安全统计均纳入日记和成果墙；手机端将「固定/收起」辅助按钮移入顶栏，10 个导航项保持 5×2，桌面端单行 10 项'
+  ]},
   { version:'3.112', date:'2026-12-18', requireReConsent:false, summary:[
     '稳定性与大数据优化：备忘录加载上限由 200 提升到 50000 条；备忘录列表改为分页渲染（每页 60 条 + “加载更多”），16000 条备忘可流畅搜索、打开与持久化',
     '存储与保存诊断增强：新增媒体/文档库容量汇总（分类统计、2GB 单文件与 3.8GB 总量/6000 文件迁移上限、磁盘空间差额检查），应急精简保存重试同步更新保存计数与耗时',
@@ -14432,8 +14611,8 @@ function ensureTermsConsent(){
 })();
 
 </script>
-<script src="/js/menu-modules.js?v=3.112"></script>
-<script src="/js/api-center.js?v=3.112"></script>
+<script src="/js/menu-modules.js?v=3.113"></script>
+<script src="/js/api-center.js?v=3.113"></script>
 <script>
 (function(){
   window.__openMovedTool=function(id){

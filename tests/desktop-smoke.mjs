@@ -55,18 +55,18 @@ const res = await ev(`(()=>{
   const navRows=new Set(btns.map(b=>Math.round(b.getBoundingClientRect().top))).size;
   return {
     viewport:{ w:window.innerWidth, h:window.innerHeight, dpr:window.devicePixelRatio },
-    bridge: (()=>{ try{ return { isDesktop:AndroidBridge.isDesktop, version:AndroidBridge.getAppVersion(), code:AndroidBridge.getAppVersionCode && AndroidBridge.getAppVersionCode(), abi:AndroidBridge.getDeviceAbi(), hasPickImage:typeof AndroidBridge.pickImage, hasSaveFileEx:typeof AndroidBridge.saveFileEx, hasTrashBridge:typeof AndroidBridge.restoreTrash, hasExportMigration:typeof AndroidBridge.exportMigrationArchive, hasPickMigration:typeof AndroidBridge.pickMigrationArchive, hasCommitMigration:typeof AndroidBridge.commitMigrationArchive, hasCancelMigration:typeof AndroidBridge.cancelMigrationArchive }; }catch(e){ return { err:String(e) }; } })(),
+    bridge: (()=>{ try{ return { isDesktop:AndroidBridge.isDesktop, version:AndroidBridge.getAppVersion(), code:AndroidBridge.getAppVersionCode && AndroidBridge.getAppVersionCode(), abi:AndroidBridge.getDeviceAbi(), hasPickImage:typeof AndroidBridge.pickImage, hasSaveFileEx:typeof AndroidBridge.saveFileEx, hasSaveWallPhoto:typeof AndroidBridge.saveWallPhoto, hasSaveDiaryPhoto:typeof AndroidBridge.saveDiaryPhoto, hasPickFolder:typeof AndroidBridge.pickFolder, hasTrashBridge:typeof AndroidBridge.restoreTrash, hasExportMigration:typeof AndroidBridge.exportMigrationArchive, hasPickMigration:typeof AndroidBridge.pickMigrationArchive, hasCommitMigration:typeof AndroidBridge.commitMigrationArchive, hasCancelMigration:typeof AndroidBridge.cancelMigrationArchive }; }catch(e){ return { err:String(e) }; } })(),
     hardware: (()=>{ try{ return JSON.parse(AndroidBridge.getHardwareInfo()); }catch(e){ return { err:String(e) }; } })(),
     locale: (()=>{ try{ return JSON.parse(AndroidBridge.getLocaleState()); }catch(e){ return { err:String(e) }; } })(),
-    nav: { count:btns.length, views:btns.map(b=>b.dataset.view), hasDiary:!!seg.querySelector('[data-view="diary"]'), rows:navRows },
+    nav: { count:btns.length, views:btns.map(b=>b.dataset.view), hasDiary:!!seg.querySelector('[data-view="diary"]'), hasWall:!!seg.querySelector('[data-view="wall"]'), rows:navRows },
     removed: { trashCard:!!document.querySelector('#trashCard'), versionCard:!!document.querySelector('#versionCard'), versionDish:!!document.querySelector('#versionDish'), stateTrash:('trash' in state), stateVersions:('dishVersions' in state), mmTrash:typeof window.mmTrashPut, mmVersion:typeof window.mmSaveDishVersion },
     layout: { wrapW:Math.round(wrap.width), wrapMax:getComputedStyle(document.querySelector('.wrap')).maxWidth, overflow:document.documentElement.scrollWidth-window.innerWidth }
   };
 })()`);
-check('desktop bridge injected with version 3.112 (133)', res.bridge && res.bridge.isDesktop === true && res.bridge.version === '3.112 (133) Desktop' && res.bridge.abi === 'win32-x64' && res.bridge.hasPickImage === 'function' && res.bridge.hasSaveFileEx === 'function' && res.bridge.hasExportMigration === 'function' && res.bridge.hasPickMigration === 'function' && res.bridge.hasCommitMigration === 'function' && res.bridge.hasCancelMigration === 'function', res.bridge);
+check('desktop bridge injected with version 3.113 (134)', res.bridge && res.bridge.isDesktop === true && res.bridge.version === '3.113 (134) Desktop' && res.bridge.abi === 'win32-x64' && res.bridge.hasPickImage === 'function' && res.bridge.hasSaveFileEx === 'function' && res.bridge.hasSaveWallPhoto === 'function' && res.bridge.hasSaveDiaryPhoto === 'function' && res.bridge.hasPickFolder === 'function' && res.bridge.hasExportMigration === 'function' && res.bridge.hasPickMigration === 'function' && res.bridge.hasCommitMigration === 'function' && res.bridge.hasCancelMigration === 'function', res.bridge);
 check('hardware info reports Windows desktop', res.hardware && res.hardware.ok && /Windows/.test(res.hardware.system || '') && /Desktop/.test(res.hardware.appVersion || ''), res.hardware);
 check('locale state readable', res.locale && Array.isArray(res.locale.system) && !res.locale.err, res.locale);
-check('8 nav tabs without diary', res.nav && res.nav.count === 8 && !res.nav.hasDiary && res.nav.views.includes('tools'), res.nav);
+check('10 nav tabs with diary and achievement wall', res.nav && res.nav.count === 10 && res.nav.hasDiary && res.nav.hasWall && res.nav.views.includes('diary') && res.nav.views.includes('wall') && res.nav.views.includes('tools'), res.nav);
 check('desktop nav single row', res.nav && res.nav.rows === 1, res.nav);
 check('desktop window is wide layout', res.viewport && res.viewport.w >= 1100 && res.layout && res.layout.wrapW >= 1000 && parseFloat(res.layout.wrapMax) >= 1200 && res.layout.overflow <= 1, { viewport: res.viewport, layout: res.layout });
 check('trash & version-history removed in packaged app', res.removed && !res.removed.trashCard && !res.removed.versionCard && !res.removed.versionDish && res.removed.stateTrash === false && res.removed.stateVersions === false && res.removed.mmTrash === 'undefined' && res.removed.mmVersion === 'undefined', res.removed);
@@ -92,7 +92,7 @@ const storm = await ev(`(async()=>{ const views=['lib','rand','plan','week','sho
 check('rapid UI switching in packaged app completes', storm && storm.n === 64 && storm.modalOpen === false, storm);
 
 // memo bridge permanent delete
-const memo = await ev(`(()=>{ try{ const r=JSON.parse(AndroidBridge.saveMemo('desktop-smoke-3111','desktop smoke 3111')); if(r.ok && AndroidBridge.deleteMemo) AndroidBridge.deleteMemo(r.uri||'', r.path||'', r.name||''); return r; }catch(e){ return { err:String(e) }; } })()`);
+const memo = await ev(`(()=>{ try{ const r=JSON.parse(AndroidBridge.saveMemo('desktop-smoke-3113','desktop smoke 3113')); if(r.ok && AndroidBridge.deleteMemo) AndroidBridge.deleteMemo(r.uri||'', r.path||'', r.name||''); return r; }catch(e){ return { err:String(e) }; } })()`);
 check('memo save/delete bridge works in packaged app', memo && memo.ok === true && /备忘录目录/.test(memo.location || ''), memo);
 
 const fatal = errors.filter(e => !/mojo|net::ERR|ERR_/i.test(e));

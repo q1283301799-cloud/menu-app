@@ -100,6 +100,7 @@ const scripts = [
   ['bugfix-regression.mjs', '历史 BUG 回归'],
   ['stress-test.mjs', '压力/暴力测试'],
   ['migration-test.mjs', '数据迁移专项'],
+  ['v3113-features.mjs', 'v3.113 新功能（日记/成果墙/手机跳转）'],
   ['ui-audit.mjs', 'UI/排版/无障碍审计']
 ];
 let failed = null;

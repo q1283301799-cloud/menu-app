@@ -4,6 +4,17 @@
 
 ## 当前仓库内保留的发布物
 
+### v3.113（versionCode 134，GitHub Releases 资产）
+
+| 文件 | 适用平台 | 大小（字节） | SHA-256 |
+|---|---|---:|---|
+| `menu-v3.113-arm64.apk` | 现代 Android（arm64-v8a） | 8,906,973 | `fae0753f9453299b585c923278e959b091e2981b741efcfb4550b6f502b2bd15` |
+| `menu-v3.113-armv7.apk` | 32 位老设备（armeabi-v7a） | 8,120,543 | `5dfc784ea6538f409c29253df595ebb1abb5b3cf649f0a4d54cbb246eec44158` |
+| `menu-v3.113-universal.apk` | 兼容备用 | 14,330,154 | `c1c010e1933606b4cbe78516adc8f3d9b4fbf2f7a3c308d49f022df6fb2c68bf` |
+| `MenuApp-3.113.0-portable-x64.exe` | Windows 10/11 x64 便携版 | 112,840,108 | `f917b76220a0a79b72dd12c354f91f6eec4a801845d4a6741e117b82bd8f93e9` |
+
+> v3.113 主要变化：修复手机端「待办总览」跳转错误与「调控台」点击无响应（二级面板改为内联显示并自动复位，调度台无任务也打开空态弹窗）；重新加入烹饪日记（日期/菜品/耗时/评分/心得/最多 9 张照片/搜索筛选/调度草稿去重/确认删除）；重新加入菜品成果展示墙（多图上传、自定义保存文件夹并自动另存、编辑/删除/搜索筛选/全部保存、聚合日记与菜品图）；全量备份/迁移/WebDAV 同步纳入日记与成果墙；手机导航保持 10 项 5×2，桌面单行 10 项。
+
 ### v3.112（versionCode 133，已发布，GitHub Releases 资产）
 
 | 文件 | 适用平台 | 大小（字节） | SHA-256 |
@@ -75,7 +86,7 @@
 | `menu-v3.104-armv7.apk` | 32 位老设备（armeabi-v7a） | 8,104,159 | `239e41d81427d3682813549242b8e09857f4755ff7a376537c9ebdfdb084ded1` |
 | `menu-v3.104-universal.apk` | 兼容备用 | 14,313,770 | `ae4009f85416037fad49fc133c11b53c8b5967c86eb61c708a534d5c1e338486` |
 
-- 当前源码版本为 **v3.110**（Android versionCode 131；桌面版 3.110.0）：新增数据迁移打包/导入；详见 `CHANGELOG.md`
+- 当前源码版本为 **v3.113**（Android versionCode 134；桌面版 3.113.0）：修复手机端二级面板/调度台并重新加入烹饪日记与菜品成果墙；详见 `CHANGELOG.md`
 - 桌面版：`MenuApp-3.110.0-portable-x64.exe`（Windows 10/11 x64 便携版，数据保存于用户目录）
 - 校验：`sha256sum -c SHA256SUMS.txt`（Windows 可用 `certutil -hashfile <文件> SHA256` 对照）
 - 源码压缩包不包含本目录下的 APK、音乐包与测试产物；音乐包不再随仓库分发

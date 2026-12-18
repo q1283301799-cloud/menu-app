@@ -43,6 +43,8 @@ window.AndroidBridge = {
 
   /* ---------- image bridge ---------- */
   importImageData: (dishId, index, data) => invoke('import-image-data', dishId, String(index), data),
+  saveDiaryPhoto: (dataUrl) => invoke('save-diary-photo', dataUrl),
+  saveWallPhoto: (dataUrl) => invoke('save-wall-photo', dataUrl),
   renameImage: (oldUrl, newName) => sync('rename-image', oldUrl, newName),
   moveImage: (oldUrl, folder) => sync('move-image', oldUrl, folder),
   deleteImage: (url) => sync('delete-image', url),

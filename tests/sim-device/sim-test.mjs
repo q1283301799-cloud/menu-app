@@ -87,9 +87,9 @@ if (gate) {
 
 ok('app boots', await evalJs(`!!document.querySelector('.seg') && !!document.querySelector('#v-lib') && typeof runPropertyTests === 'function'`));
 ok('mock AndroidBridge present', await evalJs(`window.AndroidBridge && AndroidBridge.getDeviceAbi() === 'arm64-v8a'`));
-const nav = await evalJs(`(()=>{const seg=document.querySelector('.seg'); const btns=[...seg.querySelectorAll('button[data-view]')]; const rows=new Set(btns.map(b=>b.getBoundingClientRect().top)); return {count:btns.length,rows:rows.size,hasDiary:!!seg.querySelector('[data-view=diary]')}})()`);
-ok('top navigation two rows / 8 tabs', nav.count === 8 && nav.rows === 2, JSON.stringify(nav));
-ok('nav has no diary tab', !nav.hasDiary, JSON.stringify(nav));
+const nav = await evalJs(`(()=>{const seg=document.querySelector('.seg'); const btns=[...seg.querySelectorAll('button[data-view]')]; const rows=new Set(btns.map(b=>Math.round(b.getBoundingClientRect().top))); return {count:btns.length,rows:rows.size,hasDiary:!!seg.querySelector('[data-view=diary]'),hasWall:!!seg.querySelector('[data-view=wall]')}})()`);
+ok('top navigation two rows / 10 tabs', nav.count === 10 && nav.rows === 2, JSON.stringify(nav));
+ok('nav has diary and achievement wall tabs', nav.hasDiary && nav.hasWall, JSON.stringify(nav));
 await shot('01-dashboard');
 
 
@@ -103,13 +103,14 @@ for (const [view, cardId] of secondary) {
   await clickNav(view); await sleep(180);
   await evalJs(`document.querySelector('#v-${view} [data-panel="${cardId}"]').click()`);
   await sleep(220);
-  const state = await evalJs(`({open:!document.querySelector('#toolPanelOverlay').hidden, inBody:document.querySelector('#toolPanelBody').contains(document.getElementById('${cardId}'))})`);
-  ok(`secondary panel ${view}/${cardId}`, state.open && state.inBody, JSON.stringify(state));
-  await evalJs(`document.querySelector('#toolPanelClose').click()`); await sleep(120);
+  const state = await evalJs(`(()=>{ const v=document.querySelector('#v-${view}'); const c=document.getElementById('${cardId}'); const cs=getComputedStyle(c); return {on:v.classList.contains('subpanel-on'), inline:v.contains(c) && c.offsetParent !== null && cs.display !== 'none', overlayHidden:document.querySelector('#toolPanelOverlay').hidden, primaryHidden:getComputedStyle(document.querySelector('#v-${view} > :not(.view-subnav):not(.subpanel-card)')).display === 'none'}; })()`);
+  ok(`secondary panel ${view}/${cardId} inline`, state.on && state.inline && state.overlayHidden && state.primaryHidden, JSON.stringify(state));
+  await evalJs(`document.querySelector('#v-${view} [data-panel=""]').click()`); await sleep(140);
+  ok(`secondary panel ${view}/${cardId} resets to primary`, await evalJs(`!document.querySelector('#v-${view}').classList.contains('subpanel-on')`));
 }
 await clickNav('timer'); await sleep(180);
 await evalJs(`document.querySelector('#v-timer [data-panel=""]').click()`); await sleep(120);
-ok('timer primary subnav does not open tool panel', await evalJs(`document.querySelector('#toolPanelOverlay').hidden`));
+ok('timer primary subnav does not open tool panel', await evalJs(`document.querySelector('#toolPanelOverlay').hidden && !document.querySelector('#v-timer').classList.contains('subpanel-on')`));
 await shot('05-secondary-panel-closed');
 
 // settings data tab
@@ -120,11 +121,11 @@ ok('settings data host visible', settingsData.host, JSON.stringify(settingsData)
 ok('cloud backup visible', settingsData.cloud, JSON.stringify(settingsData));
 await evalJs(`try{closeSettings()}catch(e){}`); await sleep(180);
 
-// v3.108: cook wall and diary are fully removed; dish library remains
-const removedUi = await evalJs(`({diaryPage:!!document.querySelector('#v-diary'), diaryCard:!!document.querySelector('#diaryCard'), diaryTab:!!document.querySelector('[data-view="diary"]'), diaryNew:!!document.querySelector('#diaryNew')})`);
-ok('diary page/card removed', removedUi && !removedUi.diaryPage && !removedUi.diaryCard && !removedUi.diaryTab && !removedUi.diaryNew, JSON.stringify(removedUi));
-const removedWall = await evalJs(`({card:!!document.querySelector('#cookWallCard'), shortcut:!!document.querySelector('#wallShortcut'), wallImages:'wallImages' in state})`);
-ok('cook wall removed', removedWall && !removedWall.card && !removedWall.shortcut && !removedWall.wallImages, JSON.stringify(removedWall));
+// v3.113: diary and achievement wall restored; dish library remains
+const restoredUi = await evalJs(`({diaryPage:!!document.querySelector('#v-diary'), diaryTab:!!document.querySelector('[data-view="diary"]'), diaryNew:!!document.querySelector('#diaryNew'), diaryList:!!document.querySelector('#diaryList')})`);
+ok('v3.113 diary page and entry restored', restoredUi && restoredUi.diaryPage && restoredUi.diaryTab && restoredUi.diaryNew && restoredUi.diaryList, JSON.stringify(restoredUi));
+const restoredWall = await evalJs(`({page:!!document.querySelector('#v-wall'), tab:!!document.querySelector('[data-view="wall"]'), upload:!!document.querySelector('#wallUploadBtn'), grid:!!document.querySelector('#wallGrid'), pickDir:!!document.querySelector('#wallPickDir'), state:Array.isArray(state.wallImages)})`);
+ok('v3.113 achievement wall page and entry restored', restoredWall && restoredWall.page && restoredWall.tab && restoredWall.upload && restoredWall.grid && restoredWall.pickDir && restoredWall.state, JSON.stringify(restoredWall));
 // v3.109: recycle bin and recipe version history fully removed
 const removed109 = await evalJs(`({ trashCard:!!document.querySelector('#trashCard'), versionCard:!!document.querySelector('#versionCard'), trashState:('trash' in state), versionState:('dishVersions' in state), mmTrash:typeof window.mmTrashPut, mmVersion:typeof window.mmSaveDishVersion })`);
 ok('v3.109 recycle bin & version history removed', removed109 && !removed109.trashCard && !removed109.versionCard && removed109.trashState === false && removed109.versionState === false && removed109.mmTrash === 'undefined' && removed109.mmVersion === 'undefined', JSON.stringify(removed109));

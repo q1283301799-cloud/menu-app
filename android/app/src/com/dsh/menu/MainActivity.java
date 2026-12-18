@@ -2955,7 +2955,7 @@ public class MainActivity extends Activity {
             new Thread(new Runnable() {
                 public void run() {
                     try {
-                        java.net.HttpURLConnection c = openChecked(url, false, 9000, 12000, "MenuApp/3.112 (Android)", "application/json", "不允许的外部服务地址");
+                        java.net.HttpURLConnection c = openChecked(url, false, 9000, 12000, "MenuApp/3.113 (Android)", "application/json", "不允许的外部服务地址");
                         int code = c.getResponseCode();
                         java.io.InputStream is = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
                         java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
@@ -3314,6 +3314,58 @@ public class MainActivity extends Activity {
                 fos.write(bytes); fos.close();
                 return true;
             } catch (Throwable e) { return false; }
+        }
+
+        @JavascriptInterface
+        public void saveWallPhoto(final String dataUrl) {
+            new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        int comma = dataUrl == null ? -1 : dataUrl.indexOf(',');
+                        if (comma < 0) throw new IllegalArgumentException("无效图片");
+                        byte[] bytes = Base64.decode(dataUrl.substring(comma + 1), Base64.DEFAULT);
+                        if (bytes.length > 8 * 1024 * 1024) throw new IllegalArgumentException("图片太大");
+                        if (imagesDir == null || (!imagesDir.exists() && !imagesDir.mkdirs())) throw new IllegalArgumentException("图片目录不可用");
+                        String stored = "wall_" + System.currentTimeMillis() + "_" +
+                                UUID.randomUUID().toString().substring(0, 6) + ".jpg";
+                        File out = new File(imagesDir, stored);
+                        FileOutputStream fos = new FileOutputStream(out);
+                        fos.write(bytes); fos.close();
+                        final String url = mediaUrl("images/" + stored);
+                        runOnUiThread(new Runnable() { public void run() { notifyJs("onNativeWallPhoto", url); } });
+                    } catch (Throwable e) {
+                        runOnUiThread(new Runnable() { public void run() { notifyJs("onNativeWallPhoto", ""); } });
+                    }
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void saveDiaryPhoto(final String dataUrl) {
+            new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        int comma = dataUrl == null ? -1 : dataUrl.indexOf(',');
+                        if (comma < 0) throw new IllegalArgumentException("无效照片");
+                        byte[] bytes = Base64.decode(dataUrl.substring(comma + 1), Base64.DEFAULT);
+                        if (bytes.length > 8 * 1024 * 1024) throw new IllegalArgumentException("照片太大");
+                        if (imagesDir == null || (!imagesDir.exists() && !imagesDir.mkdirs())) throw new IllegalArgumentException("图片目录不可用");
+                        String stored = "diary_" + System.currentTimeMillis() + "_" +
+                                UUID.randomUUID().toString().substring(0, 6) + ".jpg";
+                        File out = new File(imagesDir, stored);
+                        FileOutputStream fos = new FileOutputStream(out);
+                        fos.write(bytes); fos.close();
+                        final String url = mediaUrl("images/" + stored);
+                        runOnUiThread(new Runnable() {
+                            public void run() { notifyJs("onNativeDiaryPhoto", url); }
+                        });
+                    } catch (final Exception e) {
+                        runOnUiThread(new Runnable() {
+                            public void run() { notifyJs("onNativeDiaryPhoto", ""); }
+                        });
+                    }
+                }
+            }).start();
         }
 
         @JavascriptInterface

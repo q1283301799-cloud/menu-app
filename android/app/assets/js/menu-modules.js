@@ -147,7 +147,26 @@
   }
   function openScheduler(){
     const s = state.cookingSession;
-    if(!s){ toast('还没有调度任务'); return; }
+    if(!s || typeof s !== 'object' || !Array.isArray(s.tasks) || !s.tasks.length){
+      const n = schedSelected.size;
+      openModal(`<h3>厨房调度台</h3>
+        <div class="backup-info">当前还没有调度任务${n ? '（已选择 ' + n + ' 道菜）' : ''}。</div>
+        <p class="hint" style="line-height:1.8;margin:10px 0">在「并行烹饪调度」里选择 2–8 道菜后点「生成调度」，这里会出现多灶并行时间轴、开始/暂停和取消控制。</p>
+        <div class="actions">
+          <button class="btn" id="schedEmptyClose" type="button">关闭</button>
+          <button class="btn primary" id="schedEmptyPick" type="button">去选择菜品</button>
+        </div>`);
+      $('#schedEmptyClose').onclick = closeModal;
+      $('#schedEmptyPick').onclick = ()=>{
+        closeModal();
+        const card = document.getElementById('schedCard');
+        try{ if(card) card.scrollIntoView({ block:'center', behavior:'smooth' }); }catch(e){}
+        const first = document.querySelector('#schedDishPick [data-sched-dish]');
+        if(first) setTimeout(()=>{ try{ first.focus(); }catch(e){} }, 260);
+        toast('请选择 2–8 道菜，再点「生成调度」');
+      };
+      return;
+    }
     const running = s.status === 'running';
     openModal(`<h3>厨房调度台</h3>
       <div class="backup-info" id="schedTimelineInfo"></div>
@@ -212,10 +231,11 @@
           d.cookCount = (Number(d.cookCount) || 0) + 1;
           d.lastCookedAt = date;
           state.cookHistory.push({ id:uidSafe(), dishId:d.id, dishName:d.name, date, at:doneAt.toISOString(), servings:2 });
+          if(typeof createDiaryDraft === 'function'){ try{ createDiaryDraft(d, s.id); }catch(e){} }
         });
         if(state.cookHistory.length > 300) state.cookHistory = state.cookHistory.slice(-300);
         save();
-        renderSchedulerModal(); renderAnalytics(); toast('并行烹饪完成');
+        renderSchedulerModal(); renderAnalytics(); toast('并行烹饪完成，已生成日记草稿');
       }
     }, 1000);
   }
@@ -340,7 +360,7 @@
   }
 
   /* ---------------- LAN sync + tombstones ---------------- */
-  const SYNC_ENTITIES = ['dishes','memos','pantry','profiles','cookHistory','dietEvents'];
+  const SYNC_ENTITIES = ['dishes','memos','diary','wallImages','pantry','profiles','cookHistory','dietEvents'];
   function ensureSyncState(){
     ensureState();
     if(!state.sync || typeof state.sync !== 'object') state.sync = { deviceId:'', tombstones:[] };
@@ -593,7 +613,7 @@
         const ids = new Set(state[key].map(x=>x && x.id).filter(Boolean));
         remoteList.forEach(x=>{ if(x && x.id && !ids.has(x.id)){ state[key].push(x); ids.add(x.id); added++; } });
       };
-      ['dishes','memos','pantry','profiles','books','music','cookHistory','leftovers','nutritionLibrary'].forEach(k=>mergeList(k, remote[k]));
+      ['dishes','memos','pantry','profiles','books','music','cookHistory','leftovers','nutritionLibrary','diary','wallImages'].forEach(k=>mergeList(k, remote[k]));
       if(remote.body && remote.body.records && state.body){
         const keys = new Set((state.body.records||[]).map(r=>r.memberId+'|'+r.date));
         (remote.body.records||[]).forEach(r=>{ const k=r.memberId+'|'+r.date; if(!keys.has(k)){ state.body.records.push(r); keys.add(k); added++; } });
@@ -666,7 +686,7 @@
 
   /* ---------------- boot ---------------- */
   function renderAll(){
-    ensureState(); renderSchedPicker(); renderAnalytics(); renderMemoTodos(); renderMemoTags(); renderLeftovers(); renderDataSafety(); syncInfo(); if(typeof updateBackupHistoryUI === 'function') updateBackupHistoryUI();
+    ensureState(); renderSchedPicker(); renderAnalytics(); renderMemoTodos(); renderMemoTags(); renderLeftovers(); renderDiaryPage(); renderAchievementWall(); renderDataSafety(); syncInfo(); if(typeof updateBackupHistoryUI === 'function') updateBackupHistoryUI();
   }
 
   /* ---------------- restored UI modules ---------------- */
@@ -756,7 +776,9 @@
   function renderDataSafety(){
     const el=$('#dataSafetyInfo'); if(!el) return; ensureLifecycle();
     const images=(state.dishes||[]).reduce((n,d)=>n+((d.images||[]).length),0);
-    el.textContent='菜品图片 '+images+' 张 · 剩菜 '+state.leftovers.length+' 条。媒体文件保存在本机图片目录；完整备份会打包本地照片原图，立即备份/自动快照不含原图。';
+    const diaryPhotos=(state.diary||[]).reduce((n,d)=>n+((d.photos||[]).length),0);
+    const wall=(state.wallImages||[]).length;
+    el.textContent='日记 '+state.diary.length+' 篇（照片 '+diaryPhotos+' 张） · 成果墙上传 '+wall+' 张 · 菜品图片 '+images+' 张 · 剩菜 '+state.leftovers.length+' 条。媒体文件保存在本机图片目录；完整备份会打包本地照片原图，立即备份/自动快照不含原图。';
   }
   $('#leftoverAdd') && ($('#leftoverAdd').onclick=openLeftoverForm);
   $('#exportRecipes') && ($('#exportRecipes').onclick=exportRecipesCsv);
@@ -779,13 +801,406 @@
   };
 
 
+  /* ---------------- v3.113 烹饪日记 ---------------- */
+  function ensureDiaryState(){
+    if(!Array.isArray(state.diary)) state.diary = [];
+    if(!Array.isArray(state.wallImages)) state.wallImages = [];
+    if(!state.diary.every(d=>d && typeof d === 'object' && d.id)) state.diary = state.diary.map(d=>d && typeof d === 'object' && d.id ? d : { id:uidSafe(), date:today(), title:'烹饪日记', dishName:'', cookTime:0, rating:0, content:'', photos:[], createdAt:Date.now(), updatedAt:Date.now() });
+  }
+  let diaryDraftPhotos = [];
+  let diaryPhotoWaiter = null, diaryPhotoQueue = Promise.resolve(), diaryPhotoIgnoreUntil = 0;
+  window.onNativeDiaryPhoto = function(url){
+    if(Date.now() < diaryPhotoIgnoreUntil) return;
+    const w = diaryPhotoWaiter; diaryPhotoWaiter = null; if(w) w(url || '');
+  };
+  function saveDiaryPhotoData(dataUrl){
+    if(!(window.AndroidBridge && AndroidBridge.saveDiaryPhoto)) return Promise.resolve(dataUrl);
+    const run = async ()=>{
+      const wait = diaryPhotoIgnoreUntil - Date.now();
+      if(wait > 0) await new Promise(r=>setTimeout(r, wait + 20));
+      return await new Promise(resolve=>{
+        let settled = false;
+        const finish = (url, timedOut)=>{
+          if(settled) return; settled = true; clearTimeout(timer); diaryPhotoWaiter = null;
+          if(timedOut){ diaryPhotoIgnoreUntil = Date.now() + 5000; try{ log.warn('日记照片保存超时'); }catch(e){} }
+          resolve(url || '');
+        };
+        diaryPhotoWaiter = (url)=>finish(url, false);
+        try{ AndroidBridge.saveDiaryPhoto(dataUrl); }catch(e){ finish('', false); }
+        const timer = setTimeout(()=>finish('', true), 15000);
+      });
+    };
+    const p = diaryPhotoQueue.then(run, run);
+    diaryPhotoQueue = p.catch(()=>{});
+    return p;
+  }
+  function diaryListSorted(){
+    ensureDiaryState();
+    return (state.diary || []).slice().sort((a,b)=>String(b.date || '').localeCompare(String(a.date || '')) || (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+  }
+  function diaryStatsCompute(){
+    const list = diaryListSorted();
+    const avg = list.length ? (list.reduce((s,d)=>s + (Number(d.rating) || 0), 0) / list.filter(d=>Number(d.rating) > 0).length || 0) : 0;
+    const rated = list.filter(d=>Number(d.rating) > 0);
+    const avgTaste = rated.length ? (rated.reduce((s,d)=>s + Number(d.rating), 0) / rated.length).toFixed(1) : '--';
+    const dishCount = {};
+    list.forEach(d=>{ const n = String(d.dishName || '').trim(); if(n) dishCount[n] = (dishCount[n] || 0) + 1; });
+    const top = Object.keys(dishCount).sort((a,b)=>dishCount[b] - dishCount[a])[0] || '—';
+    return { total:list.length, photos:list.reduce((n,d)=>n + ((d.photos || []).length), 0), avgTaste, top, minutes:list.reduce((s,d)=>s + (Number(d.cookTime) || 0), 0) };
+  }
+  function renderDiaryEditorPhotos(){
+    const box = $('#diaryEditorPhotos'); if(!box) return;
+    if(!diaryDraftPhotos.length){ box.innerHTML = '<span class="hint" style="margin:0">还没有照片，点上方「添加照片」</span>'; return; }
+    box.innerHTML = diaryDraftPhotos.map((url, i)=>`<div class="diary-editor-photo"><img src="${esc(url)}" alt="日记照片 ${i+1}"><button type="button" data-diary-photo-del="${i}" aria-label="删除照片 ${i+1}">×</button></div>`).join('');
+    box.querySelectorAll('[data-diary-photo-del]').forEach(b=>b.onclick=()=>{ diaryDraftPhotos.splice(Number(b.dataset.diaryPhotoDel), 1); renderDiaryEditorPhotos(); });
+  }
+  function openDiaryEditor(id){
+    ensureDiaryState();
+    const d = id ? state.diary.find(x=>x.id === id) : null;
+    diaryDraftPhotos = d && Array.isArray(d.photos) ? d.photos.slice(0, 9) : [];
+    const dishes = state.dishes || [];
+    const dishOptions = '<option value="">自定义 / 暂不关联菜品</option>' + dishes.map(x=>`<option value="${esc(x.id)}" ${d && d.dishId === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+    openModal(`<h3>${d ? '编辑日记' : '写烹饪日记'}</h3>
+      <label>日期<input type="date" id="diaryDate" value="${esc((d && d.date) || today())}"></label>
+      <label>标题<input type="text" id="diaryTitle" maxlength="100" value="${esc((d && d.title) || '')}" placeholder="例如：周末红烧肉"></label>
+      <label>关联菜品<select id="diaryDish">${dishOptions}</select></label>
+      <label>菜名（未关联菜品时填写）<input type="text" id="diaryDishName" maxlength="100" value="${esc((d && d.dishName) || '')}" placeholder="例如：红烧肉"></label>
+      <div class="rand-fields" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+        <label>耗时（分钟）<input type="number" id="diaryCookTime" min="0" max="1440" step="1" value="${Number(d && d.cookTime) || 0}"></label>
+        <label>评分（0–5 星）<input type="number" id="diaryRating" min="0" max="5" step="1" value="${Number(d && d.rating) || 0}"></label>
+      </div>
+      <label>心得 / 做法记录<textarea id="diaryContent" rows="4" maxlength="5000" placeholder="今天做得怎么样？火候、调味、下次改进…">${esc((d && d.content) || '')}</textarea></label>
+      <div class="row" style="margin:8px 0 0"><span class="lbl" style="margin:0">成品照片</span><span class="sp"></span><button class="btn sm" id="diaryAddPhoto" type="button">＋ 添加照片</button><input type="file" id="diaryPhotoFile" accept="image/*" multiple hidden></div>
+      <div class="diary-editor-photos" id="diaryEditorPhotos"></div>
+      <div class="actions"><button class="btn" id="diaryCancelBtn" type="button">取消</button><button class="btn primary" id="diarySaveBtn" type="button">保存日记</button></div>`);
+    renderDiaryEditorPhotos();
+    $('#diaryCancelBtn').onclick = closeModal;
+    $('#diaryAddPhoto').onclick = ()=>$('#diaryPhotoFile').click();
+    $('#diaryPhotoFile').onchange = async e=>{
+      const files = Array.from(e.target.files || []); e.target.value = '';
+      if(!files.length) return;
+      const btn = $('#diaryAddPhoto'); if(btn){ btn.disabled = true; btn.textContent = '处理中…'; }
+      let ok = 0, failed = 0;
+      try{
+        for(const f of files){
+          if(diaryDraftPhotos.length >= 9){ toast('每篇日记最多 9 张照片'); break; }
+          try{
+            const data = await compressImage(f, 1000, 0.8);
+            const url = await saveDiaryPhotoData(data);
+            if(url){ diaryDraftPhotos.push(url); ok++; } else failed++;
+          }catch(err){ failed++; }
+        }
+      }finally{ if(btn){ btn.disabled = false; btn.textContent = '＋ 添加照片'; } }
+      renderDiaryEditorPhotos();
+      if(ok) toast('已添加照片 ' + ok + ' 张' + (failed ? '，失败 ' + failed + ' 张' : ''));
+      else if(failed) toast('照片保存失败，请重试');
+    };
+    $('#diarySaveBtn').onclick = ()=>{
+      const sel = $('#diaryDish');
+      const dish = dishes.find(x=>x.id === sel.value) || null;
+      const dishName = dish ? dish.name : $('#diaryDishName').value.trim().slice(0, 100);
+      const date = /^\d{4}-\d{2}-\d{2}$/.test($('#diaryDate').value) ? $('#diaryDate').value : today();
+      const title = $('#diaryTitle').value.trim().slice(0, 100) || (dishName ? dishName + ' 烹饪日记' : '烹饪日记');
+      const entry = {
+        id: d ? d.id : uidSafe(),
+        date, title,
+        dishId: dish ? dish.id : '',
+        dishName,
+        cookTime: Math.max(0, Math.min(1440, Math.round(Number($('#diaryCookTime').value) || 0))),
+        rating: Math.max(0, Math.min(5, Math.round(Number($('#diaryRating').value) || 0))),
+        content: $('#diaryContent').value.slice(0, 5000),
+        photos: diaryDraftPhotos.slice(0, 9),
+        draft: false,
+        sourceSessionId: (d && d.sourceSessionId) || '',
+        createdAt: (d && d.createdAt) || Date.now(),
+        updatedAt: Date.now()
+      };
+      if(d) Object.assign(d, entry); else state.diary.push(entry);
+      if(state.diary.length > 2000) state.diary = state.diary.slice(-2000);
+      save(); closeModal(); renderDiaryPage();
+      toast('日记已保存');
+    };
+  }
+  function createDiaryDraft(d, sessionId){
+    if(!d || !d.id) return null;
+    ensureDiaryState();
+    if(sessionId && state.diary.some(x=>x.sourceSessionId === sessionId && x.dishId === d.id)) return null;
+    const entry = {
+      id:uidSafe(), date:today(), title:(d.name || '菜品') + ' 烹饪日记',
+      dishId:d.id, dishName:d.name || '', cookTime:Number(d.cookMinutes) || 0, rating:0,
+      content:'通过并行烹饪调度完成，点击「编辑」补充今天的火候、调味和心得。',
+      photos:[], draft:true, sourceSessionId:sessionId || '', createdAt:Date.now(), updatedAt:Date.now()
+    };
+    state.diary.push(entry);
+    if(state.diary.length > 2000) state.diary = state.diary.slice(-2000);
+    save();
+    if(typeof renderDiaryPage === 'function') renderDiaryPage();
+    return entry;
+  }
+  function renderDiaryPage(){
+    ensureDiaryState();
+    const stats = diaryStatsCompute();
+    const statsBox = $('#diaryStats');
+    if(statsBox){
+      statsBox.innerHTML = `<div class="diary-stat"><b>${stats.total}</b><small>日记篇数</small></div>
+        <div class="diary-stat"><b>${stats.photos}</b><small>成品照片</small></div>
+        <div class="diary-stat"><b>${stats.avgTaste}</b><small>平均评分</small></div>
+        <div class="diary-stat"><b>${esc(stats.top).slice(0, 12)}</b><small>最常做</small></div>`;
+    }
+    const box = $('#diaryList'); if(!box) return;
+    const q = String(($('#diarySearch') && $('#diarySearch').value) || '').trim().toLowerCase();
+    const filter = ($('#diaryFilter') && $('#diaryFilter').value) || 'all';
+    let list = diaryListSorted();
+    if(filter === 'withPhotos') list = list.filter(d=>Array.isArray(d.photos) && d.photos.length);
+    if(filter === 'highRated') list = list.filter(d=>(Number(d.rating) || 0) >= 4);
+    if(q) list = list.filter(d=>[d.title, d.dishName, d.content, d.date].some(v=>String(v || '').toLowerCase().includes(q)));
+    if(!list.length){
+      box.innerHTML = '<div class="diary-empty">' + (state.diary.length ? '没有匹配的日记' : '还没有烹饪日记。点「＋ 写日记」记录今天的菜品、照片和心得。') + '</div>';
+      return;
+    }
+    box.innerHTML = list.map(d=>{
+      const stars = d.rating ? '★'.repeat(Math.max(0, Math.min(5, Number(d.rating)))) + '☆'.repeat(5 - Math.max(0, Math.min(5, Number(d.rating)))) : '';
+      const photos = Array.isArray(d.photos) ? d.photos.slice(0, 6) : [];
+      return `<article class="diary-card" data-diary-id="${esc(d.id)}">
+        <div class="diary-card-head"><h4>${esc(d.title || '烹饪日记')}</h4><span class="diary-date">${esc(d.date || '')}</span></div>
+        <div class="wall-meta" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:11px;color:var(--faint)">
+          ${d.dishName ? `<span class="wall-badge">${esc(d.dishName)}</span>` : ''}
+          ${d.cookTime ? `<span>耗时 ${Number(d.cookTime)} 分钟</span>` : ''}
+          ${stars ? `<span class="diary-stars" aria-label="${Number(d.rating)} 星">${stars}</span>` : ''}
+          ${d.draft ? '<span class="wall-badge">草稿</span>' : ''}
+        </div>
+        ${photos.length ? `<div class="diary-photos">${photos.map((u, i)=>`<img src="${esc(u)}" alt="${esc(d.title || '日记')} 照片 ${i+1}" loading="lazy" decoding="async" data-diary-photo="${i}" data-diary-open="${esc(d.id)}">`).join('')}</div>` : ''}
+        ${d.content ? `<div class="diary-content">${esc(d.content)}</div>` : ''}
+        <div class="diary-actions">
+          <button class="mini" type="button" data-diary-edit="${esc(d.id)}">编辑</button>
+          <button class="mini danger" type="button" data-diary-del="${esc(d.id)}">删除</button>
+        </div>
+      </article>`;
+    }).join('');
+    box.querySelectorAll('[data-diary-edit]').forEach(b=>b.onclick=()=>openDiaryEditor(b.dataset.diaryEdit));
+    box.querySelectorAll('[data-diary-del]').forEach(b=>b.onclick=async()=>{
+      const entry = state.diary.find(x=>x.id === b.dataset.diaryDel); if(!entry) return;
+      const ok = await confirmDanger('删除日记', '将删除《' + (entry.title || '烹饪日记') + '》，不会自动保留。', '删除');
+      if(!ok) return;
+      state.diary = state.diary.filter(x=>x.id !== entry.id);
+      save(); renderDiaryPage(); if(typeof renderAchievementWall === 'function') renderAchievementWall();
+      toast('已删除日记');
+    });
+    box.querySelectorAll('[data-diary-open]').forEach(img=>img.onclick=()=>{
+      const entry = state.diary.find(x=>x.id === img.dataset.diaryOpen); if(!entry) return;
+      const idx = Number(img.dataset.diaryPhoto) || 0;
+      const url = (entry.photos || [])[idx]; if(!url) return;
+      if(typeof previewWallImage === 'function') previewWallImage({ url, name:(entry.title || '日记') + ' 照片 ' + (idx + 1), type:'diary' });
+    });
+  }
+  $('#diaryNew') && ($('#diaryNew').onclick = ()=>openDiaryEditor(null));
+  $('#diarySearch') && ($('#diarySearch').oninput = ()=>renderDiaryPage());
+  $('#diaryFilter') && ($('#diaryFilter').onchange = ()=>renderDiaryPage());
+
+  /* ---------------- v3.113 菜品成果展示墙 ---------------- */
+  let wallPhotoWaiter = null, wallPhotoQueue = Promise.resolve(), wallPhotoIgnoreUntil = 0;
+  window.onNativeWallPhoto = function(url){
+    if(Date.now() < wallPhotoIgnoreUntil) return;
+    const w = wallPhotoWaiter; wallPhotoWaiter = null; if(w) w(url || '');
+  };
+  function saveWallPhotoData(dataUrl){
+    if(!(window.AndroidBridge && AndroidBridge.saveWallPhoto)) return Promise.resolve(dataUrl);
+    const run = async ()=>{
+      const wait = wallPhotoIgnoreUntil - Date.now();
+      if(wait > 0) await new Promise(r=>setTimeout(r, wait + 20));
+      return await new Promise(resolve=>{
+        let settled = false;
+        const finish = (url, timedOut)=>{
+          if(settled) return; settled = true; clearTimeout(timer); wallPhotoWaiter = null;
+          if(timedOut){ wallPhotoIgnoreUntil = Date.now() + 5000; try{ log.warn('成果墙照片保存超时'); }catch(e){} }
+          resolve(url || '');
+        };
+        wallPhotoWaiter = (url)=>finish(url, false);
+        try{ AndroidBridge.saveWallPhoto(dataUrl); }catch(e){ finish('', false); }
+        const timer = setTimeout(()=>finish('', true), 15000);
+      });
+    };
+    const p = wallPhotoQueue.then(run, run);
+    wallPhotoQueue = p.catch(()=>{});
+    return p;
+  }
+  function collectAchievementItems(){
+    ensureDiaryState();
+    const out = [], seen = new Set();
+    const push = (item)=>{ if(!item || !item.url || seen.has(item.url)) return; seen.add(item.url); out.push(item); };
+    state.wallImages.forEach((w, i)=>{
+      const obj = typeof w === 'string' ? { id:'', url:w, name:'菜品成果', caption:'', date:'', dishId:'', dishName:'' } : w;
+      push({ id:obj.id || '', url:obj.url, name:obj.name || '菜品成果', type:'upload', caption:obj.caption || '', date:obj.date || '', dishId:obj.dishId || '', dishName:obj.dishName || '' });
+    });
+    (state.diary || []).forEach(d=>(d.photos || []).forEach((u, i)=>push({ id:d.id, url:u, name:(d.title || d.dishName || '烹饪') + ' 成品 ' + (i + 1), type:'diary', caption:d.content || '', date:d.date || '', dishId:d.dishId || '', dishName:d.dishName || '' })));
+    (state.dishes || []).forEach(d=>(d.images || []).forEach((u, i)=>push({ id:d.id, url:u, name:(d.name || '菜品') + ' 图片 ' + (i + 1), type:'dish', caption:'', date:'', dishId:d.id, dishName:d.name || '' })));
+    return out;
+  }
+  function updateWallDirInfo(){
+    const el = $('#wallDirInfo'); if(!el) return;
+    const has = (typeof hasNativeFolderApi === 'function') && hasNativeFolderApi();
+    el.textContent = has
+      ? ((nativeFolders && nativeFolders.image) ? '保存到自定义文件夹：' + nativeFolders.image + '（上传的成果图会自动另存一份）' : '未选择保存文件夹：上传后会保存到应用图片目录，可点「选择保存文件夹」指定自定义目录')
+      : '当前环境不支持选择文件夹：上传后保存在本机图片目录，可直接保存/下载到系统默认下载目录';
+  }
+  async function archiveWallItem(item, quiet){
+    if(!item || !item.url) return false;
+    if(!(window.AndroidBridge && AndroidBridge.saveFileEx)) return false;
+    if(!(nativeFolders && nativeFolders.image)) return false;
+    try{
+      if(typeof imageUrlToPayload !== 'function' || typeof safeImageName !== 'function') return false;
+      const payload = await imageUrlToPayload(item.url, item.name);
+      const seq = (window.__wallSaveSeq = (window.__wallSaveSeq || 0) + 1);
+      const fileName = safeImageName(item.name) + '_' + TimeUtil.nowFull() + '_' + seq + '.' + payload.ext;
+      await AndroidBridge.saveFileEx(fileName, payload.base64, 'image');
+      if(!quiet) toast('已保存到文件夹：' + fileName);
+      return true;
+    }catch(e){ if(!quiet) toast('保存失败：' + (e.message || e)); return false; }
+  }
+  function openWallEdit(id){
+    ensureDiaryState();
+    const item = state.wallImages.find(w=>w && typeof w === 'object' && w.id === id);
+    if(!item){ toast('找不到这条记录'); return; }
+    openModal(`<h3>编辑菜品成果</h3>
+      <label>菜名<input type="text" id="wallEditName" maxlength="80" value="${esc(item.name || '')}"></label>
+      <label>日期<input type="date" id="wallEditDate" value="${esc(item.date || today())}"></label>
+      <label>心得 / 备注<textarea id="wallEditCaption" rows="3" maxlength="500" placeholder="味道怎么样？下次怎么改进…">${esc(item.caption || '')}</textarea></label>
+      <div class="actions"><button class="btn" id="wallEditCancel" type="button">取消</button><button class="btn primary" id="wallEditSave" type="button">保存</button></div>`);
+    $('#wallEditCancel').onclick = closeModal;
+    $('#wallEditSave').onclick = ()=>{
+      item.name = $('#wallEditName').value.trim().slice(0, 80) || '菜品成果';
+      item.caption = $('#wallEditCaption').value.slice(0, 500);
+      item.date = /^\d{4}-\d{2}-\d{2}$/.test($('#wallEditDate').value) ? $('#wallEditDate').value : today();
+      item.updatedAt = Date.now();
+      save(); closeModal(); renderAchievementWall(); toast('已更新');
+    };
+  }
+  function renderAchievementWall(){
+    ensureDiaryState();
+    const grid = $('#wallGrid'); if(!grid) return;
+    updateWallDirInfo();
+    const q = String(($('#wallSearch') && $('#wallSearch').value) || '').trim().toLowerCase();
+    const filter = ($('#wallFilter') && $('#wallFilter').value) || 'all';
+    const all = collectAchievementItems();
+    let list = filter === 'all' ? all : all.filter(x=>x.type === filter);
+    if(q) list = list.filter(x=>[x.name, x.caption, x.dishName, x.date].some(v=>String(v || '').toLowerCase().includes(q)));
+    const countEl = $('#wallCount'); if(countEl) countEl.textContent = list.length ? (list.length + ' 张') : '';
+    if(!list.length){
+      grid.innerHTML = '<div class="wall-empty">' + (all.length ? '当前筛选下没有照片，换个分类或清空搜索试试。' : '还没有菜品成果照片。<br>点「＋ 上传菜品成果」上传成品图，也可以先写一篇带照片的烹饪日记。') + '</div>';
+      return;
+    }
+    const badge = { upload:'我上传的', diary:'日记成品', dish:'菜品图片' };
+    grid.innerHTML = list.map((item, i)=>{
+      const editable = item.type === 'upload' && item.id;
+      return `<article class="wall-tile">
+        <img src="${esc(item.url)}" alt="${esc(item.name)}" loading="lazy" decoding="async" data-wall-open="${i}">
+        <div class="wall-tile-body">
+          <div class="wall-meta"><span class="wall-badge">${badge[item.type] || '照片'}</span>${item.date ? `<span>${esc(item.date)}</span>` : ''}</div>
+          <b>${esc(item.name)}</b>
+          ${item.caption ? `<div class="wall-caption">${esc(String(item.caption).slice(0, 140))}</div>` : ''}
+          <div class="wall-actions">
+            <button class="mini" type="button" data-wall-save="${i}">保存</button>
+            ${editable ? `<button class="mini" type="button" data-wall-edit="${esc(item.id)}">编辑</button><button class="mini danger" type="button" data-wall-del="${esc(item.id)}">删除</button>` : ''}
+          </div>
+        </div>
+      </article>`;
+    }).join('');
+    grid.querySelectorAll('[data-wall-open]').forEach(img=>img.onclick=()=>{
+      const item = list[Number(img.dataset.wallOpen)]; if(!item) return;
+      if(typeof previewWallImage === 'function') previewWallImage(item);
+    });
+    grid.querySelectorAll('[data-wall-save]').forEach(b=>b.onclick=async()=>{
+      const item = list[Number(b.dataset.wallSave)]; if(!item) return;
+      if(nativeFolders && nativeFolders.image && window.AndroidBridge && AndroidBridge.saveFileEx) await archiveWallItem(item);
+      else if(typeof saveWallImage === 'function') await saveWallImage(item);
+    });
+    grid.querySelectorAll('[data-wall-edit]').forEach(b=>b.onclick=()=>openWallEdit(b.dataset.wallEdit));
+    grid.querySelectorAll('[data-wall-del]').forEach(b=>b.onclick=async()=>{
+      const item = state.wallImages.find(w=>w && typeof w === 'object' && w.id === b.dataset.wallDel); if(!item) return;
+      const ok = await confirmDanger('删除成果图', '将从成果墙移除这张照片（不会删除图片目录里的原文件）。', '删除');
+      if(!ok) return;
+      state.wallImages = state.wallImages.filter(w=>!w || typeof w !== 'object' || w.id !== item.id);
+      save(); renderAchievementWall(); renderDiaryPage(); if(typeof renderImageWall === 'function') renderImageWall(); toast('已删除');
+    });
+  }
+  $('#wallUploadBtn') && ($('#wallUploadBtn').onclick = ()=>{ const f = $('#wallFile'); if(f) f.click(); });
+  $('#wallFile') && ($('#wallFile').onchange = async e=>{
+    const files = Array.from(e.target.files || []); e.target.value = '';
+    if(!files.length) return;
+    ensureDiaryState();
+    const btn = $('#wallUploadBtn'); if(btn){ btn.disabled = true; btn.textContent = '上传处理中…'; }
+    let added = 0, failed = 0;
+    try{
+      for(const f of files){
+        try{
+          const data = await compressImage(f, 1200, 0.82);
+          const url = await saveWallPhotoData(data);
+          if(!url){ failed++; continue; }
+          const item = { id:uidSafe(), url, name:String(f.name || '菜品成果').replace(/\.[a-z0-9]{2,6}$/i, '').slice(0, 80) || '菜品成果', caption:'', date:today(), dishId:'', dishName:'', createdAt:Date.now() };
+          state.wallImages.push(item);
+          added++;
+          if(nativeFolders && nativeFolders.image) await archiveWallItem(item, true);
+        }catch(err){ failed++; log.warn('成果墙上传失败: ' + (err && err.message || err)); }
+      }
+      if(state.wallImages.length > 500) state.wallImages = state.wallImages.slice(-500);
+    }finally{ if(btn){ btn.disabled = false; btn.textContent = '＋ 上传菜品成果'; } }
+    save();
+    const filterSel = $('#wallFilter'); if(filterSel) filterSel.value = 'upload';
+    renderAchievementWall(); renderDiaryPage();
+    if(typeof renderImageWall === 'function') renderImageWall();
+    toast(added ? ('已加入成果墙 ' + added + ' 张' + (failed ? '，失败 ' + failed + ' 张' : (nativeFolders && nativeFolders.image ? '，已另存到自定义文件夹' : ''))) : '图片保存失败，请重试');
+  });
+  $('#wallPickDir') && ($('#wallPickDir').onclick = ()=>{
+    if(typeof hasNativeFolderApi === 'function' && hasNativeFolderApi()){
+      try{
+        if(window.AndroidBridge.pickFolder) AndroidBridge.pickFolder('image');
+        return;
+      }catch(e){}
+    }
+    if(typeof showDirectoryPicker === 'function'){ toast('浏览器环境请在系统下载中查看保存结果'); return; }
+    toast('当前环境不支持选择文件夹');
+  });
+  $('#wallSaveAll') && ($('#wallSaveAll').onclick = async ()=>{
+    const btn = $('#wallSaveAll'); if(btn && btn.disabled) return;
+    const filter = ($('#wallFilter') && $('#wallFilter').value) || 'all';
+    const q = String(($('#wallSearch') && $('#wallSearch').value) || '').trim().toLowerCase();
+    let list = collectAchievementItems();
+    if(filter !== 'all') list = list.filter(x=>x.type === filter);
+    if(q) list = list.filter(x=>[x.name, x.caption, x.dishName, x.date].some(v=>String(v || '').toLowerCase().includes(q)));
+    if(!list.length){ toast('没有可保存的照片'); return; }
+    if(btn){ btn.disabled = true; btn.textContent = '保存中 0/' + list.length; }
+    let ok = 0;
+    try{
+      for(let i=0; i<list.length; i++){
+        if(btn) btn.textContent = '保存中 ' + (i + 1) + '/' + list.length;
+        try{
+          if(nativeFolders && nativeFolders.image && window.AndroidBridge && AndroidBridge.saveFileEx) await archiveWallItem(list[i], true);
+          else if(typeof saveWallImage === 'function') await saveWallImage(list[i], true);
+          ok++;
+        }catch(e){}
+      }
+    }finally{ if(btn){ btn.disabled = false; btn.textContent = '全部保存到文件夹'; } }
+    toast('已保存 ' + ok + ' / ' + list.length + ' 张' + (nativeFolders && nativeFolders.image ? '到 ' + nativeFolders.image : ''));
+    if(typeof renderAchievementWall === 'function') renderAchievementWall();
+  });
+  $('#wallSearch') && ($('#wallSearch').oninput = ()=>renderAchievementWall());
+  $('#wallFilter') && ($('#wallFilter').onchange = ()=>renderAchievementWall());
+  window.mmRenderDiary = renderDiaryPage;
+  window.mmRenderWall = renderAchievementWall;
+  window.mmUpdateWallDirInfo = updateWallDirInfo;
+  window.mmOpenDiary = openDiaryEditor;
+  window.mmCreateDiaryDraft = createDiaryDraft;
+  window.mmDiaryPhoto = saveDiaryPhotoData;
+  window.mmWallPhoto = saveWallPhotoData;
+
   function relocateCard(id, viewId, title){
     const card=document.getElementById(id); const view=document.getElementById(viewId);
-    if(!card || !view || view.contains(card)) return;
+    if(!card || !view) return;
     card.classList.remove('tools-card'); card.removeAttribute('data-tool-group'); card.hidden=false;
+    card.classList.add('subpanel-card');
     card.style.marginTop='12px';
     if(title && !card.dataset.relocatedTitle){ card.dataset.relocatedTitle='1'; }
-    view.appendChild(card);
+    if(!view.contains(card)) view.appendChild(card);
   }
   function relocateToolCards(){
     relocateCard('schedCard','v-timer');
@@ -835,19 +1250,54 @@
   window.closeToolPanel=closeToolPanel;
   window.openToolPanel=openToolPanel;
   window.restoreToolPanel=restoreToolPanel;
+  function resetViewSubpanel(viewId){
+    const id = String(viewId || '').replace(/^v-/, '');
+    const view = document.getElementById('v-' + id);
+    if(!view) return;
+    view.classList.remove('subpanel-on');
+    const bar = view.querySelector('.view-subnav');
+    if(bar){
+      bar.querySelectorAll('button').forEach((b, i)=>{
+        const on = i === 0;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    view.querySelectorAll(':scope > .subpanel-card').forEach(c=>{ c.hidden = false; });
+  }
   function initViewSubnavs(){
     const close=document.getElementById('toolPanelClose');
     if(close) close.onclick=()=>{ closeToolPanel(); };
     document.querySelectorAll('.view-subnav [data-panel]').forEach(btn=>{
       btn.onclick=()=>{
         const bar=btn.parentElement;
-        bar.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===btn));
+        const view=btn.closest('.view');
+        bar.querySelectorAll('button').forEach(b=>{
+          b.classList.toggle('on', b===btn);
+          b.setAttribute('aria-pressed', b===btn ? 'true' : 'false');
+        });
         const id=String(btn.dataset.panel||'').trim();
-        if(!id){ closeToolPanel(); toast('已返回完整页面'); return; }
-        openToolPanel(id);
+        closeToolPanel();
+        if(!view) return;
+        if(!id){
+          view.classList.remove('subpanel-on');
+          view.querySelectorAll(':scope > .subpanel-card').forEach(c=>{ c.hidden = false; });
+          return;
+        }
+        const card=document.getElementById(id);
+        if(!card){ toast('这个功能暂不可用'); return; }
+        view.querySelectorAll(':scope > .subpanel-card').forEach(c=>{ c.hidden = c !== card; });
+        card.hidden=false;
+        view.classList.add('subpanel-on');
+        renderPanelFeature(id);
+        try{ view.scrollIntoView({ block:'start', behavior:'smooth' }); }catch(e){}
       };
     });
+    document.querySelectorAll('.view-subnav').forEach(bar=>{
+      bar.querySelectorAll('button').forEach((b, i)=> b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false'));
+    });
   }
+  window.mmResetViewSubpanel = resetViewSubpanel;
 
   window.mmRenderAll = renderAll;
   window.mmSyncUpload = syncUpload;

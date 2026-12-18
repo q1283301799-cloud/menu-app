@@ -132,3 +132,4 @@ WebView 设置 → 数据 → 跨设备恢复选项：
 - 失败清理：Android 取消/失败删除缓存暂存；桌面取消/提交/超时清理 `userData/temp/migration-import-<token>`，超过 2 小时的旧暂存自动清理。
 - v3.111 修复：导入前的二次确认弹窗点击遮罩或按 Esc 关闭时，现会正确按“取消”处理并调用 `cancelMigrationArchive(token)`、恢复按钮和 `migrationBusy`，不再出现界面永久锁死；回归测试覆盖于 `tests/sim-device/migration-test.mjs`。
 - v3.112 修复：`migrateAndValidate()` 的 `memos` 截断上限由 200 提升到 50000，消除大规模数据（如 16000 条备忘）导入/重载后大部分备忘丢失的问题；全量备份/迁移校验保留完整备忘并在测试中验证 16000 条往返一致。归档上限仍为 2GiB/单文件、约 3.8GiB 总量、6000 文件，前端 `summaryStorageLibrary()` 仅用于迁移前预判与提示，实际打包与校验仍以原生 ZIP 层为准。
+- v3.113 补充：`buildBackupData()` / `applyFullBackup()` 与迁移备份纳入 `diary`（烹饪日记）和 `wallImages`（成果墙上传记录）；`backupMediaRefs()` 分别从日记照片（`图片/日记`）与成果墙图片（`图片/成果墙`）收集待打包媒体；`normalizeMediaStateUrls()` 同步修复这两类媒体 URL。

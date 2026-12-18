@@ -66,9 +66,9 @@ ok('cross-device restore UI + honest Baidu status', /restoreTreePick/.test(index
 
 ok('app boots', await ev(`typeof runPropertyTests === 'function' && !!document.querySelector('.seg')`));
 
-// v3.109: legacy diary/cook-wall/trash/version-history fields must be ignored during state migration.
-const legacyMig = await ev(`(()=>{ try{ const n=migrateAndValidate({ dishes:[{id:'keep',name:'保留菜',ingredients:[],steps:[],images:[]}], diary:[{id:'oldd',title:'旧日记'}], wallImages:['data:image/png;base64,AA=='], trash:[{id:'td',type:'diary',deletedAt:1,data:{title:'旧'}},{id:'tx',type:'dish',deletedAt:2,data:{id:'trd',name:'回收菜'}}], dishVersions:{keep:[{at:1,data:{name:'旧版本'}}]} }); return { hasDiary:'diary' in n, hasWall:'wallImages' in n, hasTrash:'trash' in n, hasVersions:'dishVersions' in n, dishes:(n.dishes||[]).length, keys:Object.keys(n) }; }catch(e){ return {err:String(e&&e.stack||e)}; } })()`);
-ok('v3.109 legacy diary/wall/trash/version fields dropped on load', legacyMig && !legacyMig.hasDiary && !legacyMig.hasWall && !legacyMig.hasTrash && !legacyMig.hasVersions && legacyMig.dishes===1, JSON.stringify(legacyMig).slice(0,300));
+// v3.113: diary/wall fields are restored; trash/version-history fields must still be dropped during state migration.
+const legacyMig = await ev(`(()=>{ try{ const n=migrateAndValidate({ dishes:[{id:'keep',name:'保留菜',ingredients:[],steps:[],images:[]}], diary:[{id:'oldd',title:'旧日记'}], wallImages:['data:image/png;base64,AA=='], trash:[{id:'td',type:'diary',deletedAt:1,data:{title:'旧'}},{id:'tx',type:'dish',deletedAt:2,data:{id:'trd',name:'回收菜'}}], dishVersions:{keep:[{at:1,data:{name:'旧版本'}}]} }); return { hasDiary:'diary' in n, diaryLen:(n.diary||[]).length, hasWall:'wallImages' in n, wallLen:(n.wallImages||[]).length, wallObject:!!(n.wallImages&&n.wallImages[0]&&n.wallImages[0].url), hasTrash:'trash' in n, hasVersions:'dishVersions' in n, dishes:(n.dishes||[]).length, keys:Object.keys(n) }; }catch(e){ return {err:String(e&&e.stack||e)}; } })()`);
+ok('v3.113 diary/wall kept on load; trash/version fields dropped', legacyMig && legacyMig.hasDiary && legacyMig.diaryLen === 1 && legacyMig.hasWall && legacyMig.wallLen === 1 && legacyMig.wallObject && !legacyMig.hasTrash && !legacyMig.hasVersions && legacyMig.dishes===1, JSON.stringify(legacyMig).slice(0,300));
 
 // BUG-003: empty steps must not create a zero-second schedule.
 await ev(`window.__origParseCookSteps = parseCookSteps; parseCookSteps = ()=>[]; state.dishes = [{id:'n1',name:'无步骤A',steps:'',ingredients:[]},{id:'n2',name:'无步骤B',steps:'',ingredients:[]}]; state.cookingSession=null; window.mmSetScheduleDishes(['n1','n2']);`);
@@ -92,9 +92,9 @@ const syncRes = await ev(`(async()=>{ if(typeof window.mmSyncUpload!=='function'
 ok('BUG-005 upload mutex blocks concurrent upload', syncRes && syncRes.second && syncRes.second.busy === true && syncRes.first && syncRes.first.ok === true && syncRes.uploadingAfter === false, JSON.stringify(syncRes));
 await ev(`try{closeSettings()}catch(e){}`); await sleep(150);
 
-// v3.108: diary/wall photo bridge and JS helpers are gone (native and JS).
-const photoGone = await ev(`({jsSaveDiary: typeof window.mmSaveDiaryPhotoData, jsOpenDiary: typeof window.mmOpenDiary, jsNormDiary: typeof window.mmNormalizeDiaryEntry, renderDiaryPage: typeof window.renderCookDiaryPage, back: typeof window.cookDiaryBack})`);
-ok('v3.108 diary/wall photo and diary page helpers removed from JS', photoGone && photoGone.jsSaveDiary === 'undefined' && photoGone.jsOpenDiary === 'undefined' && photoGone.jsNormDiary === 'undefined' && photoGone.renderDiaryPage === 'undefined' && photoGone.back === 'undefined' && !/saveWallPhoto|saveDiaryPhoto|onNativeWallPhoto|onNativeDiaryPhoto/.test(javaSrc), JSON.stringify(photoGone));
+// v3.113: diary/wall photo bridge and JS helpers are restored (native + JS).
+const photoRestored = await ev(`({ jsDiaryPhoto: typeof window.mmDiaryPhoto, jsWallPhoto: typeof window.mmWallPhoto, jsOpenDiary: typeof window.mmOpenDiary, renderDiary: typeof window.mmRenderDiary, renderWall: typeof window.mmRenderWall, createDraft: typeof window.mmCreateDiaryDraft })`);
+ok('v3.113 diary/wall photo and diary page helpers restored in JS + native', photoRestored && photoRestored.jsDiaryPhoto === 'function' && photoRestored.jsWallPhoto === 'function' && photoRestored.jsOpenDiary === 'function' && photoRestored.renderDiary === 'function' && photoRestored.renderWall === 'function' && photoRestored.createDraft === 'function' && /saveWallPhoto/.test(javaSrc) && /saveDiaryPhoto/.test(javaSrc), JSON.stringify(photoRestored));
 
 // BUG-009: local photo files are packed into full backup (mock fetch for one local image).
 const backupRes = await ev(`(async()=>{ const origFetch=window.fetch; const oldDishes=state.dishes; window.fetch=async (u,o)=>{ if(String(u).includes('/media/images/reg-test.jpg')) return new Response(new Uint8Array([1,2,3,4,5]), {status:200, headers:{'content-type':'image/jpeg'}}); return origFetch(u,o); }; state.dishes=[{id:'reg-photo-dish',name:'回归菜品',cat:'家常',tags:[],ingredients:[],steps:[],images:['http://127.0.0.1:18766/media/images/reg-test.jpg']}]; try{ const d=await buildFullBackupData(); return {scope:d.scope, photos:d.photoFiles&&d.photoFiles.length, media:d.mediaFiles&&d.mediaFiles.length, name:d.photoFiles&&d.photoFiles[0]&&d.photoFiles[0].name, included:d.photoSummary&&d.photoSummary.included, manifest:d.manifest&&d.manifest.files&&d.manifest.files.length, fileId:d.manifest&&d.manifest.files&&d.manifest.files[0]&&d.manifest.files[0].fileId, sha:d.manifest&&d.manifest.files&&d.manifest.files[0]&&d.manifest.files[0].sha256, rel:d.manifest&&d.manifest.files&&d.manifest.files[0]&&d.manifest.files[0].relativePath}; } finally { window.fetch=origFetch; state.dishes=oldDishes; } })()`);
@@ -111,8 +111,8 @@ ok('v3.107 remaining secondary panel opener & lib view intact', removedUi && rem
 const wallTypes = await ev(`(()=>{ const oldD=state.dishes, oldBg=appCfg.bg; try{ state.dishes=[{id:'wd1',name:'测试菜',images:['data:image/svg+xml;base64,BB==']}]; appCfg.bg={image:'data:image/svg+xml;base64,DD=='}; if(window.renderAll) window.renderAll(); try{renderImageWall();}catch(e){} const items=(typeof collectWallImages==='function'?collectWallImages():[]); return {types:items.map(x=>x.type), names:items.map(x=>x.name), html:(document.querySelector('#imageWall')||{}).innerHTML||'', status:(document.querySelector('#imageWallStatus')||{}).textContent||'', hasCookCollect: typeof window.mmCollectCookWall, hasCookDir: typeof window.mmUpdateCookWallDir}; } finally { state.dishes=oldD; appCfg.bg=oldBg; try{renderImageWall();}catch(e){} } })()`);
 ok('v3.108 image wall only aggregates dish images + background', wallTypes && wallTypes.types.length===2 && wallTypes.types.includes('dish') && wallTypes.types.includes('bg') && !wallTypes.types.includes('upload') && !wallTypes.types.includes('diary') && /共 2 张图片/.test(wallTypes.status) && wallTypes.hasCookCollect==='undefined' && wallTypes.hasCookDir==='undefined', JSON.stringify({types:wallTypes&&wallTypes.types,status:wallTypes&&wallTypes.status,cc:wallTypes&&wallTypes.hasCookCollect,cd:wallTypes&&wallTypes.hasCookDir}).slice(0,300));
 
-const removedDom108 = await ev(`({ diaryPage:!!document.querySelector('#v-diary'), diaryCard:!!document.querySelector('#diaryCard'), diaryTab:!!document.querySelector('[data-view="diary"]'), diaryNew:!!document.querySelector('#diaryNew'), cookWallCard:!!document.querySelector('#cookWallCard'), wallShortcut:!!document.querySelector('#wallShortcut'), saveDiary: typeof AndroidBridge.saveDiaryPhoto, saveWall: typeof AndroidBridge.saveWallPhoto })`);
-ok('v3.108 diary and cook wall markup/entry points removed', removedDom108 && !removedDom108.diaryPage && !removedDom108.diaryCard && !removedDom108.diaryTab && !removedDom108.diaryNew && !removedDom108.cookWallCard && !removedDom108.wallShortcut && removedDom108.saveDiary==='undefined' && removedDom108.saveWall==='undefined', JSON.stringify(removedDom108));
+const restoredDom113 = await ev(`({ diaryPage:!!document.querySelector('#v-diary'), diaryTab:!!document.querySelector('[data-view="diary"]'), diaryNew:!!document.querySelector('#diaryNew'), diaryList:!!document.querySelector('#diaryList'), wallPage:!!document.querySelector('#v-wall'), wallTab:!!document.querySelector('[data-view="wall"]'), wallUpload:!!document.querySelector('#wallUploadBtn'), wallGrid:!!document.querySelector('#wallGrid'), wallPickDir:!!document.querySelector('#wallPickDir') })`);
+ok('v3.113 diary and achievement wall entry points present in DOM', restoredDom113 && restoredDom113.diaryPage && restoredDom113.diaryTab && restoredDom113.diaryNew && restoredDom113.diaryList && restoredDom113.wallPage && restoredDom113.wallTab && restoredDom113.wallUpload && restoredDom113.wallGrid && restoredDom113.wallPickDir, JSON.stringify(restoredDom113));
 
 // API management center: real status labels + honest unavailable services.
 await ev(`openSettings('api')`); await sleep(300);
@@ -194,9 +194,9 @@ const css107 = indexSrc.includes('.mini.on{') && indexSrc.includes('.tag-pick{')
 ok('v3.107 removed tag-tool-only CSS but kept shared control states', css107);
 ok('v3.107 removed recipe explorer and tag manager logic from module', !/renderGraphResult|exploreGraph|renderTagManager|tagHas\(|data-tag-toggle|graphDish|tagDish|graphEdges|tagGroups/.test(moduleSrc));
 ok('v3.107 removed recipe explorer and tag manager markup and sync fields', !/id="graphCard"|id="tagCard"|id="graphGroupsBox"|id="tagGroupsBox"|id="graphExplore"|id="tagAddGroup"|graphEdges|tagGroups/.test(indexSrc));
-ok('v3.108 removed cook wall and diary logic from module', !/collectCookWall|renderCookWall|updateCookWallDir|createDiaryDraft|renderDiary|openDiary|saveDiaryPhoto|saveWallPhoto|compressImage|mmCollectCookWall|mmUpdateCookWallDir|mmOpenDiary|mmSaveDiaryPhotoData|onNativeDiaryPhoto|onNativeWallPhoto/.test(moduleSrc));
-ok('v3.108 removed diary/cook-wall markup from index', !/id="cookWallCard"|id="diaryCard"|id="v-diary"|id="wallShortcut"|id="diaryNew"|class="cook-wall-grid"/.test(indexSrc));
-ok('v3.108 removed native wall/diary photo methods', !/saveWallPhoto|saveDiaryPhoto|onNativeWallPhoto|onNativeDiaryPhoto/.test(javaSrc));
+ok('v3.113 diary and achievement wall logic restored in module', /renderDiaryPage|openDiaryEditor|createDiaryDraft|saveDiaryPhotoData|saveWallPhotoData|renderAchievementWall/.test(moduleSrc));
+ok('v3.113 diary/achievement-wall markup present in index', /id="v-diary"|id="diaryNew"|id="diaryList"|id="v-wall"|id="wallUploadBtn"|id="wallGrid"|id="wallFile"/.test(indexSrc));
+ok('v3.113 native + desktop wall/diary photo methods present', /saveWallPhoto|saveDiaryPhoto/.test(javaSrc) && /save-diary-photo|save-wall-photo/.test(fs.readFileSync(path.join(repoRoot, 'desktop/main.js'), 'utf8')) && /saveDiaryPhoto|saveWallPhoto/.test(fs.readFileSync(path.join(repoRoot, 'desktop/preload.js'), 'utf8')));
 ok('v3.106 index backup: root videos recognised, diet included, pdf pages, media restore + url normalization', /const m = u\.pathname\.match\(\/\\\/media\\\/\(\?:\(\?:images\|videos\|audio\|documents\)\\\/\)\?\(\[\^\/\?#\]\+\)\$\/\)/.test(indexSrc) && /diet: clone\(state\.diet \|\| \{ allergens:\[\], avoid:\[\] \}\)/.test(indexSrc) && /folder:'pdfbooks\//.test(indexSrc) && /async function restoreBackupMediaFiles\(/.test(indexSrc) && /function normalizeMediaStateUrls\(/.test(indexSrc) && /window\.__menuRestoreMediaFiles = restoreBackupMediaFiles/.test(indexSrc) && /try\{ normalizeMediaStateUrls\(null\); \}/.test(indexSrc) && /window\.__lastCloudSummary = data\.mediaSummary/.test(indexSrc));
 ok('v3.106 java: restoreMediaFile allows pdfbooks/<id>, deleteVideo handles videos/ prefix, saveFile uses mimeFor', /pdfbooks\/\[A-Za-z0-9\._-\]\{1,64\}/.test(javaSrc) && /name\.startsWith\("videos\/"\)/.test(javaSrc) && /new File\(new File\(mediaDir, "videos"\), name\)/.test(javaSrc) && /isJson \? "application\/json" : mimeFor\(safe\)/.test(javaSrc));
 
@@ -236,10 +236,10 @@ const wRes = await ev(`(async()=>{
 ok('v3.108 appearance image wall previews and saves dish+bg images', wRes && wRes.count === 2 && (wRes.types||[]).join(',') === 'dish,bg' && wRes.tiles === 2 && /共 2 张图片/.test(String(wRes.status||'')) && wRes.saved === true && (wRes.savedFiles||[]).length === 1 && wRes.savedFiles[0].kind === 'image' && wRes.cookWallExists === false && !wRes.err, JSON.stringify(wRes).slice(0,400));
 
 const sRes = await ev(`(async()=>{
-  const oldS=state.cookingSession, oldD=state.dishes, oldH=state.cookHistory;
+  const oldS=state.cookingSession, oldD=state.dishes, oldH=state.cookHistory, oldDiary=state.diary;
   const out={}; const wait=ms=>new Promise(r=>setTimeout(r,ms));
   try{
-    state.cookHistory=[];
+    state.cookHistory=[]; if(!Array.isArray(state.diary)) state.diary=[]; state.diary=[];
     state.dishes=[
       {id:'sd1',name:'番茄炒蛋',cat:'家常',tags:[],ingredients:['番茄'],steps:['番茄切块 2 分钟']},
       {id:'sd2',name:'水煮肉片',cat:'川菜',tags:[],ingredients:['牛肉'],steps:['牛肉焯水 3 分钟']}
@@ -287,10 +287,13 @@ const sRes = await ev(`(async()=>{
     out.historyNames=(state.cookHistory||[]).map(x=>x.dishName);
     out.cookCounts=state.dishes.map(d=>Number(d.cookCount)||0);
     out.hasDiaryState=('diary' in state);
-    out.createDiaryType=typeof window.createDiaryDraft;
+    out.createDiaryType=typeof window.mmCreateDiaryDraft;
+    out.diaryAfter=(state.diary||[]).length;
+    out.diaryDrafts=(state.diary||[]).filter(x=>x && x.draft).length;
+    out.diaryDishes=(state.diary||[]).map(x=>x && x.dishName);
   }catch(e){ out.err=String(e && e.stack || e); }
   finally{
-    closeModal(); state.cookingSession=oldS; state.dishes=oldD; state.cookHistory=oldH;
+    closeModal(); state.cookingSession=oldS; state.dishes=oldD; state.cookHistory=oldH; state.diary=oldDiary;
     if(typeof window.mmSetScheduleDishes==='function') window.mmSetScheduleDishes([]);
   }
   return out;
@@ -298,7 +301,7 @@ const sRes = await ev(`(async()=>{
 ok('v3.106 scheduler: picker hint text, stale ids cleaned, unfinished session blocks overwrite', sRes && /已选 2 道菜，可点「生成调度」/.test(String(sRes.info2||'')) && /已选 1 道菜（至少再选 1 道）/.test(String(sRes.info1||'')) && /未选择菜品（请选择 2–8 道菜）/.test(String(sRes.info0||'')) && sRes.pickCleaned === true && sRes.blockedSame === true, JSON.stringify({i2:sRes&&sRes.info2,i1:sRes&&sRes.info1,i0:sRes&&sRes.info0,clean:sRes&&sRes.pickCleaned,block:sRes&&sRes.blockedSame,err:sRes&&sRes.err}).slice(0,300));
 ok('v3.106 scheduler: planned→running→paused keeps elapsed progress and syncs button label', sRes && sRes.plannedStatus === 'planned' && sRes.plannedBtn === '开始' && sRes.runningStatus === 'running' && sRes.runningBtn === '暂停' && sRes.pausedStatus === 'paused' && sRes.pausedBtn === '继续' && /已暂停 · 已进行 0:2\d/.test(String(sRes.pausedInfo||'')) && sRes.pausedHasPausedLabel === true && sRes.resumedStatus === 'running' && sRes.resumedBtn === '暂停', JSON.stringify({pb:sRes&&sRes.plannedBtn,rb:sRes&&sRes.runningBtn,pb2:sRes&&sRes.pausedBtn,pi:sRes&&sRes.pausedInfo,err:sRes&&sRes.err}).slice(0,300));
 ok('v3.106 scheduler: completion shows 完成 rows, 已完成 disabled button and done summary', sRes && sRes.doneStatus === 'done' && sRes.doneBtn === '已完成' && sRes.doneDisabled === true && /已完成（总时长/.test(String(sRes.doneInfo||'')) && sRes.doneRowsDone === true, JSON.stringify({s:sRes&&sRes.doneStatus,b:sRes&&sRes.doneBtn,d:sRes&&sRes.doneDisabled,err:sRes&&sRes.err}).slice(0,300));
-ok('v3.108 scheduler completion writes cook history without diary drafts', sRes && sRes.historyAfter === 2 && (sRes.historyNames||[]).join(',') === '番茄炒蛋,水煮肉片' && (sRes.cookCounts||[]).join(',') === '1,1' && sRes.hasDiaryState === false && sRes.createDiaryType === 'undefined', JSON.stringify({h:sRes&&sRes.historyAfter,n:sRes&&sRes.historyNames,c:sRes&&sRes.cookCounts,d:sRes&&sRes.hasDiaryState,cd:sRes&&sRes.createDiaryType,err:sRes&&sRes.err}).slice(0,300));
+ok('v3.113 scheduler completion writes cook history and creates diary drafts', sRes && sRes.historyAfter === 2 && (sRes.historyNames||[]).join(',') === '番茄炒蛋,水煮肉片' && (sRes.cookCounts||[]).join(',') === '1,1' && sRes.hasDiaryState === true && sRes.createDiaryType === 'function' && sRes.diaryAfter === 2 && sRes.diaryDrafts === 2 && (sRes.diaryDishes||[]).join(',') === '番茄炒蛋,水煮肉片', JSON.stringify({h:sRes&&sRes.historyAfter,n:sRes&&sRes.historyNames,c:sRes&&sRes.cookCounts,d:sRes&&sRes.hasDiaryState,cd:sRes&&sRes.createDiaryType,da:sRes&&sRes.diaryAfter,dd:sRes&&sRes.diaryDrafts,dn:sRes&&sRes.diaryDishes,err:sRes&&sRes.err}).slice(0,400));
 
 const bRes = await ev(`(async()=>{
   const oldD=state.dishes, oldBooks=state.books, oldDiet=state.diet, oldFetch=window.fetch, oldRB=window.AndroidBridge && window.AndroidBridge.restoreMediaFile;
@@ -365,7 +368,7 @@ ok('v3.109 backup: trash/version-history fields are not serialized', bRes && bRe
 ok('v3.106 backup: pdf-images books kept, booksContent skips pdf, diet included', bRes && bRes.booksKeepPdf === true && bRes.diet === true, JSON.stringify({books:bRes&&bRes.booksKeepPdf,diet:bRes&&bRes.diet}).slice(0,200));
 ok('v3.106 restore: media written to videos/ and pdfbooks/<id>/ folders; videoNames tracked', bRes && bRes.failed === 0 && bRes.restored >= 5 && bRes.vidPath === true && bRes.pdfPath === true && (bRes.videoNames||[]).indexOf('v_test_123.mp4') >= 0, JSON.stringify({r:bRes&&bRes.restored,f:bRes&&bRes.failed,vp:bRes&&bRes.vidPath,pp:bRes&&bRes.pdfPath,vn:bRes&&bRes.videoNames,err:bRes&&bRes.err}).slice(0,400));
 ok('v3.106 restore: url normalization rewrites old port/origin and maps restored root videos into videos/', bRes && bRes.normImg === base.replace(/\/$/, '') + '/media/images/img_v106.jpg' && bRes.normVid === base.replace(/\/$/, '') + '/media/videos/v_test_123.mp4', JSON.stringify({img:bRes&&bRes.normImg,vid:bRes&&bRes.normVid,err:bRes&&bRes.err}).slice(0,300));
-ok('v3.108 sync merge restores media files and no longer carries diary/wall lists', /__menuRestoreMediaFiles/.test(moduleSrc) && /__menuNormalizeMediaUrls/.test(moduleSrc) && /'books','music','cookHistory','leftovers','nutritionLibrary'/.test(moduleSrc) && !/wallImages/.test(moduleSrc) && /putBookContent/.test(moduleSrc));
+ok('v3.113 sync merge restores media files and carries diary/wall lists', /__menuRestoreMediaFiles/.test(moduleSrc) && /__menuNormalizeMediaUrls/.test(moduleSrc) && /'books','music','cookHistory','leftovers','nutritionLibrary'/.test(moduleSrc) && /const SYNC_ENTITIES = \['dishes','memos','diary','wallImages'/.test(moduleSrc) && /'books','music','cookHistory','leftovers','nutritionLibrary','diary','wallImages'/.test(moduleSrc) && /putBookContent/.test(moduleSrc));
 
 // ---------- v3.109: recycle bin and recipe version history removed ----------
 const removed109 = await ev(`({ trashCard:!!document.querySelector('#trashCard'), versionCard:!!document.querySelector('#versionCard'), versionDish:!!document.querySelector('#versionDish'), hasTrashState:('trash' in state), hasVersionState:('dishVersions' in state), mmTrash:typeof window.mmTrashPut, mmVersion:typeof window.mmSaveDishVersion, renderTrash:typeof window.renderTrash, renderVersions:typeof window.renderVersions })`);

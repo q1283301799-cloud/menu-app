@@ -68,7 +68,7 @@ await send('Page.enable');
 await setViewport(1280, 900, false);
 await send('Page.navigate', { url: base + '/?stress=' + Date.now() });
 await sleep(900);
-const appVer = await ev(`typeof APP_VERSION_FALLBACK==='string'?APP_VERSION_FALLBACK:'3.112'`);
+const appVer = await ev(`typeof APP_VERSION_FALLBACK==='string'?APP_VERSION_FALLBACK:'3.113'`);
 await ev(`localStorage.clear(); localStorage.setItem('menu-terms-accepted:${appVer}:v2','yes'); localStorage.setItem('menu-locale-chosen','1'); localStorage.setItem('menu-locale-value','zh-CN');`);
 await send('Page.reload', { ignoreCache: true });
 await sleep(1800);

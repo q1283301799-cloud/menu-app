@@ -32,7 +32,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 ## 2. 构建
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 -VersionCode 133 -VersionName "3.112"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 -VersionCode 134 -VersionName "3.113"
 ```
 
 或双击 `android\build.cmd`。
@@ -77,7 +77,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
   -Keystore "D:\keys\menu-release.jks" `
   -KeyAlias "menu" `
   -VersionCode 131 `
-  -VersionName "3.112"
+  -VersionName "3.113"
 ```
 
 也可以直接传 `-StorePass` / `-KeyPass`，但不建议写在命令历史里。
@@ -127,7 +127,7 @@ npm run dist
 产物：
 
 ```
-dist-desktop\MenuApp-3.112.0-portable-x64.exe
+dist-desktop\MenuApp-3.113.0-portable-x64.exe
 ```
 
 - 应用 ID：`com.dsh.menu.desktop`，便携版单文件，无需安装
