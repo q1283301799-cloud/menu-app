@@ -1935,6 +1935,15 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
       <div class="backup-info" id="snapshotInfo">正在读取自动快照…</div>
     </div>
 
+    <div class="card settings-wide" style="margin-bottom:14px" id="migrationCard">
+      <h4 style="margin-bottom:8px">数据迁移打包（电脑 / 手机通用）</h4>
+      <div class="row" style="margin:0 0 10px">
+        <button class="btn primary" id="migrationExport" style="flex:1" type="button">打包全部数据（.zip）</button>
+        <button class="btn" id="migrationImport" style="flex:0 0 auto" type="button">导入迁移包</button>
+      </div>
+      <div class="backup-info" id="migrationInfo">把全部应用数据（菜品、菜单、库存、做饭历史、备忘、书库、音乐、设置等）连同应用内的图片/视频/字体，以及所有已选择的自定义文件夹内容，打包成一个标准 ZIP；手机和 Windows 电脑版都能识别并互相导入。</div>
+    </div>
+
     <div class="card" style="margin-bottom:14px">
       <h4 style="margin-bottom:8px">数据健康检查</h4>
       <div class="backup-info" id="healthInfo">运行自检可检查书库正文缺失、孤立内容和存储状态。</div>
@@ -7256,7 +7265,8 @@ function updateBackupHistoryUI(){
   const last = list[list.length-1];
   el.textContent = '最近完整备份：' + new Date(last.at).toLocaleString('zh-CN',{hour12:false}) + ' · ' + fmtSize(last.size) + ' · 媒体 ' + (last.media||0) + ' 个' + (last.mediaSkipped ? '（跳过 ' + last.mediaSkipped + '）' : '') + ' · 共 ' + list.length + ' 条记录';
 }
-async function buildFullBackupData(){
+async function buildFullBackupData(opts){
+  opts = opts || {};
   const data = buildBackupData();
   data.type = 'menu-full-backup';
   data.schemaVersion = 4;
@@ -7294,10 +7304,23 @@ async function buildFullBackupData(){
       }
     }catch(e){ log.warn('读取音乐数据失败: ' + m.name); }
   }
+  // 数据迁移包：状态/书库/音乐写入 backup.json，原始媒体与自定义文件夹由原生层直接写入 ZIP。
+  const backupVersion = 'v' + (typeof APP_VERSION_FALLBACK !== 'undefined' ? APP_VERSION_FALLBACK : '0') + '-' + Date.now();
+  if(opts.migration){
+    data.mediaFiles = [];
+    data.photoFiles = [];
+    const emptySummary = { totalRefs:0, included:0, skipped:0, bytes:0, skippedReasons:[], byType:{} };
+    data.mediaSummary = emptySummary;
+    data.photoSummary = JSON.parse(JSON.stringify(emptySummary));
+    data.manifest = { schemaVersion:1, backupVersion, createdAt:data.createdAt, files:[], summary:{ totalRefs:0, included:0, skipped:0, bytes:0, byType:{} } };
+    data.scope = 'state+books+music+photos+memos+all-files';
+    data.migration = { format:'MENU_MIGRATION_ARCHIVE', formatVersion:1 };
+    data.checksum = await sha256Hex(JSON.stringify(data));
+    return data;
+  }
   // BUG-009 + manifest: include original local media files and a stable file manifest.
   data.photoFiles = [];
   data.mediaFiles = [];
-  const backupVersion = 'v' + (typeof APP_VERSION_FALLBACK !== 'undefined' ? APP_VERSION_FALLBACK : '0') + '-' + Date.now();
   const mediaSummary = { totalRefs: 0, included: 0, skipped: 0, bytes: 0, skippedReasons: [], byType:{} };
   const mediaManifest = [];
   const seenMediaNames = new Set();
@@ -7595,7 +7618,8 @@ window.__menuRestoreMediaFiles = restoreBackupMediaFiles;
 window.__menuNormalizeMediaUrls = normalizeMediaStateUrls;
 window.normalizeMediaStateUrls = normalizeMediaStateUrls;
 
-async function applyFullBackup(data){
+async function applyFullBackup(data, opts){
+  opts = opts || {};
   await verifyBackupIntegrity(data);
   pushSnapshot('恢复备份前');
   const snapshotState = JSON.stringify(state);
@@ -7609,7 +7633,7 @@ async function applyFullBackup(data){
     for(const m of (data.musicContent||[])){
       await putMusicData(m.id, base64ToArrayBuffer(m.data), m.name);
     }
-    const mediaList = Array.isArray(data.mediaFiles) ? data.mediaFiles : (Array.isArray(data.photoFiles) ? data.photoFiles : []);
+    const mediaList = opts.mediaAlreadyRestored ? [] : (Array.isArray(data.mediaFiles) ? data.mediaFiles : (Array.isArray(data.photoFiles) ? data.photoFiles : []));
     const mediaInfo = await restoreBackupMediaFiles(mediaList);
     const restoredPhotos = mediaInfo.restored, failedPhotos = mediaInfo.failed, publicRestored = mediaInfo.publicRestored, publicFailed = mediaInfo.publicFailed;
     if(failedPhotos) log.warn('恢复备份时有 ' + failedPhotos + ' 个媒体未能写入应用目录');
@@ -7644,7 +7668,7 @@ async function applyFullBackup(data){
     normalizeMediaStateUrls(new Set(mediaInfo.videoNames || []));
     saveCfg();
     flushSave();
-    toast('恢复完成' + (restoredPhotos ? '，已恢复 ' + restoredPhotos + ' 个媒体' : '') + (publicRestored ? '，公共目录 ' + publicRestored + ' 个' : '') + ((failedPhotos || publicFailed) ? '，' + (failedPhotos + publicFailed) + ' 个需处理' : '') + '，正在重新加载…');
+    toast('恢复完成' + (restoredPhotos ? '，已恢复 ' + restoredPhotos + ' 个媒体' : '') + (opts.mediaAlreadyRestored ? '，已迁移 ' + (opts.restoredFiles || 0) + ' 个文件' : '') + (publicRestored ? '，公共目录 ' + publicRestored + ' 个' : '') + ((failedPhotos || publicFailed) ? '，' + (failedPhotos + publicFailed) + ' 个需处理' : '') + '，正在重新加载…');
     setTimeout(()=>location.reload(), (failedPhotos || publicFailed) ? 2800 : 700);
   }catch(e){
     try{
@@ -7683,6 +7707,135 @@ $('#fullRestoreFile').onchange = async e=>{
     log.error('恢复完整备份失败: ' + (err.message || err));
   }
 };
+
+/* =========================================================
+   数据迁移打包（电脑/手机通用 ZIP：全部数据 + 媒体 + 备忘 + 自定义文件夹）
+   ========================================================= */
+let migrationBusy = false;
+function migrationBridgeReady(){
+  return !!(window.AndroidBridge
+    && typeof AndroidBridge.exportMigrationArchive === 'function'
+    && typeof AndroidBridge.pickMigrationArchive === 'function'
+    && typeof AndroidBridge.commitMigrationArchive === 'function'
+    && typeof AndroidBridge.cancelMigrationArchive === 'function');
+}
+function migrationSetInfo(text){ const el=$('#migrationInfo'); if(el) el.textContent = text; }
+function migrationSetBusy(busy){
+  migrationBusy = !!busy;
+  ['#migrationExport','#migrationImport'].forEach(sel=>{ const b=$(sel); if(b) b.disabled = migrationBusy; });
+}
+function migrationWaitOnce(cbName, timeoutMs, label){
+  return new Promise((resolve, reject)=>{
+    let finished = false;
+    const timer = setTimeout(()=>{
+      if(finished) return; finished = true;
+      try{ delete window[cbName]; }catch(e){ window[cbName] = undefined; }
+      reject(new Error((label || '操作') + '超时，请检查文件是否过大或存储空间不足'));
+    }, timeoutMs);
+    window[cbName] = (...args)=>{
+      if(finished) return; finished = true; clearTimeout(timer);
+      try{ delete window[cbName]; }catch(e){ window[cbName] = undefined; }
+      resolve(args);
+    };
+  });
+}
+function migrationStamp(){
+  const d = new Date(), p = n=>String(n).padStart(2,'0');
+  return d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+}
+function cancelMigrationStaged(token){
+  try{ if(token && window.AndroidBridge && AndroidBridge.cancelMigrationArchive) AndroidBridge.cancelMigrationArchive(token); }catch(e){}
+}
+$('#migrationExport') && ($('#migrationExport').onclick = async ()=>{
+  if(migrationBusy) return;
+  if(!migrationBridgeReady()){
+    toast('当前版本不支持数据迁移打包');
+    migrationSetInfo('当前环境不支持原生 ZIP 打包（请使用最新版 Android APK 或 Windows 桌面版）。');
+    return;
+  }
+  migrationSetBusy(true);
+  try{
+    migrationSetInfo('正在整理全部数据（菜品、菜单、库存、备忘、书库、音乐、设置）…');
+    const data = await buildFullBackupData({ migration:true });
+    const json = JSON.stringify(data);
+    const meta = { appVersion: (typeof APP_VERSION_FALLBACK !== 'undefined' ? APP_VERSION_FALLBACK : '0'), fileName: '菜单数据迁移_' + migrationStamp() + '.zip' };
+    migrationSetInfo('正在扫描应用媒体、默认备忘录和所有自定义文件夹并生成 ZIP（文件较多时需要一点时间）…');
+    const wait = migrationWaitOnce('onMigrationArchiveExported', 8 * 60 * 1000, '打包');
+    AndroidBridge.exportMigrationArchive(json, JSON.stringify(meta));
+    const args = await wait;
+    const res = safeParseJSON((args && args[0]) || '{}', {});
+    if(!res.ok){
+      if(res.cancelled){ migrationSetInfo('已取消保存迁移包'); toast('已取消打包'); return; }
+      throw new Error(res.error || '打包失败');
+    }
+    const c = res.counts || {};
+    let text = '迁移包已生成：' + (res.name || '') + ' · ' + fmtSize(res.size || 0)
+      + ' · 应用媒体 ' + (c.mediaFiles || 0) + ' 个 / 默认备忘 ' + (c.memoFiles || 0) + ' 个 / 自定义文件夹文件 ' + (c.folderFiles || 0) + ' 个（共 ' + (c.totalFiles || 0) + ' 个文件）';
+    if(res.location) text += ' · 位置：' + res.location;
+    if(res.skippedCount) text += ' · 跳过 ' + res.skippedCount + ' 个（' + (res.skipReason || '超出大小或数量限制') + '，详见日志）';
+    migrationSetInfo(text);
+    toast('数据迁移包已生成');
+    log.info('数据迁移包生成: ' + (res.name || '') + ' · ' + fmtSize(res.size || 0) + ' · 共 ' + (c.totalFiles || 0) + ' 个文件' + (res.skippedCount ? '，跳过 ' + res.skippedCount + ' 个' : ''));
+  }catch(e){
+    migrationSetInfo('打包失败：' + (e.message || e));
+    toast('打包失败：' + (e.message || e));
+    log.error('数据迁移打包失败: ' + (e.message || e));
+  }finally{ migrationSetBusy(false); }
+});
+$('#migrationImport') && ($('#migrationImport').onclick = async ()=>{
+  if(migrationBusy) return;
+  if(!migrationBridgeReady()){
+    toast('当前版本不支持数据迁移导入');
+    migrationSetInfo('当前环境不支持原生 ZIP 解包（请使用最新版 Android APK 或 Windows 桌面版）。');
+    return;
+  }
+  migrationSetBusy(true);
+  let token = '';
+  try{
+    migrationSetInfo('请选择 .zip 数据迁移包…');
+    const waitPick = migrationWaitOnce('onMigrationArchivePicked', 5 * 60 * 1000, '读取迁移包');
+    AndroidBridge.pickMigrationArchive();
+    const pickedArgs = await waitPick;
+    const picked = safeParseJSON((pickedArgs && pickedArgs[0]) || '{}', {});
+    const backupJson = (pickedArgs && pickedArgs[1]) || '';
+    if(!picked.ok){
+      if(picked.cancelled){ migrationSetInfo('已取消选择迁移包'); return; }
+      throw new Error(picked.error || '读取迁移包失败');
+    }
+    token = picked.token || '';
+    let data;
+    try{ data = JSON.parse(backupJson || '{}'); }catch(e){ throw new Error('迁移包内的 backup.json 损坏'); }
+    if(!data || data.type !== 'menu-full-backup' || !Array.isArray(data.dishes)) throw new Error('不是有效的数据迁移包（缺少完整备份数据）');
+    await verifyBackupIntegrity(data);
+    const m = picked.manifest || {};
+    const c = m.counts || {};
+    const folderNames = (Array.isArray(m.folders) ? m.folders : []).filter(f=>f && f.files > 0)
+      .map(f=>`${f.name || f.kind}(${f.files})`).slice(0, 12).join('、');
+    const when = m.exportedAt ? new Date(m.exportedAt).toLocaleString('zh-CN', { hour12:false }) : '未知时间';
+    const ok = await confirmDanger(
+      '导入数据迁移包',
+      `迁移包导出于 ${when}（${m.platform === 'desktop' ? 'Windows 桌面版' : 'Android'}，v${m.appVersion || '?'}）。将用其中的全部数据覆盖当前数据，并恢复 ${c.mediaFiles || 0} 个应用媒体、${c.memoFiles || 0} 个默认备忘录文件、${c.folderFiles || 0} 个自定义文件夹文件${folderNames ? '（' + folderNames + '）' : ''}。当前数据会先自动保存一份快照；目标设备已选择的同名自定义文件夹会优先写入，未选择的写入 App 数据目录。确定继续？`,
+      '确认导入'
+    );
+    if(!ok){ cancelMigrationStaged(token); token = ''; migrationSetInfo('已取消导入迁移包'); return; }
+    migrationSetInfo('正在写入迁移文件（媒体、备忘录、自定义文件夹）…');
+    const waitCommit = migrationWaitOnce('onMigrationArchiveCommitted', 8 * 60 * 1000, '恢复迁移文件');
+    AndroidBridge.commitMigrationArchive(token);
+    const commitArgs = await waitCommit;
+    const res = safeParseJSON((commitArgs && commitArgs[0]) || '{}', {});
+    token = '';
+    if(!res.ok) throw new Error(res.error || '写入迁移文件失败');
+    if(Array.isArray(res.errors) && res.errors.length) log.warn('迁移部分文件未写入: ' + res.errors.slice(0, 5).join('；'));
+    const restoredFiles = (res.restoredMedia || 0) + (res.restoredMemos || 0) + (res.restoredFolderFiles || 0);
+    migrationSetInfo('正在应用迁移数据（文件 ' + restoredFiles + ' 个，错误 ' + ((res.errors || []).length) + ' 个）…');
+    await applyFullBackup(data, { mediaAlreadyRestored:true, restoredFiles });
+  }catch(e){
+    if(token) cancelMigrationStaged(token);
+    migrationSetInfo('导入失败：' + (e.message || e));
+    toast('导入失败：' + (e.message || e));
+    log.error('数据迁移导入失败: ' + (e.message || e));
+  }finally{ migrationSetBusy(false); }
+});
 
 async function autoBackup(){
   if(!backupCfg.auto) return;
@@ -12358,7 +12511,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.109';
+const APP_VERSION_FALLBACK = '3.110';
 
 function getAppVersionKey(){
   let version = '';
@@ -12369,6 +12522,10 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.110', date:'2026-12-18', requireReConsent:false, summary:[
+    '新增数据迁移打包：将全部业务数据、应用媒体（图片/视频/音频/文档/PDF书页/字体等）、默认备忘录以及所有已选择的自定义文件夹内容打包为标准 ZIP',
+    'Android 与 Windows 桌面版共用 MENU_MIGRATION_ARCHIVE 格式，可互相识别导入；导入前校验清单、文件大小与 SHA-256 并自动保存当前数据快照，目标设备缺少对应自定义文件夹时自动回退保存到 App 数据目录'
+  ]},
   { version:'3.109', date:'2026-12-18', requireReConsent:false, summary:[
     '精简：彻底移除回收站与菜谱版本历史（入口、状态、备份/同步字段、恢复与清理逻辑），删除菜品/备忘改为确认后永久删除并立即清理媒体文件',
     '界面与桌面适配：统一美化卡片、导航、弹窗与设置面板；Windows 桌面端采用宽屏导航、多列工具卡片、双栏设置面板与居中弹窗布局'
@@ -14166,8 +14323,8 @@ function ensureTermsConsent(){
 })();
 
 </script>
-<script src="/js/menu-modules.js?v=3.109"></script>
-<script src="/js/api-center.js?v=3.109"></script>
+<script src="/js/menu-modules.js?v=3.110"></script>
+<script src="/js/api-center.js?v=3.110"></script>
 <script>
 (function(){
   window.__openMovedTool=function(id){

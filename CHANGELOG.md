@@ -1,5 +1,24 @@
 ﻿# 更新记录
 
+## v3.110 — 2026-12-18
+
+新增手机/电脑通用的数据迁移打包功能：
+
+- 数据设置页新增「数据迁移」卡片：
+  - 「打包全部数据（.zip）」：把完整业务数据（菜品、菜单、三餐/周计划、库存、购物、备忘、书库、音乐、身体记录、饮食事件、做饭历史、设置等）写入 `backup.json`，并把应用媒体目录全部文件（图片/视频/音频/文档/PDF书页/字体/历史迁移文件夹等）、默认备忘录目录全部文件、以及全部已选择的自定义文件夹（备份、导出、视频、图片、备忘、下载、书库、音乐、字体、身体、恢复目录）内容一起打包为标准 ZIP。
+  - 「导入迁移包」：选择手机或电脑导出的迁移 ZIP，先校验格式/清单/路径安全/文件大小与 SHA-256，再由用户确认覆盖，恢复文件后再恢复全部业务数据并自动保存导入前快照。
+- 统一迁移包格式 `MENU_MIGRATION_ARCHIVE`（formatVersion 1）：
+  - `backup.json`：完整备份 JSON（迁移模式下不再把媒体 Base64 塞进 JSON，避免重复膨胀）；
+  - `files/media/...`、`files/memos/...`、`files/folders/<类型>/...`：实际文件内容；
+  - `manifest.json`：版本/平台/导出时间、各类文件数量与字节数、每个文件的路径/大小/SHA-256、自定义文件夹清单、跳过明细。
+  - 自动跳过已有迁移包/临时文件避免递归打包；单文件上限 2GB、总原始大小约 3.8GB、最多 6000 个文件（超限会在 manifest 与界面提示）。
+- Android 原生（`MainActivity.java`）：新增 `exportMigrationArchive / pickMigrationArchive / commitMigrationArchive / cancelMigrationArchive` 桥接；导出优先写入已选「备份」文件夹（SAF），失败或无则写入下载目录 `MenuMigration`；导入用 `ZipInputStream` 安全解压到缓存、校验后写回媒体/默认备忘/自定义文件夹（缺失则回退到 App 数据目录）；`.zip` MIME 识别。
+- Windows 桌面版（`desktop/main.js` + `preload.js`）：新增对应的 4 个桥接与纯 Node 标准 ZIP 读写器（流式 deflate + CRC32 + SHA-256）；导出用系统保存对话框（先写 `.part` 再原子替换），导入选择 ZIP 后安全解压到用户临时目录并校验（含 CRC 与 SHA-256），支持同名自定义文件夹优先写入与回退；修复了 ZIP 中央目录缺少文件名、`writeZipFileEntry` 未返回结果、`archiveName` 写成 `.part`、提交后未回调 JS 等问题。
+- 跨平台验证：Android/Windows 共用标准 ZIP；Java `ZipOutputStream`（模拟 Android 导出）生成的包可被桌面版导入，桌面版导出的包可被 Java `ZipInputStream`（Android 导入 API）完整读取（含中文文件名/嵌套目录/数据描述符）。
+- 测试：新增 `tests/sim-device/migration-test.mjs`（前端迁移 UI、fflate ZIP 往返、取消/非法包/篡改校验和、导入后重启恢复）与 `tests/desktop-migration-native-test.mjs`（桌面原生导出/导入/自定义文件夹/回退/安全校验/Java+Python 交叉验证）；同步升级桌面 EXE 冒烟与 CI 检查。
+- 版本：Android v3.110（versionCode 131）；桌面版 3.110.0
+- 验证结果：CI 检查通过；模拟设备完整流程通过（迁移专项 15/15，压力测试 14/14）；桌面原生迁移测试 25/25（含 Java/Python 跨平台 ZIP 交叉校验）；打包后的 EXE 冒烟测试 14/14 通过（桌面宽屏排版、设置页迁移卡片、迁移桥接方法齐全）。
+
 ## v3.109 — 2026-12-18
 
 功能精简 + 页面美化 + Windows 桌面排版适配：

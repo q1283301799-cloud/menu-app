@@ -39,13 +39,29 @@ packing, media URL normalization, recipe/tag/cook-wall/diary/trash/version-histo
 appearance image wall (dish + background), permanent delete and native bridge cleanup.
 Report: `artifacts/bugfix-report.json`.
 
-## Stress test (v3.109)
+## Migration test (v3.110)
+
+`migration-test.mjs` (run automatically last by `run-sim-tests.ps1`) uses an in-page fflate-backed
+`AndroidBridge` mock to test the data-migration UI, `buildFullBackupData({migration:true})`,
+ZIP contents/manifest, checksum verification, cancel/invalid/tampered archive handling, and full
+state restoration after the automatic reload. Report: `artifacts/migration-report.json`.
+
+Native desktop ZIP logic is tested separately in Node with the production block extracted from
+`desktop/main.js`, plus Java `ZipOutputStream`/`ZipInputStream` and Python `zipfile` cross-checks:
+
+```powershell
+node tests\desktop-migration-native-test.mjs
+```
+
+Report: `artifacts/desktop-migration-report.json`.
+
+## Stress test (v3.109/v3.110)
 
 The runner also executes `stress-test.mjs` covering desktop layout, large datasets,
 rapid navigation/settings switching, responsive overflow checks and restart-level migration.
 Report: `artifacts/stress-report.json`.
 
-## Packaged desktop EXE smoke (v3.109)
+## Packaged desktop EXE smoke (v3.110)
 
 With the portable EXE running with `--remote-debugging-port=9333`, run:
 
@@ -53,6 +69,7 @@ With the portable EXE running with `--remote-debugging-port=9333`, run:
 node tests\desktop-smoke.mjs 9333 tests\sim-device\artifacts
 ```
 
-Checks the 3.109 (130) desktop bridge, single-row navigation, wide-screen tools/settings
-two-column layouts, removal of trash/version history, rapid view switching and memo bridge.
+Checks the 3.110 (131) desktop bridge, data-migration bridge/UI card, single-row navigation,
+wide-screen tools/settings two-column layouts, removal of trash/version history, rapid view
+switching and memo bridge.
 Report: `artifacts/desktop-smoke-report.json` and `desktop-exe-*.png` screenshots.

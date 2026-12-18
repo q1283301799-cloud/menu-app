@@ -1,4 +1,4 @@
-// Smoke test for packaged MenuApp desktop EXE over CDP (v3.109).
+// Smoke test for packaged MenuApp desktop EXE over CDP (v3.110).
 // Usage: node desktop-smoke.mjs <cdp-port> <artifact-dir>
 import fs from 'node:fs';
 import path from 'node:path';
@@ -44,7 +44,7 @@ const res = await ev(`(()=>{
   const navRows=new Set(btns.map(b=>Math.round(b.getBoundingClientRect().top))).size;
   return {
     viewport:{ w:window.innerWidth, h:window.innerHeight, dpr:window.devicePixelRatio },
-    bridge: (()=>{ try{ return { isDesktop:AndroidBridge.isDesktop, version:AndroidBridge.getAppVersion(), code:AndroidBridge.getAppVersionCode && AndroidBridge.getAppVersionCode(), abi:AndroidBridge.getDeviceAbi(), hasPickImage:typeof AndroidBridge.pickImage, hasSaveFileEx:typeof AndroidBridge.saveFileEx, hasTrashBridge:typeof AndroidBridge.restoreTrash }; }catch(e){ return { err:String(e) }; } })(),
+    bridge: (()=>{ try{ return { isDesktop:AndroidBridge.isDesktop, version:AndroidBridge.getAppVersion(), code:AndroidBridge.getAppVersionCode && AndroidBridge.getAppVersionCode(), abi:AndroidBridge.getDeviceAbi(), hasPickImage:typeof AndroidBridge.pickImage, hasSaveFileEx:typeof AndroidBridge.saveFileEx, hasTrashBridge:typeof AndroidBridge.restoreTrash, hasExportMigration:typeof AndroidBridge.exportMigrationArchive, hasPickMigration:typeof AndroidBridge.pickMigrationArchive, hasCommitMigration:typeof AndroidBridge.commitMigrationArchive, hasCancelMigration:typeof AndroidBridge.cancelMigrationArchive }; }catch(e){ return { err:String(e) }; } })(),
     hardware: (()=>{ try{ return JSON.parse(AndroidBridge.getHardwareInfo()); }catch(e){ return { err:String(e) }; } })(),
     locale: (()=>{ try{ return JSON.parse(AndroidBridge.getLocaleState()); }catch(e){ return { err:String(e) }; } })(),
     nav: { count:btns.length, views:btns.map(b=>b.dataset.view), hasDiary:!!seg.querySelector('[data-view="diary"]'), rows:navRows },
@@ -52,7 +52,7 @@ const res = await ev(`(()=>{
     layout: { wrapW:Math.round(wrap.width), wrapMax:getComputedStyle(document.querySelector('.wrap')).maxWidth, overflow:document.documentElement.scrollWidth-window.innerWidth }
   };
 })()`);
-check('desktop bridge injected with version 3.109 (130)', res.bridge && res.bridge.isDesktop === true && res.bridge.version === '3.109 (130) Desktop' && res.bridge.abi === 'win32-x64' && res.bridge.hasPickImage === 'function' && res.bridge.hasSaveFileEx === 'function', res.bridge);
+check('desktop bridge injected with version 3.110 (131)', res.bridge && res.bridge.isDesktop === true && res.bridge.version === '3.110 (131) Desktop' && res.bridge.abi === 'win32-x64' && res.bridge.hasPickImage === 'function' && res.bridge.hasSaveFileEx === 'function' && res.bridge.hasExportMigration === 'function' && res.bridge.hasPickMigration === 'function' && res.bridge.hasCommitMigration === 'function' && res.bridge.hasCancelMigration === 'function', res.bridge);
 check('hardware info reports Windows desktop', res.hardware && res.hardware.ok && /Windows/.test(res.hardware.system || '') && /Desktop/.test(res.hardware.appVersion || ''), res.hardware);
 check('locale state readable', res.locale && Array.isArray(res.locale.system) && !res.locale.err, res.locale);
 check('8 nav tabs without diary', res.nav && res.nav.count === 8 && !res.nav.hasDiary && res.nav.views.includes('tools'), res.nav);
@@ -66,8 +66,9 @@ check('desktop tools view is 2-column grid', toolsLayout && toolsLayout.display 
 await shot('desktop-exe-tools');
 
 await ev(`openSettings('data')`); await sleep(350);
-const settingsLayout = await ev(`(()=>{ const panel=document.querySelector('#settingsOverlay .settings-panel'); const r=panel.getBoundingClientRect(); const sec=document.querySelector('#settingsDataHost section'); const st=getComputedStyle(sec); return { panelW:Math.round(r.width), display:st.display, cols:st.gridTemplateColumns.split(' ').filter(Boolean).length, cards:sec.children.length, overflow:document.documentElement.scrollWidth-window.innerWidth }; })()`);
+const settingsLayout = await ev(`(()=>{ const panel=document.querySelector('#settingsOverlay .settings-panel'); const r=panel.getBoundingClientRect(); const sec=document.querySelector('#settingsDataHost section'); const st=getComputedStyle(sec); const mig=document.querySelector('#migrationCard'); return { panelW:Math.round(r.width), display:st.display, cols:st.gridTemplateColumns.split(' ').filter(Boolean).length, cards:sec.children.length, hasMigrationCard:!!mig && mig.className.includes('settings-wide') && !!document.querySelector('#migrationExport') && !!document.querySelector('#migrationImport'), overflow:document.documentElement.scrollWidth-window.innerWidth }; })()`);
 check('desktop settings modal is centered 2-column panel', settingsLayout && settingsLayout.panelW >= 850 && settingsLayout.panelW <= 1140 && settingsLayout.display === 'grid' && settingsLayout.cols === 2 && settingsLayout.cards >= 8 && settingsLayout.overflow <= 1, settingsLayout);
+check('desktop data settings shows data-migration card', settingsLayout && settingsLayout.hasMigrationCard === true, settingsLayout);
 await shot('desktop-exe-settings-data');
 await ev(`document.querySelector('#settingsTabs [data-settings-tab="appearance"]').click()`); await sleep(300);
 const wall = await ev(`(()=>{ const oldD=state.dishes, oldBg=appCfg.bg; try{ state.dishes=[{id:'s1',name:'冒烟菜',images:['data:image/svg+xml;base64,AA==']}]; appCfg.bg={image:'data:image/svg+xml;base64,BB=='}; renderImageWall(); return { items:collectWallImages().map(x=>x.type), status:document.querySelector('#imageWallStatus')?.textContent||'', wallVisible:!!document.querySelector('#imageWall')?.offsetParent }; } finally { state.dishes=oldD; appCfg.bg=oldBg; renderImageWall(); } })()`);
@@ -80,7 +81,7 @@ const storm = await ev(`(async()=>{ const views=['lib','rand','plan','week','sho
 check('rapid UI switching in packaged app completes', storm && storm.n === 64 && storm.modalOpen === false, storm);
 
 // memo bridge permanent delete
-const memo = await ev(`(()=>{ try{ const r=JSON.parse(AndroidBridge.saveMemo('desktop-smoke-3109','desktop smoke 3109')); if(r.ok && AndroidBridge.deleteMemo) AndroidBridge.deleteMemo(r.uri||'', r.path||'', r.name||''); return r; }catch(e){ return { err:String(e) }; } })()`);
+const memo = await ev(`(()=>{ try{ const r=JSON.parse(AndroidBridge.saveMemo('desktop-smoke-3110','desktop smoke 3110')); if(r.ok && AndroidBridge.deleteMemo) AndroidBridge.deleteMemo(r.uri||'', r.path||'', r.name||''); return r; }catch(e){ return { err:String(e) }; } })()`);
 check('memo save/delete bridge works in packaged app', memo && memo.ok === true && /备忘录目录/.test(memo.location || ''), memo);
 
 const fatal = errors.filter(e => !/mojo|net::ERR|ERR_/i.test(e));

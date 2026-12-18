@@ -131,8 +131,8 @@ def check_desktop():
     else:
         try:
             pkg = json.load(open(pkg_path, encoding='utf-8'))
-            if pkg.get('version') != '3.109.0':
-                problems.append('desktop version != 3.109.0')
+            if pkg.get('version') != '3.110.0':
+                problems.append('desktop version != 3.110.0')
             bld = pkg.get('build') or {}
             if bld.get('appId') != 'com.dsh.menu.desktop':
                 problems.append('appId mismatch')
@@ -156,7 +156,20 @@ def check_desktop():
     preload = os.path.join(base, 'preload.js')
     if os.path.exists(preload) and 'isDesktop: true' not in open(preload, encoding='utf-8').read():
         problems.append('preload missing isDesktop')
-    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.109.0')
+    main_js_path = os.path.join(base, 'main.js')
+    main_js = open(main_js_path, encoding='utf-8').read() if os.path.exists(main_js_path) else ''
+    preload_src = open(preload, encoding='utf-8').read() if os.path.exists(preload) else ''
+    for need in ('export-migration-archive', 'pick-migration-archive', 'commit-migration-archive', 'cancel-migration-archive', 'MENU_MIGRATION_ARCHIVE'):
+        if need not in main_js:
+            problems.append('desktop migration missing ' + need)
+    for need in ('exportMigrationArchive', 'pickMigrationArchive', 'commitMigrationArchive', 'cancelMigrationArchive'):
+        if need not in preload_src:
+            problems.append('preload migration missing ' + need)
+    index_path = os.path.join(ASSETS, 'index.html')
+    index_src = open(index_path, encoding='utf-8').read() if os.path.exists(index_path) else ''
+    if 'id="migrationCard"' not in index_src or 'MENU_MIGRATION_ARCHIVE' not in index_src:
+        problems.append('frontend migration UI/format missing')
+    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.110.0')
 
 
 if __name__ == '__main__':

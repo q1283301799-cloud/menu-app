@@ -52,7 +52,7 @@ await send('Page.enable');
 await setViewport(1280, 900, false);
 await send('Page.navigate', { url: base + '/?stress=' + Date.now() });
 await sleep(900);
-await ev(`localStorage.clear(); localStorage.setItem('menu-terms-accepted:3.109:v2','yes'); localStorage.setItem('menu-locale-chosen','1'); localStorage.setItem('menu-locale-value','zh-CN');`);
+await ev(`localStorage.clear(); localStorage.setItem('menu-terms-accepted:3.110:v2','yes'); localStorage.setItem('menu-locale-chosen','1'); localStorage.setItem('menu-locale-value','zh-CN');`);
 await send('Page.reload', { ignoreCache: true });
 await sleep(1800);
 if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#termsGate').hidden`)) {

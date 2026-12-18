@@ -63,6 +63,10 @@ window.AndroidBridge = {
   restoreMediaFile: (folder, name, base64) => sync('restore-media-file', folder, name, base64),
   restoreImageFile: (name, base64) => sync('restore-image-file', name, base64),
   saveRestoreFile: (relativePath, base64) => sync('save-restore-file', relativePath, base64),
+  exportMigrationArchive: (backupJson, metaJson) => invoke('export-migration-archive', backupJson, metaJson),
+  pickMigrationArchive: () => invoke('pick-migration-archive'),
+  commitMigrationArchive: (token) => invoke('commit-migration-archive', token),
+  cancelMigrationArchive: (token) => invoke('cancel-migration-archive', token),
 
   /* ---------- memo bridge ---------- */
   saveMemo: (name, content) => sync('save-memo', name, content),

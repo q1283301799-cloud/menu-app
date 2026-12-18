@@ -173,3 +173,13 @@
 - 删除行为改为永久删除：菜品删除确认后调用 `cleanupDishMedia` 清理未被引用的本机图片/视频并从所有菜单移除；备忘删除确认后先调用原生 `deleteMemo`，失败则保留记录并提示，成功后再移除本地记录。
 - 旧数据/旧备份兼容：`migrateAndValidate` 不再输出 `trash/dishVersions`，旧字段自动丢弃；备份与恢复流程不再读写这些字段。
 - 桌面排版：新增 `@media (min-width:900px)` 响应式布局规则与设置面板 `settings-wide` 跨列标记；桌面端 1260px 容器、单行吸顶导航、工具双列、三餐三列、设置居中大面板与分栏面板。
+
+## 16. v3.110 数据迁移打包（手机/电脑通用 ZIP）
+
+- 新增前端数据设置「数据迁移」卡片：`#migrationCard`、`#migrationExport`、`#migrationImport`、`#migrationInfo`；`buildFullBackupData({migration:true})` 生成不含媒体 Base64 的完整 `backup.json`（`migration.format = MENU_MIGRATION_ARCHIVE`，仍带 checksum），`applyFullBackup(data,{mediaAlreadyRestored:true,restoredFiles})` 在原生文件恢复后应用业务数据。
+- 统一 ZIP 结构：`backup.json` + `files/media/...` + `files/memos/...` + `files/folders/<kind>/...` + `manifest.json`（`magic/formatVersion/appVersion/versionCode/platform/exportedAt/archiveName/backupFile/counts/folders/skipped/files[path,size,sha256]`）；`kind` 覆盖 backup/export/video/image/memo/download/books/music/font/body/restore。
+- AndroidBridge 新方法：`exportMigrationArchive(backupJson, metaJson)` → `onMigrationArchiveExported`；`pickMigrationArchive()` → `onMigrationArchivePicked(summaryJson, backupJson)`；`commitMigrationArchive(token)` → `onMigrationArchiveCommitted(resultJson)`；`cancelMigrationArchive(token)`。Android 与桌面 `preload.js` 均实现同名方法。
+- Android 原生：`ZipOutputStream` 导出到备份 SAF 目录或 `Download/MenuMigration`（MediaStore Q+ / 外部下载旧版）；`ZipInputStream` 解压到缓存，校验 `manifest.json`、`backup.json`、路径安全、清单完整性、文件大小与 SHA-256；提交时覆盖写回应用媒体、默认备忘录与自定义文件夹，目标未配置对应文件夹时回退 `media/migrated-folders/<kind>`（memo 回退默认 memoDir）；清理过期暂存目录。
+- Windows 桌面原生：Node + zlib 实现标准 ZIP 写入/读取（数据描述符、UTF-8 文件名、CRC32、SHA-256）；保存对话框先写 `.part` 再替换；打开对话框解压到 `userData/temp/migration-import-<token>`，拒绝 ZIP64/未知路径/重复清单/清单外文件/越界路径；提交后通过 `notifyJs('onMigrationArchiveCommitted', ...)` 通知前端并清理暂存。
+- 上限：导出单文件 2GB / 总原始约 3.8GB / 6000 文件；导入 Android 解压上限 6GB、桌面 8GB、最多 10000 项；超过上限跳过并在 manifest `skipped`（最多列 300 条）与界面提示。
+- 测试：`tests/sim-device/migration-test.mjs`（15 项）、`tests/desktop-migration-native-test.mjs`（25 项，含 Java ZipOutputStream/ZipInputStream 与 Python zipfile 交叉验证）。

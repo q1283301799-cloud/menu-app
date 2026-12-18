@@ -115,3 +115,18 @@ WebView 设置 → 数据 → 跨设备恢复选项：
 - `tests/sim-device/sim-test.mjs`：23 项通过
 - `tests/sim-device/bugfix-regression.mjs`：18 项通过（含 manifest、媒体打包、恢复接口静态检查）
 - `scripts/selfcheck.ps1`：通过
+
+## 6. 数据迁移打包（v3.110 新增）
+
+「完整备份（JSON）」与「数据迁移（ZIP）」是两套互补能力：
+
+- 完整备份 JSON：单文件，媒体以 Base64 内嵌（受单文件 12MB/总量 80MB 限制），适合小体量云端/WebDAV 备份。
+- 数据迁移 ZIP：标准 ZIP，业务数据在 `backup.json`（不含媒体 Base64），所有文件以原始字节存放在：
+  - `files/media/...`：应用媒体根目录全部文件（图片/视频/音频/文档/PDF书页/字体/迁移文件夹等）；
+  - `files/memos/...`：默认备忘录目录；
+  - `files/folders/<kind>/...`：所有已选择的自定义文件夹（`backup/export/video/image/memo/download/books/music/font/body/restore`）。
+  - `manifest.json`：`MENU_MIGRATION_ARCHIVE`、formatVersion 1、导出平台/版本/时间、`counts`、`folders`、`skipped`、`files[{path,size,sha256}]`。
+- 上限：导出单文件 2GB、总原始约 3.8GB、6000 个文件（跳过超限项并写入 `skipped`）；自动跳过已有迁移包/临时文件避免递归打包。
+- 导入：原生选择 ZIP → 解压到缓存/临时暂存并校验路径安全、清单完整性、文件大小与 SHA-256 → 前端二次确认 + `verifyBackupIntegrity` 校验 `backup.json` 校验和 → 原生写回媒体/默认备忘/自定义文件夹（目标设备无对应自定义文件夹时：memo 写默认备忘录目录，其余写 `media/migrated-folders/<kind>`）→ `applyFullBackup(data,{mediaAlreadyRestored:true})` 应用业务数据并自动保存快照。
+- 互认：Android 与 Windows 共用标准 ZIP（UTF-8 文件名、deflate、数据描述符），可双向导入；不兼容 ZIP64、加密 ZIP 或分卷 ZIP。
+- 失败清理：Android 取消/失败删除缓存暂存；桌面取消/提交/超时清理 `userData/temp/migration-import-<token>`，超过 2 小时的旧暂存自动清理。

@@ -151,7 +151,12 @@ ok('restaurant screen starts', (await evalJs(`window.__potatoState()?.screen`)) 
 const shardsBefore = await evalJs(`JSON.parse(localStorage.getItem('menu-potato-save-v2')||'{}').shards`);
 await canvasClick(225, 405); await sleep(150); // gun mode
 await canvasClick(285, 110); await sleep(350); // shoot first customer
-const shardsAfter = await evalJs(`JSON.parse(localStorage.getItem('menu-potato-save-v2')||'{}').shards`);
+let shardsAfter = await evalJs(`JSON.parse(localStorage.getItem('menu-potato-save-v2')||'{}').shards`);
+if (Number(shardsAfter) <= Number(shardsBefore)) {
+  // First customer may randomly be the special "辽源" one that cannot be shot; try the second slot.
+  await canvasClick(285, 166); await sleep(350);
+  shardsAfter = await evalJs(`JSON.parse(localStorage.getItem('menu-potato-save-v2')||'{}').shards`);
+}
 ok('gun shoot drops shards', Number(shardsAfter) > Number(shardsBefore), `${shardsBefore} -> ${shardsAfter}`);
 ok('gun haptic called', await evalJs(`!!window.__lastVibrate`));
 await canvasClick(135, 405); await sleep(250); // recipe panel

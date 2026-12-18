@@ -4,7 +4,18 @@
 
 ## 当前仓库内保留的发布物
 
-### v3.109（versionCode 130，已发布，GitHub Releases 资产）
+### v3.110（versionCode 131，已发布，GitHub Releases 资产）
+
+| 文件 | 适用平台 | 大小（字节） | SHA-256 |
+|---|---|---:|---|
+| `menu-v3.110-arm64.apk` | 现代 Android（arm64-v8a） | 8,894,685 | `b5e08ec9638fe970fb7460adeee6844eb6e4efd9440edb551253d793d3adcadf` |
+| `menu-v3.110-armv7.apk` | 32 位老设备（armeabi-v7a） | 8,108,255 | `510198bf4805c6c6ea6cf679c8087ae5f01cf78a17713b6dedb18546673ed6e4` |
+| `menu-v3.110-universal.apk` | 兼容备用 | 14,317,866 | `8c7c596b6195b62a579c7e423c1663511cf8dc5a4bbe4e39862c42e3e92c7b16` |
+| `MenuApp-3.110.0-portable-x64.exe` | Windows 10/11 x64 便携版 | 112,811,301 | `6556e08e7596b843a63961b0e7644a6770e6e55169cb8852031ab2b0dab1abc4` |
+
+> v3.110 的 APK 与 EXE 作为 GitHub Releases 资产发布，不提交进 Git 仓库以控制仓库体积。主要变化：新增手机/电脑通用数据迁移打包与导入功能（标准 ZIP，包含全部业务数据、应用媒体、默认备忘录与全部已选择自定义文件夹）。
+
+### v3.109（versionCode 130，历史版本）
 
 | 文件 | 适用平台 | 大小（字节） | SHA-256 |
 |---|---|---:|---|
@@ -42,8 +53,8 @@
 | `menu-v3.104-armv7.apk` | 32 位老设备（armeabi-v7a） | 8,104,159 | `239e41d81427d3682813549242b8e09857f4755ff7a376537c9ebdfdb084ded1` |
 | `menu-v3.104-universal.apk` | 兼容备用 | 14,313,770 | `ae4009f85416037fad49fc133c11b53c8b5967c86eb61c708a534d5c1e338486` |
 
-- 当前源码版本为 **v3.109**（Android versionCode 130；桌面版 3.109.0）：移除回收站与菜谱版本历史，页面美化并新增 Windows 桌面排版；详见 `CHANGELOG.md`
-- 桌面版：`MenuApp-3.109.0-portable-x64.exe`（Windows 10/11 x64 便携版，数据保存于用户目录）
+- 当前源码版本为 **v3.110**（Android versionCode 131；桌面版 3.110.0）：新增数据迁移打包/导入；详见 `CHANGELOG.md`
+- 桌面版：`MenuApp-3.110.0-portable-x64.exe`（Windows 10/11 x64 便携版，数据保存于用户目录）
 - 校验：`sha256sum -c SHA256SUMS.txt`（Windows 可用 `certutil -hashfile <文件> SHA256` 对照）
 - 源码压缩包不包含本目录下的 APK、音乐包与测试产物；音乐包不再随仓库分发
 - 已清理 v3.85 旧 APK、音乐包与测试截图/报告；历史版本请到 GitHub Releases 下载

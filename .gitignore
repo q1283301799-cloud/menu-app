@@ -42,5 +42,6 @@ node_modules/
 # Generated test artifacts
 tests/sim-device/artifacts/*.png
 tests/sim-device/artifacts/*.json
+tests/sim-device/artifacts/*.zip
 
 dist-desktop/
