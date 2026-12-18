@@ -86,6 +86,13 @@ window.AndroidBridge = {
   setKeepScreenOn: () => {},
   vibrate: () => {},
 
+  /* ---------- v3.114 reminders & widget ---------- */
+  scheduleReminder: (json) => { ipcRenderer.send('reminder-schedule', String(json || '')); },
+  cancelAllReminders: () => { ipcRenderer.send('reminder-cancel-all'); },
+  requestNotificationPermission: () => { return true; },
+  testReminderNotification: (title, body) => { ipcRenderer.send('reminder-test', String(title || ''), String(body || '')); },
+  updateWidget: () => {},
+
   /* ---------- speech & sound (web fallbacks) ---------- */
   speakText: (text) => {
     try {

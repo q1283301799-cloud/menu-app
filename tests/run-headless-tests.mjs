@@ -101,6 +101,7 @@ const scripts = [
   ['stress-test.mjs', '压力/暴力测试'],
   ['migration-test.mjs', '数据迁移专项'],
   ['v3113-features.mjs', 'v3.113 新功能（日记/成果墙/手机跳转）'],
+  ['v3114-features.mjs', 'v3.114 新功能（智能周菜单/提醒/账本/导入导出/宴客时间线）'],
   ['ui-audit.mjs', 'UI/排版/无障碍审计']
 ];
 let failed = null;

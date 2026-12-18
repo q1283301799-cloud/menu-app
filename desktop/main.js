@@ -3,7 +3,7 @@
  * AndroidBridge-compatible desktop bridge used by the frontend. */
 'use strict';
 
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, session, screen, net } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, session, screen, net, Notification, Tray, nativeImage } = require('electron');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -12,8 +12,8 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { spawnSync } = require('child_process');
 
-const APP_VERSION = '3.113';
-const VERSION_CODE = '134';
+const APP_VERSION = '3.114';
+const VERSION_CODE = '135';
 const APP_ID = 'com.dsh.menu.desktop';
 
 let localOrigin = '';
@@ -1366,6 +1366,65 @@ async function handleAsync(action, args) {
   }
 }
 
+
+/* ---------- v3.114 system reminders ---------- */
+const desktopReminders = new Map();
+function clearDesktopReminder(id) {
+  const t = desktopReminders.get(id);
+  if (t && t.timer) clearTimeout(t.timer);
+  desktopReminders.delete(id);
+}
+function scheduleDesktopReminder(raw) {
+  try {
+    const r = JSON.parse(String(raw || '{}'));
+    if (!r || !r.id || !r.title) return;
+    clearDesktopReminder(r.id);
+    if (r.enabled === false) return;
+    const repeat = r.repeat || 'once';
+    let at = Number(r.at) || 0;
+    if (at <= 0) return;
+    if (repeat !== 'once' && at < Date.now() - 1000) {
+      const step = repeat === 'weekly' ? 7 * 86400000 : 86400000;
+      while (at < Date.now()) at += step;
+    }
+    const arm = () => {
+      const delay = at - Date.now();
+      if (delay <= 0) return;
+      const wait = Math.min(delay, 2147483000);
+      const timer = setTimeout(() => {
+        if (wait < delay) { arm(); return; }
+        try {
+          if (Notification.isSupported()) {
+            new Notification({ title: r.title, body: r.body || ('菜单提醒：' + r.title), silent: false }).show();
+          }
+        } catch (_) { }
+        if (repeat !== 'once') {
+          const step = repeat === 'weekly' ? 7 * 86400000 : 86400000;
+          let next = at + step;
+          while (next <= Date.now()) next += step;
+          r.at = next;
+          scheduleDesktopReminder(JSON.stringify(r));
+        } else {
+          desktopReminders.delete(r.id);
+        }
+      }, wait);
+      desktopReminders.set(r.id, { timer, data: r });
+    };
+    arm();
+  } catch (_) { }
+}
+function registerReminderIpc() {
+  ipcMain.on('reminder-cancel-all', () => {
+    for (const id of Array.from(desktopReminders.keys())) clearDesktopReminder(id);
+  });
+  ipcMain.on('reminder-schedule', (_event, raw) => { scheduleDesktopReminder(raw); });
+  ipcMain.on('reminder-test', (_event, title, body) => {
+    try {
+      if (Notification.isSupported()) new Notification({ title: title || '菜单提醒', body: body || '通知测试' }).show();
+    } catch (_) { }
+  });
+}
+
 function registerIpc() {
   ipcMain.on('bridge-sync', (event, action, args) => {
     try {
@@ -1384,6 +1443,7 @@ function registerIpc() {
     try { return await handleAsync(String(action || ''), Array.isArray(args) ? args : []); }
     catch (e) { return { ok: false, error: e.message || String(e) }; }
   });
+  registerReminderIpc();
   ipcMain.on('bridge-clear-cache', async () => {
     const before = JSON.stringify(memoryInfo());
     try { await session.defaultSession.clearCache(); } catch (_) { }

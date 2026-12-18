@@ -45,3 +45,6 @@ tests/sim-device/artifacts/*.json
 tests/sim-device/artifacts/*.zip
 
 dist-desktop/
+
+# Local Electron runtime zip
+desktop/electron-win.zip

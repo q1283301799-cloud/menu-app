@@ -1767,6 +1767,37 @@ public class MainActivity extends Activity {
 
     public class Bridge {
         @JavascriptInterface
+        public void scheduleReminder(final String json) {
+            try { ReminderScheduler.schedule(MainActivity.this, json); } catch (Throwable ignored) { }
+        }
+
+        @JavascriptInterface
+        public void cancelAllReminders() {
+            try { ReminderScheduler.cancelAll(MainActivity.this); } catch (Throwable ignored) { }
+        }
+
+        @JavascriptInterface
+        public void requestNotificationPermission() {
+            runOnUiThread(new Runnable() {
+                public void run() { requestNotificationPermissionIfNeeded(); }
+            });
+        }
+
+        @JavascriptInterface
+        public void testReminderNotification(final String title, final String body) {
+            try { ReminderScheduler.showNotification(MainActivity.this, "test_" + System.currentTimeMillis(), title, body); } catch (Throwable ignored) { }
+        }
+
+        @JavascriptInterface
+        public void updateWidget(final String json) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try { MenuWidgetProvider.updateAll(MainActivity.this, json); } catch (Throwable ignored) { }
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void saveFile(final String name, final String base64) {
             String safe = (name == null || name.trim().isEmpty())
                     ? "menu_" + UUID.randomUUID().toString().substring(0, 8) + ".json"
@@ -2955,7 +2986,7 @@ public class MainActivity extends Activity {
             new Thread(new Runnable() {
                 public void run() {
                     try {
-                        java.net.HttpURLConnection c = openChecked(url, false, 9000, 12000, "MenuApp/3.113 (Android)", "application/json", "不允许的外部服务地址");
+                        java.net.HttpURLConnection c = openChecked(url, false, 9000, 12000, "MenuApp/3.114 (Android)", "application/json", "不允许的外部服务地址");
                         int code = c.getResponseCode();
                         java.io.InputStream is = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
                         java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();

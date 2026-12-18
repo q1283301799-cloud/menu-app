@@ -1136,6 +1136,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
     <div class="chips" id="catChips"></div>
     <div class="chips" style="margin-top:-8px">
       <button class="chip fav-chip" id="favChip">★ 只看收藏</button>
+      <button class="chip" id="familyChip">👨‍👩‍👧 全家都能吃</button>
     </div>
     <div class="filter-row">
       <select id="filterTime" aria-label="按耗时筛选">
@@ -3106,6 +3107,9 @@ const DEF = {
   pantry:[],
   cookHistory:[],
   profiles:[],
+  reminders:[],
+  expenses:[],
+  banquets:[],
   shop:{ budget:0, prices:{} }
 };
 
@@ -3296,6 +3300,9 @@ function migrateAndValidate(raw){
     pantry: [],
     cookHistory: [],
     profiles: [],
+    reminders: [],
+    expenses: [],
+    banquets: [],
     shop: { budget:0, prices:{} }
   };
 
@@ -3457,8 +3464,68 @@ function migrateAndValidate(raw){
         if(n && Number.isFinite(v) && v >= 0 && v <= 1000000) out.shop.prices[n] = Math.round(v*100)/100;
       });
     }
+    if(Array.isArray(data.shop.custom)){
+      const seenC = new Set();
+      out.shop.custom = [];
+      data.shop.custom.forEach(it=>{
+        if(!it || typeof it !== 'object') return;
+        const name = sanitizeString(it.name || '', 50).trim();
+        if(!name || seenC.has(name)) return;
+        seenC.add(name);
+        out.shop.custom.push({ id: sanitizeString(it.id || '', 50) || uid(), name, amount: sanitizeString(it.amount || '', 30).trim() });
+      });
+      out.shop.custom = out.shop.custom.slice(0, 200);
+    }
+    if(Array.isArray(data.shop.recurring)){
+      out.shop.recurring = [...new Set(data.shop.recurring.map(x=>sanitizeString(x, 50).trim()).filter(Boolean))].slice(0, 100);
+    }
   }
 
+  if(Array.isArray(data.reminders)){
+    const seenR = new Set();
+    data.reminders.forEach(r=>{
+      if(!r || typeof r !== 'object') return;
+      const title = sanitizeString(r.title || '', 80).trim();
+      const at = Number(r.at);
+      if(!title || !Number.isFinite(at) || at <= 0) return;
+      let id = sanitizeString(r.id || '', 50).replace(/[^a-zA-Z0-9_-]/g,'') || uid();
+      if(seenR.has(id)) id = uid();
+      seenR.add(id);
+      out.reminders.push({ id, title, at, repeat: ['once','daily','weekly'].includes(r.repeat) ? r.repeat : 'once', enabled: r.enabled !== false });
+    });
+    out.reminders = out.reminders.slice(0, 200);
+  }
+  if(Array.isArray(data.expenses)){
+    data.expenses.forEach(e=>{
+      if(!e || typeof e !== 'object') return;
+      const amount = Number(e.amount);
+      if(!Number.isFinite(amount) || amount <= 0) return;
+      out.expenses.push({
+        id: sanitizeString(e.id || '', 50) || uid(),
+        date: /^\d{4}-\d{2}-\d{2}$/.test(e.date || '') ? e.date : TimeUtil.today(),
+        amount: Math.round(Math.min(amount, 1000000) * 100) / 100,
+        category: sanitizeString(e.category || '食材', 20) || '食材',
+        note: sanitizeString(e.note || '', 80)
+      });
+    });
+    out.expenses = out.expenses.slice(-5000);
+  }
+  if(Array.isArray(data.banquets)){
+    data.banquets.forEach(b=>{
+      if(!b || typeof b !== 'object') return;
+      const name = sanitizeString(b.name || '', 60).trim();
+      if(!name || !/^\d{4}-\d{2}-\d{2}$/.test(b.date || '')) return;
+      out.banquets.push({
+        id: sanitizeString(b.id || '', 50) || uid(),
+        name,
+        date: b.date,
+        time: /^\d{2}:\d{2}$/.test(b.time || '') ? b.time : '18:00',
+        dishIds: Array.isArray(b.dishIds) ? b.dishIds.filter(id=>validIds.has(id)).slice(0,20) : [],
+        createdAt: Number.isFinite(Number(b.createdAt)) ? Number(b.createdAt) : Date.now()
+      });
+    });
+    out.banquets = out.banquets.slice(-100);
+  }
   out.body = validateBody(data.body);
   out.dietEvents = Array.isArray(data.dietEvents) ? data.dietEvents.slice(-2000) : [];
   out.sync = data.sync && typeof data.sync === 'object' ? data.sync : { deviceId:'', tombstones:[] };
@@ -4555,6 +4622,7 @@ window.onAndroidBack = function(){
    ========================================================= */
 let filterCat = '';
 let filterFavOnly = false;
+let filterFamilySafe = false;
 
 function renderFilterChips(){
   const el=$('#catChips');
@@ -4568,6 +4636,8 @@ function renderFilterChips(){
   });
   const favChip = $('#favChip');
   if(favChip) favChip.classList.toggle('on', filterFavOnly);
+  const familyChip = $('#familyChip');
+  if(familyChip) familyChip.classList.toggle('on', filterFamilySafe);
 }
 function hasVideo(d){ return !!(d.video && (d.video.data || d.video.url)); }
 
@@ -4588,6 +4658,7 @@ function renderDishes(){
     const matches = state.dishes.filter(d=>{
       if(filterCat && d.cat!==filterCat) return false;
       if(filterFavOnly && !d.favorite) return false;
+      if(filterFamilySafe && familyHits(d).length) return false;
       if(maxTime && (!d.cookMinutes || d.cookMinutes > maxTime)) return false;
       if(wantDiff && (d.difficulty || 'easy') !== wantDiff) return false;
       if(minRating && (d.rating || 0) < minRating) return false;
@@ -4664,6 +4735,12 @@ $('#favChip').onclick = ()=>{
   renderFilterChips();
   renderDishes();
 };
+$('#familyChip') && ($('#familyChip').onclick = ()=>{
+  filterFamilySafe = !filterFamilySafe;
+  dishRenderLimit = 40;
+  renderFilterChips();
+  renderDishes();
+});
 
 /* =========================================================
    菜品详情
@@ -4675,7 +4752,7 @@ function openDetail(id){
   const videoSrc = hasVideo(d) ? (d.video.url || d.video.data) : '';
   const dietHits = dishDietHits(d);
   const baseServings = Math.max(1, Number(d.servings) || 2);
-  let targetServings = baseServings;
+  let targetServings = Math.max(1, Number(d.defaultServings) || baseServings);
   const detailIngHtml = ()=>{
     if(!(d.ingredients||[]).length) return '';
     const factor = targetServings / baseServings;
@@ -4689,7 +4766,7 @@ function openDetail(id){
   const metaHtml = `<div class="detail-servings">
     <span>份量</span>
     <button class="btn sm" id="dServingMinus" type="button">−</button>
-    <b id="dServingText">${baseServings} 人份</b>
+    <b id="dServingText">${targetServings} 人份</b>
     <button class="btn sm" id="dServingPlus" type="button">+</button>
     <span class="sp"></span>
     <span class="hint">${d.cookMinutes ? '约 ' + d.cookMinutes + ' 分钟' : ''}${d.difficulty ? ' · ' + (d.difficulty==='easy'?'简单':d.difficulty==='medium'?'中等':'较难') : ''}</span>
@@ -4733,6 +4810,8 @@ function openDetail(id){
   $('#dCook').onclick = ()=>openCookMode(id);
   const updateDetailServings = ()=>{
     targetServings = Math.max(1, Math.min(20, targetServings));
+    d.defaultServings = targetServings;
+    save();
     const text = $('#dServingText');
     if(text) text.textContent = targetServings + ' 人份';
     const tags = $('#dIngTags');
@@ -5017,7 +5096,7 @@ async function openCookMode(id){
   cookState = {
     dish:d, steps, stepIndex:0,
     baseServings:Math.max(1, Number(d.servings)||2),
-    targetServings:Math.max(1, Number(d.servings)||2),
+    targetServings:Math.max(1, Number(d.defaultServings) || Number(d.servings)||2),
     timerRemaining:0, timerRunning:false, timerEndAt:0
   };
   closeModal();
@@ -6375,15 +6454,28 @@ function collectIngredients(dates){
       (p[k]||[]).forEach(id=>{
         const d = state.dishes.find(x=>x.id===id);
         if(!d || !d.ingredients) return;
+        const baseS = Math.max(1, Number(d.servings) || 2);
+        const targetS = Math.max(1, Number(d.defaultServings) || baseS);
+        const factor = targetS / baseS;
         d.ingredients.forEach(ing=>{
           const name = (ing.name||'').trim();
           if(!name) return;
           if(!map[name]) map[name] = { amounts: new Set(), dishes: new Set() };
-          if(ing.amount) map[name].amounts.add(ing.amount);
+          const amt = ing.amount ? (factor !== 1 ? normalizeAmount(ing.amount, factor) : ing.amount) : '';
+          if(amt) map[name].amounts.add(amt);
           map[name].dishes.add(d.name);
         });
       });
     });
+  });
+  const manual = (state.shop && Array.isArray(state.shop.custom)) ? state.shop.custom : [];
+  manual.forEach(it=>{
+    if(!it || typeof it !== 'object') return;
+    const name = String(it.name || '').trim();
+    if(!name) return;
+    if(!map[name]) map[name] = { amounts: new Set(), dishes: new Set(), manual: true };
+    if(it.amount) map[name].amounts.add(String(it.amount).trim());
+    map[name].dishes.add('手动添加');
   });
   return map;
 }
@@ -7445,6 +7537,9 @@ function buildBackupData(){
     sync: clone(state.sync || { deviceId:'', tombstones:[] }),
     leftovers: clone(state.leftovers || []),
     nutritionLibrary: clone(state.nutritionLibrary || []),
+    reminders: clone(state.reminders || []),
+    expenses: clone(state.expenses || []),
+    banquets: clone(state.banquets || []),
     diet: clone(state.diet || { allergens:[], avoid:[] })
   };
   if(backupCfg.includeMenu) data.plans = clone(state.plans);
@@ -7533,6 +7628,9 @@ async function buildFullBackupData(opts){
   data.profiles = clone(state.profiles || []);
   data.nutritionLibrary = clone(state.nutritionLibrary || []);
   data.shop = clone(state.shop || { budget:0, prices:{} });
+  data.reminders = clone(state.reminders || []);
+  data.expenses = clone(state.expenses || []);
+  data.banquets = clone(state.banquets || []);
   data.booksContent = [];
   for(const b of (state.books||[])){
     if(!b || b.kind === 'pdf-images') continue;
@@ -7905,6 +8003,9 @@ async function applyFullBackup(data, opts){
     if(Array.isArray(data.pantry)) state.pantry = data.pantry;
     if(Array.isArray(data.cookHistory)) state.cookHistory = data.cookHistory;
     if(Array.isArray(data.profiles)) state.profiles = data.profiles;
+    if(Array.isArray(data.reminders)) state.reminders = data.reminders;
+    if(Array.isArray(data.expenses)) state.expenses = data.expenses;
+    if(Array.isArray(data.banquets)) state.banquets = data.banquets;
     if(Array.isArray(data.nutritionLibrary)){
       const num = v=>{ const n = Number(v); return Number.isFinite(n) ? Math.max(0, n) : 0; };
       state.nutritionLibrary = data.nutritionLibrary
@@ -12784,7 +12885,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.113';
+const APP_VERSION_FALLBACK = '3.114';
 
 function getAppVersionKey(){
   let version = '';
@@ -12795,6 +12896,13 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.114', date:'2026-12-18', requireReConsent:false, summary:[
+    '新增智能周菜单：按单餐耗时上限、家人忌口、整周尽量不重复自动安排 7 天三餐，并沿用三餐数量设置',
+    '购物清单升级：支持手动添加食材、常买清单一键加入、实际花费记账；菜品份量设置会持久保存并联动购物清单食材用量',
+    '新增系统提醒与小组件增强：手机端通过系统闹钟服务发送后台通知（重复/一次），桌面端发送系统通知；主屏幕小组件显示今日早/午/晚餐',
+    '新增家庭档案导出/导入分享、菜品库「全家都能吃」筛选；新增宴客/备菜倒推时间线并可载入并行调度；新增做饭月报与花费账本',
+    '新增菜谱文字粘贴解析与 JSON 菜谱导入；新增一周菜单、菜谱库、购物清单、月报的打印版与 HTML 导出；做饭模式自动识别步骤时长并预设计时器；完整备份/恢复纳入提醒、账本与宴客计划'
+  ]},
   { version:'3.113', date:'2026-12-18', requireReConsent:false, summary:[
     '修复手机端二级面板跳转：「待办总览」「并行烹饪调度」「剩余食材」改为内联二级面板，不再搬运到底部弹层，点击顶部主选项卡自动复位；「调控台」无调度任务时也能打开厨房调度台并引导去选择菜品',
     '重新加入烹饪日记：支持日期、关联菜品、耗时、评分、心得与最多 9 张成品照片，支持搜索与筛选，并行调度完成后自动生成去重草稿，删除不保留回收站',
@@ -14611,8 +14719,9 @@ function ensureTermsConsent(){
 })();
 
 </script>
-<script src="/js/menu-modules.js?v=3.113"></script>
-<script src="/js/api-center.js?v=3.113"></script>
+<script src="/js/menu-modules.js?v=3.114"></script>
+<script src="/js/menu-v3114.js?v=3.114"></script>
+<script src="/js/api-center.js?v=3.114"></script>
 <script>
 (function(){
   window.__openMovedTool=function(id){

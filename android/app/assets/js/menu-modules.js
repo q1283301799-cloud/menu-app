@@ -686,7 +686,7 @@
 
   /* ---------------- boot ---------------- */
   function renderAll(){
-    ensureState(); renderSchedPicker(); renderAnalytics(); renderMemoTodos(); renderMemoTags(); renderLeftovers(); renderDiaryPage(); renderAchievementWall(); renderDataSafety(); syncInfo(); if(typeof updateBackupHistoryUI === 'function') updateBackupHistoryUI();
+    ensureState(); renderSchedPicker(); renderAnalytics(); renderMemoTodos(); renderMemoTags(); renderLeftovers(); renderDiaryPage(); renderAchievementWall(); renderDataSafety(); syncInfo(); if(typeof updateBackupHistoryUI === 'function') updateBackupHistoryUI(); if(typeof window.mm3114Refresh === 'function'){ try{ window.mm3114Refresh(); }catch(e){} }
   }
 
   /* ---------------- restored UI modules ---------------- */
