@@ -1,5 +1,19 @@
 ﻿# 更新记录
 
+## v3.108 — 2026-12-18
+
+功能精简 + Windows 桌面版：
+
+- 移除「烹饪展示照片墙」：删除工具页展示墙卡片、图片上传/分类/保存全部逻辑、`state.wallImages` 字段、原生 `saveWallPhoto/onNativeWallPhoto`、同步与备份字段；旧数据与旧备份中残留字段自动忽略
+- 移除「烹饪日记」：删除日记页、日记入口、日记卡片、`createDiaryDraft/normalizeAllDiaries` 等前端脚本、`state.diary` 字段、回收站日记恢复与备份/同步/合并字段、原生 `saveDiaryPhoto/onNativeDiaryPhoto`；并行烹饪完成后改为直接写入做饭历史并累计菜品做饭次数
+- 保留外观页「图片墙」并简化为仅聚合「菜品图片 + 背景图」，可预览与保存图片
+- 数据与统计：旧回收站中的日记条目在加载/恢复时自动过滤；统计页改为显示菜品平均评分（不再显示日记均分）；存储不足时只裁剪做饭历史与饮食事件
+- 修复与精简：删除已无调用的 `compressImage` 等死代码；`menu-modules.js`、`MainActivity.java` 同步清理
+- 新增 Windows 桌面版：`desktop/` 使用 Electron + electron-builder 封装为便携 EXE，共享同一套 `android/app/assets` 界面与数据模型，通过本地回环 HTTP 服务与 `preload` 注入的 `AndroidBridge` 桌面实现兼容图片/视频/备份/备忘录/WebDAV/硬件信息/多语言/检查更新等能力；支持文件选择器、系统浏览器外链、F12 开发者工具
+- 桌面端适配：硬件信息与构建信息识别 Windows 桌面版；检查更新改为打开新版 EXE 下载页；图片/视频保存提示按平台显示「电脑/手机」
+- 测试与 CI：回归测试改为验证展示墙/日记已彻底移除、菜品图片与图片墙保留；CI 增加桌面版脚本语法与版本一致性检查
+- 版本：Android v3.108（versionCode 129）；桌面版 3.108.0
+
 ## v3.107 — 2026-12-18
 
 功能精简：移除「菜谱探索」与「两级标签」两套工具：

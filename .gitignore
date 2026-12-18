@@ -2,6 +2,8 @@
 android/build/
 android/menu.apk
 android/menu.apk.idsig
+android/menu-*.apk
+android/menu-*.apk.idsig
 android/**/bin/
 android/**/obj/
 
@@ -40,3 +42,5 @@ node_modules/
 # Generated test artifacts
 tests/sim-device/artifacts/*.png
 tests/sim-device/artifacts/*.json
+
+dist-desktop/

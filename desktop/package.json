@@ -1,0 +1,56 @@
+{
+  "name": "menu-app-desktop",
+  "productName": "菜单",
+  "version": "3.108.0",
+  "description": "菜单 App Windows 桌面版（Electron），复用 Android 端 H5 界面与本地数据能力",
+  "author": "q1283301799-cloud",
+  "license": "MIT",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "45.8.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.dsh.menu.desktop",
+    "productName": "菜单",
+    "copyright": "Copyright © 2026 q1283301799-cloud",
+    "asar": true,
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "build/icon.ico"
+    ],
+    "extraResources": [
+      {
+        "from": "../android/app/assets",
+        "to": "assets",
+        "filter": ["**/*"]
+      }
+    ],
+    "directories": {
+      "output": "../dist-desktop",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "MenuApp-${version}-portable-x64.${ext}"
+    },
+    "portable": {
+      "artifactName": "MenuApp-${version}-portable-x64.${ext}",
+      "requestExecutionLevel": "user"
+    },
+    "compression": "normal"
+  }
+}

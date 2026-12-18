@@ -56,7 +56,15 @@ def check_js():
         res = node_check(open(p, encoding='utf-8').read())
         if res and not res[0]:
             bad.append(f'{name}: {res[1].splitlines()[-1] if res[1] else "error"}')
-    check('JS syntax', not bad, f'{len(scripts)} inline + 3 modules' + (' | ' + '; '.join(bad) if bad else ''))
+    for rel in ('desktop/main.js', 'desktop/preload.js'):
+        p = os.path.join(ROOT, rel)
+        if not os.path.exists(p):
+            bad.append(rel + ' missing')
+            continue
+        res = node_check(open(p, encoding='utf-8').read())
+        if res and not res[0]:
+            bad.append(f'{rel}: {res[1].splitlines()[-1] if res[1] else "error"}')
+    check('JS syntax', not bad, f'{len(scripts)} inline + 3 modules + 2 desktop' + (' | ' + '; '.join(bad) if bad else ''))
 
 
 def check_java():
@@ -113,10 +121,49 @@ def check_assets():
     check('no asset > 2MB', not heavy, ', '.join(os.path.basename(p) for p in heavy))
 
 
+def check_desktop():
+    import json
+    base = os.path.join(ROOT, 'desktop')
+    problems = []
+    pkg_path = os.path.join(base, 'package.json')
+    if not os.path.exists(pkg_path):
+        problems.append('package.json missing')
+    else:
+        try:
+            pkg = json.load(open(pkg_path, encoding='utf-8'))
+            if pkg.get('version') != '3.108.0':
+                problems.append('desktop version != 3.108.0')
+            bld = pkg.get('build') or {}
+            if bld.get('appId') != 'com.dsh.menu.desktop':
+                problems.append('appId mismatch')
+            files = bld.get('files') or []
+            for need in ('main.js', 'preload.js', 'package.json'):
+                if need not in files:
+                    problems.append('missing build file ' + need)
+            er = bld.get('extraResources') or []
+            if not any(str(x.get('from', '')).replace('\\', '/').endswith('android/app/assets') for x in er):
+                problems.append('extraResources missing android assets')
+            win = bld.get('win') or {}
+            targets = win.get('target') or []
+            tgt = targets[0] if targets else {}
+            if isinstance(tgt, dict) and tgt.get('target') != 'portable':
+                problems.append('win target != portable')
+        except Exception as e:
+            problems.append('package.json: ' + str(e))
+    for rel in ('main.js', 'preload.js', 'build/icon.ico'):
+        if not os.path.exists(os.path.join(base, rel)):
+            problems.append('missing ' + rel)
+    preload = os.path.join(base, 'preload.js')
+    if os.path.exists(preload) and 'isDesktop: true' not in open(preload, encoding='utf-8').read():
+        problems.append('preload missing isDesktop')
+    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.108.0')
+
+
 if __name__ == '__main__':
     check_js()
     check_java()
     check_versions()
     check_assets()
+    check_desktop()
     print('CI CHECK ' + ('PASS' if not errors else 'FAIL: ' + ', '.join(errors)))
     sys.exit(0 if not errors else 1)

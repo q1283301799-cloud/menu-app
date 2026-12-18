@@ -1,6 +1,6 @@
 ﻿# Menu · 菜单
 
-一个**本地优先**的 Android 菜品、菜单、采购和烹饪计时应用。界面是一个单文件 WebView 应用，外层使用原生 `WebView + LocalServer`，视频播放、SAF 文件夹选择、自定义铃声等能力通过 `AndroidBridge` 调用原生实现。
+一个**本地优先**的 Android / Windows 桌面双端菜品、菜单、采购和烹饪计时应用。界面是一个单文件 WebView 应用，外层使用原生 `WebView + LocalServer`，视频播放、SAF 文件夹选择、自定义铃声等能力通过 `AndroidBridge` 调用原生实现。
 
 - 无需登录，不依赖云端
 - 菜品、菜单、图片、视频和设置默认保存在本机
@@ -8,9 +8,15 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前源码版本：**3.107**（versionCode 128）
+> 当前源码版本：**3.108**（Android versionCode 129；Windows 桌面版 3.108.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（已发布 v3.105，versionCode 126；v3.106/v3.107 为源码更新，尚未出 APK，需按「从源码构建」自行出包）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（已发布 v3.108：Android APK + Windows 便携 EXE + 源码包）
+>
+> v3.108 安装包（GitHub Releases 资产）：
+> - `menu-v3.108-arm64.apk`：8,878,301 字节，SHA-256 `fdadae0e22b8f54a1411266f7af7a97e08836cfebaabe31fc6caf718140bd57b`
+> - `menu-v3.108-armv7.apk`：8,091,871 字节，SHA-256 `258feef16cd66b61a5f9be43311bcfcfaf6b5801cb7fcfaf03332fd4fd940c72`
+> - `menu-v3.108-universal.apk`：14,301,482 字节，SHA-256 `8f877e0f0d6061cf285cc895e1be25303bb6d08b08f13ee008fed0e0db24e3c2`
+> - `MenuApp-3.108.0-portable-x64.exe`：112,733,728 字节，SHA-256 `e0c4db980b4cda53b6f6c259c0c3517cf154320b1ab64cb97a42bea9ced0eeed`
 >
 > v3.105 arm64 SHA-256：`384c4d9f3ba2a2b37b8c7dc1f3537185e807704d46f4bd4598d868cee13d49d8`
 > v3.104 arm64 SHA-256：`46b2fa3932afebf069726a5ee1f49430d9f2ca020eb526fab974bd645e6ac1e0`
@@ -149,10 +155,16 @@
 - 水、面粉、糖、油、盐、大米、牛奶
 - 克/千克/毫升/升/杯/大匙/茶匙/盎司互转
 
-### 烹饪日记 / 并行调度 / 饮食统计
-- 做饭完成自动生成日记草稿，可补评分、照片、心得
+### 并行调度 / 饮食统计
 - 2–8 道菜双灶并行时间轴，切后台后按绝对时间恢复
+- 完成后自动写入做饭历史并累计菜品做饭次数
 - 周/月/季/年饮食统计和 CSV 导出
+
+### Windows 桌面版（Electron）
+- 源码位于 `desktop/`，与 Android 端共用同一套 `android/app/assets` 界面
+- 使用 Electron `portable` 打包为单文件便携 EXE（x64，Windows 10/11）
+- 图片、视频、备份、备忘录、WebDAV、硬件信息、多语言与检查更新等通过桌面桥接实现
+- 数据保存在 `%APPDATA%\menu-app-desktop`（便携版由 Electron 按产品名管理用户目录）
 
 ### 设备同步
 - 设备 ID + WebDAV 快照上传/合并下载
@@ -333,7 +345,7 @@
 
 ## 下载安装
 
-1. 下载 [GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases) 中的 `menu-v*-arm64.apk`（或 `release/` 目录内的同版安装包）
+1. 下载 [GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases) 中的 `menu-v*-arm64.apk` / `MenuApp-*-portable-x64.exe`（或 `release/` 目录内的同版安装包）
 2. Android 7.0 及以上，允许「安装未知来源应用」
 3. 首次打开会显示使用守则，同意后进入
 4. 如果之前安装的是同一签名的旧版本，可直接覆盖升级；如果安装的是自行构建的版本，签名不同，需要先卸载

@@ -321,10 +321,6 @@ input[type=range]{width:100%;height:28px;accent-color:var(--text);cursor:pointer
 .potato-tutorial-dots{display:flex;gap:6px;margin-top:14px}
 .potato-tutorial-dots span{width:7px;height:7px;border-radius:50%;background:#5a3b28}
 .potato-tutorial-dots span.on{background:#ffd86b}
-.cook-wall-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:4px}
-.cook-wall-grid button{padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);aspect-ratio:1;cursor:pointer}
-.cook-wall-grid img{display:block;width:100%;height:100%;object-fit:cover}
-.cook-wall-empty{grid-column:1/-1;padding:24px 0;text-align:center;color:var(--faint);font-size:13px}
 .calc-display{min-height:52px;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--bg);font-size:26px;text-align:right;overflow-x:auto;white-space:nowrap;margin-bottom:10px;font-variant-numeric:tabular-nums}
 .calc-keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .calc-key{height:46px;border:1px solid var(--line2);border-radius:10px;background:var(--card);color:var(--text);font-size:17px;cursor:pointer;font-family:inherit}
@@ -831,7 +827,6 @@ body.terms-blocked{overflow:hidden}
     </div>
     <button class="theme-toggle" id="themeToggle" title="切换深色模式">🌙</button>
     <button class="theme-toggle" id="mysteryBtn" title="汉娜沙县小吃" aria-label="打开汉娜沙县小吃" style="opacity:.9">🥔</button>
-    <button class="theme-toggle" id="wallShortcut" title="图片墙" aria-label="图片墙">🖼</button>
     <button class="theme-toggle" id="recommendBtn" title="推荐游戏" aria-label="推荐游戏">🎮</button>
     <button class="theme-toggle" id="toolsSettingsBtn" title="设置" aria-label="设置">⚙</button>
   </header>
@@ -939,7 +934,6 @@ body.terms-blocked{overflow:hidden}
     <button data-view="shop">购物</button>
     <button data-view="timer">计时</button>
     <button data-view="memo">备忘</button>
-    <button data-view="diary">日记</button>
     <button data-view="tools">工具</button>
     <button class="seg-action" id="navPin" title="固定选项卡" aria-label="固定选项卡" type="button">📌</button>
     <button class="seg-action" id="navToggle" title="收起选项卡" aria-label="收起选项卡" type="button">▴</button>
@@ -1187,7 +1181,7 @@ body.terms-blocked{overflow:hidden}
         <span class="sp"></span>
         <button class="btn sm" id="schedOpen" type="button">调度台</button>
       </div>
-      <p class="hint" style="margin:0 0 8px">选择 2–8 道菜，自动生成并行时间轴；支持后台恢复和完成后生成日记草稿。</p>
+      <p class="hint" style="margin:0 0 8px">选择 2–8 道菜，自动生成并行时间轴；支持后台恢复。</p>
       <div id="schedDishPick" class="tag-pick" style="max-height:150px;overflow:auto"></div>
       <div class="row" style="margin:10px 0 0">
         <button class="btn primary" id="schedGenerate" type="button">生成调度</button>
@@ -1229,10 +1223,6 @@ body.terms-blocked{overflow:hidden}
       <p class="hint" style="margin:0 0 8px">汇总所有备忘录里的 `- [ ]` 待办，点一下即可完成或恢复。</p>
       <div id="memoTodoList" class="body-history" style="max-height:240px"></div>
     </div>
-  </section>
-
-  <section class="view" id="v-diary">
-    <div id="diaryApp"></div>
   </section>
 
   <section class="view" id="v-tools">
@@ -1505,18 +1495,6 @@ body.terms-blocked{overflow:hidden}
       <input type="file" id="bodyFile" accept=".json,application/json" style="display:none">
     </div>
 
-    <div class="card tools-card" data-tool-group="utility" id="diaryCard" style="margin-top:12px">
-      <div class="row" style="margin:0 0 8px">
-        <h4 style="margin:0;font-size:16px">烹饪日记</h4>
-        <span class="sp"></span>
-        <button class="mini" id="diaryCardAll" type="button">查看全部</button>
-        <button class="mini" id="diaryCardNew" type="button">＋ 写日记</button>
-        <span class="backup-info" id="diaryCount" style="margin:0"></span>
-      </div>
-      <p class="hint" style="margin:0 0 6px">点击条目进入新版日记详情；也可从顶部「日记」页搜索、新建、编辑、分享和删除。</p>
-      <div class="body-history" id="diaryList" style="max-height:280px"></div>
-    </div>
-
     
 
     
@@ -1545,7 +1523,7 @@ body.terms-blocked{overflow:hidden}
 
     <div class="card tools-card" data-tool-group="utility" id="trashCard" style="margin-top:12px">
       <div class="row" style="margin:0 0 8px"><h4 style="margin:0;font-size:16px">回收站</h4><span class="sp"></span><span class="backup-info" id="trashCount" style="margin:0"></span></div>
-      <p class="hint" style="margin:0 0 8px">删除的菜品/备忘/日记会先进入回收站，可恢复或彻底删除。</p>
+      <p class="hint" style="margin:0 0 8px">删除的菜品/备忘会先进入回收站，可恢复或彻底删除。</p>
       <div id="trashList" class="body-history" style="max-height:220px"></div>
     </div>
 
@@ -1620,26 +1598,6 @@ body.terms-blocked{overflow:hidden}
 
     
 
-    <div class="card tools-card" data-tool-group="utility" id="cookWallCard" style="margin-top:12px">
-      <div class="row" style="margin:0 0 8px">
-        <h4 style="margin:0;font-size:16px">烹饪展示照片墙</h4>
-        <span class="sp"></span>
-        <button class="mini" id="wallUpload" type="button">上传图片</button>
-        <button class="mini" id="cookWallPick" type="button">保存目录</button>
-        <button class="mini" id="cookWallSaveAll" type="button">全部保存</button>
-      </div>
-      <div class="row" style="margin:0 0 8px">
-        <button class="mini on" data-cook-wall-filter="all" type="button">全部</button>
-        <button class="mini" data-cook-wall-filter="diary" type="button">日记成品</button>
-        <button class="mini" data-cook-wall-filter="dish" type="button">菜品图片</button>
-        <button class="mini" data-cook-wall-filter="upload" type="button">我上传的</button>
-        <span class="sp"></span>
-        <span class="backup-info" id="cookWallCount" style="margin:0"></span>
-      </div>
-      <div class="cook-wall-grid" id="cookWallGrid"></div>
-      <input type="file" id="wallFile" accept="image/*" multiple hidden>
-      <div class="backup-info" id="cookWallDirInfo" style="margin-top:8px">图片保存在本机；可选择保存文件夹。</div>
-    </div>
   </section>
 
   <section class="view" id="v-appearance">
@@ -1689,7 +1647,7 @@ body.terms-blocked{overflow:hidden}
 
     <div class="card" style="margin-top:14px">
       <h4>图片墙</h4>
-      <p class="hint" style="margin:0 0 10px">展示日记成品、菜品图片、我上传的图片和背景图；点图片可预览并单独保存，也可以一次保存全部。</p>
+      <p class="hint" style="margin:0 0 10px">展示菜品图片和背景图；点图片可预览并单独保存，也可以一次保存全部。</p>
       <div class="backup-info" id="imageWallDirInfo">未选择图片保存文件夹（将保存到系统下载目录）</div>
       <div class="row" style="margin:10px 0">
         <button class="btn" id="imageWallPickDir" style="flex:1" type="button">选择保存文件夹</button>
@@ -1852,7 +1810,7 @@ body.terms-blocked{overflow:hidden}
       <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer">
         <input type="checkbox" id="restorePublicCopy" checked> 恢复时同时复制媒体到公共目录（按 图片/视频/音频/文档 分类）
       </label>
-      <p class="hint" style="margin:8px 0 0">完整恢复始终写回应用内目录以重建菜品/日记关联；公共目录副本便于系统文件管理器访问。未选择公共目录时仅恢复应用内数据。</p>
+      <p class="hint" style="margin:8px 0 0">完整恢复始终写回应用内目录以重建菜品/媒体关联；公共目录副本便于系统文件管理器访问。未选择公共目录时仅恢复应用内数据。</p>
       <div class="row" style="margin-top:10px">
         <button class="btn" id="snapshotRestore" style="flex:1" type="button">回滚最近快照</button>
         <button class="btn" id="snapshotClear" style="flex:0 0 auto" type="button">清除</button>
@@ -1990,7 +1948,7 @@ body.terms-blocked{overflow:hidden}
 
       <div class="card" style="margin-top:14px">
       <h4 style="margin-bottom:8px">系统分享 / 文件选择器保存（百度网盘 App / 夸克 App，非官方 API）</h4>
-      <p class="hint" style="margin:0 0 10px">把本机全部菜单、菜品、日记、图片、音乐、书库和文件清单打包备份，再通过系统文件选择器或分享面板交给已安装的百度网盘/夸克 App。此方式不是开放平台 OAuth 接入，上传进度与结果由网盘 App 决定。</p>
+      <p class="hint" style="margin:0 0 10px">把本机全部菜单、菜品、图片、音乐、书库和文件清单打包备份，再通过系统文件选择器或分享面板交给已安装的百度网盘/夸克 App。此方式不是开放平台 OAuth 接入，上传进度与结果由网盘 App 决定。</p>
       <div class="row"><button class="btn primary" id="cloudSaf" style="flex:1" type="button">选择网盘目录保存</button></div>
       <div class="row" style="margin-top:8px"><button class="btn" id="cloudBaidu" style="flex:1" type="button">系统分享到百度网盘 App</button><button class="btn" id="cloudQuark" style="flex:1" type="button">系统分享到夸克 App</button></div>
       <div class="backup-info" id="cloudBackupInfo" style="margin-top:8px">需要手机已安装对应网盘 App；通过系统分享或文件选择器完成上传。</div>
@@ -2854,13 +2812,11 @@ const DEF = {
   books:[],
   diet:{ allergens:[], avoid:[] },
   body:{ profiles:{}, records:[] },
-  diary:[],
   dietEvents:[],
   sync:{deviceId:'',tombstones:[]},
   trash:[],
   dishVersions:{},
   leftovers:[],
-  wallImages:[],
   cookingSession:null,
   music:[],
   pantry:[],
@@ -3046,13 +3002,11 @@ function migrateAndValidate(raw){
     books: [],
     diet: { allergens: [], avoid: [] },
     body: { profiles:{}, records:[] },
-    diary: [],
     dietEvents: [],
     sync: { deviceId:'', tombstones:[] },
     trash: [],
     dishVersions: {},
     leftovers: [],
-    wallImages: [],
     cookingSession: null,
     music: [],
     pantry: [],
@@ -3222,13 +3176,11 @@ function migrateAndValidate(raw){
   }
 
   out.body = validateBody(data.body);
-  out.diary = Array.isArray(data.diary) ? data.diary.slice(-2000) : [];
   out.dietEvents = Array.isArray(data.dietEvents) ? data.dietEvents.slice(-2000) : [];
   out.sync = data.sync && typeof data.sync === 'object' ? data.sync : { deviceId:'', tombstones:[] };
-  out.trash = Array.isArray(data.trash) ? data.trash.slice(-200) : [];
+  out.trash = Array.isArray(data.trash) ? data.trash.filter(t=>t && t.type !== 'diary').slice(-200) : [];
   out.dishVersions = data.dishVersions && typeof data.dishVersions === 'object' ? data.dishVersions : {};
   out.leftovers = Array.isArray(data.leftovers) ? data.leftovers.slice(-200) : [];
-  out.wallImages = Array.isArray(data.wallImages) ? data.wallImages.filter(x=>typeof x === 'string').slice(-200) : [];
   out.cookingSession = data.cookingSession && typeof data.cookingSession === 'object' ? data.cookingSession : null;
 
   log.info(`数据加载完成：${out.dishes.length} 道菜，${Object.keys(out.plans).length} 天菜单，${out.memos.length} 条备忘`);
@@ -3320,17 +3272,13 @@ function saveNow(){
       log.error('存储空间不足，尝试精简非核心数据后重试');
       try{
         const slim = JSON.parse(json);
-        let trimmed = 0;
-        slim.diary = (slim.diary || []).map((d,i)=>(i < (slim.diary||[]).length - 30) ? Object.assign({}, d, { photos: [] }) : d);
-        slim.diary.forEach((d,i)=>{ if((d.photos||[]).length && d.photos.some(p=>String(p).startsWith('data:image/'))){ d.photos = d.photos.filter(p=>!String(p).startsWith('data:image/')); trimmed++; } });
         slim.cookHistory = (slim.cookHistory || []).slice(-300);
         slim.dietEvents = (slim.dietEvents || []).slice(-500);
         if(safeLS.set(KEY, JSON.stringify(slim))){
-          state.diary = slim.diary;
           state.cookHistory = slim.cookHistory;
           state.dietEvents = slim.dietEvents;
-          log.warn('存储不足，已精简旧日记照片/历史事件后保存');
-          toast('存储空间不足，已自动精简旧照片和部分历史记录');
+          log.warn('存储不足，已精简历史事件后保存');
+          toast('存储空间不足，已自动精简部分历史记录');
         }else{
           log.error('存储空间不足，精简后仍保存失败');
           toast('存储空间不足：请清理空间或导出备份');
@@ -3854,14 +3802,7 @@ function collectWallImages(){
     seen.add(url);
     out.push({ url, name, type:type || 'image' });
   };
-  // Association order: diary photos -> dish images -> user uploads -> background.
-  if(typeof window.mmCollectCookWall === 'function'){
-    (window.mmCollectCookWall() || []).forEach(x=>push(x.url, x.name, x.type));
-  }else{
-    (state.diary || []).forEach(d=>(d.photos || []).forEach((u, i)=>push(u, (d.title || d.dishName || '烹饪') + ' 成品 ' + (i + 1), 'diary')));
-    (state.dishes || []).forEach(d=>(d.images || []).forEach((u, i)=>push(u, (d.name || '菜品') + ' 图片 ' + (i + 1), 'dish')));
-    (state.wallImages || []).forEach((u, i)=>push(u, '我上传的 ' + (i + 1), 'upload'));
-  }
+  (state.dishes || []).forEach(d=>(d.images || []).forEach((u, i)=>push(u, (d.name || '菜品') + ' 图片 ' + (i + 1), 'dish')));
   if(appCfg.bg && appCfg.bg.image) push(appCfg.bg.image, '背景图', 'bg');
   return out;
 }
@@ -3877,7 +3818,7 @@ function renderImageWall(){
   if(!box) return;
   const images = collectWallImages();
   if(!images.length){
-    box.innerHTML = '<div class="image-wall-empty">还没有图片。日记成品、菜品图片、我上传的图片和背景图会出现在这里。</div>';
+    box.innerHTML = '<div class="image-wall-empty">还没有图片。菜品图片和背景图会出现在这里。</div>';
   }else{
     box.innerHTML = images.slice(0, 60).map((img, i)=>`
       <button class="image-tile" type="button" data-wall-index="${i}" aria-label="预览 ${esc(img.name)}">
@@ -4211,7 +4152,6 @@ $$('.seg button[data-view]').forEach(btn=>{
     if(btn.dataset.view==='shop') renderShopping();
     if(btn.dataset.view==='timer'){ renderTimerList(); updateAlarmSoundName(); }
     if(btn.dataset.view==='memo'){ updateMemoDirInfo(); renderMemos(); }
-    if(btn.dataset.view==='diary' && typeof window.renderCookDiaryPage === 'function'){ window.renderCookDiaryPage(); }
     if(btn.dataset.view==='tools'){
       refreshToolInfo();
       initToolsGroups();
@@ -4239,7 +4179,6 @@ window.onAndroidBack = function(){
       closeSettings(); return true;
     }
     if(typeof window.closeToolPanel==='function' && window.closeToolPanel()) return true;
-    if(currentPage === 'diary' && typeof window.cookDiaryBack === 'function' && window.cookDiaryBack()) return true;
     if(window.memoTagFilter){ window.memoTagFilter = ''; if(typeof renderMemos==='function') renderMemos(); if(typeof window.mmRenderMemoTags==='function') window.mmRenderMemoTags(); return true; }
     if(currentPage === 'tools' && appCfg.toolsTab && appCfg.toolsTab !== 'all'){ switchToolsTab('all'); return true; }
     if(navHistory.length){ goView(navHistory.pop()); return true; }
@@ -4669,7 +4608,6 @@ function recordCook(d, servings){
     at: now.toISOString(), servings: Number(servings) || 2
   });
   if(state.cookHistory.length > 300) state.cookHistory = state.cookHistory.slice(-300);
-  try{ if(typeof window.createDiaryDraft === 'function') window.createDiaryDraft(d, servings); }catch(e){ log.warn('生成日记草稿失败: '+(e.message||e)); }
   save();
   renderDishes();
   if(typeof renderCookHistory === 'function') renderCookHistory();
@@ -4829,8 +4767,8 @@ window.onNativeVideoPicked = function(name, url, size){
   }
   tempVideo = { name: name || '视频', size: Number(size) || 0, url };
   renderVideoBox();
-  toast('视频已保存到手机');
-  log.info('视频已存入手机: ' + (name || url));
+  toast((window.AndroidBridge && AndroidBridge.isDesktop) ? '视频已保存到电脑' : '视频已保存到手机');
+  log.info('视频已存入' + ((window.AndroidBridge && AndroidBridge.isDesktop) ? '电脑: ' : '手机: ') + (name || url));
 };
 window.onNativeVideoMigrated = function(dishId, url, name, size){
   migratingVideoIds.delete(dishId);
@@ -5264,8 +5202,8 @@ window.onNativeImagePicked = function(name, url, size){
   }
   tempImages.push(url);
   renderUploader();
-  toast('图片已保存到手机：' + (name || ''));
-  log.info('图片已存入手机: ' + (name || url) + ' · ' + size + ' bytes');
+  toast(((window.AndroidBridge && AndroidBridge.isDesktop) ? '图片已保存到电脑：' : '图片已保存到手机：') + (name || ''));
+  log.info('图片已存入' + ((window.AndroidBridge && AndroidBridge.isDesktop) ? '电脑: ' : '手机: ') + (name || url) + ' · ' + size + ' bytes');
 };
 window.onNativeImageMigrated = function(dishId, index, url, name, size){
   const d = state.dishes.find(x=>x.id===dishId);
@@ -6900,7 +6838,6 @@ window.onNativeFolderPicked = function(kind, name){
   updateBookDirInfo();
   if(typeof updateMusicDirInfo === 'function') updateMusicDirInfo();
   if(typeof updateImageWallDirInfo === 'function') updateImageWallDirInfo();
-  if(typeof window.mmUpdateCookWallDir === 'function') window.mmUpdateCookWallDir();
   if(typeof updateFontDirInfo === 'function') updateFontDirInfo();
   if(typeof updateBodyDirInfo === 'function') updateBodyDirInfo();
   toast(name ? '已选择文件夹：' + name : '已取消文件夹选择');
@@ -7140,13 +7077,11 @@ function buildBackupData(){
     dishes: clone(state.dishes),
     memos: clone(state.memos || []),
     body: clone(state.body || { profiles:{}, records:[] }),
-    diary: clone(state.diary || []),
     dietEvents: clone(state.dietEvents || []),
     sync: clone(state.sync || { deviceId:'', tombstones:[] }),
     trash: clone(state.trash || []),
     dishVersions: clone(state.dishVersions || {}),
     leftovers: clone(state.leftovers || []),
-    wallImages: clone(state.wallImages || []),
     nutritionLibrary: clone(state.nutritionLibrary || []),
     diet: clone(state.diet || { allergens:[], avoid:[] })
   };
@@ -7173,8 +7108,6 @@ async function sha256Hex(text){
 function backupMediaRefs(){
   const seen = new Set(); const out = [];
   const add = (list, module, recordId, folder)=>{ if(!Array.isArray(list)) return; list.forEach(url=>{ if(typeof url !== 'string' || !url || seen.has(url)) return; seen.add(url); out.push({url, module, recordId:recordId || '', originalFolder:folder}); }); };
-  (state.diary || []).forEach(d=>add(d && d.photos, 'diary', d && d.id, '图片/烹饪日记'));
-  add(state.wallImages, 'wall', '', '图片/图片墙');
   (state.dishes || []).forEach(d=>add(d && d.images, 'dish', d && d.id, '图片/菜品'));
   (state.dishes || []).forEach(d=>{ if(d && d.video && typeof d.video === 'object') add([d.video.url], 'dish-video', d.id, '视频/菜品'); });
   (state.trash || []).forEach(d=>{ if(d && typeof d === 'object'){ const o = d.original || d.data || {}; add(o.images, 'trash', d.id || '', '图片/回收站'); add(o.photos, 'trash', d.id || '', '图片/回收站'); if(o.video && typeof o.video === 'object') add([o.video.url], 'trash-video', d.id || '', '视频/回收站'); } });
@@ -7226,13 +7159,11 @@ async function buildFullBackupData(){
   data.appCfg = clone(appCfg);
   data.books = clone(state.books || []);
   data.body = clone(state.body || { profiles:{}, records:[] });
-  data.diary = clone(state.diary || []);
   data.dietEvents = clone(state.dietEvents || []);
   data.sync = clone(state.sync || { deviceId:'', tombstones:[] });
   data.trash = clone(state.trash || []);
   data.dishVersions = clone(state.dishVersions || {});
   data.leftovers = clone(state.leftovers || []);
-  data.wallImages = clone(state.wallImages || []);
   data.cookingSession = clone(state.cookingSession || null);
   data.music = clone(state.music || []);
   data.pantry = clone(state.pantry || []);
@@ -7554,8 +7485,6 @@ function normalizeMediaStateUrls(videoNames){
   const fixList = list=>{ if(Array.isArray(list)){ for(let i=0;i<list.length;i++){ if(typeof list[i] === 'string') list[i] = rewriteLocalMediaUrl(list[i], videoNames); } } };
   const fixObj = o=>{ if(!o || typeof o !== 'object') return; fixList(o.images); fixList(o.photos); if(o.video && typeof o.video === 'object' && o.video.url) o.video.url = rewriteLocalMediaUrl(o.video.url, videoNames); };
   (state.dishes || []).forEach(fixObj);
-  (state.diary || []).forEach(fixObj);
-  fixList(state.wallImages);
   (state.trash || []).forEach(t=>{ if(t && typeof t === 'object') fixObj(t.data || t.original); });
   return state;
 }
@@ -7586,13 +7515,11 @@ async function applyFullBackup(data){
     if(Array.isArray(data.dishes)) state.dishes = data.dishes;
     if(data.plans && typeof data.plans === 'object') state.plans = data.plans;
     if(data.body) state.body = validateBody(data.body);
-    if(Array.isArray(data.diary)) state.diary = data.diary;
     if(Array.isArray(data.dietEvents)) state.dietEvents = data.dietEvents;
     if(data.sync && typeof data.sync === 'object') state.sync = data.sync;
-    if(Array.isArray(data.trash)) state.trash = data.trash;
+    if(Array.isArray(data.trash)) state.trash = data.trash.filter(t=>t && t.type !== 'diary');
     if(data.dishVersions && typeof data.dishVersions === 'object') state.dishVersions = data.dishVersions;
     if(Array.isArray(data.leftovers)) state.leftovers = data.leftovers;
-    if(Array.isArray(data.wallImages)) state.wallImages = data.wallImages;
     if(data.cookingSession) state.cookingSession = data.cookingSession;
     if(Array.isArray(data.memos)) state.memos = data.memos;
     if(Array.isArray(data.books)) state.books = data.books.filter(Boolean);
@@ -8188,6 +8115,20 @@ async function checkAppUpdate(){
     const latest = String(release.tag_name || '').replace(/^v/i,'');
     const current = String((typeof APP_VERSION_FALLBACK!=='undefined') ? APP_VERSION_FALLBACK : (window.AndroidBridge && AndroidBridge.getAppVersion ? AndroidBridge.getAppVersion() : '0'));
     if(compareVersion(latest, current) <= 0){ updateStatus('已是最新版本：v' + current); toast('已是最新版本'); if(typeof apiRecord === 'function') apiRecord('update', true, '已是最新 v' + latest); return; }
+    if(window.AndroidBridge && AndroidBridge.isDesktop){
+      const assetsD = Array.isArray(release.assets) ? release.assets : [];
+      const exeAsset = assetsD.find(a=>/\.exe$/i.test(a.name || ''));
+      const relUrl = (exeAsset && exeAsset.browser_download_url) || release.html_url || ('https://github.com/' + UPDATE_REPO + '/releases');
+      updateStatus('发现新版本 v' + latest + '（桌面版请下载新版 EXE）');
+      openModal(`<h3>发现新版本 v${esc(latest)}</h3>
+        <div class="backup-info">当前 v${esc(current)} · Windows 桌面版（EXE 便携版）</div>
+        <div class="memo-rendered" style="max-height:180px;overflow:auto;margin-top:10px">${renderMemoMarkdown(String(release.body || '').slice(0,4000))}</div>
+        <p class="hint" style="margin-top:8px">桌面版不自动覆盖安装，将打开下载页面；下载新版 EXE 后直接替换旧文件即可，数据保存在用户目录不会丢失。</p>
+        <div class="actions"><button class="btn" onclick="closeModal()" type="button">稍后</button><button class="btn primary" id="updateOpenRelease" type="button">前往下载</button></div>`);
+      $('#updateOpenRelease').onclick = ()=>{ closeModal(); try{ window.open(relUrl, '_blank'); }catch(e){ try{ location.href = relUrl; }catch(_){} } };
+      if(typeof apiRecord === 'function') apiRecord('update', true, '发现 v' + latest);
+      return;
+    }
     const assets = Array.isArray(release.assets) ? release.assets : [];
     let abi='';
     try{ if(window.AndroidBridge && AndroidBridge.getDeviceAbi) abi = String(AndroidBridge.getDeviceAbi()||''); }catch(e){}
@@ -11901,7 +11842,6 @@ window.launchPotatoGame = function(){
 window.closePotatoGame = window.closePotatoGame || function(){ const o=$('#potatoGame'); if(o) o.hidden=true; };
 $('#potatoRetry') && ($('#potatoRetry').onclick = ()=>{ const r=$('#potatoRetry'); if(r) r.hidden=true; window.launchPotatoGame(); });
 $('#mysteryBtn').onclick = ()=>window.launchPotatoGame();
-$('#wallShortcut').onclick = ()=>{ goView('tools'); setTimeout(()=>{ const el=$('#cookWallCard'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); },120); };
 function openRecommendGames(){
   openModal(`<h3>推荐游戏</h3>
     <p class="hint" style="margin:0 0 10px">以下游戏均由第三方作者制作，<b>不是本应用作者制作</b>，版权归原作者所有。点击后由系统浏览器打开。</p>
@@ -11944,7 +11884,7 @@ function hardwareRows(info){
   const sensors = Array.isArray(info.sensors) ? info.sensors : [];
   return [
     ['设备', [info.manufacturer, info.brand, info.model].filter(Boolean).join(' ').trim() || '--'],
-    ['系统', info.android && info.android !== '--' ? ('Android ' + info.android + ' (SDK ' + info.sdk + ')') : '--'],
+    ['系统', info.system ? info.system : (info.android && info.android !== '--' ? ('Android ' + info.android + ' (SDK ' + info.sdk + ')') : '--')],
     ['安全补丁', info.patch || '--'],
     ['架构', info.abi || '--'],
     ['CPU', info.cores ? info.cores + ' 核' : '--'],
@@ -11964,7 +11904,15 @@ function refreshBuildInfo(){
   try{
     if(window.AndroidBridge && AndroidBridge.getAppVersion) appVersion = AndroidBridge.getAppVersion() || appVersion;
   }catch(e){}
-  const rows = [
+  const desktop = !!(window.AndroidBridge && AndroidBridge.isDesktop);
+  const rows = desktop ? [
+    ['应用版本', appVersion],
+    ['运行平台', 'Windows 桌面版（Electron）'],
+    ['包名', 'com.dsh.menu.desktop'],
+    ['打包格式', 'EXE（x64 便携版）'],
+    ['构建链', 'Electron + electron-builder'],
+    ['支持系统', 'Windows 10 / 11（x64）']
+  ] : [
     ['应用版本', appVersion],
     ['包名', 'com.dsh.menu'],
     ['编译 SDK', 'API 35（Android 15）'],
@@ -12289,7 +12237,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.107';
+const APP_VERSION_FALLBACK = '3.108';
 
 function getAppVersionKey(){
   let version = '';
@@ -12300,6 +12248,10 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.108', date:'2026-12-18', requireReConsent:false, summary:[
+    '精简：移除烹饪展示照片墙与烹饪日记（入口、界面、脚本、同步与备份字段），保留菜品图片、外观图片墙（菜品图片+背景图）与回收站',
+    '新增 Windows 桌面版（Electron 封装 EXE），桌面端补齐原生桥接（图片/视频导入、导出、备份、WebDAV、目录选择与硬件信息），优化跨平台代码兼容'
+  ]},
   { version:'3.107', date:'2026-12-18', requireReConsent:false, summary:[
     '精简：移除菜谱探索（相似菜品/关系图/按食材找菜）与两级标签工具，清理对应界面、脚本、同步字段与样式；菜品基础标签与搜索保留'
   ]},
@@ -14089,8 +14041,8 @@ function ensureTermsConsent(){
 })();
 
 </script>
-<script src="/js/menu-modules.js?v=3.107"></script>
-<script src="/js/api-center.js?v=3.107"></script>
+<script src="/js/menu-modules.js?v=3.108"></script>
+<script src="/js/api-center.js?v=3.108"></script>
 <script>
 (function(){
   window.__openMovedTool=function(id){

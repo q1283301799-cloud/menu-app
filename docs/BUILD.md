@@ -32,7 +32,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 ## 2. 构建
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 -VersionCode 128 -VersionName "3.107"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 -VersionCode 129 -VersionName "3.108"
 ```
 
 或双击 `android\build.cmd`。
@@ -76,8 +76,8 @@ $env:MENU_KEY_PASS = "your-key-pass"
 powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
   -Keystore "D:\keys\menu-release.jks" `
   -KeyAlias "menu" `
-  -VersionCode 128 `
-  -VersionName "3.107"
+  -VersionCode 129 `
+  -VersionName "3.108"
 ```
 
 也可以直接传 `-StorePass` / `-KeyPass`，但不建议写在命令历史里。
@@ -109,7 +109,33 @@ adb install -r .\android\menu.apk
 
 或在手机上打开 APK，允许「安装未知来源应用」。
 
-## 7. 常见问题
+## 7. 构建 Windows 桌面版（EXE）
+
+桌面版位于 `desktop/`，使用 Electron + electron-builder，复用 `android/app/assets` 中的同一套 H5 资源。
+
+环境：Windows 10/11 x64、Node.js 22+。首次构建会下载 Electron 与打包工具，国内可设置镜像。
+
+```powershell
+cd desktop
+npm install
+$env:ELECTRON_MIRROR = "https://npmmirror.com/mirrors/electron/"
+$env:ELECTRON_BUILDER_BINARIES_MIRROR = "https://npmmirror.com/mirrors/electron-builder-binaries/"
+$env:CSC_IDENTITY_AUTO_DISCOVERY = "false"
+npm run dist
+```
+
+产物：
+
+```
+dist-desktop\MenuApp-3.108.0-portable-x64.exe
+```
+
+- 应用 ID：`com.dsh.menu.desktop`，便携版单文件，无需安装
+- 主进程在 `127.0.0.1` 随机端口启动本地静态服务，托管界面资源与用户媒体目录
+- 开发调试：`cd desktop && npm start`，按 F12 打开开发者工具
+- 用户数据（图片/视频/备忘录/桌面状态）保存在 Electron 的 `userData` 目录，不会因替换 EXE 丢失
+
+## 8. 常见问题
 
 ### `Android SDK not found`
 

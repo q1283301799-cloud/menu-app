@@ -64,8 +64,6 @@ await send('Page.addScriptToEvaluateOnNewDocument', { source: `
     getDeviceAbi(){ return 'arm64-v8a'; },
     getAppVersion(){ return 'sim-3.94'; },
     vibrate(){ window.__lastVibrate = Date.now(); return true; },
-    saveDiaryPhoto(data){ setTimeout(()=>window.onNativeDiaryPhoto&&window.onNativeDiaryPhoto(''), 30); },
-    saveWallPhoto(data){ setTimeout(()=>window.onNativeWallPhoto&&window.onNativeWallPhoto(''), 30); },
     saveBackupToDocument(){ window.__cloudNative = 'save'; },
     shareBackupToCloud(){ window.__cloudNative = 'share'; },
     getAppVersionName(){ return '3.94'; }
@@ -87,11 +85,11 @@ if (gate) {
   await sleep(500);
 }
 
-ok('app boots', await evalJs(`!!document.querySelector('.seg') && !!document.querySelector('#v-diary') && typeof runPropertyTests === 'function'`));
+ok('app boots', await evalJs(`!!document.querySelector('.seg') && !!document.querySelector('#v-lib') && typeof runPropertyTests === 'function'`));
 ok('mock AndroidBridge present', await evalJs(`window.AndroidBridge && AndroidBridge.getDeviceAbi() === 'arm64-v8a'`));
 const nav = await evalJs(`(()=>{const seg=document.querySelector('.seg'); const btns=[...seg.querySelectorAll('button[data-view]')]; const rows=new Set(btns.map(b=>b.getBoundingClientRect().top)); return {count:btns.length,rows:rows.size,hasDiary:!!seg.querySelector('[data-view=diary]')}})()`);
-ok('top navigation two rows / 9 tabs', nav.count === 9 && nav.rows === 2, JSON.stringify(nav));
-ok('nav has diary tab', nav.hasDiary);
+ok('top navigation two rows / 8 tabs', nav.count === 8 && nav.rows === 2, JSON.stringify(nav));
+ok('nav has no diary tab', !nav.hasDiary, JSON.stringify(nav));
 await shot('01-dashboard');
 
 
@@ -122,14 +120,14 @@ ok('settings data host visible', settingsData.host, JSON.stringify(settingsData)
 ok('cloud backup visible', settingsData.cloud, JSON.stringify(settingsData));
 await evalJs(`try{closeSettings()}catch(e){}`); await sleep(180);
 
-// diary
-await clickNav('diary'); await sleep(250);
-ok('diary page renders', await evalJs(`!!document.querySelector('#diaryNew')`));
-await evalJs(`document.querySelector('#diaryNew').click()`); await sleep(200);
-ok('diary editor renders', await evalJs(`!!document.querySelector('#diaryTitle') && !!document.querySelector('#diaryPhotoAdd')`));
-await evalJs(`document.querySelector('#diaryTitle').value='模拟实机测试日记'; document.querySelector('#diarySave').click()`); await sleep(350);
-ok('diary saves', await evalJs(`document.querySelectorAll('[data-diary-id]').length >= 1`));
-await shot('02-diary');
+// v3.108: cook wall and diary are fully removed; dish library remains
+const removedUi = await evalJs(`({diaryPage:!!document.querySelector('#v-diary'), diaryCard:!!document.querySelector('#diaryCard'), diaryTab:!!document.querySelector('[data-view="diary"]'), diaryNew:!!document.querySelector('#diaryNew')})`);
+ok('diary page/card removed', removedUi && !removedUi.diaryPage && !removedUi.diaryCard && !removedUi.diaryTab && !removedUi.diaryNew, JSON.stringify(removedUi));
+const removedWall = await evalJs(`({card:!!document.querySelector('#cookWallCard'), shortcut:!!document.querySelector('#wallShortcut'), wallImages:'wallImages' in state})`);
+ok('cook wall removed', removedWall && !removedWall.card && !removedWall.shortcut && !removedWall.wallImages, JSON.stringify(removedWall));
+await clickNav('lib'); await sleep(250);
+ok('dish library still renders', await evalJs(`!!document.querySelector('#v-lib') && !!document.querySelector('#v-lib .dish-card, #v-lib .empty, #v-lib`));
+await shot('02-feature-removed');
 
 // settings cloud backup
 await evalJs(`document.querySelector('#toolsSettingsBtn').click()`); await sleep(300);
@@ -176,6 +174,8 @@ const report = {
 };
 fs.writeFileSync(path.join(artifacts, 'report.json'), JSON.stringify(report, null, 2));
 console.log(JSON.stringify(report, null, 2));
+const failedSim = results.filter(r => !r.pass);
+process.exitCode = failedSim.length ? 1 : 0;
 ws.close();
 
 

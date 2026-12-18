@@ -1,0 +1,105 @@
+/* Menu App Desktop preload: exposes an AndroidBridge-compatible object to the
+ * shared H5 frontend. The page itself stays sandboxed from Node. */
+'use strict';
+
+const { ipcRenderer } = require('electron');
+
+const sync = (action, ...args) => ipcRenderer.sendSync('bridge-sync', action, args);
+const invoke = (action, ...args) => ipcRenderer.invoke('bridge-async', action, args).catch(() => null);
+const checkSyncSave = (action, ...args) => {
+  const r = sync(action, ...args);
+  if (typeof r === 'string' && r.startsWith('__ERROR__:')) throw new Error(r.slice(10) || '保存失败');
+  return r;
+};
+
+window.AndroidBridge = {
+  isDesktop: true,
+
+  /* ---------- device & paths ---------- */
+  getAppVersion: () => sync('get-app-version'),
+  getDeviceAbi: () => sync('get-device-abi'),
+  getImageDir: () => sync('get-paths', 'images'),
+  getVideoDir: () => sync('get-paths', 'videos'),
+  getMemoDir: () => sync('get-paths', 'memos'),
+  getDownloadDir: () => sync('get-paths', 'downloads'),
+  getFolderName: (kind) => sync('get-folder-name', kind),
+  getVideoStorageInfo: () => sync('get-video-storage-info'),
+  getMemoryInfo: () => sync('get-memory-info'),
+  getHardwareInfo: () => sync('get-hardware-info'),
+  getLocaleState: () => sync('get-locale-state'),
+  setAppLocale: (lang, follow) => sync('set-app-locale', lang, follow),
+  getRestoreTreeName: () => sync('get-restore-name'),
+  getRestoreTreeUri: () => sync('get-restore-uri'),
+  clearRestoreTree: () => sync('clear-restore-tree'),
+
+  /* ---------- folders & pickers ---------- */
+  pickFolder: (kind) => invoke('pick-folder', kind),
+  pickMusicFolder: () => invoke('pick-music-folder'),
+  pickFontFolder: () => invoke('pick-font-folder'),
+  chooseRestoreTree: () => invoke('choose-restore-tree'),
+  clearFolder: (kind) => sync('clear-folder', kind),
+  pickImage: () => invoke('pick-image'),
+  pickVideo: () => invoke('pick-video'),
+
+  /* ---------- image bridge ---------- */
+  importImageData: (dishId, index, data) => invoke('import-image-data', dishId, String(index), data),
+  renameImage: (oldUrl, newName) => sync('rename-image', oldUrl, newName),
+  moveImage: (oldUrl, folder) => sync('move-image', oldUrl, folder),
+  deleteImage: (url) => sync('delete-image', url),
+
+  /* ---------- video bridge ---------- */
+  importVideoData: (dishId, name, data) => invoke('import-video-data', dishId, name, data),
+  deleteVideo: (url) => sync('delete-video', url),
+  openVideo: (title, src) => invoke('open-video', title, src),
+  openVideoDir: () => invoke('open-folder', 'videos'),
+  openDownloadFolder: () => invoke('open-folder', 'downloads'),
+  openExportFolder: () => invoke('open-folder', 'export'),
+
+  /* ---------- files & backup ---------- */
+  saveFile: (name, base64) => checkSyncSave('save-file', name, base64),
+  saveFileEx: (name, base64, kind) => checkSyncSave('save-file-ex', name, base64, kind || 'export'),
+  saveBackupToDocument: (json, name) => invoke('save-backup-document', json, name),
+  shareBackupToCloud: (json, name, mode) => invoke('share-backup-cloud', json, name, mode),
+  restoreMediaFile: (folder, name, base64) => sync('restore-media-file', folder, name, base64),
+  restoreImageFile: (name, base64) => sync('restore-image-file', name, base64),
+  saveRestoreFile: (relativePath, base64) => sync('save-restore-file', relativePath, base64),
+
+  /* ---------- memo bridge ---------- */
+  saveMemo: (name, content) => sync('save-memo', name, content),
+  deleteMemo: (uri, path, name) => sync('delete-memo', uri, path, name),
+
+  /* ---------- network ---------- */
+  fetchUpdateJson: (url) => invoke('fetch-update-json', url),
+  fetchExternalJson: (url) => invoke('fetch-external-json', url),
+  webdavUpload: (url, user, password, base64Data) => sync('webdav-upload', url, user, password, base64Data),
+  webdavDownload: (url, user, password) => sync('webdav-download', url, user, password),
+
+  /* ---------- cache & system ---------- */
+  clearCache: () => { ipcRenderer.send('bridge-clear-cache'); },
+  exitApp: () => invoke('exit-app'),
+  setKeepScreenOn: () => {},
+  vibrate: () => {},
+
+  /* ---------- speech & sound (web fallbacks) ---------- */
+  speakText: (text) => {
+    try {
+      if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(String(text == null ? '' : text));
+      u.lang = 'zh-CN';
+      window.speechSynthesis.speak(u);
+    } catch (_) { }
+  },
+  stopSpeakText: () => {
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) { }
+  }
+};
+
+ipcRenderer.on('native-callback', (_event, name, args) => {
+  if (typeof name !== 'string') return;
+  const fn = window[name];
+  if (typeof fn === 'function') {
+    try { fn(...(Array.isArray(args) ? args : [])); }
+    catch (e) { try { console.error('native callback failed: ' + name, e); } catch (_) { } }
+  }
+});

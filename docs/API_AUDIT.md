@@ -154,3 +154,14 @@
 - `index.html` 移除 `#graphCard`/`#tagCard` 等 DOM、仅这两项使用的 `.tag-cell/.tag-x` 样式；`DEF`、数据归一化、自动备份/完整备份读写、恢复与同步字段移除 `graphEdges`、`tagGroups`（旧数据/旧备份中残留字段自动忽略）
 - 保留菜品普通标签 `dish.tags`（逗号分隔或历史「组/标签」文本原样显示）以及菜品/日记搜索、筛选等既有能力
 - 版本升至 v3.107（versionCode 128），测试改为验证「已移除且基础标签保留」；ci_check 通过
+
+## 14. v3.108 功能精简 + Windows 桌面版
+
+- 删除「烹饪展示照片墙」：工具页 `cookWallCard`、`#wallShortcut`、`state.wallImages`、`collectCookWall/renderCookWall/updateCookWallDir`、原生 `saveWallPhoto/onNativeWallPhoto`；外观页「图片墙」保留但只收集菜品图片与背景图
+- 删除「烹饪日记」：顶部日记页与 `#diaryCard`、`state.diary`、日记模型/草稿/照片/渲染/完整日记页、`saveDiaryPhoto/onNativeDiaryPhoto`、回收站日记条目、同步实体 `diary` 与备份字段；旧数据/旧备份中的日记与 `wallImages` 自动忽略
+- 并行调度完成改为直接写入 `state.cookHistory` 并更新菜品 `cookCount/lastCookedAt`；统计页平均分改为菜品评分均分
+- 新增 `desktop/`：Electron 主进程在 `127.0.0.1` 随机端口托管 `android/app/assets` 与 `userData/media`（支持 Range），`preload.js` 注入 `window.AndroidBridge`（`isDesktop:true`）
+- 桌面桥接实现：设备/目录/存储与硬件信息、文件夹选择回调、图片选择/迁移/改名/移动/删除、视频选择/迁移/删除/打开、文件保存（系统下载或自选目录）、完整备份另存/网盘目录另存、媒体恢复与恢复目录、备忘录保存/删除、WebDAV 上传/下载（复用系统 `curl`，仅 http/https，100MB 上限）、GitHub 更新与 Open Food Facts/MealDB 白名单请求（`net.fetch`，限制重定向白名单与 2MB 响应）、缓存清理、语言状态、全局外链拦截与单实例锁
+- 桌面端未实现 Android 专属能力（应用内 APK 更新安装、局域网/ P2P、指南针/海拔、系统铃声、原生音乐/字体/PDF 选择器）；前端检查到方法不存在时走既有降级提示或网页提示音/语音合成
+- 更新检查：桌面版发现新版本时弹出发布说明并提供「前往下载」打开 EXE/Release 页面；构建信息与硬件信息展示 Windows 桌面版信息
+- CI 增加 `desktop/main.js`、`desktop/preload.js` 语法检查和桌面版本一致性校验
