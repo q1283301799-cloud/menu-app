@@ -747,6 +747,9 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
   .timer-item{margin-bottom:0}
   #memoList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
   #memoList>.memo-card{margin-bottom:0}
+  #memoList>.memo-list-summary,#memoList>.memo-more-bar{grid-column:1/-1}
+  .memo-list-summary{margin:0;font-size:12px;color:var(--muted);padding:0 2px}
+  .memo-more-bar{display:flex;justify-content:center;padding:4px 0 10px}
   #v-tools.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
   #v-tools.on>.tools-topbar,#v-tools.on>.tools-subrow{grid-column:1/-1}
   #v-tools.on>.card{margin-top:0!important;margin-bottom:0!important}
@@ -2692,6 +2695,7 @@ async function renderDiag(){
       `启动 ${Math.round(PERF.bootMs || performance.now())}ms · 长任务 ${PERF.longTasks} 次` +
       ` · 最长 ${Math.round(PERF.maxLongTaskMs)}ms · 采样FPS ${PERF.lastFps}` +
       ` · 错误 ${PERF.errors} · 保存 ${saveWriteCount} 次/失败 ${saveFailCount}` +
+      (saveLastBytes ? ` · 最近保存 ${fmtSize(saveLastBytes)}/${saveLastDurationMs}ms` : '') +
       ` · 日志 ${logs.length} 条 · ${db}${mem}`;
   }catch(e){
     el.textContent = '诊断收集失败：' + (e.message||e);
@@ -2709,7 +2713,7 @@ async function exportDiagnostics(){
         memory: navigator.deviceMemory || 0, online: navigator.onLine,
         screen: `${screen.width}x${screen.height}`, dpr: window.devicePixelRatio || 1
       },
-      storage: { writes: saveWriteCount, fails: saveFailCount, lastError: safeLS.lastError || '' },
+      storage: { writes: saveWriteCount, fails: saveFailCount, lastError: safeLS.lastError || '', lastBytes: saveLastBytes, lastDurationMs: saveLastDurationMs },
       stateCounts: {
         dishes: state.dishes.length, memos: state.memos.length, logs: logs.length,
         books: (state.books||[]).length, music: (state.music||[]).length
@@ -2907,6 +2911,52 @@ function fmtSize(bytes){
   if(bytes < 1024*1024) return (bytes/1024).toFixed(0)+' KB';
   if(bytes < 1024*1024*1024) return (bytes/1024/1024).toFixed(1)+' MB';
   return (bytes/1024/1024/1024).toFixed(2)+' GB';
+}
+/* 媒体/文档库容量估算与迁移上限预判（与桌面/Android 迁移上限保持一致） */
+const STORAGE_MIGRATION_MAX_FILE = 2 * 1024 * 1024 * 1024;
+const STORAGE_MIGRATION_MAX_TOTAL = 3.8 * 1024 * 1024 * 1024;
+const STORAGE_MIGRATION_MAX_FILES = 6000;
+function storageEntryKind(entry){
+  const t = String((entry && (entry.type || entry.kind)) || '').toLowerCase();
+  const n = String((entry && (entry.name || entry.path)) || '').toLowerCase();
+  if(t === 'video' || /\.(mp4|mov|mkv|avi|webm|m4v|3gp|ts|flv)$/.test(n)) return 'video';
+  if(t === 'document' || t === 'doc' || /\.(pdf|docx?|xlsx?|pptx?|txt|md|csv|json|epub|rtf|odt)$/.test(n)) return 'document';
+  return 'other';
+}
+function summarizeStorageLibrary(entries){
+  const out = { totalFiles:0, totalBytes:0, videoFiles:0, videoBytes:0, documentFiles:0, documentBytes:0,
+    otherFiles:0, otherBytes:0, oversizedFiles:0, oversizedBytes:0, migrationEligibleFiles:0,
+    migrationEligibleBytes:0, migrationSkipped:0, migrationSkippedBytes:0, largestFileBytes:0, validEntries:0, invalidEntries:0 };
+  for(const e of (Array.isArray(entries) ? entries : [])){
+    const size = Number(e && e.size);
+    if(!Number.isFinite(size) || size < 0){ out.invalidEntries++; continue; }
+    out.validEntries++;
+    const kind = storageEntryKind(e);
+    out.totalFiles++; out.totalBytes += size;
+    if(size > out.largestFileBytes) out.largestFileBytes = size;
+    if(kind === 'video'){ out.videoFiles++; out.videoBytes += size; }
+    else if(kind === 'document'){ out.documentFiles++; out.documentBytes += size; }
+    else { out.otherFiles++; out.otherBytes += size; }
+    if(out.migrationEligibleFiles >= STORAGE_MIGRATION_MAX_FILES){
+      out.migrationSkipped++; out.migrationSkippedBytes += size;
+    }else if(size > STORAGE_MIGRATION_MAX_FILE){
+      out.oversizedFiles++; out.oversizedBytes += size; out.migrationSkipped++; out.migrationSkippedBytes += size;
+    }else if(out.migrationEligibleBytes + size > STORAGE_MIGRATION_MAX_TOTAL){
+      out.migrationSkipped++; out.migrationSkippedBytes += size;
+    }else{
+      out.migrationEligibleFiles++; out.migrationEligibleBytes += size;
+    }
+  }
+  return out;
+}
+function storageBudgetCheck(requiredBytes, freeBytes){
+  const need = Math.max(0, Number(requiredBytes) || 0);
+  const free = Math.max(0, Number(freeBytes) || 0);
+  const deficit = Math.max(0, need - free);
+  const ratio = need > 0 ? free / need : Infinity;
+  return { requiredBytes:need, freeBytes:free, deficitBytes:deficit, sufficient:deficit === 0,
+    freeRatio:Number.isFinite(ratio) ? ratio : null, freePercent:Number.isFinite(ratio) ? Math.round(ratio * 100) : null,
+    message:deficit === 0 ? '空间充足' : ('空间不足，还差 ' + fmtSize(deficit)) };
 }
 
 /* =========================================================
@@ -3189,7 +3239,7 @@ function migrateAndValidate(raw){
       const memo = validateMemo(n);
       if(memo) out.memos.push(memo);
     });
-    out.memos = out.memos.slice(0, 200);
+    out.memos = out.memos.slice(0, 50000);
   }
 
   if(Array.isArray(data.books)){
@@ -3387,15 +3437,19 @@ let savePending = false;
 let saveLastBackupAt = 0;
 let saveWriteCount = 0;
 let saveFailCount = 0;
+let saveLastBytes = 0;
+let saveLastDurationMs = 0;
 function saveNow(){
   if(!savePending && !saveTimer && !saveMaxTimer) return;
   savePending = false;
   if(saveTimer){ clearTimeout(saveTimer); saveTimer = null; }
   if(saveMaxTimer){ clearTimeout(saveMaxTimer); saveMaxTimer = null; }
+  const saveT0 = performance.now();
   try{
     prunePlans();
     try{ if(typeof window.trackSyncChanges === 'function') window.trackSyncChanges(); }catch(e){ log.warn('同步变更跟踪失败: ' + (e.message||e)); }
     const json = JSON.stringify(state);
+    saveLastBytes = json.length;
     if(Date.now() - saveLastBackupAt > 60000){
       const previous = safeLS.get(KEY);
       if(previous && previous.length < 2 * 1024 * 1024 && safeParseJSON(previous, null)){
@@ -3406,6 +3460,7 @@ function saveNow(){
     const ok = safeLS.set(KEY, json);
     if(ok){
       saveWriteCount++;
+      saveLastDurationMs = Math.round((performance.now() - saveT0) * 100) / 100;
       if((saveWriteCount % 20) === 0) log.debug('数据已保存 #' + saveWriteCount);
     }else if(safeLS.available){
       saveFailCount++;
@@ -3414,9 +3469,13 @@ function saveNow(){
         const slim = JSON.parse(json);
         slim.cookHistory = (slim.cookHistory || []).slice(-300);
         slim.dietEvents = (slim.dietEvents || []).slice(-500);
-        if(safeLS.set(KEY, JSON.stringify(slim))){
+        const slimJson = JSON.stringify(slim);
+        if(safeLS.set(KEY, slimJson)){
           state.cookHistory = slim.cookHistory;
           state.dietEvents = slim.dietEvents;
+          saveWriteCount++;
+          saveLastBytes = slimJson.length;
+          saveLastDurationMs = Math.round((performance.now() - saveT0) * 100) / 100;
           log.warn('存储不足，已精简历史事件后保存');
           toast('存储空间不足，已自动精简部分历史记录');
         }else{
@@ -8602,6 +8661,11 @@ function renderStats(){
 let memoDraft = null;
 let memoEditingId = null;
 let memoQuery = '';
+const MEMO_PAGE_SIZE = 60;
+let memoRenderLimit = MEMO_PAGE_SIZE;
+let memoFilterKey = '';
+let memoFilteredTotal = 0;
+let memoRenderedCount = 0;
 
 function ensureMemos(){
   if(!Array.isArray(state.memos)) state.memos = [];
@@ -8696,6 +8760,8 @@ function renderMemos(){
   if(!box) return;
   const q = memoQuery.trim().toLowerCase();
   const tagFilter = window.memoTagFilter || '';
+  const filterKey = q + '\u0001' + tagFilter;
+  if(filterKey !== memoFilterKey){ memoFilterKey = filterKey; memoRenderLimit = MEMO_PAGE_SIZE; }
   const list = state.memos
     .filter(m=>!q || String(m.title || '').toLowerCase().includes(q) || String(m.content || '').toLowerCase().includes(q))
     .filter(m=>!tagFilter || (m.tags||[]).includes(tagFilter))
@@ -8703,13 +8769,18 @@ function renderMemos(){
       if(!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
       return (b.updatedAt||0)-(a.updatedAt||0);
     });
+  memoFilteredTotal = list.length;
   if(!list.length){
+    memoRenderedCount = 0;
     box.innerHTML = q
       ? '<p class="memo-empty">没有匹配「' + esc(memoQuery) + '」的备忘</p>'
       : '<p class="memo-empty">还没有备忘<br>点上方「新建」记录一条</p>';
     return;
   }
-  box.innerHTML = list.map(m=>{
+  const shown = list.slice(0, Math.min(memoRenderLimit, list.length));
+  memoRenderedCount = shown.length;
+  const summary = `<p class="memo-list-summary" id="memoListSummary">共 ${list.length} 条备忘，已显示 ${shown.length} 条${list.length > shown.length ? '（点下方“加载更多”查看其余）' : ''}</p>`;
+  const cards = shown.map(m=>{
     const preview = String(m.content || '').slice(0, 800);
     return `
     <div class="memo-card memo-size-${esc(m.fontSize || 'normal')} memo-color-${esc(m.color || 'default')}" data-memo-id="${esc(m.id)}">
@@ -8729,6 +8800,10 @@ function renderMemos(){
       </div>
     </div>`;
   }).join('');
+  const more = list.length > shown.length
+    ? `<div class="memo-more-bar"><button class="btn" id="memoLoadMore" type="button" data-memo-more>加载更多（剩余 ${list.length - shown.length} 条）</button></div>`
+    : '';
+  box.innerHTML = summary + cards + more;
   try{ if(typeof window.mmRenderMemoTags === 'function') window.mmRenderMemoTags(); }catch(e){}
 }
 
@@ -8979,6 +9054,8 @@ $('#memoClearDir').onclick = ()=>{
   toast('已清除备忘录保存目录');
 };
 $('#memoList').addEventListener('click', async e=>{
+  const more = e.target.closest('[data-memo-more]');
+  if(more){ memoRenderLimit = Math.min(100000, memoRenderLimit + MEMO_PAGE_SIZE); renderMemos(); return; }
   const pin = e.target.closest('[data-memo-pin]');
   if(pin){
     const memo = state.memos.find(m=>m.id===pin.dataset.memoPin);
@@ -12534,7 +12611,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.111';
+const APP_VERSION_FALLBACK = '3.112';
 
 function getAppVersionKey(){
   let version = '';
@@ -12545,6 +12622,11 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.112', date:'2026-12-18', requireReConsent:false, summary:[
+    '稳定性与大数据优化：备忘录加载上限由 200 提升到 50000 条；备忘录列表改为分页渲染（每页 60 条 + “加载更多”），16000 条备忘可流畅搜索、打开与持久化',
+    '存储与保存诊断增强：新增媒体/文档库容量汇总（分类统计、2GB 单文件与 3.8GB 总量/6000 文件迁移上限、磁盘空间差额检查），应急精简保存重试同步更新保存计数与耗时',
+    '压力测试升级为 160 项：16000 备忘、6000 次连续保存与序列化、6000 轮确认弹窗遮罩/Esc/取消/确认交替、60GB 视频 + 20GB 文档容量与配额/存储不足恢复测试，并新增 60GiB+20GiB 稀疏文件实测与页面重载持久化验证'
+  ]},
   { version:'3.111', date:'2026-12-18', requireReConsent:false, summary:[
     '修复确认弹窗点遮罩不返回结果导致异步流程卡死的问题，并补充弹窗背景滚动锁定与 Esc 关闭；手机/平板底部导航改为均衡的 5 列 × 2 行网格，随机三餐/周计划参数改为对齐网格布局',
     '界面细节与无障碍优化（语言选择提示样式、图标按钮可读标签）；测试流程升级为跨平台无头测试运行器，新增 UI/排版/无障碍审计与更极端的压力测试，并纳入 GitHub Actions CI'
@@ -14350,8 +14432,8 @@ function ensureTermsConsent(){
 })();
 
 </script>
-<script src="/js/menu-modules.js?v=3.111"></script>
-<script src="/js/api-center.js?v=3.111"></script>
+<script src="/js/menu-modules.js?v=3.112"></script>
+<script src="/js/api-center.js?v=3.112"></script>
 <script>
 (function(){
   window.__openMovedTool=function(id){

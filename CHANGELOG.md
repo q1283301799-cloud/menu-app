@@ -1,5 +1,18 @@
 ﻿# 更新记录
 
+## v3.112 — 2026-12-18
+
+稳定性 / 大数据 / 存储压力测试与优化：
+
+- 修复持久化截断 BUG：`migrateAndValidate()` 原先把 `memos` 截断为 `slice(0, 200)`，导入/重载 16000 条备忘后仅剩 200 条；现提升上限至 50000 条，16000 条备忘重载与全量备份校验通过。
+- 备忘录分页渲染：`renderMemos()` 每次仅渲染 60 张 `.memo-card`，新增「共 N 条 / 已显示 M 条」摘要与“加载更多（剩余 N 条）”按钮，每次追加 60 条；搜索/筛选变化自动重置分页；16000 条备忘下列表、搜索、打开编辑、固定置顶保持流畅。
+- 保存稳定性与诊断：`saveNow()` 记录最近保存字节数与耗时（`saveLastBytes/saveLastDurationMs`）；localStorage 配额不足触发应急精简（`cookHistory ≤ 300`、`dietEvents ≤ 500`）重试成功时同步累加写入计数并更新诊断面板与导出诊断信息。
+- 存储预算工具：新增 `summaryStorageLibrary()`（媒体/文档/其他分类计数与字节、超大文件、单文件 2GiB / 总量 3.8GiB / 6000 文件迁移上限预判）与 `storageBudgetCheck()`（返回 sufficient / deficit / freePercent / “空间不足，还差 X”）。
+- 压力测试扩至 160 项（`tests/sim-device/stress-test.mjs`）：16000 备忘、6000 次连续保存+序列化（每 100 次写入、每 1000 次解析校验）、6000 轮确认弹窗遮罩/Esc/取消/确定压力、60GB 视频（120×512MiB）+ 20GB 文档（256×80MiB）容量统计/上限/配额耗尽/应急精简恢复、桌面与 390px 移动端无溢出验证；全部 160/160 通过，运行时异常 0。
+- 新增 `tests/storage-sparse-test.mjs`（10 项，已接入 `run-headless-tests.mjs`）：真实创建 60GiB 视频与 20GiB 文档稀疏文件（Windows `fsutil sparse`；Linux/macOS `ftruncate`），校验逻辑大小、首尾零读取、物理占用 < 1GiB、扫描可见与清理。
+- 版本：Android v3.112（versionCode 133）；桌面版 3.112.0
+- 验证结果：无头测试全部通过（160/160 压测 + 10/10 稀疏文件 + 原有功能/回归/迁移/UI 套件）；桌面原生迁移测试 25/25；打包后的 Windows EXE 冒烟测试 14/14。
+
 ## v3.111 — 2026-12-18
 
 BUG 修复 + 排版美化 + 暴力测试 + 测试/CI 流程优化：

@@ -63,7 +63,7 @@ const res = await ev(`(()=>{
     layout: { wrapW:Math.round(wrap.width), wrapMax:getComputedStyle(document.querySelector('.wrap')).maxWidth, overflow:document.documentElement.scrollWidth-window.innerWidth }
   };
 })()`);
-check('desktop bridge injected with version 3.111 (132)', res.bridge && res.bridge.isDesktop === true && res.bridge.version === '3.111 (132) Desktop' && res.bridge.abi === 'win32-x64' && res.bridge.hasPickImage === 'function' && res.bridge.hasSaveFileEx === 'function' && res.bridge.hasExportMigration === 'function' && res.bridge.hasPickMigration === 'function' && res.bridge.hasCommitMigration === 'function' && res.bridge.hasCancelMigration === 'function', res.bridge);
+check('desktop bridge injected with version 3.112 (133)', res.bridge && res.bridge.isDesktop === true && res.bridge.version === '3.112 (133) Desktop' && res.bridge.abi === 'win32-x64' && res.bridge.hasPickImage === 'function' && res.bridge.hasSaveFileEx === 'function' && res.bridge.hasExportMigration === 'function' && res.bridge.hasPickMigration === 'function' && res.bridge.hasCommitMigration === 'function' && res.bridge.hasCancelMigration === 'function', res.bridge);
 check('hardware info reports Windows desktop', res.hardware && res.hardware.ok && /Windows/.test(res.hardware.system || '') && /Desktop/.test(res.hardware.appVersion || ''), res.hardware);
 check('locale state readable', res.locale && Array.isArray(res.locale.system) && !res.locale.err, res.locale);
 check('8 nav tabs without diary', res.nav && res.nav.count === 8 && !res.nav.hasDiary && res.nav.views.includes('tools'), res.nav);

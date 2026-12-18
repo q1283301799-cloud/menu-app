@@ -1,4 +1,4 @@
-/* Menu App 3.111: unified API management center + Open Food Facts nutrition lookup.
+/* Menu App 3.112: unified API management center + Open Food Facts nutrition lookup.
    Real requests only; planned/unconfigured services are explicitly labelled. */
 (function(){
   const $ = s=>document.querySelector(s);

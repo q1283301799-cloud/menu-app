@@ -4,6 +4,17 @@
 
 ## 当前仓库内保留的发布物
 
+### v3.112（versionCode 133，已发布，GitHub Releases 资产）
+
+| 文件 | 适用平台 | 大小（字节） | SHA-256 |
+|---|---|---:|---|
+| `menu-v3.112-arm64.apk` | 现代 Android（arm64-v8a） | 8,898,781 | `cb13d723c82e94a30ee7c58587540d5de1c3789553dfc714ccc8c15459ec96da` |
+| `menu-v3.112-armv7.apk` | 32 位老设备（armeabi-v7a） | 8,108,255 | `8f7fcac602260ea9a57a6b83a18bb9e4d047b3cc5694be7566417ccc81671006` |
+| `menu-v3.112-universal.apk` | 兼容备用 | 14,321,962 | `b6367d5436cea6bf415cccf6688098efeb6108c42aa71c36929d7bb7ccc0b14c` |
+| `MenuApp-3.112.0-portable-x64.exe` | Windows 10/11 x64 便携版 | 112,833,591 | `0a318219ac1ddb9449937daf90b3d0dd45138437dcbf652113f4f73a7bd06c25` |
+
+> v3.112 的 APK 与 EXE 作为 GitHub Releases 资产发布，不提交进 Git 仓库以控制仓库体积。主要变化：修复导入/重载备忘录截断上限（200→50000）；16000 条备忘分页渲染与“加载更多”；保存耗时/字节诊断与配额失败应急精简统计；媒体文档库容量预判与磁盘空间差额提示；压力测试扩至 160 项并新增真实 60GiB 视频+20GiB 文档稀疏文件存储测试。
+
 ### v3.111（versionCode 132，已发布，GitHub Releases 资产）
 
 | 文件 | 适用平台 | 大小（字节） | SHA-256 |

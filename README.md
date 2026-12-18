@@ -8,17 +8,17 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前源码版本：**3.111**（Android versionCode 132；Windows 桌面版 3.111.0）
+> 当前源码版本：**3.112**（Android versionCode 133；Windows 桌面版 3.112.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（已发布 v3.111：Android APK + Windows 便携 EXE + 源码包）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（已发布 v3.112：Android APK + Windows 便携 EXE + 源码包）
 >
-> v3.111 安装包（GitHub Releases 资产）：
-> - `menu-v3.111-arm64.apk`：8,894,685 字节，SHA-256 `ffe10199ebc26cfebd22aaef5922062e7fa3e7c404ec3e220cabb8e4f98b07e5`
-> - `menu-v3.111-armv7.apk`：8,108,255 字节，SHA-256 `b11109afdfafb7033a82af13ee9a142a95651fe7f12e9c2373a597b2375e6718`
-> - `menu-v3.111-universal.apk`：14,317,866 字节，SHA-256 `df05c28c9f721dc12df7f34e55b928a4be97581eff054819be0ff62d7364565f`
-> - `MenuApp-3.111.0-portable-x64.exe`：112,831,386 字节，SHA-256 `54ca29a53e631c24e33257a6707a1294c87a24465d30240fe1a2a62d03bc9400`
+> v3.112 安装包（GitHub Releases 资产）：
+> - `menu-v3.112-arm64.apk`：8,898,781 字节，SHA-256 `cb13d723c82e94a30ee7c58587540d5de1c3789553dfc714ccc8c15459ec96da`
+> - `menu-v3.112-armv7.apk`：8,108,255 字节，SHA-256 `8f7fcac602260ea9a57a6b83a18bb9e4d047b3cc5694be7566417ccc81671006`
+> - `menu-v3.112-universal.apk`：14,321,962 字节，SHA-256 `b6367d5436cea6bf415cccf6688098efeb6108c42aa71c36929d7bb7ccc0b14c`
+> - `MenuApp-3.112.0-portable-x64.exe`：112,833,591 字节，SHA-256 `0a318219ac1ddb9449937daf90b3d0dd45138437dcbf652113f4f73a7bd06c25`
 >
-> v3.111 变更：修复确认弹窗点遮罩/Esc 不返回结果导致迁移导入等异步操作卡死的 BUG；移动端导航改为均衡 5×2 网格、随机计划参数网格对齐、语言提示与无障碍优化；新增 UI/排版审计、极端压力测试与跨平台无头测试运行器，并接入 GitHub Actions CI。
+> v3.112 变更：修复导入/重载时备忘录被截断为 200 条的 BUG（上限提升到 50000），16000 条备忘分页渲染与“加载更多”；保存诊断指标与配额失败应急精简统计；新增媒体文档库容量预判与空间差额提示；压力测试扩至 160 项（16000 备忘、6000 次保存与序列化、6000 轮确认弹窗、60GB 视频+20GB 文档容量）并通过真实 60GiB+20GiB 稀疏文件存储实测。
 > 旧版安装包哈希见 `release/README.md` 与历史 Release。
 >
 > v3.105 arm64 SHA-256：`384c4d9f3ba2a2b37b8c7dc1f3537185e807704d46f4bd4598d868cee13d49d8`

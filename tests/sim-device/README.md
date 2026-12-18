@@ -35,14 +35,20 @@ environment variables: `NODE_EXE`, `PYTHON_EXE`, `BROWSER_EXE` (or `EDGE_EXE`),
 Suites:
 - `sim-test.mjs` — simulated device full feature flow (property tests, game, core UI)
 - `bugfix-regression.mjs` — BUG-001..009 and v3.104–v3.109 regressions
-- `stress-test.mjs` — desktop/mobile layout, large datasets, extreme dataset (400 dishes/160 memos,
-  60× save/stringify, search hit/empty), 60-round confirm-dialog storm, rapid navigation
+- `stress-test.mjs` — **160 checks**: desktop/mobile layout, 16000 memos (pagination 60/page + load more,
+  search title/content/wide/tag, XSS escape, far memo edit, heap), 6000 save+stringify cycles (60 flushed writes,
+  reload persistence), 6000-round confirm-dialog backdrop/Esc/cancel/OK storm, 60GB video + 20GB document
+  virtual library (80GiB, budget helpers, migration caps 2GiB/3.8GiB/6000 files, 60000 entries scan), quota
+  exhaustion + slim emergency save retry, rapid navigation and runtime exception monitoring
 - `migration-test.mjs` — data-migration UI, ZIP roundtrip, checksum, cancel/tamper/backdrop dismiss
 - `ui-audit.mjs` — viewport sweep 320→1280, balanced 5×2 mobile nav, touch heights, accessible button
   names, modal/Esc dismissal and random-plan field grids
+- `storage-sparse-test.mjs` (repo `tests/`, appended by the runner) — real sparse files: 60GiB video +
+  20GiB document (`fsutil sparse` on Windows, `ftruncate` on POSIX), head/tail zero read, physical usage
+  <1GiB, scan visibility and cleanup (10 checks)
 
 Reports land in `artifacts/`:
-- `report.json`, `bugfix-report.json`, `stress-report.json`, `migration-report.json`, `ui-audit-report.json`
+- `report.json`, `bugfix-report.json`, `stress-report.json`, `migration-report.json`, `ui-audit-report.json`, `storage-sparse-report.json`
 - screenshots: `01-dashboard.png`, `02-feature-removed.png`, `03-game-menu.png`, `04-restaurant.png`,
   `ui-mobile-390-*.png`, `ui-desktop-1280-lib.png`, `stress-*.png`
 
@@ -56,7 +62,7 @@ Extracts the production ZIP logic from `desktop/main.js` and runs it in Node wit
 then cross-validates archives with Python `zipfile` and Java `ZipOutputStream`/`ZipInputStream`.
 Report: `artifacts/desktop-migration-report.json`.
 
-## Packaged desktop EXE smoke (v3.111)
+## Packaged desktop EXE smoke (v3.112)
 
 With the portable EXE (or `win-unpacked\菜单.exe`) running with `--remote-debugging-port=9333`, run:
 
@@ -65,7 +71,7 @@ node tests\desktop-smoke.mjs 9333 tests\sim-device\artifacts
 ```
 
 The smoke script now completes first-run language selection + terms consent automatically before taking
-screenshots, and checks the 3.111 (132) desktop bridge, migration bridge/UI card, single-row navigation,
+screenshots, and checks the 3.112 (133) desktop bridge, migration bridge/UI card, single-row navigation,
 wide-screen tools/settings two-column layouts, removal of trash/version history, rapid view switching
 and memo bridge.
 Report: `artifacts/desktop-smoke-report.json` and `desktop-exe-*.png` screenshots.

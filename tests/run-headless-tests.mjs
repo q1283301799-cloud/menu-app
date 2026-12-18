@@ -126,6 +126,11 @@ try {
     const r = spawnSync(process.execPath, args, { stdio: 'inherit', env: process.env });
     if (r.status !== 0) { failed = script; break; }
   }
+  if (!failed) {
+    console.log('\n[headless] >>> 60GiB/20GiB 稀疏文件存储压力测试 (storage-sparse-test.mjs)');
+    const r = spawnSync(process.execPath, [path.join(__dirname, 'storage-sparse-test.mjs')], { stdio: 'inherit', env: process.env });
+    if (r.status !== 0) failed = 'storage-sparse-test.mjs';
+  }
 } finally {
   stopProcess(browser, 'browser');
   stopProcess(server, 'server');

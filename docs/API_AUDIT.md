@@ -191,3 +191,11 @@
 - 可访问性：`#addBtn/#minus/#plus/#musicPrev/#musicNext` 增加 `aria-label` 与 `title`；语言选择首次提示改为中性 `.lang-note`。
 - 响应式排版：移动端/平板导航 `repeat(5,minmax(0,1fr))` 形成 5×2 均衡网格，`>=900px` 保持单行 8 项；`.rand-fields` 在移动端为 2×2、桌面端为 4 列网格。
 - 自动化：新增 `tests/run-headless-tests.mjs`（跨平台总运行器）与 `tests/sim-device/ui-audit.mjs`（12 项 UI/排版/无障碍/弹窗审计）；`migration-test.mjs`、`stress-test.mjs` 各扩至 16 项；`.github/workflows/ci.yml` 纳入无头浏览器与桌面原生迁移测试。
+
+## 18. v3.112 大规模数据与存储稳定性
+
+- `MEMO_PAGE_SIZE = 60`：`renderMemos()` 分页渲染 `.memo-card`，新增 `.memo-list-summary`（共 N 条/已显示 M 条）与 `.memo-more-bar`（`#memoLoadMore`，显示剩余条数）；筛选/搜索键变化重置 `memoRenderLimit`；新增 `[data-memo-more]` 点击加载下一批 60 条。
+- 修复 `migrateAndValidate()` 备忘截断上限 `slice(0, 200)` → `slice(0, 50000)`；16000 条备忘可完整备份、恢复、重载并保持总数。
+- `saveNow()` 记录 `saveLastBytes` / `saveLastDurationMs`；应急精简路径（safeLS 配额失败后裁剪 `cookHistory ≤ 300`、`dietEvents ≤ 500`）写入成功时同样累计 writeCount / lastBytes / lastDuration；诊断面板与 `exportDiagnostics()` 新增“最近保存 X/Yms”。
+- 新增 `STORAGE_MIGRATION_MAX_FILE = 2GiB`、`STORAGE_MIGRATION_MAX_TOTAL = 3.8GiB`、`STORAGE_MIGRATION_MAX_FILES = 6000`；`storageEntryKind(entry)` 区分 video / document / other；`summarizeStorageLibrary(entries)` 返回分类数量与字节、超大文件列表、迁移 eligible/skipped 预测；`storageBudgetCheck(requiredBytes, freeBytes)` 返回 `sufficient / deficit / freePercent / message`。
+- 测试：`tests/sim-device/stress-test.mjs` 重写为 160 项（16000 备忘、6000 次保存+序列化、6000 轮确认弹窗、60GB 视频 + 20GB 文档虚拟库 80GiB、配额耗尽与应急精简、桌面/移动端 UI 稳定性）；新增 `tests/storage-sparse-test.mjs` 10 项真实 60GiB+20GiB 稀疏文件存储测试并接入 `run-headless-tests.mjs`。
