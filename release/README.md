@@ -4,7 +4,18 @@
 
 ## 当前仓库内保留的发布物
 
-### v3.110（versionCode 131，已发布，GitHub Releases 资产）
+### v3.111（versionCode 132，已发布，GitHub Releases 资产）
+
+| 文件 | 适用平台 | 大小（字节） | SHA-256 |
+|---|---|---:|---|
+| `menu-v3.111-arm64.apk` | 现代 Android（arm64-v8a） | 8,894,685 | `ffe10199ebc26cfebd22aaef5922062e7fa3e7c404ec3e220cabb8e4f98b07e5` |
+| `menu-v3.111-armv7.apk` | 32 位老设备（armeabi-v7a） | 8,108,255 | `b11109afdfafb7033a82af13ee9a142a95651fe7f12e9c2373a597b2375e6718` |
+| `menu-v3.111-universal.apk` | 兼容备用 | 14,317,866 | `df05c28c9f721dc12df7f34e55b928a4be97581eff054819be0ff62d7364565f` |
+| `MenuApp-3.111.0-portable-x64.exe` | Windows 10/11 x64 便携版 | 112,831,386 | `54ca29a53e631c24e33257a6707a1294c87a24465d30240fe1a2a62d03bc9400` |
+
+> v3.111 的 APK 与 EXE 作为 GitHub Releases 资产发布，不提交进 Git 仓库以控制仓库体积。主要变化：修复确认弹窗遮罩/Esc 挂起 BUG；移动端 5×2 均衡导航与随机计划网格排版；测试流程升级为跨平台无头运行器并新增 UI 审计、极端压力测试与 CI 浏览器任务。
+
+### v3.110（versionCode 131，历史版本）
 
 | 文件 | 适用平台 | 大小（字节） | SHA-256 |
 |---|---|---:|---|

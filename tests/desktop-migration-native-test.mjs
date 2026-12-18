@@ -1,4 +1,4 @@
-// Native Desktop data-migration ZIP roundtrip test (v3.110).
+// Native Desktop data-migration ZIP roundtrip test (v3.111).
 // Extracts the production migration block from desktop/main.js and runs it in a Node vm
 // with minimal Electron/path stubs, then validates archives with Python's zipfile too.
 import fs from 'node:fs';
@@ -8,6 +8,16 @@ import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
+function runPython(args, options = {}) {
+  const exes = process.env.PYTHON_EXE ? [process.env.PYTHON_EXE] : (process.platform === 'win32' ? ['python', 'python3'] : ['python3', 'python']);
+  let last = null;
+  for (const exe of exes) {
+    const r = spawnSync(exe, args, { encoding: 'utf8', ...options });
+    last = r;
+    if (!r.error) return r;
+  }
+  return last;
+}
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -40,7 +50,7 @@ const events = [];
 const dialogState = { savePath: '', openPath: '', cancelSave: false, cancelOpen: false };
 const sandbox = {
   console, fs, path, zlib, crypto, Buffer, os, URL, TextDecoder, TextEncoder,
-  APP_VERSION: '3.110.0', VERSION_CODE: 131, STATE, events, dialogState, mainWindow: {},
+  APP_VERSION: '3.111.0', VERSION_CODE: 132, STATE, events, dialogState, mainWindow: {},
   setTimeout, clearTimeout, setInterval, clearInterval,
   desktopState: { folders: {}, restoreTree: '' },
   ensureDir(dir) { try { fs.mkdirSync(dir, { recursive: true }); } catch (_) { } },
@@ -102,7 +112,7 @@ mk('custom/我的备份/menu-migration-old.zip', 'skip-archive-2');
 mk('custom/书库/章节 1.txt', '书库文本内容');
 
 const backupObj = {
-  type: 'menu-full-backup', schemaVersion: 4, appVersion: '3.110',
+  type: 'menu-full-backup', schemaVersion: 4, appVersion: '3.111',
   dishes: [{ id: 'd1', name: '迁移菜', ingredients: [], steps: '' }],
   memos: [{ id: 'm1', title: '迁移备忘', content: '正文' }],
   books: [{ id: 'b1', name: '迁移书' }], mediaFiles: [], photoFiles: [],
@@ -119,7 +129,7 @@ setState({ folders: origFolders, restoreTree: '' });
 const destZip = path.join(rootA, 'downloads', '菜单数据迁移_20261218_120000.zip');
 fs.mkdirSync(path.dirname(destZip), { recursive: true });
 dialogState.savePath = destZip.replace(/\.zip$/, ''); // test auto .zip append
-await run(`desktopMigrationExport(${JSON.stringify(backupJson)}, ${JSON.stringify(JSON.stringify({ appVersion: '3.110.0', fileName: '菜单数据迁移_20261218_120000.zip' }))})`);
+await run(`desktopMigrationExport(${JSON.stringify(backupJson)}, ${JSON.stringify(JSON.stringify({ appVersion: '3.111.0', fileName: '菜单数据迁移_20261218_120000.zip' }))})`);
 const exportEv = await waitEvent(events, e => e.name === 'onMigrationArchiveExported');
 const exportRes = JSON.parse(exportEv.args[0] || '{}');
 check('desktop export succeeds and appends .zip', exportRes.ok === true && fs.existsSync(destZip) && !fs.existsSync(destZip + '.part') && exportRes.name === path.basename(destZip), JSON.stringify(exportRes));
@@ -133,7 +143,7 @@ check('archive entries use UTF-8 Chinese names and include all file groups', zip
 const customFolders = (mf.folders || []).map(f => ({ kind: f.kind, files: f.files, error: f.error }));
 check('folders manifest reports counts, skipped archives and missing folder', customFolders.some(f => f.kind === 'backup' && f.files === 2 && !f.error) && customFolders.some(f => f.kind === 'books' && f.files === 1 && !f.error) && customFolders.some(f => f.kind === 'video' && f.error) && mf.skippedCount === 0, JSON.stringify({ customFolders, skipped: mf.skippedCount }));
 
-const pyCheck = spawnSync('python', ['-c', 'import sys,json,zipfile; z=zipfile.ZipFile(sys.argv[1]); print(json.dumps({"bad":z.testzip(),"names":z.namelist()}, ensure_ascii=False))', destZip], { encoding: 'utf8' });
+const pyCheck = runPython(['-c', 'import sys,json,zipfile; z=zipfile.ZipFile(sys.argv[1]); print(json.dumps({"bad":z.testzip(),"names":z.namelist()}, ensure_ascii=False))', destZip], { encoding: 'utf8' });
 let pyRes = null;
 try { pyRes = JSON.parse(pyCheck.stdout || '{}'); } catch (_) { }
 check('independent Python zipfile validation passes', pyRes && pyRes.bad === null && pyRes.names.includes('files/folders/books/章节 1.txt') && pyRes.names.includes('manifest.json'), (pyCheck.stderr || '') + pyCheck.stdout);
@@ -151,7 +161,7 @@ await run(`desktopMigrationPick()`);
 const pickEv = await waitEvent(events, e => e.name === 'onMigrationArchivePicked');
 const pickRes = JSON.parse(pickEv.args[0] || '{}');
 const pickBackup = pickEv.args[1];
-check('desktop pick stages archive and returns manifest + backupJson', pickRes.ok === true && pickRes.token && pickRes.manifest && pickRes.manifest.counts && pickRes.manifest.counts.totalFiles === 8 && pickRes.manifest.appVersion === '3.110.0' && pickBackup === backupJson, JSON.stringify({ token: pickRes.token, counts: pickRes.manifest && pickRes.manifest.counts, err: pickRes.error }).slice(0, 400));
+check('desktop pick stages archive and returns manifest + backupJson', pickRes.ok === true && pickRes.token && pickRes.manifest && pickRes.manifest.counts && pickRes.manifest.counts.totalFiles === 8 && pickRes.manifest.appVersion === '3.111.0' && pickBackup === backupJson, JSON.stringify({ token: pickRes.token, counts: pickRes.manifest && pickRes.manifest.counts, err: pickRes.error }).slice(0, 400));
 const token = pickRes.token;
 const stagedDir = run(`migrationSessions.get(${JSON.stringify(token)}).dir`);
 check('staging files exist under userData temp', stagedDir && fs.existsSync(path.join(stagedDir, 'raw')) && fs.existsSync(path.join(stagedDir, 'raw/files/folders/books/章节 1.txt')), stagedDir);
@@ -194,7 +204,7 @@ try { await run(`stageDesktopMigrationArchive(${JSON.stringify(tampered)})`); } 
 check('tampered archive entry rejected by CRC/SHA checks', /CRC|SHA-256|解压|校验/.test(tamperErr), tamperErr);
 
 // Build malicious archives with Python: (a) missing backup, (b) magic wrong, (c) unsafe path + listed entry
-const pyBuild = (script, args) => spawnSync('python', ['-c', script, ...args], { encoding: 'utf8' });
+const pyBuild = (script, args) => runPython(['-c', script, ...args], { encoding: 'utf8' });
 const badNoBackup = path.join(rootB, 'nobackup.zip');
 pyBuild('import sys,zipfile,json; z=zipfile.ZipFile(sys.argv[1],"w"); z.writestr("manifest.json", json.dumps({"magic":"MENU_MIGRATION_ARCHIVE","formatVersion":1,"files":[]})); z.close()', [badNoBackup]);
 let e1 = ''; try { await run(`stageDesktopMigrationArchive(${JSON.stringify(badNoBackup)})`); } catch (e) { e1 = e.message; }
@@ -262,7 +272,7 @@ const androidBackup = JSON.stringify({ type: 'menu-full-backup', schemaVersion: 
 writeFile(path.join(stageDir, 'backup.json'), androidBackup);
 const hashes = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 const androidManifest = {
-  magic: 'MENU_MIGRATION_ARCHIVE', formatVersion: 1, app: 'MenuApp', appVersion: '3.110', versionCode: '131', platform: 'android',
+  magic: 'MENU_MIGRATION_ARCHIVE', formatVersion: 1, app: 'MenuApp', appVersion: '3.111', versionCode: '132', platform: 'android',
   exportedAt: new Date().toISOString(), archiveName: '菜单数据迁移_android.zip', backupFile: 'backup.json',
   counts: { mediaFiles: 1, memoFiles: 1, folderFiles: 1, totalFiles: 3, totalBytes: payloadMedia.length + payloadMemo.length + payloadBook.length },
   folders: [{ kind: 'books', name: '安卓书库', files: 1, bytes: payloadBook.length, truncated: false, error: '' }],
@@ -276,7 +286,7 @@ writeFile(path.join(stageDir, 'manifest.json'), JSON.stringify(androidManifest))
 const androidZip = path.join(rootB, 'android-sim.zip');
 const javaWrite = runJava(['write', androidZip, stageDir]);
 const javaWrote = /__WROTE__\t(\d+)\t(\d+)/.exec(String(javaWrite.stdout || ''));
-const pyAndroid = spawnSync('python', ['-c', 'import sys,json,zipfile; z=zipfile.ZipFile(sys.argv[1]); print(json.dumps({"bad":z.testzip(),"count":len(z.namelist())}, ensure_ascii=False))', androidZip], { encoding: 'utf8' });
+const pyAndroid = runPython(['-c', 'import sys,json,zipfile; z=zipfile.ZipFile(sys.argv[1]); print(json.dumps({"bad":z.testzip(),"count":len(z.namelist())}, ensure_ascii=False))', androidZip], { encoding: 'utf8' });
 let pyAndroidRes = null; try { pyAndroidRes = JSON.parse(pyAndroid.stdout || '{}'); } catch (_) { }
 check('Java ZipOutputStream (Android API) writes valid ZIP readable by Python', javaWrite.status === 0 && javaWrote && Number(javaWrote[1]) === 5 && pyAndroidRes && pyAndroidRes.bad === null && pyAndroidRes.count === 5, String(javaWrite.stderr || '').slice(0, 300) + ' | ' + String(javaWrite.stdout || ''));
 

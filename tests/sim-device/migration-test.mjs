@@ -191,6 +191,15 @@ const tamperDone = await waitUntil(`/导入失败.*校验和/.test(document.quer
 const cancelAfter = await ev(`window.__migrationMock.cancelCount`);
 ok('tampered backup rejected by checksum and staging cancelled', tamperDone && cancelAfter === cancelBefore + 1 && (await ev(`window.__migrationMock.commitCalls.length`)) === 0, JSON.stringify({ tamperDone, cancelBefore, cancelAfter, info: await ev(`document.querySelector('#migrationInfo')?.textContent || ''`) }));
 
+// Dismissing the confirm dialog via backdrop must resolve confirmDanger(false), cancel staging and release busy lock.
+const cancelBeforeBackdrop = await ev(`window.__migrationMock.cancelCount`);
+await ev(`window.__migrationMock.pickMode='ok'; document.querySelector('#migrationImport').click()`);
+const confirmShown = await waitUntil(`document.querySelector('#modal')?.classList.contains('show') && !!document.querySelector('#cdOk')`, 4000);
+await ev(`document.querySelector('#modal').click()`);
+const backdropDone = await waitUntil(`/已取消导入迁移包/.test(document.querySelector('#migrationInfo')?.textContent || '')`, 4000);
+const backdropState = await ev(`({ cancelCount:window.__migrationMock.cancelCount, commitCalls:window.__migrationMock.commitCalls.length, busy:migrationBusy, exportDisabled:document.querySelector('#migrationExport').disabled, importDisabled:document.querySelector('#migrationImport').disabled, modalOpen:document.querySelector('#modal').classList.contains('show'), bodyLocked:document.body.classList.contains('modal-open') })`);
+ok('backdrop dismiss during import confirm cancels cleanly and unlocks buttons', confirmShown && backdropDone && backdropState && backdropState.cancelCount === cancelBeforeBackdrop + 1 && backdropState.commitCalls === 0 && !backdropState.busy && !backdropState.exportDisabled && !backdropState.importDisabled && !backdropState.modalOpen && !backdropState.bodyLocked, JSON.stringify(backdropState));
+
 // Successful import: mutate current state first, confirm, wait for applyFullBackup reload.
 await ev(`(async()=>{
   state.dishes = [{ id:'distractor', name:'当前干扰菜', cat:'测试', tags:[], ingredients:[], steps:'', images:[] }];

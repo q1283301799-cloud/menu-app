@@ -1,0 +1,139 @@
+// Cross-platform headless test runner (Windows Edge / Chrome or Linux Chrome/Chromium).
+// Starts a local static server + headless browser and runs all simulated-device suites in order.
+// Usage: node tests/run-headless-tests.mjs
+import fs from 'node:fs';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawn, spawnSync } from 'node:child_process';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const repoRoot = path.resolve(__dirname, '..');
+const assetsDir = path.resolve(process.env.APP_ASSETS || path.join(repoRoot, 'android', 'app', 'assets'));
+const artifactsDir = path.resolve(process.env.ARTIFACTS_DIR || path.join(__dirname, 'sim-device', 'artifacts'));
+const simDir = path.join(__dirname, 'sim-device');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function findPython() {
+  const candidates = process.env.PYTHON_EXE ? [process.env.PYTHON_EXE] : (process.platform === 'win32' ? ['python', 'python3'] : ['python3', 'python']);
+  for (const exe of candidates) {
+    const r = spawnSync(exe, ['--version'], { encoding: 'utf8' });
+    if (!r.error && r.status === 0) return exe;
+  }
+  throw new Error('Python not found (set PYTHON_EXE)');
+}
+function findBrowser() {
+  const candidates = [];
+  if (process.env.BROWSER_EXE) candidates.push(process.env.BROWSER_EXE);
+  if (process.platform === 'win32') {
+    candidates.push(
+      'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+      'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+      'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+      'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'
+    );
+  } else if (process.platform === 'darwin') {
+    candidates.push('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge');
+  } else {
+    candidates.push('/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser');
+  }
+  for (const p of candidates) {
+    if (p && fs.existsSync(p)) return p;
+  }
+  // Fall back to PATH lookup (Linux CI images usually provide google-chrome / chromium).
+  const lookup = process.platform === 'win32' ? ['where'] : ['which'];
+  for (const name of ['google-chrome-stable', 'google-chrome', 'chromium', 'chromium-browser', 'microsoft-edge', 'msedge']) {
+    const r = spawnSync(lookup[0], [name], { encoding: 'utf8' });
+    const hit = String(r.stdout || '').trim().split(/\r?\n/)[0];
+    if (!r.error && r.status === 0 && hit && fs.existsSync(hit)) return hit;
+  }
+  throw new Error('Headless browser not found (set BROWSER_EXE)');
+}
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.once('error', reject);
+    srv.listen(0, '127.0.0.1', () => {
+      const port = srv.address().port;
+      srv.close(() => resolve(port));
+    });
+  });
+}
+async function waitUrl(url, timeoutMs = 20000) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(1500) });
+      if (r.ok) return true;
+    } catch (_) { }
+    await sleep(150);
+  }
+  throw new Error('Timed out waiting for ' + url);
+}
+function stopProcess(proc, name) {
+  if (!proc || proc.killed) return;
+  try {
+    if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(proc.pid), '/T', '/F'], { stdio: 'ignore' });
+    else { try { proc.kill('SIGKILL'); } catch (_) { } }
+  } catch (_) { }
+}
+
+if (!fs.existsSync(assetsDir)) throw new Error('App assets not found: ' + assetsDir);
+const python = findPython();
+const browserExe = findBrowser();
+fs.mkdirSync(artifactsDir, { recursive: true });
+const httpPort = Number(process.env.HTTP_PORT) || await freePort();
+const cdpPort = Number(process.env.CDP_PORT) || await freePort();
+const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'menu-headless-'));
+const server = spawn(python, ['-m', 'http.server', String(httpPort), '--bind', '127.0.0.1', '--directory', assetsDir], { stdio: 'ignore', windowsHide: true });
+const browserArgs = [
+  '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
+  '--remote-debugging-port=' + cdpPort, '--user-data-dir=' + profileDir, '--window-size=390,844'
+];
+if (process.platform !== 'win32') browserArgs.push('--no-sandbox', '--disable-dev-shm-usage');
+browserArgs.push('about:blank');
+const browser = spawn(browserExe, browserArgs, { stdio: 'ignore', windowsHide: true });
+const scripts = [
+  ['sim-test.mjs', '模拟设备完整功能'],
+  ['bugfix-regression.mjs', '历史 BUG 回归'],
+  ['stress-test.mjs', '压力/暴力测试'],
+  ['migration-test.mjs', '数据迁移专项'],
+  ['ui-audit.mjs', 'UI/排版/无障碍审计']
+];
+let failed = null;
+try {
+  await waitUrl(`http://127.0.0.1:${httpPort}/?ping=1`, 15000);
+  await waitUrl(`http://127.0.0.1:${cdpPort}/json/list`, 25000);
+  // Make sure the browser also has a page target before the first suite connects.
+  let pageReady = false;
+  for (let i = 0; i < 80 && !pageReady; i++) {
+    try {
+      const list = await fetch(`http://127.0.0.1:${cdpPort}/json/list`).then(r => r.json());
+      pageReady = Array.isArray(list) && list.some(x => x.type === 'page');
+    } catch (_) { }
+    if (!pageReady) await sleep(150);
+  }
+  if (!pageReady) throw new Error('Headless browser page target not ready');
+  const base = `http://127.0.0.1:${httpPort}`;
+  console.log(`[headless] browser=${browserExe} http=${httpPort} cdp=${cdpPort}`);
+  for (const [script, label] of scripts) {
+    console.log(`\n[headless] >>> ${label} (${script})`);
+    const args = script === 'bugfix-regression.mjs'
+      ? [path.join(simDir, script), String(cdpPort), base]
+      : [path.join(simDir, script), String(cdpPort), base, artifactsDir];
+    const r = spawnSync(process.execPath, args, { stdio: 'inherit', env: process.env });
+    if (r.status !== 0) { failed = script; break; }
+  }
+} finally {
+  stopProcess(browser, 'browser');
+  stopProcess(server, 'server');
+  await sleep(300);
+  try { fs.rmSync(profileDir, { recursive: true, force: true }); } catch (_) { }
+}
+if (failed) {
+  console.error(`\n[headless] FAILED: ${failed}`);
+  process.exit(1);
+}
+console.log('\n[headless] ALL SUITES PASSED');

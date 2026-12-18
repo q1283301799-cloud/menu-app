@@ -8,17 +8,17 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前源码版本：**3.110**（Android versionCode 131；Windows 桌面版 3.110.0）
+> 当前源码版本：**3.111**（Android versionCode 132；Windows 桌面版 3.111.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（已发布 v3.110：Android APK + Windows 便携 EXE + 源码包）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（已发布 v3.111：Android APK + Windows 便携 EXE + 源码包）
 >
-> v3.110 安装包（GitHub Releases 资产）：
-> - `menu-v3.110-arm64.apk`：8,894,685 字节，SHA-256 `b5e08ec9638fe970fb7460adeee6844eb6e4efd9440edb551253d793d3adcadf`
-> - `menu-v3.110-armv7.apk`：8,108,255 字节，SHA-256 `510198bf4805c6c6ea6cf679c8087ae5f01cf78a17713b6dedb18546673ed6e4`
-> - `menu-v3.110-universal.apk`：14,317,866 字节，SHA-256 `8c7c596b6195b62a579c7e423c1663511cf8dc5a4bbe4e39862c42e3e92c7b16`
-> - `MenuApp-3.110.0-portable-x64.exe`：112,811,301 字节，SHA-256 `6556e08e7596b843a63961b0e7644a6770e6e55169cb8852031ab2b0dab1abc4`
+> v3.111 安装包（GitHub Releases 资产）：
+> - `menu-v3.111-arm64.apk`：8,894,685 字节，SHA-256 `ffe10199ebc26cfebd22aaef5922062e7fa3e7c404ec3e220cabb8e4f98b07e5`
+> - `menu-v3.111-armv7.apk`：8,108,255 字节，SHA-256 `b11109afdfafb7033a82af13ee9a142a95651fe7f12e9c2373a597b2375e6718`
+> - `menu-v3.111-universal.apk`：14,317,866 字节，SHA-256 `df05c28c9f721dc12df7f34e55b928a4be97581eff054819be0ff62d7364565f`
+> - `MenuApp-3.111.0-portable-x64.exe`：112,831,386 字节，SHA-256 `54ca29a53e631c24e33257a6707a1294c87a24465d30240fe1a2a62d03bc9400`
 >
-> v3.110 变更：新增「数据迁移」功能——手机/电脑通用标准 ZIP，打包全部应用数据、应用媒体（图片/视频/音频/文档/PDF/字体等）、默认备忘录与全部已选择的自定义文件夹，支持 Android 与 Windows 桌面版互相识别并导入恢复。
+> v3.111 变更：修复确认弹窗点遮罩/Esc 不返回结果导致迁移导入等异步操作卡死的 BUG；移动端导航改为均衡 5×2 网格、随机计划参数网格对齐、语言提示与无障碍优化；新增 UI/排版审计、极端压力测试与跨平台无头测试运行器，并接入 GitHub Actions CI。
 > 旧版安装包哈希见 `release/README.md` 与历史 Release。
 >
 > v3.105 arm64 SHA-256：`384c4d9f3ba2a2b37b8c7dc1f3537185e807704d46f4bd4598d868cee13d49d8`

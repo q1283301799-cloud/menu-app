@@ -52,7 +52,7 @@ await send('Page.enable');
 await setViewport(1280, 900, false);
 await send('Page.navigate', { url: base + '/?stress=' + Date.now() });
 await sleep(900);
-await ev(`localStorage.clear(); localStorage.setItem('menu-terms-accepted:3.110:v2','yes'); localStorage.setItem('menu-locale-chosen','1'); localStorage.setItem('menu-locale-value','zh-CN');`);
+await ev(`localStorage.clear(); localStorage.setItem('menu-terms-accepted:3.111:v2','yes'); localStorage.setItem('menu-locale-chosen','1'); localStorage.setItem('menu-locale-value','zh-CN');`);
 await send('Page.reload', { ignoreCache: true });
 await sleep(1800);
 if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#termsGate').hidden`)) {
@@ -146,6 +146,53 @@ const storm = await ev(`(async()=>{
   }catch(e){ return { err:String(e && e.stack || e), actions }; }
 })()`);
 ok('v3.109 rapid UI switching storm completes', storm && !storm.err && storm.actions >= 120 && storm.modalOpen === false, JSON.stringify(storm).slice(0,400));
+
+// ---------- v3.111: extreme dataset + storage + search + confirm-dialog storm ----------
+const extreme = await ev(`(async()=>{
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const t0=performance.now();
+  try{
+    const cats=['家常','川菜','汤类','主食'];
+    state.cats=cats;
+    state.dishes=Array.from({length:400},(_,i)=>({id:'ex'+i,name:'批量菜品'+i,cat:cats[i%4],tags:[i%2?'快手':'下饭','压测'],ingredients:[{name:'食材'+(i%12),amount:'1',unit:'份'}],steps:'切配 2 分钟\\n翻炒 3 分钟',images:[],url:'',createdAt:Date.now()-i*1000,updatedAt:Date.now()-i*1000,cookCount:i%5,rating:(i%5)+1}));
+    state.memos=Array.from({length:160},(_,i)=>({id:'em'+i,title:'批量备忘'+i,content:'- [ ] 待办 '+i+'\\n批量正文 '+i,tags:[i%3?'家务':'购物'],createdAt:Date.now()-i*500,updatedAt:Date.now()-i*500}));
+    state.pantry=Array.from({length:150},(_,i)=>({id:'ep'+i,name:'批量库存'+i,amount:'2 份',expiry:'2026-12-25',addedAt:new Date().toISOString()}));
+    state.cookHistory=Array.from({length:240},(_,i)=>({id:'eh'+i,dishId:'ex'+(i%400),dishName:'批量菜品'+(i%400),date:'2026-12-'+String((i%28)+1).padStart(2,'0'),at:new Date(Date.now()-i*3600000).toISOString(),servings:2}));
+    state.dietEvents=Array.from({length:240},(_,i)=>({id:'ee'+i,type:'meal',timestamp:Date.now()-i*600000,ingredient:'食材'+i,amount:'1 份',cost:i%20,memberId:null,sourceId:''}));
+    save();
+    for(let i=0;i<60;i++){ save(); JSON.parse(JSON.stringify(state)); }
+    renderDishes(); renderMemos();
+    document.querySelector('[data-view="week"]').click(); try{ renderWeek(); }catch(e){}
+    document.querySelector('[data-view="plan"]').click(); try{ renderMeals(); }catch(e){}
+    document.querySelector('[data-view="lib"]').click(); renderDishes();
+    const s=document.querySelector('#search');
+    s.value='批量菜品399'; s.dispatchEvent(new Event('input',{bubbles:true})); await wait(230);
+    const matchCards=document.querySelectorAll('#dishGrid .dish').length;
+    const matchText=document.querySelector('#dishGrid').textContent.includes('批量菜品399');
+    s.value='__不存在的菜__'; s.dispatchEvent(new Event('input',{bubbles:true})); await wait(230);
+    const emptyCards=document.querySelectorAll('#dishGrid .dish').length;
+    const emptyShown=emptyCards===0 || /没有|无匹配|暂无/.test(document.querySelector('#dishGrid').textContent);
+    s.value=''; s.dispatchEvent(new Event('input',{bubbles:true})); await wait(230);
+    return { ms:Math.round(performance.now()-t0), dishes:state.dishes.length, memos:state.memos.length, cards:document.querySelectorAll('#dishGrid .dish').length, matchCards, matchText, emptyCards, emptyShown };
+  }catch(e){ return { err:String(e&&e.stack||e) }; }
+})()`);
+ok('v3.111 extreme dataset save/search/render stays responsive', extreme && !extreme.err && extreme.dishes === 400 && extreme.memos === 160 && extreme.matchText && extreme.matchCards >= 1 && extreme.emptyShown && extreme.cards >= 1 && extreme.ms < 9000, JSON.stringify(extreme).slice(0,500));
+
+const confirmStorm = await ev(`(async()=>{
+  appCfg.confirmDanger = true;
+  let resolvedFalse = 0;
+  for(let i=0;i<60;i++){
+    const p = confirmDanger('压测确认', '点击遮罩取消 ' + i, '确定');
+    const modal = document.querySelector('#modal');
+    if(!modal.classList.contains('show')) return { err:'modal not shown', i };
+    modal.click();
+    const r = await Promise.race([p, new Promise(res=>setTimeout(()=>res('TIMEOUT'), 400))]);
+    if(r === false) resolvedFalse++;
+    if(document.body.classList.contains('modal-open')) return { err:'modal-open leaked', i };
+  }
+  return { total:60, resolvedFalse, modalOpen:document.querySelector('#modal').classList.contains('show'), bodyLocked:document.body.classList.contains('modal-open') };
+})()`);
+ok('v3.111 confirmDanger backdrop storm resolves 60/60 without UI lock', confirmStorm && !confirmStorm.err && confirmStorm.resolvedFalse === 60 && !confirmStorm.modalOpen && !confirmStorm.bodyLocked, JSON.stringify(confirmStorm));
 
 // ---------- settings desktop panel layout & screenshots ----------
 await ev(`openSettings('data')`); await sleep(320);

@@ -19,57 +19,53 @@ or OEM WebView differences. Those are called out separately in test reports.
 powershell -NoProfile -ExecutionPolicy Bypass -File .\run-sim-tests.ps1
 ```
 
-Outputs:
+or directly (works on Windows / Linux / macOS):
 
-- `artifacts/report.json`
-- `artifacts/01-dashboard.png`
-- `artifacts/02-feature-removed.png`
-- `artifacts/03-game-menu.png`
-- `artifacts/04-restaurant.png`
+```powershell
+node tests\run-headless-tests.mjs
+```
 
-Requirements: Node.js, Python, Microsoft Edge (Chromium), and the repository
-`android-build/app/assets` directory. Paths can be overridden with environment
-variables `NODE_EXE`, `PYTHON_EXE`, `EDGE_EXE`, `APP_ASSETS`.
+`run-sim-tests.ps1` delegates to `tests/run-headless-tests.mjs`. The Node runner
+auto-detects Edge (Windows), Chrome/Chromium (Linux/macOS) or a browser from
+`BROWSER_EXE`, auto-detects Python, picks free ports, starts the local server and
+browser, then runs the suites below in order and cleans up. Overridable
+environment variables: `NODE_EXE`, `PYTHON_EXE`, `BROWSER_EXE` (or `EDGE_EXE`),
+`APP_ASSETS`, `ARTIFACTS_DIR`.
 
-## Bugfix regression (BUG-001..009 + v3.104–v3.109)
+Suites:
+- `sim-test.mjs` — simulated device full feature flow (property tests, game, core UI)
+- `bugfix-regression.mjs` — BUG-001..009 and v3.104–v3.109 regressions
+- `stress-test.mjs` — desktop/mobile layout, large datasets, extreme dataset (400 dishes/160 memos,
+  60× save/stringify, search hit/empty), 60-round confirm-dialog storm, rapid navigation
+- `migration-test.mjs` — data-migration UI, ZIP roundtrip, checksum, cancel/tamper/backdrop dismiss
+- `ui-audit.mjs` — viewport sweep 320→1280, balanced 5×2 mobile nav, touch heights, accessible button
+  names, modal/Esc dismissal and random-plan field grids
 
-The runner also executes `bugfix-regression.mjs` covering the 2026-12-18 bug report and
-subsequent releases: scheduler step validation, upload mutex, full-backup photo/video/PDF
-packing, media URL normalization, recipe/tag/cook-wall/diary/trash/version-history removals (v3.107–v3.109),
-appearance image wall (dish + background), permanent delete and native bridge cleanup.
-Report: `artifacts/bugfix-report.json`.
+Reports land in `artifacts/`:
+- `report.json`, `bugfix-report.json`, `stress-report.json`, `migration-report.json`, `ui-audit-report.json`
+- screenshots: `01-dashboard.png`, `02-feature-removed.png`, `03-game-menu.png`, `04-restaurant.png`,
+  `ui-mobile-390-*.png`, `ui-desktop-1280-lib.png`, `stress-*.png`
 
-## Migration test (v3.110)
-
-`migration-test.mjs` (run automatically last by `run-sim-tests.ps1`) uses an in-page fflate-backed
-`AndroidBridge` mock to test the data-migration UI, `buildFullBackupData({migration:true})`,
-ZIP contents/manifest, checksum verification, cancel/invalid/tampered archive handling, and full
-state restoration after the automatic reload. Report: `artifacts/migration-report.json`.
-
-Native desktop ZIP logic is tested separately in Node with the production block extracted from
-`desktop/main.js`, plus Java `ZipOutputStream`/`ZipInputStream` and Python `zipfile` cross-checks:
+## Native desktop migration test
 
 ```powershell
 node tests\desktop-migration-native-test.mjs
 ```
 
+Extracts the production ZIP logic from `desktop/main.js` and runs it in Node with Electron/path stubs,
+then cross-validates archives with Python `zipfile` and Java `ZipOutputStream`/`ZipInputStream`.
 Report: `artifacts/desktop-migration-report.json`.
 
-## Stress test (v3.109/v3.110)
+## Packaged desktop EXE smoke (v3.111)
 
-The runner also executes `stress-test.mjs` covering desktop layout, large datasets,
-rapid navigation/settings switching, responsive overflow checks and restart-level migration.
-Report: `artifacts/stress-report.json`.
-
-## Packaged desktop EXE smoke (v3.110)
-
-With the portable EXE running with `--remote-debugging-port=9333`, run:
+With the portable EXE (or `win-unpacked\菜单.exe`) running with `--remote-debugging-port=9333`, run:
 
 ```powershell
 node tests\desktop-smoke.mjs 9333 tests\sim-device\artifacts
 ```
 
-Checks the 3.110 (131) desktop bridge, data-migration bridge/UI card, single-row navigation,
-wide-screen tools/settings two-column layouts, removal of trash/version history, rapid view
-switching and memo bridge.
+The smoke script now completes first-run language selection + terms consent automatically before taking
+screenshots, and checks the 3.111 (132) desktop bridge, migration bridge/UI card, single-row navigation,
+wide-screen tools/settings two-column layouts, removal of trash/version history, rapid view switching
+and memo bridge.
 Report: `artifacts/desktop-smoke-report.json` and `desktop-exe-*.png` screenshots.

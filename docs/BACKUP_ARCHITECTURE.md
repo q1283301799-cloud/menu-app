@@ -130,3 +130,4 @@ WebView 设置 → 数据 → 跨设备恢复选项：
 - 导入：原生选择 ZIP → 解压到缓存/临时暂存并校验路径安全、清单完整性、文件大小与 SHA-256 → 前端二次确认 + `verifyBackupIntegrity` 校验 `backup.json` 校验和 → 原生写回媒体/默认备忘/自定义文件夹（目标设备无对应自定义文件夹时：memo 写默认备忘录目录，其余写 `media/migrated-folders/<kind>`）→ `applyFullBackup(data,{mediaAlreadyRestored:true})` 应用业务数据并自动保存快照。
 - 互认：Android 与 Windows 共用标准 ZIP（UTF-8 文件名、deflate、数据描述符），可双向导入；不兼容 ZIP64、加密 ZIP 或分卷 ZIP。
 - 失败清理：Android 取消/失败删除缓存暂存；桌面取消/提交/超时清理 `userData/temp/migration-import-<token>`，超过 2 小时的旧暂存自动清理。
+- v3.111 修复：导入前的二次确认弹窗点击遮罩或按 Esc 关闭时，现会正确按“取消”处理并调用 `cancelMigrationArchive(token)`、恢复按钮和 `migrationBusy`，不再出现界面永久锁死；回归测试覆盖于 `tests/sim-device/migration-test.mjs`。

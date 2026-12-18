@@ -34,9 +34,20 @@ const shot = async name => {
 };
 await send('Runtime.enable'); await send('Page.enable');
 await sleep(1500);
-if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#termsGate').hidden`)) {
-  await ev(`(()=>{const c=document.querySelector('#termsAgree'); if(c && !c.checked) c.click(); const b=document.querySelector('#termsAccept'); if(b && !b.disabled) b.click(); return true})()`);
-  await sleep(500);
+// 全新用户数据会先出现语言选择、再出现使用守则；依次完成并等待 reload 后重新连接页面。
+let gateActions = [];
+for (let i = 0; i < 4; i++) {
+  const action = await ev(`(()=>{
+    const lg=document.querySelector('#langGate'); if(lg && !lg.hidden){ const b=document.querySelector('#langConfirm'); if(b && !b.disabled){ b.click(); return 'lang'; } return 'lang-blocked'; }
+    const tg=document.querySelector('#termsGate'); if(tg && !tg.hidden){ const c=document.querySelector('#termsAgree'); if(c && !c.checked) c.click(); const b=document.querySelector('#termsAccept'); if(b && !b.disabled){ b.click(); return 'terms'; } return 'terms-blocked'; }
+    return '';
+  })()`);
+  if (!action) break;
+  gateActions.push(action);
+  await sleep(1200);
+}
+if (gateActions.includes('lang-blocked') || gateActions.includes('terms-blocked')) {
+  throw new Error('first-run gate could not be dismissed: ' + JSON.stringify(gateActions));
 }
 const res = await ev(`(()=>{
   const wrap=document.querySelector('.wrap').getBoundingClientRect();
@@ -52,7 +63,7 @@ const res = await ev(`(()=>{
     layout: { wrapW:Math.round(wrap.width), wrapMax:getComputedStyle(document.querySelector('.wrap')).maxWidth, overflow:document.documentElement.scrollWidth-window.innerWidth }
   };
 })()`);
-check('desktop bridge injected with version 3.110 (131)', res.bridge && res.bridge.isDesktop === true && res.bridge.version === '3.110 (131) Desktop' && res.bridge.abi === 'win32-x64' && res.bridge.hasPickImage === 'function' && res.bridge.hasSaveFileEx === 'function' && res.bridge.hasExportMigration === 'function' && res.bridge.hasPickMigration === 'function' && res.bridge.hasCommitMigration === 'function' && res.bridge.hasCancelMigration === 'function', res.bridge);
+check('desktop bridge injected with version 3.111 (132)', res.bridge && res.bridge.isDesktop === true && res.bridge.version === '3.111 (132) Desktop' && res.bridge.abi === 'win32-x64' && res.bridge.hasPickImage === 'function' && res.bridge.hasSaveFileEx === 'function' && res.bridge.hasExportMigration === 'function' && res.bridge.hasPickMigration === 'function' && res.bridge.hasCommitMigration === 'function' && res.bridge.hasCancelMigration === 'function', res.bridge);
 check('hardware info reports Windows desktop', res.hardware && res.hardware.ok && /Windows/.test(res.hardware.system || '') && /Desktop/.test(res.hardware.appVersion || ''), res.hardware);
 check('locale state readable', res.locale && Array.isArray(res.locale.system) && !res.locale.err, res.locale);
 check('8 nav tabs without diary', res.nav && res.nav.count === 8 && !res.nav.hasDiary && res.nav.views.includes('tools'), res.nav);
@@ -81,7 +92,7 @@ const storm = await ev(`(async()=>{ const views=['lib','rand','plan','week','sho
 check('rapid UI switching in packaged app completes', storm && storm.n === 64 && storm.modalOpen === false, storm);
 
 // memo bridge permanent delete
-const memo = await ev(`(()=>{ try{ const r=JSON.parse(AndroidBridge.saveMemo('desktop-smoke-3110','desktop smoke 3110')); if(r.ok && AndroidBridge.deleteMemo) AndroidBridge.deleteMemo(r.uri||'', r.path||'', r.name||''); return r; }catch(e){ return { err:String(e) }; } })()`);
+const memo = await ev(`(()=>{ try{ const r=JSON.parse(AndroidBridge.saveMemo('desktop-smoke-3111','desktop smoke 3111')); if(r.ok && AndroidBridge.deleteMemo) AndroidBridge.deleteMemo(r.uri||'', r.path||'', r.name||''); return r; }catch(e){ return { err:String(e) }; } })()`);
 check('memo save/delete bridge works in packaged app', memo && memo.ok === true && /备忘录目录/.test(memo.location || ''), memo);
 
 const fatal = errors.filter(e => !/mojo|net::ERR|ERR_/i.test(e));

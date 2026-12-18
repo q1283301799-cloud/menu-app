@@ -183,3 +183,11 @@
 - Windows 桌面原生：Node + zlib 实现标准 ZIP 写入/读取（数据描述符、UTF-8 文件名、CRC32、SHA-256）；保存对话框先写 `.part` 再替换；打开对话框解压到 `userData/temp/migration-import-<token>`，拒绝 ZIP64/未知路径/重复清单/清单外文件/越界路径；提交后通过 `notifyJs('onMigrationArchiveCommitted', ...)` 通知前端并清理暂存。
 - 上限：导出单文件 2GB / 总原始约 3.8GB / 6000 文件；导入 Android 解压上限 6GB、桌面 8GB、最多 10000 项；超过上限跳过并在 manifest `skipped`（最多列 300 条）与界面提示。
 - 测试：`tests/sim-device/migration-test.mjs`（15 项）、`tests/desktop-migration-native-test.mjs`（25 项，含 Java ZipOutputStream/ZipInputStream 与 Python zipfile 交叉验证）。
+
+## 17. v3.111 弹窗可靠性与跨平台测试流程
+
+- 修复 `openModal()/closeModal()/confirmDanger()`：新增 `modalOnDismiss` 回调，点击遮罩、按 Esc 或触发关闭时若存在该回调会先调用（确认弹窗因此 resolve `false`），避免迁移导入等异步操作永久停留在 busy 状态；打开弹窗时给 `body` 加 `modal-open` 锁定背景滚动，关闭时移除。
+- Esc 关闭优先级：`#modal`（触发确认取消）→ 设置面板 → 书库；迁移导入确认弹窗被遮罩/Esc 取消时同步调用 `cancelMigrationArchive(token)` 并恢复按钮。
+- 可访问性：`#addBtn/#minus/#plus/#musicPrev/#musicNext` 增加 `aria-label` 与 `title`；语言选择首次提示改为中性 `.lang-note`。
+- 响应式排版：移动端/平板导航 `repeat(5,minmax(0,1fr))` 形成 5×2 均衡网格，`>=900px` 保持单行 8 项；`.rand-fields` 在移动端为 2×2、桌面端为 4 列网格。
+- 自动化：新增 `tests/run-headless-tests.mjs`（跨平台总运行器）与 `tests/sim-device/ui-audit.mjs`（12 项 UI/排版/无障碍/弹窗审计）；`migration-test.mjs`、`stress-test.mjs` 各扩至 16 项；`.github/workflows/ci.yml` 纳入无头浏览器与桌面原生迁移测试。

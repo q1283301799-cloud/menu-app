@@ -131,8 +131,8 @@ def check_desktop():
     else:
         try:
             pkg = json.load(open(pkg_path, encoding='utf-8'))
-            if pkg.get('version') != '3.110.0':
-                problems.append('desktop version != 3.110.0')
+            if pkg.get('version') != '3.111.0':
+                problems.append('desktop version != 3.111.0')
             bld = pkg.get('build') or {}
             if bld.get('appId') != 'com.dsh.menu.desktop':
                 problems.append('appId mismatch')
@@ -169,7 +169,39 @@ def check_desktop():
     index_src = open(index_path, encoding='utf-8').read() if os.path.exists(index_path) else ''
     if 'id="migrationCard"' not in index_src or 'MENU_MIGRATION_ARCHIVE' not in index_src:
         problems.append('frontend migration UI/format missing')
-    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.110.0')
+    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.111.0')
+
+
+def check_test_pipeline():
+    problems = []
+    for rel in ('tests/run-headless-tests.mjs', 'tests/sim-device/ui-audit.mjs',
+                'tests/sim-device/migration-test.mjs', 'tests/sim-device/stress-test.mjs',
+                'tests/desktop-migration-native-test.mjs'):
+        p = os.path.join(ROOT, rel)
+        if not os.path.exists(p):
+            problems.append('missing ' + rel)
+            continue
+        res = node_check(open(p, encoding='utf-8').read())
+        if res and not res[0]:
+            problems.append(f'{rel}: {res[1].splitlines()[-1] if res[1] else "error"}')
+    wf = os.path.join(ROOT, '.github', 'workflows', 'ci.yml')
+    wf_src = open(wf, encoding='utf-8').read() if os.path.exists(wf) else ''
+    for need in ('node tests/desktop-migration-native-test.mjs', 'node tests/run-headless-tests.mjs'):
+        if need not in wf_src:
+            problems.append('workflow missing: ' + need)
+    check('test pipeline', not problems, 'headless runner + ui audit + CI workflow' + (' | ' + '; '.join(problems) if problems else ''))
+
+
+def check_ui_guards():
+    index = open(os.path.join(ASSETS, 'index.html'), encoding='utf-8').read()
+    problems = []
+    if 'body.modal-open{overflow:hidden}' not in index:
+        problems.append('modal scroll lock missing')
+    if 'modalOnDismiss = ()=>resolve(false)' not in index:
+        problems.append('confirmDanger backdrop resolver missing')
+    if 'grid-template-columns:repeat(5,minmax(0,1fr))' not in index:
+        problems.append('mobile 5-column nav grid missing')
+    check('UI hardening guards', not problems, ', '.join(problems) if problems else 'modal lock/backdrop dismiss/balanced nav')
 
 
 if __name__ == '__main__':
@@ -178,5 +210,7 @@ if __name__ == '__main__':
     check_versions()
     check_assets()
     check_desktop()
+    check_test_pipeline()
+    check_ui_guards()
     print('CI CHECK ' + ('PASS' if not errors else 'FAIL: ' + ', '.join(errors)))
     sys.exit(0 if not errors else 1)
