@@ -12,6 +12,59 @@ export JAVA_HOME="$jdk"
 export PATH="$jdk/bin:$bt:$PATH"
 ver="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' "$app/AndroidManifest.xml" | head -1)"
 code="$(sed -n 's/.*android:versionCode="\([^"]*\)".*/\1/p' "$app/AndroidManifest.xml" | head -1)"
+
+# ---------------------------------------------------------------------------
+# 签名密钥：固定复用同一个 keystore，缺失即报错，绝不自动生成新密钥。
+# 一旦在构建机上新生成密钥，产物的证书就和历史版本不同，用户无法覆盖安装。
+# ---------------------------------------------------------------------------
+props="$root/keystore.properties"
+[ -f "$props" ] || { echo "缺少 $props，无法确定签名配置" >&2; exit 1; }
+ks_rel="$(sed -n 's/^storeFile=//p' "$props" | tr -d '\r' | head -1)"
+ks_alias="$(sed -n 's/^keyAlias=//p' "$props" | tr -d '\r' | head -1)"
+expected_sha="$(sed -n 's/^certSha256=//p' "$props" | tr -d '\r' | head -1)"
+store_pass="${MENU_KEYSTORE_PASS:-android}"
+key_pass="${MENU_KEY_PASS:-$store_pass}"
+ks="${MENU_KEYSTORE:-$root/$ks_rel}"
+norm() { tr 'a-f' 'A-F' | tr -d ' :\r\n'; }
+
+if [ ! -f "$ks" ]; then
+  cat >&2 <<EOF
+错误：找不到签名密钥 $ks
+这个密钥是发布版的唯一签名身份，缺失时不能自动生成新密钥，否则新包无法覆盖安装旧版本。
+请从备份恢复（备份建议放在仓库外，例如密码管理器或离线介质），或用 MENU_KEYSTORE=/path/to/menu.jks 指定路径。
+期望证书 SHA-256：$expected_sha
+EOF
+  exit 1
+fi
+
+actual_sha="$("$jdk/bin/keytool" -list -v -keystore "$ks" -storepass "$store_pass" -alias "$ks_alias" 2>/dev/null \
+  | sed -n 's/.*SHA256: //p' | head -1 | norm)"
+if [ -z "$actual_sha" ]; then
+  echo "错误：读取 $ks 的证书失败，请检查密钥别名（$ks_alias）和密码（MENU_KEYSTORE_PASS）" >&2
+  exit 1
+fi
+if [ "$actual_sha" != "$(printf '%s' "$expected_sha" | norm)" ]; then
+  cat >&2 <<EOF
+错误：签名密钥的证书指纹与锁定值不一致，已中止构建。
+  密钥文件：$ks
+  实际指纹：$actual_sha
+  期望指纹：$expected_sha
+用这个密钥签名出来的 APK 无法覆盖安装历史版本，请换回原来的密钥再构建。
+EOF
+  exit 1
+fi
+echo "== 0/7 签名密钥校验通过：$actual_sha"
+
+# 版本号只能升不能降，降级包同样装不上。
+prev_apk="$(ls -1 "$root"/../release/menu-v*-universal.apk 2>/dev/null | sort -V | tail -1 || true)"
+if [ -n "$prev_apk" ]; then
+  prev_code="$("$bt/aapt2" dump badging "$prev_apk" 2>/dev/null | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)"
+  if [ -n "$prev_code" ] && [ "$code" -lt "$prev_code" ]; then
+    echo "错误：versionCode $code 低于已发布版本 $prev_code（$prev_apk），用户无法覆盖升级" >&2
+    exit 1
+  fi
+fi
+
 rm -rf "$out"
 mkdir -p "$out/classes" "$out/dex" "$out/native/arm64-v8a" "$out/native/armeabi-v7a"
 echo "== 1/7 aapt2 compile ($ver / $code)"
@@ -45,20 +98,18 @@ PY
 echo "== 6/7 zipalign"
 "$bt/zipalign" -f -p 4 "$out/unsigned.apk" "$out/aligned.apk"
 echo "== 7/7 sign"
-ks="$tools/keystore/menu.jks"
-mkdir -p "$(dirname "$ks")"
-if [ ! -f "$ks" ]; then
-  "$jdk/bin/keytool" -genkeypair -keystore "$ks" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Menu, OU=DSH, O=DSH, L=CN, ST=CN, C=CN" >/dev/null 2>&1
-fi
 rm -f "$root/menu.apk" "$root/menu-arm64.apk" "$root/menu-armv7.apk" "$root"/menu*.apk.idsig
-"$bt/apksigner" sign --ks "$ks" --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out "$root/menu.apk" "$out/aligned.apk"
+"$bt/apksigner" sign --ks "$ks" --ks-pass "pass:$store_pass" --key-pass "pass:$key_pass" --ks-key-alias "$ks_alias" --out "$root/menu.apk" "$out/aligned.apk"
 for pair in "arm64-v8a:armeabi-v7a:menu-arm64.apk" "armeabi-v7a:arm64-v8a:menu-armv7.apk"; do
   IFS=: read -r abi other file <<< "$pair"
   cp "$out/unsigned.apk" "$out/abi-$abi.apk"
   (cd "$out" && zip -q -d "abi-$abi.apk" "lib/$other/libtorrent4j.so" >/dev/null 2>&1 || true)
   "$bt/zipalign" -f -p 4 "$out/abi-$abi.apk" "$out/abi-$abi-aligned.apk"
-  "$bt/apksigner" sign --ks "$ks" --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out "$root/$file" "$out/abi-$abi-aligned.apk"
+  "$bt/apksigner" sign --ks "$ks" --ks-pass "pass:$store_pass" --key-pass "pass:$key_pass" --ks-key-alias "$ks_alias" --out "$root/$file" "$out/abi-$abi-aligned.apk"
   rm -f "$root/$file.idsig"
 done
 rm -f "$root/menu.apk.idsig"
+
+# 产物自检：签名证书必须与锁定指纹一致
+"$root/../scripts/verify-apk-signature.sh" "$root/menu.apk" "$root/menu-arm64.apk" "$root/menu-armv7.apk"
 ls -lh "$root"/menu*.apk

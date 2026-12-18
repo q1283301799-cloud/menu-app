@@ -1,5 +1,19 @@
 # 更新记录
 
+## v3.116 — 2026-12-18
+
+修复签名不一致导致新版本无法覆盖安装：
+
+- 根因：Linux 侧 `build-linux.sh` 在 `android/tools/keystore/menu.jks` 不存在时会自动 `keytool -genkeypair` 生成一张同 DN、同密码的新密钥；该文件同时被 `.gitignore` 排除。于是在新的构建环境里打出的包换了证书（SHA-256 `CD:43:60…F2:DF`），与历史版本（`12:84:46…C3:84`）不同名不同身份，用户覆盖安装被系统拒绝（`INSTALL_FAILED_UPDATE_INCOMPATIBLE`）。
+- 修复：签名密钥统一由 `android/keystore.properties` 声明，`build-linux.sh`、`build.ps1`、Gradle 三处共用；密钥缺失时直接报错并提示从备份恢复，**不再自动生成新密钥**。
+- 修复：签名前后都校验证书指纹，实际指纹与 `certSha256` 不一致立即中止构建；三个 APK 产物逐个用 `apksigner verify --print-certs` 自检。
+- 修复：`build.ps1` 原先硬编码 `C:\Users\Administrator\Documents\deepseek-harness\...` 的密钥绝对路径，现改为项目内相对路径，可用 `MENU_KEYSTORE` 覆盖。
+- 修复：Gradle 构建此前使用 debug 签名（`README-GRADLE.md` 也如此说明），现接入 `signingConfigs.release`，与命令行构建产物同证书；版本号改为从 `AndroidManifest.xml` 读取，不再写死。
+- 新增 `scripts/verify-apk-signature.sh`：批量校验 `release/` 下任意 APK 是否与锁定指纹一致，可用于发布前或 CI。
+- 新增构建期版本号保护：`versionCode` 低于 `release/` 已发布包时中止构建，避免降级包装不上。
+- 版本：Android v3.116（versionCode 137）；桌面版 3.116.0。
+- 兼容说明：v3.46 ~ v3.105 可正常覆盖升级到 v3.116。已安装 v3.114 / v3.115（错签版本）的设备需卸载重装一次，之后再无影响。
+
 ## v3.115 — 2026-12-18
 
 稳定性修复与崩溃恢复测试：

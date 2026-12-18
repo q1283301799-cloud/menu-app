@@ -62,8 +62,8 @@ Step '2/8 aapt2 link'
     -A "$app\assets" `
     --min-sdk-version 24 `
     --target-sdk-version 34 `
-    --version-code 136 `
-    --version-name 3.115 `
+    --version-code 137 `
+    --version-name 3.116 `
     "$out\res.zip"
 Check $LASTEXITCODE 'aapt2 link'
 
@@ -121,27 +121,41 @@ try {
     $zip.Dispose()
 }
 
-Step '6/9 zipalign'
+Step '6/8 zipalign'
 & "$bt\zipalign.exe" -f -p 4 "$out\unsigned.apk" "$out\aligned.apk"
 Check $LASTEXITCODE 'zipalign'
 
 Step '7/8 keystore'
-# 固定签名密钥，保证新 APK 能直接覆盖安装旧版本；不要每次构建都重新生成。
-$ks = 'C:\Users\Administrator\Documents\deepseek-harness\default-workspace\android-build\keystore\menu.jks'
-if (-not (Test-Path $ks)) {
-    New-Item -ItemType Directory -Force -Path (Split-Path $ks) | Out-Null
-    & "$jdk\bin\keytool.exe" -genkeypair `
-        -keystore $ks -storepass android -keypass android `
-        -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 `
-        -dname "CN=Menu, OU=DSH, O=DSH, L=CN, ST=CN, C=CN" 2>$null | Out-Null
-    Check $LASTEXITCODE 'keytool'
+# 固定签名密钥：缺失即报错，绝不自动生成新密钥。
+# 新密钥的证书与历史版本不同，用户会覆盖安装失败（INSTALL_FAILED_UPDATE_INCOMPATIBLE）。
+$propsFile = Join-Path $root 'keystore.properties'
+if (-not (Test-Path $propsFile)) { throw "缺少 $propsFile，无法确定签名配置" }
+$propMap = @{}
+foreach ($line in Get-Content $propsFile -Encoding UTF8) {
+    if ($line -match '^\s*([A-Za-z0-9_.]+)\s*=\s*(.*)$') { $propMap[$Matches[1]] = $Matches[2].Trim() }
 }
+$ksRel = $propMap['storeFile']
+$ksAlias = $propMap['keyAlias']
+$expectedSha = ($propMap['certSha256'] -replace '\s', '').ToUpper()
+$storePass = if ($env:MENU_KEYSTORE_PASS) { $env:MENU_KEYSTORE_PASS } else { 'android' }
+$keyPass = if ($env:MENU_KEY_PASS) { $env:MENU_KEY_PASS } else { $storePass }
+$ks = if ($env:MENU_KEYSTORE) { $env:MENU_KEYSTORE } else { Join-Path $root $ksRel }
+if (-not (Test-Path $ks)) {
+    throw "找不到签名密钥 $ks 。这是发布版唯一签名身份，不能自动生成新密钥，请从备份恢复或用 MENU_KEYSTORE 指定。期望证书 SHA-256：$expectedSha"
+}
+$actualSha = (& "$jdk\bin\keytool.exe" -list -v -keystore $ks -storepass $storePass -alias $ksAlias 2>$null |
+    Select-String -Pattern 'SHA256: ' | Select-Object -First 1).ToString()
+$actualSha = (($actualSha -replace '.*SHA256:\s*', '') -replace '\s', '').ToUpper()
+if ($actualSha -ne $expectedSha) {
+    throw "签名密钥证书不一致，已中止：实际 $actualSha / 期望 $expectedSha 。用这个密钥签出的包无法覆盖安装历史版本。"
+}
+Write-Host "签名证书：$actualSha" -ForegroundColor Green
 
 Step '8/8 apksigner'
 if (Test-Path $apk) { Remove-Item $apk -Force }
 & "$bt\apksigner.bat" sign `
-    --ks $ks --ks-pass pass:android --key-pass pass:android `
-    --ks-key-alias androiddebugkey `
+    --ks $ks --ks-pass "pass:$storePass" --key-pass "pass:$keyPass" `
+    --ks-key-alias $ksAlias `
     --out $apk "$out\aligned.apk"
 Check $LASTEXITCODE 'apksigner sign'
 
@@ -162,12 +176,29 @@ function BuildAbiApk($abi, $otherAbi, $fileName) {
     & "$bt\zipalign.exe" -f -p 4 $tmp "$out\abi-$abi-aligned.apk"
     Check $LASTEXITCODE 'zipalign abi'
     & "$bt\apksigner.bat" sign `
-        --ks $ks --ks-pass pass:android --key-pass pass:android `
-        --ks-key-alias androiddebugkey `
+        --ks $ks --ks-pass "pass:$storePass" --key-pass "pass:$keyPass" `
+        --ks-key-alias $ksAlias `
         --out "$root\$fileName" "$out\abi-$abi-aligned.apk"
     Check $LASTEXITCODE 'apksigner abi'
     Get-Item "$root\$fileName" | Select-Object Name, Length | Format-Table -AutoSize
 }
 BuildAbiApk 'arm64-v8a' 'armeabi-v7a' 'menu-arm64.apk'
 BuildAbiApk 'armeabi-v7a' 'arm64-v8a' 'menu-armv7.apk'
+
+Step 'verify signature'
+# 产物自检：三个 APK 的证书都必须是锁定的那一张
+$allGood = $true
+foreach ($f in @($apk, "$root\menu-arm64.apk", "$root\menu-armv7.apk")) {
+    $line = (& "$bt\apksigner.bat" verify --print-certs $f 2>$null |
+        Select-String -Pattern 'Signer #1 certificate SHA-256 digest:' | Select-Object -First 1).ToString()
+    $got = (($line -replace '.*digest:\s*', '') -replace '[\s:]', '').ToUpper()
+    if ($got -ne ($expectedSha -replace ':', '')) {
+        Write-Host "签名不一致：$f -> $got" -ForegroundColor Red
+        $allGood = $false
+    } else {
+        Write-Host "签名一致：$([System.IO.Path]::GetFileName($f))" -ForegroundColor Green
+    }
+}
+if (-not $allGood) { throw 'APK 签名与锁定证书不一致，请勿发布' }
+
 if ($substDrive) { & subst "$substDrive" /D 2>$null | Out-Null }

@@ -26,5 +26,6 @@ gradle :app:assembleDebug
 
 - `app/build.gradle` 的 `extractJniLibs` 任务会从 `
   libs/libtorrent4j-android-*.jar` 中解出 `libtorrent4j.so` 到生成的 jniLibs。
-- Gradle 构建使用 debug 签名，正式发布仍建议使用项目原来的 `build.ps1` 固定签名流程。
+- Gradle 构建复用 `keystore.properties` 里的发布签名（不再是 debug 签名），`assembleRelease` 会把产物装到 `app/build/outputs/apk/release/`。密钥缺失时 release 任务会直接失败，详见 `SIGNING.md`。
+- 版本号从 `AndroidManifest.xml` 读取，不要在 `build.gradle` 里另写一份。
 - Gradle 构建与 `build.ps1` 产物结构一致，但不要同时运行两个构建。

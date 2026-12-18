@@ -12896,7 +12896,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.115';
+const APP_VERSION_FALLBACK = '3.116';
 
 function getAppVersionKey(){
   let version = '';
@@ -12907,6 +12907,11 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.116', date:'2026-12-18', requireReConsent:false, summary:[
+    '修复签名不一致导致无法覆盖安装新版本的问题：打包改为固定复用同一张签名证书，签名前校验证书指纹、比对不上直接中止构建',
+    '移除「签名文件缺失就自动生成新密钥」的隐患，改为报错并从备份恢复；Gradle 构建也不再回退到调试签名',
+    '发布版证书指纹已锁定为 12:84:46…61:26:C3:84，与 v3.46 至 v3.105 一致，可在这些版本上直接覆盖升级'
+  ]},
   { version:'3.115', date:'2026-12-18', requireReConsent:false, summary:[
     '修复菜品份量默认值在重载、导入或恢复备份后丢失，导致购物清单按份量换算失效的问题',
     '修复宴客计划与花费账本可写入 2026-02-30、99:99 这类假日期/假时间的问题，改为真实日历校验并对非法时间回落补零',
@@ -14737,9 +14742,9 @@ function ensureTermsConsent(){
 })();
 
 </script>
-<script src="/js/menu-modules.js?v=3.115"></script>
-<script src="/js/menu-v3114.js?v=3.115"></script>
-<script src="/js/api-center.js?v=3.115"></script>
+<script src="/js/menu-modules.js?v=3.116"></script>
+<script src="/js/menu-v3114.js?v=3.116"></script>
+<script src="/js/api-center.js?v=3.116"></script>
 <script>
 (function(){
   window.__openMovedTool=function(id){

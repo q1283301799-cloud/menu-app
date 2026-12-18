@@ -109,6 +109,13 @@ def check_versions():
         problems.append('api-center.js cache-buster != ' + ver)
     if not re.search(r'(?m)^##\s*v' + re.escape(ver) + r'\b', chg):
         problems.append('CHANGELOG.md missing v' + ver)
+    main_js_path = os.path.join(ROOT, 'desktop', 'main.js')
+    if os.path.exists(main_js_path):
+        main_js = open(main_js_path, encoding='utf-8').read()
+        if f"const APP_VERSION = '{ver}'" not in main_js:
+            problems.append('desktop main.js APP_VERSION != ' + ver)
+        if f"const VERSION_CODE = '{code}'" not in main_js:
+            problems.append('desktop main.js VERSION_CODE != ' + code)
     check('version consistency', not problems, f'{ver} ({code})' + (' | ' + '; '.join(problems) if problems else ''))
 
 
@@ -131,8 +138,8 @@ def check_desktop():
     else:
         try:
             pkg = json.load(open(pkg_path, encoding='utf-8'))
-            if pkg.get('version') != '3.115.0':
-                problems.append('desktop version != 3.115.0')
+            if pkg.get('version') != '3.116.0':
+                problems.append('desktop version != 3.116.0')
             bld = pkg.get('build') or {}
             if bld.get('appId') != 'com.dsh.menu.desktop':
                 problems.append('appId mismatch')
@@ -169,7 +176,7 @@ def check_desktop():
     index_src = open(index_path, encoding='utf-8').read() if os.path.exists(index_path) else ''
     if 'id="migrationCard"' not in index_src or 'MENU_MIGRATION_ARCHIVE' not in index_src:
         problems.append('frontend migration UI/format missing')
-    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.115.0')
+    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.116.0')
 
 
 def check_test_pipeline():
