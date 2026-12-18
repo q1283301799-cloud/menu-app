@@ -11,8 +11,8 @@ const os = require('os');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 
-const APP_VERSION = '3.108';
-const VERSION_CODE = '129';
+const APP_VERSION = '3.109';
+const VERSION_CODE = '130';
 const APP_ID = 'com.dsh.menu.desktop';
 
 let localOrigin = '';

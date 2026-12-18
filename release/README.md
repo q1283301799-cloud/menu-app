@@ -4,7 +4,18 @@
 
 ## 当前仓库内保留的发布物
 
-### v3.108（versionCode 129，已发布，GitHub Releases 资产）
+### v3.109（versionCode 130，已发布，GitHub Releases 资产）
+
+| 文件 | 适用平台 | 大小（字节） | SHA-256 |
+|---|---|---:|---|
+| `menu-v3.109-arm64.apk` | 现代 Android（arm64-v8a） | 8,882,397 | `b00040824fb9a36da0d760ba49d05c87ac2ccb0bb7e0ffcf8bdde97dec264b3b` |
+| `menu-v3.109-armv7.apk` | 32 位老设备（armeabi-v7a） | 8,091,871 | `f8b2e96b3abd40c47df01f6c94f31a67abfb49d56365355e9d27043169b96909` |
+| `menu-v3.109-universal.apk` | 兼容备用 | 14,305,578 | `3cdd70bb3a1456c7426eb9faca47aa3910f14995785ed52da0f2e3fd5c2889d0` |
+| `MenuApp-3.109.0-portable-x64.exe` | Windows 10/11 x64 便携版 | 112,742,634 | `686cae86bea1e3fdd4f907b7ee69b5604e6885b2170ef60fd51d979e4cd44f82` |
+
+> v3.109 的 APK 与 EXE 作为 GitHub Releases 资产发布，不提交进 Git 仓库以控制仓库体积。主要变化：移除回收站与菜谱版本历史；Windows 桌面端宽屏排版（单行导航、工具双栏、设置双栏宽面板、菜品自适应网格）；页面美化；修复中文路径构建脚本。
+
+### v3.108（versionCode 129，历史版本）
 
 | 文件 | 适用平台 | 大小（字节） | SHA-256 |
 |---|---|---:|---|
@@ -31,8 +42,8 @@
 | `menu-v3.104-armv7.apk` | 32 位老设备（armeabi-v7a） | 8,104,159 | `239e41d81427d3682813549242b8e09857f4755ff7a376537c9ebdfdb084ded1` |
 | `menu-v3.104-universal.apk` | 兼容备用 | 14,313,770 | `ae4009f85416037fad49fc133c11b53c8b5967c86eb61c708a534d5c1e338486` |
 
-- 当前源码版本为 **v3.108**（Android versionCode 129；桌面版 3.108.0）：移除烹饪展示照片墙与烹饪日记，保留菜品图片与外观图片墙（菜品图片+背景图）；新增 Windows Electron 便携 EXE；详见 `CHANGELOG.md` 与 GitHub Releases 资产
-- 桌面版：`MenuApp-3.108.0-portable-x64.exe`（Windows 10/11 x64 便携版，数据保存于用户目录）
+- 当前源码版本为 **v3.109**（Android versionCode 130；桌面版 3.109.0）：移除回收站与菜谱版本历史，页面美化并新增 Windows 桌面排版；详见 `CHANGELOG.md`
+- 桌面版：`MenuApp-3.109.0-portable-x64.exe`（Windows 10/11 x64 便携版，数据保存于用户目录）
 - 校验：`sha256sum -c SHA256SUMS.txt`（Windows 可用 `certutil -hashfile <文件> SHA256` 对照）
 - 源码压缩包不包含本目录下的 APK、音乐包与测试产物；音乐包不再随仓库分发
 - 已清理 v3.85 旧 APK、音乐包与测试截图/报告；历史版本请到 GitHub Releases 下载

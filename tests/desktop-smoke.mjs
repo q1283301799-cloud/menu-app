@@ -1,0 +1,92 @@
+// Smoke test for packaged MenuApp desktop EXE over CDP (v3.109).
+// Usage: node desktop-smoke.mjs <cdp-port> <artifact-dir>
+import fs from 'node:fs';
+import path from 'node:path';
+
+const port = Number(process.argv[2] || 9333);
+const artifacts = process.argv[3] || path.resolve('artifacts');
+fs.mkdirSync(artifacts, { recursive: true });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const results = [];
+const errors = [];
+const check = (name, pass, detail = '') => { results.push({ name, pass: !!pass, detail }); console.log(`${pass ? 'PASS' : 'FAIL'} ${name}${pass ? '' : ' | ' + JSON.stringify(detail).slice(0, 260)}`); };
+
+const list = await fetch(`http://127.0.0.1:${port}/json/list`).then(r => r.json());
+const target = list.find(x => x.type === 'page');
+if (!target) throw new Error('no page target');
+const ws = new WebSocket(target.webSocketDebuggerUrl);
+await new Promise((res, rej) => { ws.addEventListener('open', res, { once: true }); ws.addEventListener('error', rej, { once: true }); });
+let seq = 0; const pending = new Map();
+ws.addEventListener('message', e => {
+  const m = JSON.parse(e.data);
+  if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result); pending.delete(m.id); }
+  if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
+});
+const send = (method, params = {}) => new Promise(resolve => { const id = ++seq; pending.set(id, resolve); ws.send(JSON.stringify({ id, method, params })); });
+const ev = async expression => {
+  const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) return { __error: r.exceptionDetails.exception?.description || r.exceptionDetails.text };
+  return r.result?.value;
+};
+const shot = async name => {
+  const r = await send('Page.captureScreenshot', { format: 'png', fromSurface: true });
+  if (r?.data) fs.writeFileSync(path.join(artifacts, name + '.png'), Buffer.from(r.data, 'base64'));
+};
+await send('Runtime.enable'); await send('Page.enable');
+await sleep(1500);
+if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#termsGate').hidden`)) {
+  await ev(`(()=>{const c=document.querySelector('#termsAgree'); if(c && !c.checked) c.click(); const b=document.querySelector('#termsAccept'); if(b && !b.disabled) b.click(); return true})()`);
+  await sleep(500);
+}
+const res = await ev(`(()=>{
+  const wrap=document.querySelector('.wrap').getBoundingClientRect();
+  const seg=document.querySelector('.seg'); const btns=[...seg.querySelectorAll('button[data-view]')];
+  const navRows=new Set(btns.map(b=>Math.round(b.getBoundingClientRect().top))).size;
+  return {
+    viewport:{ w:window.innerWidth, h:window.innerHeight, dpr:window.devicePixelRatio },
+    bridge: (()=>{ try{ return { isDesktop:AndroidBridge.isDesktop, version:AndroidBridge.getAppVersion(), code:AndroidBridge.getAppVersionCode && AndroidBridge.getAppVersionCode(), abi:AndroidBridge.getDeviceAbi(), hasPickImage:typeof AndroidBridge.pickImage, hasSaveFileEx:typeof AndroidBridge.saveFileEx, hasTrashBridge:typeof AndroidBridge.restoreTrash }; }catch(e){ return { err:String(e) }; } })(),
+    hardware: (()=>{ try{ return JSON.parse(AndroidBridge.getHardwareInfo()); }catch(e){ return { err:String(e) }; } })(),
+    locale: (()=>{ try{ return JSON.parse(AndroidBridge.getLocaleState()); }catch(e){ return { err:String(e) }; } })(),
+    nav: { count:btns.length, views:btns.map(b=>b.dataset.view), hasDiary:!!seg.querySelector('[data-view="diary"]'), rows:navRows },
+    removed: { trashCard:!!document.querySelector('#trashCard'), versionCard:!!document.querySelector('#versionCard'), versionDish:!!document.querySelector('#versionDish'), stateTrash:('trash' in state), stateVersions:('dishVersions' in state), mmTrash:typeof window.mmTrashPut, mmVersion:typeof window.mmSaveDishVersion },
+    layout: { wrapW:Math.round(wrap.width), wrapMax:getComputedStyle(document.querySelector('.wrap')).maxWidth, overflow:document.documentElement.scrollWidth-window.innerWidth }
+  };
+})()`);
+check('desktop bridge injected with version 3.109 (130)', res.bridge && res.bridge.isDesktop === true && res.bridge.version === '3.109 (130) Desktop' && res.bridge.abi === 'win32-x64' && res.bridge.hasPickImage === 'function' && res.bridge.hasSaveFileEx === 'function', res.bridge);
+check('hardware info reports Windows desktop', res.hardware && res.hardware.ok && /Windows/.test(res.hardware.system || '') && /Desktop/.test(res.hardware.appVersion || ''), res.hardware);
+check('locale state readable', res.locale && Array.isArray(res.locale.system) && !res.locale.err, res.locale);
+check('8 nav tabs without diary', res.nav && res.nav.count === 8 && !res.nav.hasDiary && res.nav.views.includes('tools'), res.nav);
+check('desktop nav single row', res.nav && res.nav.rows === 1, res.nav);
+check('desktop window is wide layout', res.viewport && res.viewport.w >= 1100 && res.layout && res.layout.wrapW >= 1000 && parseFloat(res.layout.wrapMax) >= 1200 && res.layout.overflow <= 1, { viewport: res.viewport, layout: res.layout });
+check('trash & version-history removed in packaged app', res.removed && !res.removed.trashCard && !res.removed.versionCard && !res.removed.versionDish && res.removed.stateTrash === false && res.removed.stateVersions === false && res.removed.mmTrash === 'undefined' && res.removed.mmVersion === 'undefined', res.removed);
+
+await ev(`document.querySelector('[data-view="tools"]').click()`); await sleep(300);
+const toolsLayout = await ev(`(()=>{ const t=document.querySelector('#v-tools'); const st=getComputedStyle(t); const cards=[...t.querySelectorAll(':scope > .card')].filter(c=>!c.hidden && getComputedStyle(c).display!=='none'); return { display:st.display, cols:st.gridTemplateColumns.split(' ').filter(Boolean).length, cards:cards.length, lefts:new Set(cards.slice(0,6).map(c=>Math.round(c.getBoundingClientRect().left))).size }; })()`);
+check('desktop tools view is 2-column grid', toolsLayout && toolsLayout.display === 'grid' && toolsLayout.cols === 2 && toolsLayout.cards >= 10 && toolsLayout.lefts >= 2, toolsLayout);
+await shot('desktop-exe-tools');
+
+await ev(`openSettings('data')`); await sleep(350);
+const settingsLayout = await ev(`(()=>{ const panel=document.querySelector('#settingsOverlay .settings-panel'); const r=panel.getBoundingClientRect(); const sec=document.querySelector('#settingsDataHost section'); const st=getComputedStyle(sec); return { panelW:Math.round(r.width), display:st.display, cols:st.gridTemplateColumns.split(' ').filter(Boolean).length, cards:sec.children.length, overflow:document.documentElement.scrollWidth-window.innerWidth }; })()`);
+check('desktop settings modal is centered 2-column panel', settingsLayout && settingsLayout.panelW >= 850 && settingsLayout.panelW <= 1140 && settingsLayout.display === 'grid' && settingsLayout.cols === 2 && settingsLayout.cards >= 8 && settingsLayout.overflow <= 1, settingsLayout);
+await shot('desktop-exe-settings-data');
+await ev(`document.querySelector('#settingsTabs [data-settings-tab="appearance"]').click()`); await sleep(300);
+const wall = await ev(`(()=>{ const oldD=state.dishes, oldBg=appCfg.bg; try{ state.dishes=[{id:'s1',name:'冒烟菜',images:['data:image/svg+xml;base64,AA==']}]; appCfg.bg={image:'data:image/svg+xml;base64,BB=='}; renderImageWall(); return { items:collectWallImages().map(x=>x.type), status:document.querySelector('#imageWallStatus')?.textContent||'', wallVisible:!!document.querySelector('#imageWall')?.offsetParent }; } finally { state.dishes=oldD; appCfg.bg=oldBg; renderImageWall(); } })()`);
+check('appearance image wall dish+bg only', wall && wall.items.join(',') === 'dish,bg' && /共 2 张图片/.test(wall.status || '') && wall.wallVisible === true, wall);
+await shot('desktop-exe-appearance');
+await ev(`closeSettings()`); await sleep(200);
+
+// rapid view switching in Electron
+const storm = await ev(`(async()=>{ const views=['lib','rand','plan','week','shop','timer','memo','tools']; let n=0; for(let r=0;r<8;r++){ for(const v of views){ const b=document.querySelector('[data-view="'+v+'"]'); if(b){ b.click(); n++; } } await new Promise(r=>setTimeout(r,10)); } return { n, modalOpen:document.querySelector('#modal').classList.contains('show') }; })()`);
+check('rapid UI switching in packaged app completes', storm && storm.n === 64 && storm.modalOpen === false, storm);
+
+// memo bridge permanent delete
+const memo = await ev(`(()=>{ try{ const r=JSON.parse(AndroidBridge.saveMemo('desktop-smoke-3109','desktop smoke 3109')); if(r.ok && AndroidBridge.deleteMemo) AndroidBridge.deleteMemo(r.uri||'', r.path||'', r.name||''); return r; }catch(e){ return { err:String(e) }; } })()`);
+check('memo save/delete bridge works in packaged app', memo && memo.ok === true && /备忘录目录/.test(memo.location || ''), memo);
+
+const fatal = errors.filter(e => !/mojo|net::ERR|ERR_/i.test(e));
+check('no runtime exceptions', fatal.length === 0, fatal);
+const report = { startedAt: new Date().toISOString(), results, runtimeErrors: fatal };
+fs.writeFileSync(path.join(artifacts, 'desktop-smoke-report.json'), JSON.stringify(report, null, 2));
+console.log(JSON.stringify({ total: results.length, passed: results.filter(r => r.pass).length, failed: results.filter(r => !r.pass) }, null, 2));
+ws.close();
+process.exitCode = results.some(r => !r.pass) ? 1 : 0;

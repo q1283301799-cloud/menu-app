@@ -131,8 +131,8 @@ def check_desktop():
     else:
         try:
             pkg = json.load(open(pkg_path, encoding='utf-8'))
-            if pkg.get('version') != '3.108.0':
-                problems.append('desktop version != 3.108.0')
+            if pkg.get('version') != '3.109.0':
+                problems.append('desktop version != 3.109.0')
             bld = pkg.get('build') or {}
             if bld.get('appId') != 'com.dsh.menu.desktop':
                 problems.append('appId mismatch')
@@ -156,7 +156,7 @@ def check_desktop():
     preload = os.path.join(base, 'preload.js')
     if os.path.exists(preload) and 'isDesktop: true' not in open(preload, encoding='utf-8').read():
         problems.append('preload missing isDesktop')
-    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.108.0')
+    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.109.0')
 
 
 if __name__ == '__main__':

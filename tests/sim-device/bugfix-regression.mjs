@@ -66,9 +66,9 @@ ok('cross-device restore UI + honest Baidu status', /restoreTreePick/.test(index
 
 ok('app boots', await ev(`typeof runPropertyTests === 'function' && !!document.querySelector('.seg')`));
 
-// v3.108: legacy diary and cook-wall fields must be ignored during state migration.
-const legacyMig = await ev(`(()=>{ try{ const n=migrateAndValidate({ dishes:[{id:'keep',name:'保留菜',ingredients:[],steps:[],images:[]}], diary:[{id:'oldd',title:'旧日记'}], wallImages:['data:image/png;base64,AA=='], trash:[{id:'td',type:'diary',deletedAt:1,data:{title:'旧'}},{id:'tx',type:'dish',deletedAt:2,data:{id:'trd',name:'回收菜'}}] }); return { hasDiary:'diary' in n, hasWall:'wallImages' in n, dishes:(n.dishes||[]).length, trashTypes:(n.trash||[]).map(t=>t.type), keys:Object.keys(n) }; }catch(e){ return {err:String(e&&e.stack||e)}; } })()`);
-ok('v3.108 legacy diary/wall fields dropped on load', legacyMig && !legacyMig.hasDiary && !legacyMig.hasWall && legacyMig.dishes===1 && !(legacyMig.trashTypes||[]).includes('diary'), JSON.stringify(legacyMig).slice(0,300));
+// v3.109: legacy diary/cook-wall/trash/version-history fields must be ignored during state migration.
+const legacyMig = await ev(`(()=>{ try{ const n=migrateAndValidate({ dishes:[{id:'keep',name:'保留菜',ingredients:[],steps:[],images:[]}], diary:[{id:'oldd',title:'旧日记'}], wallImages:['data:image/png;base64,AA=='], trash:[{id:'td',type:'diary',deletedAt:1,data:{title:'旧'}},{id:'tx',type:'dish',deletedAt:2,data:{id:'trd',name:'回收菜'}}], dishVersions:{keep:[{at:1,data:{name:'旧版本'}}]} }); return { hasDiary:'diary' in n, hasWall:'wallImages' in n, hasTrash:'trash' in n, hasVersions:'dishVersions' in n, dishes:(n.dishes||[]).length, keys:Object.keys(n) }; }catch(e){ return {err:String(e&&e.stack||e)}; } })()`);
+ok('v3.109 legacy diary/wall/trash/version fields dropped on load', legacyMig && !legacyMig.hasDiary && !legacyMig.hasWall && !legacyMig.hasTrash && !legacyMig.hasVersions && legacyMig.dishes===1, JSON.stringify(legacyMig).slice(0,300));
 
 // BUG-003: empty steps must not create a zero-second schedule.
 await ev(`window.__origParseCookSteps = parseCookSteps; parseCookSteps = ()=>[]; state.dishes = [{id:'n1',name:'无步骤A',steps:'',ingredients:[]},{id:'n2',name:'无步骤B',steps:'',ingredients:[]}]; state.cookingSession=null; window.mmSetScheduleDishes(['n1','n2']);`);
@@ -301,19 +301,22 @@ ok('v3.106 scheduler: completion shows 完成 rows, 已完成 disabled button an
 ok('v3.108 scheduler completion writes cook history without diary drafts', sRes && sRes.historyAfter === 2 && (sRes.historyNames||[]).join(',') === '番茄炒蛋,水煮肉片' && (sRes.cookCounts||[]).join(',') === '1,1' && sRes.hasDiaryState === false && sRes.createDiaryType === 'undefined', JSON.stringify({h:sRes&&sRes.historyAfter,n:sRes&&sRes.historyNames,c:sRes&&sRes.cookCounts,d:sRes&&sRes.hasDiaryState,cd:sRes&&sRes.createDiaryType,err:sRes&&sRes.err}).slice(0,300));
 
 const bRes = await ev(`(async()=>{
-  const oldD=state.dishes, oldTrash=state.trash, oldBooks=state.books, oldDiet=state.diet, oldFetch=window.fetch, oldRB=window.AndroidBridge && window.AndroidBridge.restoreMediaFile;
+  const oldD=state.dishes, oldBooks=state.books, oldDiet=state.diet, oldFetch=window.fetch, oldRB=window.AndroidBridge && window.AndroidBridge.restoreMediaFile;
   const out={};
   try{
     const vUrl=location.origin+'/media/v_test_123.mp4';
+    const v2Url=location.origin+'/media/v_test_456.mp4';
     const iUrl=location.origin+'/media/images/img_v106.jpg';
-    state.dishes=[{id:'bd1',name:'视频菜',cat:'家常',tags:[],ingredients:['番茄'],steps:['炒 2 分钟'],images:[iUrl],video:{url:vUrl}}];
-    state.trash=[{id:'tr1',type:'dish',deletedAt:1,data:{id:'bd2',name:'回收菜',cat:'家常',tags:[],images:[iUrl],video:{url:location.origin+'/media/v_trash_9.mp4'}}}];
+    state.dishes=[
+      {id:'bd1',name:'视频菜',cat:'家常',tags:[],ingredients:['番茄'],steps:['炒 2 分钟'],images:[iUrl],video:{url:vUrl}},
+      {id:'bd2',name:'第二道视频菜',cat:'家常',tags:[],ingredients:['鸡蛋'],steps:['炒 3 分钟'],images:[],video:{url:v2Url}}
+    ];
     state.books=[{id:'b-pdf',kind:'pdf-images',pdfId:'pdf1',name:'测试/书',pageCount:2,pageBase:'/media/pdfbooks/pdf1/page_'},{id:'b-txt',name:'文字书',format:'txt'}];
     state.diet={allergens:['花生'],avoid:['香菜']};
     window.fetch=async (u,o)=>{
       const s=String(u);
       if(s.indexOf('/media/v_test_123.mp4')>=0) return new Response(new Uint8Array(2048),{status:200,headers:{'content-type':'video/mp4'}});
-      if(s.indexOf('/media/v_trash_9.mp4')>=0) return new Response(new Uint8Array(128),{status:200,headers:{'content-type':'video/mp4'}});
+      if(s.indexOf('/media/v_test_456.mp4')>=0) return new Response(new Uint8Array(128),{status:200,headers:{'content-type':'video/mp4'}});
       if(s.indexOf('/media/pdfbooks/pdf1/')>=0) return new Response(new Uint8Array(256),{status:200,headers:{'content-type':'image/jpeg'}});
       if(s.indexOf('/media/images/img_v106.jpg')>=0) return new Response(new Uint8Array(64),{status:200,headers:{'content-type':'image/jpeg'}});
       return oldFetch(u,o);
@@ -322,12 +325,13 @@ const bRes = await ev(`(async()=>{
     const data=JSON.parse(raw);
     const mf=data.mediaFiles||[];
     const vid=mf.find(x=>x.name==='v_test_123.mp4');
-    const trashVid=mf.find(x=>x.name==='v_trash_9.mp4');
+    const vid2=mf.find(x=>x.name==='v_test_456.mp4');
     const pdfPage=mf.find(x=>x.folder==='pdfbooks/pdf1' && x.name==='page_0001.jpg');
     const pdfPage2=mf.find(x=>x.name==='page_0002.jpg');
     out.summary=data.mediaSummary;
     out.hasVideo=!!vid && vid.type==='video';
-    out.hasTrashVideo=!!trashVid;
+    out.hasSecondVideo=!!vid2 && vid2.type==='video';
+    out.noTrashKeys=!('trash' in data) && !('dishVersions' in data);
     out.hasPdf1=!!pdfPage && !!pdfPage2 && pdfPage.type==='image';
     out.manifestFolder=!!((((data.manifest||{}).files)||[]).find(x=>x.originalName==='page_0001.jpg')||{}).folder;
     out.booksKeepPdf=(data.books||[]).length===2 && !(data.booksContent||[]).some(x=>x.id==='b-pdf');
@@ -340,6 +344,7 @@ const bRes = await ev(`(async()=>{
     out.videoNames=info.videoNames;
     out.restoreCalls=window.__restoreMedia.slice();
     out.vidPath=(window.__restoreMedia||[]).indexOf('videos/v_test_123.mp4')>=0;
+    out.vid2Path=(window.__restoreMedia||[]).indexOf('videos/v_test_456.mp4')>=0;
     out.pdfPath=(window.__restoreMedia||[]).indexOf('pdfbooks/pdf1/page_0001.jpg')>=0;
     // url normalization after restore: old port + root video → current origin + videos/
     state.dishes=[{id:'n1',name:'x',images:['http://127.0.0.1:9999/media/images/img_v106.jpg'],video:{url:'http://127.0.0.1:9999/media/v_test_123.mp4'},tags:[]}];
@@ -349,17 +354,73 @@ const bRes = await ev(`(async()=>{
     out.hasDiaryState=('diary' in state);
   }catch(e){ out.err=String(e && e.stack || e); }
   finally{
-    window.fetch=oldFetch; state.dishes=oldD; state.trash=oldTrash; state.books=oldBooks; state.diet=oldDiet;
+    window.fetch=oldFetch; state.dishes=oldD; state.books=oldBooks; state.diet=oldDiet;
     if(window.AndroidBridge){ if(oldRB) window.AndroidBridge.restoreMediaFile=oldRB; else try{ delete window.AndroidBridge.restoreMediaFile; }catch(e){} }
   }
   return out;
 })()`);
 const summ = bRes && bRes.summary || {};
-ok('v3.106 backup: root-layout videos + trash videos + pdf pages are packed, summary shows videos with no skips', bRes && bRes.hasVideo && bRes.hasTrashVideo && bRes.hasPdf1 && bRes.manifestFolder === true && summ.byType && summ.byType.video === 2 && summ.skipped === 0 && summ.included >= 5, JSON.stringify({vid:bRes&&bRes.hasVideo,tv:bRes&&bRes.hasTrashVideo,pdf:bRes&&bRes.hasPdf1,folder:bRes&&bRes.manifestFolder,sum:summ,err:bRes&&bRes.err}).slice(0,400));
+ok('v3.109 backup: root-layout videos (2) + pdf pages are packed, summary shows videos with no skips', bRes && bRes.hasVideo && bRes.hasSecondVideo && bRes.hasPdf1 && bRes.manifestFolder === true && summ.byType && summ.byType.video === 2 && summ.skipped === 0 && summ.included >= 5, JSON.stringify({vid:bRes&&bRes.hasVideo,v2:bRes&&bRes.hasSecondVideo,pdf:bRes&&bRes.hasPdf1,folder:bRes&&bRes.manifestFolder,sum:summ,err:bRes&&bRes.err}).slice(0,400));
+ok('v3.109 backup: trash/version-history fields are not serialized', bRes && bRes.noTrashKeys === true, JSON.stringify({noTrash:bRes&&bRes.noTrashKeys,err:bRes&&bRes.err}).slice(0,200));
 ok('v3.106 backup: pdf-images books kept, booksContent skips pdf, diet included', bRes && bRes.booksKeepPdf === true && bRes.diet === true, JSON.stringify({books:bRes&&bRes.booksKeepPdf,diet:bRes&&bRes.diet}).slice(0,200));
 ok('v3.106 restore: media written to videos/ and pdfbooks/<id>/ folders; videoNames tracked', bRes && bRes.failed === 0 && bRes.restored >= 5 && bRes.vidPath === true && bRes.pdfPath === true && (bRes.videoNames||[]).indexOf('v_test_123.mp4') >= 0, JSON.stringify({r:bRes&&bRes.restored,f:bRes&&bRes.failed,vp:bRes&&bRes.vidPath,pp:bRes&&bRes.pdfPath,vn:bRes&&bRes.videoNames,err:bRes&&bRes.err}).slice(0,400));
 ok('v3.106 restore: url normalization rewrites old port/origin and maps restored root videos into videos/', bRes && bRes.normImg === base.replace(/\/$/, '') + '/media/images/img_v106.jpg' && bRes.normVid === base.replace(/\/$/, '') + '/media/videos/v_test_123.mp4', JSON.stringify({img:bRes&&bRes.normImg,vid:bRes&&bRes.normVid,err:bRes&&bRes.err}).slice(0,300));
 ok('v3.108 sync merge restores media files and no longer carries diary/wall lists', /__menuRestoreMediaFiles/.test(moduleSrc) && /__menuNormalizeMediaUrls/.test(moduleSrc) && /'books','music','cookHistory','leftovers','nutritionLibrary'/.test(moduleSrc) && !/wallImages/.test(moduleSrc) && /putBookContent/.test(moduleSrc));
+
+// ---------- v3.109: recycle bin and recipe version history removed ----------
+const removed109 = await ev(`({ trashCard:!!document.querySelector('#trashCard'), versionCard:!!document.querySelector('#versionCard'), versionDish:!!document.querySelector('#versionDish'), hasTrashState:('trash' in state), hasVersionState:('dishVersions' in state), mmTrash:typeof window.mmTrashPut, mmVersion:typeof window.mmSaveDishVersion, renderTrash:typeof window.renderTrash, renderVersions:typeof window.renderVersions })`);
+ok('v3.109 trash/version-history UI and state fields removed', removed109 && !removed109.trashCard && !removed109.versionCard && !removed109.versionDish && removed109.hasTrashState === false && removed109.hasVersionState === false && removed109.mmTrash === 'undefined' && removed109.mmVersion === 'undefined' && removed109.renderTrash === 'undefined' && removed109.renderVersions === 'undefined', JSON.stringify(removed109).slice(0,400));
+ok('v3.109 removed trash/version-history logic from source', !/mmTrashPut|mmSaveDishVersion|renderTrash|renderVersions|dishVersions|state\.trash/.test(moduleSrc) && !/id="trashCard"|id="versionCard"|id="versionDish"/.test(indexSrc) && !/回收站移|移入回收站|菜谱版本历史/.test(indexSrc.replace(/APP_CHANGELOG[\s\S]*?\];/, '')));
+
+const delete109 = await ev(`(async()=>{
+  const oldD=state.dishes, oldM=state.memos, oldConfirm=confirmDanger, oldDelImg=window.AndroidBridge && window.AndroidBridge.deleteImage, oldDelMemo=window.AndroidBridge && window.AndroidBridge.deleteMemo, oldSave=window.AndroidBridge && window.AndroidBridge.saveFileEx;
+  const out={};
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  try{
+    confirmDanger=async()=>true;
+    window.__deletedImg=[]; window.__deletedMemo=[];
+    if(window.AndroidBridge){
+      window.AndroidBridge.deleteImage=(url)=>{ window.__deletedImg.push(url); };
+      window.AndroidBridge.deleteMemo=(uri,path,name)=>{ window.__deletedMemo.push({uri,path,name}); return JSON.stringify({ok:true,deleted:true}); };
+    }
+    const img='http://127.0.0.1:9999/media/images/del109.jpg';
+    state.dishes=[{id:'del109',name:'待永久删除菜',cat:'家常',tags:[],ingredients:[],steps:'',images:[img]}];
+    save(); renderDishes(); openDetail('del109'); await wait(50);
+    document.querySelector('#dDel').click(); await wait(90);
+    out.dishGone=!(state.dishes||[]).some(d=>d.id==='del109');
+    out.imgDeleted=window.__deletedImg.includes(img);
+    out.noTrashField=!('trash' in state);
+    closeModal();
+    state.memos=[{id:'md109',title:'待永久删除备忘',content:'正文',fileName:'md109.txt',path:'C:/Users/test/md109.txt',uri:'',createdAt:1,updatedAt:1,tags:[]}];
+    save(); renderMemos(); await wait(50);
+    const btn=document.querySelector('[data-memo-del="md109"]');
+    out.memoBtn=!!btn;
+    if(btn){ btn.click(); await wait(120); }
+    out.memoGone=!(state.memos||[]).some(m=>m.id==='md109');
+    out.memoNative=window.__deletedMemo[0]||null;
+    // native delete failure must keep memo record
+    if(window.AndroidBridge){
+      window.AndroidBridge.deleteMemo=()=>JSON.stringify({ok:false,error:'文件被占用'});
+    }
+    state.memos=[{id:'md110',title:'删除失败保留',content:'正文',fileName:'md110.txt',path:'C:/Users/test/md110.txt',uri:'',createdAt:1,updatedAt:1,tags:[]}];
+    save(); renderMemos(); await wait(50);
+    const btn2=document.querySelector('[data-memo-del="md110"]');
+    if(btn2){ btn2.click(); await wait(120); }
+    out.memoKeptOnFail=!!(state.memos||[]).some(m=>m.id==='md110');
+  }catch(e){ out.err=String(e && e.stack || e); }
+  finally{
+    confirmDanger=oldConfirm; closeModal();
+    state.dishes=oldD; state.memos=oldM; save(); try{renderDishes(); renderMemos();}catch(e){}
+    if(window.AndroidBridge){
+      if(oldDelImg) window.AndroidBridge.deleteImage=oldDelImg; else try{ delete window.AndroidBridge.deleteImage; }catch(e){}
+      if(oldDelMemo) window.AndroidBridge.deleteMemo=oldDelMemo; else try{ delete window.AndroidBridge.deleteMemo; }catch(e){}
+      if(oldSave) window.AndroidBridge.saveFileEx=oldSave; else try{ delete window.AndroidBridge.saveFileEx; }catch(e){}
+    }
+  }
+  return out;
+})()`);
+ok('v3.109 dish delete is permanent and cleans unused image', delete109 && delete109.dishGone === true && delete109.imgDeleted === true && delete109.noTrashField === true && !delete109.err, JSON.stringify(delete109).slice(0,400));
+ok('v3.109 memo delete calls native deleteMemo and keeps record on failure', delete109 && delete109.memoBtn === true && delete109.memoGone === true && delete109.memoNative && delete109.memoNative.name === 'md109.txt' && delete109.memoKeptOnFail === true && !delete109.err, JSON.stringify({gone:delete109&&delete109.memoGone,nat:delete109&&delete109.memoNative,kept:delete109&&delete109.memoKeptOnFail,err:delete109&&delete109.err}).slice(0,400));
 
 ok('no runtime exceptions', errors.filter(e => !/mojo|net::ERR/i.test(e)).length === 0, errors.join(' | ').slice(0, 500));
 const report = { startedAt: new Date().toISOString(), results, errors };

@@ -8,22 +8,27 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前源码版本：**3.108**（Android versionCode 129；Windows 桌面版 3.108.0）
+> 当前源码版本：**3.109**（Android versionCode 130；Windows 桌面版 3.109.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（已发布 v3.108：Android APK + Windows 便携 EXE + 源码包）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（已发布 v3.109：Android APK + Windows 便携 EXE + 源码包）
 >
-> v3.108 安装包（GitHub Releases 资产）：
-> - `menu-v3.108-arm64.apk`：8,878,301 字节，SHA-256 `fdadae0e22b8f54a1411266f7af7a97e08836cfebaabe31fc6caf718140bd57b`
-> - `menu-v3.108-armv7.apk`：8,091,871 字节，SHA-256 `258feef16cd66b61a5f9be43311bcfcfaf6b5801cb7fcfaf03332fd4fd940c72`
-> - `menu-v3.108-universal.apk`：14,301,482 字节，SHA-256 `8f877e0f0d6061cf285cc895e1be25303bb6d08b08f13ee008fed0e0db24e3c2`
-> - `MenuApp-3.108.0-portable-x64.exe`：112,733,728 字节，SHA-256 `e0c4db980b4cda53b6f6c259c0c3517cf154320b1ab64cb97a42bea9ced0eeed`
+> v3.109 安装包（GitHub Releases 资产）：
+> - `menu-v3.109-arm64.apk`：8,882,397 字节，SHA-256 `b00040824fb9a36da0d760ba49d05c87ac2ccb0bb7e0ffcf8bdde97dec264b3b`
+> - `menu-v3.109-armv7.apk`：8,091,871 字节，SHA-256 `f8b2e96b3abd40c47df01f6c94f31a67abfb49d56365355e9d27043169b96909`
+> - `menu-v3.109-universal.apk`：14,305,578 字节，SHA-256 `3cdd70bb3a1456c7426eb9faca47aa3910f14995785ed52da0f2e3fd5c2889d0`
+> - `MenuApp-3.109.0-portable-x64.exe`：112,742,634 字节，SHA-256 `686cae86bea1e3fdd4f907b7ee69b5604e6885b2170ef60fd51d979e4cd44f82`
+>
+> v3.109 变更：移除回收站与菜谱版本历史（删除菜品确认后永久删除并清理关联图片）；新增 Windows 桌面宽屏排版（单行导航、工具双栏、设置居中双栏面板、菜品网格）；美化按钮/卡片/弹窗；修复中文路径下独立构建脚本。
+> 旧版安装包哈希见 `release/README.md` 与历史 Release。
 >
 > v3.105 arm64 SHA-256：`384c4d9f3ba2a2b37b8c7dc1f3537185e807704d46f4bd4598d868cee13d49d8`
 > v3.104 arm64 SHA-256：`46b2fa3932afebf069726a5ee1f49430d9f2ca020eb526fab974bd645e6ac1e0`
->
-> v3.105 安装包体积：arm64 8,890,589 字节、armv7 8,104,159 字节、universal 14,313,770 字节（内置 2 款中文字体）；32 位老设备用 armv7，不确定架构用 universal。内置音乐已移除，音乐包单独下载。
 
 ## 截图
+
+Windows 桌面版（宽屏排版）：
+
+![Windows 桌面版](docs/screenshots/desktop-tools.png)
 
 <table>
   <tr>

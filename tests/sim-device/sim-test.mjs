@@ -125,6 +125,9 @@ const removedUi = await evalJs(`({diaryPage:!!document.querySelector('#v-diary')
 ok('diary page/card removed', removedUi && !removedUi.diaryPage && !removedUi.diaryCard && !removedUi.diaryTab && !removedUi.diaryNew, JSON.stringify(removedUi));
 const removedWall = await evalJs(`({card:!!document.querySelector('#cookWallCard'), shortcut:!!document.querySelector('#wallShortcut'), wallImages:'wallImages' in state})`);
 ok('cook wall removed', removedWall && !removedWall.card && !removedWall.shortcut && !removedWall.wallImages, JSON.stringify(removedWall));
+// v3.109: recycle bin and recipe version history fully removed
+const removed109 = await evalJs(`({ trashCard:!!document.querySelector('#trashCard'), versionCard:!!document.querySelector('#versionCard'), trashState:('trash' in state), versionState:('dishVersions' in state), mmTrash:typeof window.mmTrashPut, mmVersion:typeof window.mmSaveDishVersion })`);
+ok('v3.109 recycle bin & version history removed', removed109 && !removed109.trashCard && !removed109.versionCard && removed109.trashState === false && removed109.versionState === false && removed109.mmTrash === 'undefined' && removed109.mmVersion === 'undefined', JSON.stringify(removed109));
 await clickNav('lib'); await sleep(250);
 ok('dish library still renders', await evalJs(`!!document.querySelector('#v-lib') && !!document.querySelector('#v-lib .dish-card, #v-lib .empty, #v-lib`));
 await shot('02-feature-removed');

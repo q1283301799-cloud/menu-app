@@ -1,13 +1,31 @@
 $ErrorActionPreference = 'Continue'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$workspace = Join-Path (Split-Path -Parent (Split-Path -Parent $here)) 'android-build'
-$root = if (Test-Path (Join-Path $workspace 'tools')) { $workspace } else { $here }
-# Build through the shared toolchain workspace when it is present (single source of build logic).
-if (Test-Path (Join-Path $workspace 'build.ps1')) {
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $workspace 'build.ps1')
-    exit $LASTEXITCODE
+# aapt2 on Windows cannot open non-ASCII directories; map the project to a temporary drive letter.
+$substDrive = $null
+foreach ($line in @(& subst 2>$null)) {
+    if ($line -match '^([A-Za-z]):\\: => (.+)$' -and $Matches[2].Trim().TrimEnd('\') -ieq $here.TrimEnd('\')) {
+        & subst "$($Matches[1]):" /D 2>$null | Out-Null
+    }
+}
+trap {
+    if ($substDrive) { & subst "$substDrive" /D 2>$null | Out-Null }
+    Write-Host "构建失败: $($_.Exception.Message)" -ForegroundColor Red
+    exit 1
+}
+$root = $here
+if ($here -match '[^\x00-\x7F]') {
+    $used = @((Get-PSDrive -PSProvider FileSystem).Name)
+    $letter = (70..90 | ForEach-Object { [char]$_ } | Where-Object { $used -notcontains $_.ToString() } | Select-Object -First 1)
+    if ($letter) {
+        & subst "${letter}:" $here
+        if ($LASTEXITCODE -eq 0) { $substDrive = "${letter}:"; $root = $substDrive }
+    }
 }
 $tools = Join-Path $root 'tools'
+if (-not (Test-Path (Join-Path $tools 'jdk_tmp\jdk-17.0.2'))) {
+    $fallbackTools = Join-Path (Split-Path -Parent (Split-Path -Parent $here)) 'android-build\tools'
+    if (Test-Path (Join-Path $fallbackTools 'jdk_tmp\jdk-17.0.2')) { $tools = $fallbackTools }
+}
 $jdk   = Join-Path $tools 'jdk_tmp\jdk-17.0.2'
 $bt    = Join-Path $tools 'bt_tmp\android-14'
 $jar   = Join-Path $tools 'pf_tmp\android-35\android.jar'
@@ -44,8 +62,8 @@ Step '2/8 aapt2 link'
     -A "$app\assets" `
     --min-sdk-version 24 `
     --target-sdk-version 34 `
-    --version-code 129 `
-    --version-name 3.108 `
+    --version-code 130 `
+    --version-name 3.109 `
     "$out\res.zip"
 Check $LASTEXITCODE 'aapt2 link'
 
@@ -152,89 +170,4 @@ function BuildAbiApk($abi, $otherAbi, $fileName) {
 }
 BuildAbiApk 'arm64-v8a' 'armeabi-v7a' 'menu-arm64.apk'
 BuildAbiApk 'armeabi-v7a' 'arm64-v8a' 'menu-armv7.apk'
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+if ($substDrive) { & subst "$substDrive" /D 2>$null | Out-Null }

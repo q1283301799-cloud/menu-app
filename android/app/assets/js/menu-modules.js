@@ -666,7 +666,7 @@
 
   /* ---------------- boot ---------------- */
   function renderAll(){
-    ensureState(); renderSchedPicker(); renderAnalytics(); renderMemoTodos(); renderMemoTags(); renderTrash(); renderLeftovers(); renderVersions(); renderDataSafety(); syncInfo(); if(typeof updateBackupHistoryUI === 'function') updateBackupHistoryUI();
+    ensureState(); renderSchedPicker(); renderAnalytics(); renderMemoTodos(); renderMemoTags(); renderLeftovers(); renderDataSafety(); syncInfo(); if(typeof updateBackupHistoryUI === 'function') updateBackupHistoryUI();
   }
 
   /* ---------------- restored UI modules ---------------- */
@@ -708,54 +708,10 @@
   }
 
 
-  /* ---------------- recycle bin / leftovers / versions / export ---------------- */
+  /* ---------------- leftovers / export ---------------- */
   function ensureLifecycle(){
     ensureState();
-    if(!Array.isArray(state.trash)) state.trash = [];
-    if(!state.dishVersions || typeof state.dishVersions !== 'object') state.dishVersions = {};
     if(!Array.isArray(state.leftovers)) state.leftovers = [];
-  }
-  window.mmTrashPut = function(type, data){
-    ensureLifecycle();
-    if(!data) return;
-    state.trash.push({ id:uidSafe(), type, data:JSON.parse(JSON.stringify(data)), deletedAt:Date.now() });
-    if(state.trash.length > 200) state.trash = state.trash.slice(-200);
-    save(); renderTrash();
-  };
-  window.mmSaveDishVersion = function(dish){
-    ensureLifecycle();
-    if(!dish || !dish.id) return;
-    const list = state.dishVersions[dish.id] || [];
-    list.push({ at:Date.now(), data:JSON.parse(JSON.stringify(dish)) });
-    state.dishVersions[dish.id] = list.slice(-5);
-    save();
-  };
-  function renderTrash(){
-    const box=$('#trashList'); if(!box) return; ensureLifecycle();
-    const count=$('#trashCount'); if(count) count.textContent=state.trash.length?state.trash.length+' 项':'';
-    if(!state.trash.length){ box.innerHTML='<p class="hint" style="margin:10px 0">回收站是空的。</p>'; return; }
-    const label={dish:'菜品',memo:'备忘'};
-    box.innerHTML=state.trash.slice().reverse().map(t=>`<div class="body-row">
-      <span class="tag">${esc(label[t.type]||t.type)}</span><b>${esc((t.data&&(t.data.name||t.data.title||t.data.dishName))||'未命名')}</b>
-      <span class="memo-meta">${new Date(t.deletedAt).toLocaleDateString('zh-CN')}</span><span class="sp"></span>
-      <button class="mini" data-trash-restore="${esc(t.id)}" type="button">恢复</button>
-      <button class="mini danger" data-trash-del="${esc(t.id)}" type="button">彻底删除</button>
-    </div>`).join('');
-    box.querySelectorAll('[data-trash-restore]').forEach(b=>b.onclick=()=>{
-      const t=state.trash.find(x=>x.id===b.dataset.trashRestore); if(!t) return;
-      const d=t.data;
-      if(t.type==='dish' && !state.dishes.some(x=>x.id===d.id)) state.dishes.push(d);
-      if(t.type==='memo' && !state.memos.some(x=>x.id===d.id)) state.memos.push(d);
-      state.trash=state.trash.filter(x=>x.id!==t.id); save(); renderTrash(); if(typeof renderDishes==='function') renderDishes(); if(typeof renderMemos==='function') renderMemos(); toast('已恢复');
-    });
-    box.querySelectorAll('[data-trash-del]').forEach(b=>b.onclick=()=>{
-      const t=state.trash.find(x=>x.id===b.dataset.trashDel);
-      try{
-        if(t && t.type==='dish' && typeof cleanupDishMedia==='function') cleanupDishMedia(t.data, state.dishes||[]);
-        if(t && t.type==='memo' && t.data && (t.data.path||t.data.uri) && window.AndroidBridge && AndroidBridge.deleteMemo){ AndroidBridge.deleteMemo(t.data.uri||'', t.data.path||'', t.data.fileName||''); }
-      }catch(e){}
-      state.trash=state.trash.filter(x=>x.id!==b.dataset.trashDel); save(); renderTrash(); toast('已彻底删除');
-    });
   }
   function renderLeftovers(){
     const box=$('#leftoverList'); if(!box) return; ensureLifecycle();
@@ -777,14 +733,6 @@
       <div class="actions"><button class="btn" onclick="closeModal()" type="button">取消</button><button class="btn primary" id="leftSave" type="button">保存</button></div>`);
     $('#leftSave').onclick=()=>{ const d=(state.dishes||[]).find(x=>x.id===$('#leftDish').value); if(!d)return; state.leftovers.push({id:uidSafe(),dishId:d.id,dishName:d.name,portions:Math.max(1,Number($('#leftPortions').value)||1),expiry:$('#leftExpiry').value,createdAt:Date.now()}); save(); closeModal(); renderLeftovers(); toast('已记录'); };
   }
-  function renderVersions(){
-    const sel=$('#versionDish'); const box=$('#versionList'); if(!sel||!box) return; ensureLifecycle();
-    sel.innerHTML=(state.dishes||[]).map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('');
-    const id=sel.value; const list=state.dishVersions[id]||[];
-    if(!list.length){ box.innerHTML='<p class="hint" style="margin:10px 0">还没有历史版本；编辑菜品后自动保留最近 5 个。</p>'; return; }
-    box.innerHTML=list.slice().reverse().map((v,i)=>`<div class="body-row"><b>${new Date(v.at).toLocaleString('zh-CN',{hour12:false})}</b><span class="memo-meta">${esc((v.data.name||'')+' · '+(v.data.ingredients||[]).length+' 种食材')}</span><span class="sp"></span><button class="mini" data-ver-restore="${i}" type="button">恢复</button></div>`).join('');
-    box.querySelectorAll('[data-ver-restore]').forEach(b=>b.onclick=()=>{ const v=list[Number(b.dataset.verRestore)]; const d=state.dishes.find(x=>x.id===id); if(!v||!d)return; Object.assign(d, JSON.parse(JSON.stringify(v.data))); save(); renderVersions(); if(typeof renderDishes==='function') renderDishes(); toast('已恢复历史版本'); });
-  }
   function exportText(name,text,kind){
     try{
       if(window.AndroidBridge && AndroidBridge.saveFileEx){ AndroidBridge.saveFileEx(name, utf8ToBase64(text), kind||'download'); }
@@ -802,20 +750,19 @@
     exportText('购物清单_'+today()+'.txt',text,'download');
   }
   function exportDiagnostics(){
-    const diag={version:(typeof APP_VERSION_FALLBACK!=='undefined'?APP_VERSION_FALLBACK:''),generatedAt:new Date().toISOString(),counts:{dishes:(state.dishes||[]).length,memos:(state.memos||[]).length,trash:(state.trash||[]).length},errors:(typeof errorHistory!=='undefined'?errorHistory:[]).slice(-50),ua:navigator.userAgent};
+    const diag={version:(typeof APP_VERSION_FALLBACK!=='undefined'?APP_VERSION_FALLBACK:''),generatedAt:new Date().toISOString(),counts:{dishes:(state.dishes||[]).length,memos:(state.memos||[]).length},errors:(typeof errorHistory!=='undefined'?errorHistory:[]).slice(-50),ua:navigator.userAgent};
     exportText('诊断包_'+today()+'.json',JSON.stringify(diag,null,2),'download');
   }
   function renderDataSafety(){
     const el=$('#dataSafetyInfo'); if(!el) return; ensureLifecycle();
     const images=(state.dishes||[]).reduce((n,d)=>n+((d.images||[]).length),0);
-    el.textContent='菜品图片 '+images+' 张 · 回收站 '+state.trash.length+' 项 · 剩菜 '+state.leftovers.length+' 条。媒体文件保存在本机图片目录；完整备份会打包本地照片原图，立即备份/自动快照不含原图。';
+    el.textContent='菜品图片 '+images+' 张 · 剩菜 '+state.leftovers.length+' 条。媒体文件保存在本机图片目录；完整备份会打包本地照片原图，立即备份/自动快照不含原图。';
   }
   $('#leftoverAdd') && ($('#leftoverAdd').onclick=openLeftoverForm);
   $('#exportRecipes') && ($('#exportRecipes').onclick=exportRecipesCsv);
   $('#exportShopping') && ($('#exportShopping').onclick=exportShoppingTxt);
   $('#exportDiag') && ($('#exportDiag').onclick=exportDiagnostics);
   $('#dataSafetyRefresh') && ($('#dataSafetyRefresh').onclick=renderDataSafety);
-  $('#versionDish') && ($('#versionDish').onchange=renderVersions);
 
 
   window.onNativeShortcut = function(kind){

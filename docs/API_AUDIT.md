@@ -165,3 +165,11 @@
 - 桌面端未实现 Android 专属能力（应用内 APK 更新安装、局域网/ P2P、指南针/海拔、系统铃声、原生音乐/字体/PDF 选择器）；前端检查到方法不存在时走既有降级提示或网页提示音/语音合成
 - 更新检查：桌面版发现新版本时弹出发布说明并提供「前往下载」打开 EXE/Release 页面；构建信息与硬件信息展示 Windows 桌面版信息
 - CI 增加 `desktop/main.js`、`desktop/preload.js` 语法检查和桌面版本一致性校验
+
+## 15. v3.109 功能精简 + 页面美化 + 桌面排版
+
+- 删除「回收站」：移除 `#trashCard`、`state.trash`、`mmTrashPut/renderTrash`、恢复/清空事件、备份/完整备份/同步合并字段、诊断统计与数据安全计数。
+- 删除「菜谱版本历史」：移除 `#versionCard`、`state.dishVersions`、`mmSaveDishVersion/renderVersions`、保存版本快照。
+- 删除行为改为永久删除：菜品删除确认后调用 `cleanupDishMedia` 清理未被引用的本机图片/视频并从所有菜单移除；备忘删除确认后先调用原生 `deleteMemo`，失败则保留记录并提示，成功后再移除本地记录。
+- 旧数据/旧备份兼容：`migrateAndValidate` 不再输出 `trash/dishVersions`，旧字段自动丢弃；备份与恢复流程不再读写这些字段。
+- 桌面排版：新增 `@media (min-width:900px)` 响应式布局规则与设置面板 `settings-wide` 跨列标记；桌面端 1260px 容器、单行吸顶导航、工具双列、三餐三列、设置居中大面板与分栏面板。

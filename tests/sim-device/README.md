@@ -31,10 +31,28 @@ Requirements: Node.js, Python, Microsoft Edge (Chromium), and the repository
 `android-build/app/assets` directory. Paths can be overridden with environment
 variables `NODE_EXE`, `PYTHON_EXE`, `EDGE_EXE`, `APP_ASSETS`.
 
-## Bugfix regression (BUG-001..009 + v3.104–v3.108)
+## Bugfix regression (BUG-001..009 + v3.104–v3.109)
 
 The runner also executes `bugfix-regression.mjs` covering the 2026-12-18 bug report and
 subsequent releases: scheduler step validation, upload mutex, full-backup photo/video/PDF
-packing, media URL normalization, recipe/tag/cook-wall/diary removals (v3.107/v3.108),
-appearance image wall (dish + background) and native bridge cleanup.
+packing, media URL normalization, recipe/tag/cook-wall/diary/trash/version-history removals (v3.107–v3.109),
+appearance image wall (dish + background), permanent delete and native bridge cleanup.
 Report: `artifacts/bugfix-report.json`.
+
+## Stress test (v3.109)
+
+The runner also executes `stress-test.mjs` covering desktop layout, large datasets,
+rapid navigation/settings switching, responsive overflow checks and restart-level migration.
+Report: `artifacts/stress-report.json`.
+
+## Packaged desktop EXE smoke (v3.109)
+
+With the portable EXE running with `--remote-debugging-port=9333`, run:
+
+```powershell
+node tests\desktop-smoke.mjs 9333 tests\sim-device\artifacts
+```
+
+Checks the 3.109 (130) desktop bridge, single-row navigation, wide-screen tools/settings
+two-column layouts, removal of trash/version history, rapid view switching and memo bridge.
+Report: `artifacts/desktop-smoke-report.json` and `desktop-exe-*.png` screenshots.
