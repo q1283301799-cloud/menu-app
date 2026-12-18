@@ -365,21 +365,38 @@
     }
   }
   function scheduleReminderData(r){
-    let at = Number(r.at) || 0;
-    if(r.repeat !== 'once' && at < Date.now() - 1000){
-      const step = r.repeat === 'weekly' ? 7*86400000 : 86400000;
-      while(at < Date.now()) at += step;
+    const raw = Number(r.at) || 0;
+    // 历史/导入数据可能缺 at 或写成非法值：直接跳过，避免从 1970 年一路补算。
+    if(!raw || raw <= 0) return null;
+    const repeat = ['once','daily','weekly'].includes(r.repeat) ? r.repeat : 'once';
+    let at = raw;
+    if(repeat !== 'once' && at < Date.now() - 1000){
+      // 用取整除法一次算到未来，避免逐日 while 循环在极端数据下退化成几十万次迭代。
+      const step = repeat === 'weekly' ? 7*86400000 : 86400000;
+      at += Math.ceil((Date.now() - at) / step) * step;
     }
-    return { id:r.id, title:r.title, body:'菜单提醒：' + r.title, at, repeat:r.repeat || 'once', enabled:r.enabled !== false };
+    return { id:r.id, title:r.title, body:'菜单提醒：' + r.title, at, repeat, enabled:r.enabled !== false };
+  }
+  let reminderSignature = '';
+  function remindersSignature(){
+    return (state.reminders || []).map(r => [r.id, r.at, r.repeat, r.enabled === false ? 0 : 1, r.title].join('~')).join('|');
+  }
+  function syncRemindersIfChanged(){
+    const sig = remindersSignature();
+    if(sig === reminderSignature) return false;
+    reminderSignature = sig;
+    syncReminders();
+    return true;
   }
   function syncReminders(){
     ensure();
+    reminderSignature = remindersSignature();
     Object.values(webReminderTimers).forEach(t => clearTimeout(t));
     webReminderTimers = {};
     if(window.AndroidBridge && typeof AndroidBridge.cancelAllReminders === 'function'){
       try{ AndroidBridge.cancelAllReminders(); }catch(e){}
     }
-    const active = state.reminders.filter(r => r.enabled !== false).map(scheduleReminderData);
+    const active = state.reminders.filter(r => r.enabled !== false).map(scheduleReminderData).filter(Boolean);
     if(window.AndroidBridge && typeof AndroidBridge.scheduleReminder === 'function'){
       try{ active.forEach(r => AndroidBridge.scheduleReminder(JSON.stringify(r))); return; }catch(e){}
     }
@@ -1035,6 +1052,7 @@
     renderRecurring();
     renderShopSpend();
     renderReminders();
+    syncRemindersIfChanged();
     renderMonthly();
     renderBanqPicker();
     renderSavedBanquets();
@@ -1042,6 +1060,11 @@
     syncWidget();
   }
   window.mm3114Refresh = refreshAll;
+  window.mm3114Api = {
+    renderMonthly, monthData, buildRecipesHtml, buildWeekHtml, buildShopHtml,
+    syncReminders, syncRemindersIfChanged, scheduleReminderData, buildBanquetTimeline,
+    parseRecipeText, normalizeImportedDish, addCustomShopItem, currentMonth
+  };
 
   function init(){
     ensure();

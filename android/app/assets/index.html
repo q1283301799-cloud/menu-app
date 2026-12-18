@@ -3123,6 +3123,14 @@ function safeParseJSON(raw, fallback){
   }
 }
 
+function isRealDateStr(v){
+  if(typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const y = Number(v.slice(0,4)), m = Number(v.slice(5,7)), d = Number(v.slice(8,10));
+  if(m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+
 function validateDish(d){
   if(!d || typeof d !== 'object') return null;
   if(!d.name || typeof d.name !== 'string' || !d.name.trim()) return null;
@@ -3152,6 +3160,7 @@ function validateDish(d){
     rating: Number.isFinite(d.rating) ? Math.max(0, Math.min(5, Math.round(d.rating))) : 0,
     favorite: !!d.favorite,
     servings: Number.isFinite(d.servings) ? Math.max(1, Math.min(20, Math.round(d.servings))) : 2,
+    defaultServings: Number.isFinite(d.defaultServings) ? Math.max(1, Math.min(20, Math.round(d.defaultServings))) : 0,
     cookMinutes: Number.isFinite(d.cookMinutes) ? Math.max(0, Math.min(600, Math.round(d.cookMinutes))) : 0,
     difficulty: ['easy','medium','hard'].includes(d.difficulty) ? d.difficulty : 'easy',
     cookCount: Number.isFinite(d.cookCount) ? Math.max(0, Math.round(d.cookCount)) : 0,
@@ -3502,7 +3511,7 @@ function migrateAndValidate(raw){
       if(!Number.isFinite(amount) || amount <= 0) return;
       out.expenses.push({
         id: sanitizeString(e.id || '', 50) || uid(),
-        date: /^\d{4}-\d{2}-\d{2}$/.test(e.date || '') ? e.date : TimeUtil.today(),
+        date: isRealDateStr(e.date) ? e.date : TimeUtil.today(),
         amount: Math.round(Math.min(amount, 1000000) * 100) / 100,
         category: sanitizeString(e.category || '食材', 20) || '食材',
         note: sanitizeString(e.note || '', 80)
@@ -3514,12 +3523,14 @@ function migrateAndValidate(raw){
     data.banquets.forEach(b=>{
       if(!b || typeof b !== 'object') return;
       const name = sanitizeString(b.name || '', 60).trim();
-      if(!name || !/^\d{4}-\d{2}-\d{2}$/.test(b.date || '')) return;
+      if(!name || !isRealDateStr(b.date)) return;
+      const tm = /^(\d{1,2}):(\d{2})$/.exec(b.time || '');
+      const validTime = !!tm && Number(tm[1]) < 24 && Number(tm[2]) < 60;
       out.banquets.push({
         id: sanitizeString(b.id || '', 50) || uid(),
         name,
         date: b.date,
-        time: /^\d{2}:\d{2}$/.test(b.time || '') ? b.time : '18:00',
+        time: validTime ? (String(Number(tm[1])).padStart(2,'0') + ':' + tm[2]) : '18:00',
         dishIds: Array.isArray(b.dishIds) ? b.dishIds.filter(id=>validIds.has(id)).slice(0,20) : [],
         createdAt: Number.isFinite(Number(b.createdAt)) ? Number(b.createdAt) : Date.now()
       });
@@ -12885,7 +12896,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.114';
+const APP_VERSION_FALLBACK = '3.115';
 
 function getAppVersionKey(){
   let version = '';
@@ -12896,6 +12907,13 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.115', date:'2026-12-18', requireReConsent:false, summary:[
+    '修复菜品份量默认值在重载、导入或恢复备份后丢失，导致购物清单按份量换算失效的问题',
+    '修复宴客计划与花费账本可写入 2026-02-30、99:99 这类假日期/假时间的问题，改为真实日历校验并对非法时间回落补零',
+    '提醒改为按数据签名自动重排：恢复备份、导入或批量修改后无需重启即重新调度；重复调用不再反复打扰系统闹钟服务',
+    '修复提醒补算在时间戳缺失或过期较久时逐日循环的性能陷阱，改为常数时间取整补算，非法时间安全跳过',
+    '新增崩溃恢复专项测试 23 项（损坏数据冷启动、配额打满降级、20 次连续重载堆稳定性、去抖落盘、3000 条提醒调度），并修复测试框架在页面重载瞬间误判崩溃的问题'
+  ]},
   { version:'3.114', date:'2026-12-18', requireReConsent:false, summary:[
     '新增智能周菜单：按单餐耗时上限、家人忌口、整周尽量不重复自动安排 7 天三餐，并沿用三餐数量设置',
     '购物清单升级：支持手动添加食材、常买清单一键加入、实际花费记账；菜品份量设置会持久保存并联动购物清单食材用量',
@@ -14719,9 +14737,9 @@ function ensureTermsConsent(){
 })();
 
 </script>
-<script src="/js/menu-modules.js?v=3.114"></script>
-<script src="/js/menu-v3114.js?v=3.114"></script>
-<script src="/js/api-center.js?v=3.114"></script>
+<script src="/js/menu-modules.js?v=3.115"></script>
+<script src="/js/menu-v3114.js?v=3.115"></script>
+<script src="/js/api-center.js?v=3.115"></script>
 <script>
 (function(){
   window.__openMovedTool=function(id){

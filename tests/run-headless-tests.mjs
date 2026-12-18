@@ -95,15 +95,19 @@ const browserArgs = [
 if (process.platform !== 'win32') browserArgs.push('--no-sandbox', '--disable-dev-shm-usage');
 browserArgs.push('about:blank');
 const browser = spawn(browserExe, browserArgs, { stdio: 'ignore', windowsHide: true });
+const onlySuites = (process.env.HEADLESS_ONLY || '').split(',').map(x => x.trim()).filter(Boolean);
 const scripts = [
   ['sim-test.mjs', '模拟设备完整功能'],
   ['bugfix-regression.mjs', '历史 BUG 回归'],
   ['stress-test.mjs', '压力/暴力测试'],
+  ['stress-3114.mjs', 'v3.114 暴力压测（数据规模/新功能链路/配额/XSS/内存）'],
+  ['soak-3114.mjs', 'v3.114 UI 浸泡与 Monkey 稳定性'],
+  ['torture-3114.mjs', 'v3.115 崩溃恢复/数据损坏/配额耗尽稳定性'],
   ['migration-test.mjs', '数据迁移专项'],
   ['v3113-features.mjs', 'v3.113 新功能（日记/成果墙/手机跳转）'],
   ['v3114-features.mjs', 'v3.114 新功能（智能周菜单/提醒/账本/导入导出/宴客时间线）'],
   ['ui-audit.mjs', 'UI/排版/无障碍审计']
-];
+].filter(([script]) => !onlySuites.length || onlySuites.includes(script));
 let failed = null;
 try {
   await waitUrl(`http://127.0.0.1:${httpPort}/?ping=1`, 15000);

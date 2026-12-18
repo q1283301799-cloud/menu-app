@@ -131,8 +131,8 @@ def check_desktop():
     else:
         try:
             pkg = json.load(open(pkg_path, encoding='utf-8'))
-            if pkg.get('version') != '3.114.0':
-                problems.append('desktop version != 3.113.0')
+            if pkg.get('version') != '3.115.0':
+                problems.append('desktop version != 3.115.0')
             bld = pkg.get('build') or {}
             if bld.get('appId') != 'com.dsh.menu.desktop':
                 problems.append('appId mismatch')
@@ -169,7 +169,7 @@ def check_desktop():
     index_src = open(index_path, encoding='utf-8').read() if os.path.exists(index_path) else ''
     if 'id="migrationCard"' not in index_src or 'MENU_MIGRATION_ARCHIVE' not in index_src:
         problems.append('frontend migration UI/format missing')
-    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.114.0')
+    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.115.0')
 
 
 def check_test_pipeline():
