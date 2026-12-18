@@ -106,6 +106,7 @@ const scripts = [
   ['migration-test.mjs', '数据迁移专项'],
   ['v3113-features.mjs', 'v3.113 新功能（日记/成果墙/手机跳转）'],
   ['v3114-features.mjs', 'v3.114 新功能（智能周菜单/提醒/账本/导入导出/宴客时间线）'],
+  ['layout-3117.mjs', 'v3.117 侧边栏（平板/桌面）布局切换'],
   ['ui-audit.mjs', 'UI/排版/无障碍审计']
 ].filter(([script]) => !onlySuites.length || onlySuites.includes(script));
 let failed = null;

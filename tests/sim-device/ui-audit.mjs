@@ -140,7 +140,7 @@ const viewports = [
   { name: '360x740', w: 360, h: 740, mobile: true },
   { name: '390x844', w: 390, h: 844, mobile: true },
   { name: '768x1024', w: 768, h: 1024, mobile: false },
-  { name: '899x800', w: 899, h: 800, mobile: false },
+  { name: '780x800', w: 780, h: 800, mobile: false },
   { name: '900x720', w: 900, h: 720, mobile: false },
   { name: '1280x900', w: 1280, h: 900, mobile: false }
 ];
@@ -180,10 +180,10 @@ for (const vp of viewports) {
   if (nameless.length) a11yIssues.push({ vp: vp.name, nameless });
   sweep.push({ ...vp, nav, badOverflow: badOverflow.map(s => ({ view: s.view, on: s.on, overflow: s.overflow })), maxWrap: Math.max(...viewStats.map(s => s.wrap || 0)), tiny: Array.from(new Set(viewStats.flatMap(s => s.tiny || []))).slice(0, 8) });
 }
-const mobilePts = sweep.filter(s => s.w <= 899);
+const mobilePts = sweep.filter(s => s.w < 800);
 ok('all views fit every viewport without horizontal overflow', sweep.every(s => s.badOverflow.length === 0), JSON.stringify(sweep.filter(s => s.badOverflow.length)));
-ok('mobile/tablet nav is a balanced 5-column x 2-row grid', mobilePts.every(s => s.nav.display === 'grid' && s.nav.cols === 5 && s.nav.rows === 2 && s.nav.perRow.every(n => n === 5) && s.nav.clipped.length === 0), JSON.stringify(mobilePts.map(s => ({ vp: s.name, nav: s.nav }))));
-ok('desktop (>=900px) nav collapses to single row with 10 tabs', sweep.filter(s => s.w >= 900).every(s => s.nav.rows === 1 && s.nav.visible === 10 && s.nav.clipped.length === 0), JSON.stringify(sweep.filter(s => s.w >= 900).map(s => ({ vp: s.name, nav: s.nav }))));
+ok('mobile nav (<800px) is a balanced 5-column x 2-row grid', mobilePts.every(s => s.nav.display === 'grid' && s.nav.cols === 5 && s.nav.rows === 2 && s.nav.perRow.every(n => n === 5) && s.nav.clipped.length === 0), JSON.stringify(mobilePts.map(s => ({ vp: s.name, nav: s.nav }))));
+ok('desktop (>=800px) nav becomes a vertical rail with 10 entries', sweep.filter(s => s.w >= 800).every(s => s.nav.rows === 10 && s.nav.visible === 10 && s.nav.clipped.length === 0), JSON.stringify(sweep.filter(s => s.w >= 800).map(s => ({ vp: s.name, nav: s.nav }))));
 ok('mobile nav buttons meet 40px touch height', mobilePts.every(s => s.nav.minH >= 40), JSON.stringify(mobilePts.map(s => ({ vp: s.name, minH: s.nav.minH }))));
 ok('visible buttons have accessible names', a11yIssues.length === 0, JSON.stringify(a11yIssues).slice(0, 600));
 

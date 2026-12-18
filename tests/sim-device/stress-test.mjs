@@ -112,13 +112,14 @@ const desktopTools = await ev(`(()=>{
   const cols=st.gridTemplateColumns.split(' ').filter(Boolean).length;
   const visibleCards=[...tools.querySelectorAll(':scope > .card')].filter(c=>!c.hidden && getComputedStyle(c).display!=='none');
   const lefts=new Set(visibleCards.slice(0,6).map(c=>Math.round(c.getBoundingClientRect().left)));
-  return { wrapMax:getComputedStyle(wrap).maxWidth, wrapW:Math.round(wrap.getBoundingClientRect().width), navRows:rows,
+  return { rail:document.body.classList.contains('layout-rail'), navCols:getComputedStyle(seg).flexDirection,
+    wrapMax:getComputedStyle(wrap).maxWidth, wrapW:Math.round(wrap.getBoundingClientRect().width), navRows:rows,
     display:st.display, cols, visibleCards:visibleCards.length, distinctLefts:lefts.size,
     overflow:document.documentElement.scrollWidth-window.innerWidth,
     trashCard:!!document.querySelector('#trashCard'), versionCard:!!document.querySelector('#versionCard') };
 })()`);
-add('desktop nav is single row', desktopTools && desktopTools.navRows === 1, JSON.stringify(desktopTools).slice(0,400));
-add('desktop layout is wide and tools use 2-column grid', desktopTools && desktopTools.display === 'grid' && desktopTools.cols === 2 && desktopTools.visibleCards >= 10 && desktopTools.distinctLefts >= 2 && parseFloat(desktopTools.wrapMax) >= 1200 && desktopTools.overflow <= 1, JSON.stringify(desktopTools).slice(0,400));
+add('desktop nav is single row or vertical rail', desktopTools && (desktopTools.navRows === 1 || (desktopTools.rail === true && desktopTools.navCols === 'column')), JSON.stringify(desktopTools).slice(0,400));
+add('desktop layout is wide and tools use 2-column grid', desktopTools && desktopTools.display === 'grid' && desktopTools.cols === 2 && desktopTools.visibleCards >= 10 && desktopTools.distinctLefts >= 2 && parseFloat(desktopTools.wrapMax) >= 1150 && desktopTools.overflow <= 1, JSON.stringify(desktopTools).slice(0,400));
 add('trash/version-history cards absent', desktopTools && !desktopTools.trashCard && !desktopTools.versionCard, JSON.stringify({ trash: desktopTools && desktopTools.trashCard, version: desktopTools && desktopTools.versionCard }));
 await shot('stress-desktop-tools');
 
@@ -151,7 +152,7 @@ const narrowDesk = await ev(`(()=>{ const wrap=document.querySelector('.wrap').g
 add('1000px desktop window keeps 2-column tools without overflow', narrowDesk && narrowDesk.cols === 2 && narrowDesk.overflow <= 1, JSON.stringify(narrowDesk));
 await setViewport(1600, 1000, false); await sleep(180);
 const wideDesk = await ev(`(()=>{ const wrap=document.querySelector('.wrap').getBoundingClientRect(); return {wrapW:Math.round(wrap.width), wrapMax:getComputedStyle(document.querySelector('.wrap')).maxWidth, overflow:document.documentElement.scrollWidth-window.innerWidth}; })()`);
-add('1600px desktop width remains readable', wideDesk && wideDesk.wrapW >= 1200 && wideDesk.wrapW <= 1400 && wideDesk.overflow <= 1, JSON.stringify(wideDesk));
+add('1600px desktop width remains readable', wideDesk && wideDesk.wrapW >= 1100 && wideDesk.wrapW <= 1400 && wideDesk.overflow <= 1, JSON.stringify(wideDesk));
 await setViewport(1280, 900, false);
 
 const seed = await ev(`(()=>{
