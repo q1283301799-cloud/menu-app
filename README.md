@@ -8,9 +8,9 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前源码版本：**3.106**（versionCode 127）
+> 当前源码版本：**3.107**（versionCode 128）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（已发布 v3.105，versionCode 126；v3.106 为源码更新，尚未出 APK，需按「从源码构建」自行出包）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（已发布 v3.105，versionCode 126；v3.106/v3.107 为源码更新，尚未出 APK，需按「从源码构建」自行出包）
 >
 > v3.105 arm64 SHA-256：`384c4d9f3ba2a2b37b8c7dc1f3537185e807704d46f4bd4598d868cee13d49d8`
 > v3.104 arm64 SHA-256：`46b2fa3932afebf069726a5ee1f49430d9f2ca020eb526fab974bd645e6ac1e0`
@@ -149,10 +149,9 @@
 - 水、面粉、糖、油、盐、大米、牛奶
 - 克/千克/毫升/升/杯/大匙/茶匙/盎司互转
 
-### 烹饪日记 / 并行调度 / 菜谱探索 / 饮食统计
+### 烹饪日记 / 并行调度 / 饮食统计
 - 做饭完成自动生成日记草稿，可补评分、照片、心得
 - 2–8 道菜双灶并行时间轴，切后台后按绝对时间恢复
-- 菜谱相似度、按食材找菜
 - 周/月/季/年饮食统计和 CSV 导出
 
 ### 设备同步

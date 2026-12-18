@@ -2931,7 +2931,7 @@ public class MainActivity extends Activity {
             new Thread(new Runnable() {
                 public void run() {
                     try {
-                        java.net.HttpURLConnection c = openChecked(url, false, 9000, 12000, "MenuApp/3.106 (Android)", "application/json", "不允许的外部服务地址");
+                        java.net.HttpURLConnection c = openChecked(url, false, 9000, 12000, "MenuApp/3.107 (Android)", "application/json", "不允许的外部服务地址");
                         int code = c.getResponseCode();
                         java.io.InputStream is = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
                         java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();

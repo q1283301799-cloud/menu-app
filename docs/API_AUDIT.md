@@ -146,3 +146,11 @@
 - 并行烹饪调度：新增 `schedElapsed` 统一计算进度（暂停不再归零、完成态所有任务显示完成）；时间轴按 start offset 排序并高亮进行中；按钮文字/禁用随状态同步；存在未完成调度时阻止覆盖；选菜提示与残留选择清理
 - Java：`restoreMediaFile` 支持 `pdfbooks/<id>` 子目录；`deleteVideo` 兼容 `videos/` 前缀；`saveFile` 的 MediaStore MIME 改用 `mimeFor`
 - 测试：sim-test 23 项 + bugfix-regression 71 项（新增 19 项 v3.106 断言）全部通过；ci_check PASS
+
+## 13. v3.107 功能精简：移除菜谱探索与两级标签
+
+- 菜品页移除「菜谱探索」「标签工具」两个二级入口及对应卡片（相似菜品/关系图/按食材找菜/手动关系与替代食材；两级标签组与标签管理）
+- `menu-modules.js` 移除 recipe graph 与 tag manager 整段逻辑、事件绑定、二级面板渲染分支、卡片迁移、导出钩子；同步实体 `SYNC_ENTITIES` 与 WebDAV 合并列表移除 `tagGroups`/`graphEdges`
+- `index.html` 移除 `#graphCard`/`#tagCard` 等 DOM、仅这两项使用的 `.tag-cell/.tag-x` 样式；`DEF`、数据归一化、自动备份/完整备份读写、恢复与同步字段移除 `graphEdges`、`tagGroups`（旧数据/旧备份中残留字段自动忽略）
+- 保留菜品普通标签 `dish.tags`（逗号分隔或历史「组/标签」文本原样显示）以及菜品/日记搜索、筛选等既有能力
+- 版本升至 v3.107（versionCode 128），测试改为验证「已移除且基础标签保留」；ci_check 通过

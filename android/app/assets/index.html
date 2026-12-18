@@ -471,9 +471,6 @@ body.reader-open{overflow:hidden}
 .mini.danger{color:var(--danger)}
 .mini:disabled{opacity:.5;cursor:default}
 .tag-pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.tag-cell{display:inline-flex;align-items:center;gap:2px}
-.tag-cell .tag-x{width:22px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--faint);font-size:12px;line-height:1;cursor:pointer;position:relative;z-index:3}
-.tag-cell .tag-x:active{background:var(--line)}
 .pills{display:flex;flex-wrap:wrap;gap:8px;position:relative;z-index:3}
 .pill{display:inline-flex;align-items:center;gap:6px;background:#f5f4f1;border-radius:9px;padding:6px 6px 6px 12px;font-size:13.5px;cursor:pointer;position:relative;z-index:3}
 [data-theme="dark"] .pill{background:#2a2a2a}
@@ -949,7 +946,6 @@ body.terms-blocked{overflow:hidden}
   </nav>
 
   <section class="view on" id="v-lib">
-    <div class="view-subnav"><button data-panel="" class="on" type="button">菜品库</button><button data-panel="graphCard" type="button" onclick="window.__openMovedTool && window.__openMovedTool('graphCard')">菜谱探索</button><button data-panel="tagCard" type="button" onclick="window.__openMovedTool && window.__openMovedTool('tagCard')">标签工具</button></div>
     <div class="bar" id="libTop">
       <input type="search" id="search" placeholder="搜索菜名、标签或食材">
       <button class="btn primary icon" id="addBtn">＋</button>
@@ -989,36 +985,6 @@ body.terms-blocked{overflow:hidden}
     </div>
     <div class="grid" id="dishGrid"></div>
   
-    <div class="card tools-card" data-tool-group="utility" id="graphCard" style="margin-top:12px">
-      <h4 style="margin:0 0 8px;font-size:16px">菜谱探索</h4>
-      <div class="row" style="margin:0 0 8px">
-        <select id="graphDish" style="flex:1"></select>
-        <button class="btn sm" id="graphExplore" type="button">关联</button>
-      </div>
-      <div class="row" style="margin:0 0 8px">
-        <input type="search" id="graphIngredient" placeholder="按食材找菜品：番茄 / 空格分隔多个，如 番茄 鸡蛋" style="flex:1">
-        <button class="btn sm" id="graphSearch" type="button">搜索</button>
-      </div>
-      <p class="hint" id="graphHint" style="margin:0 0 8px">输入食材名后点搜索或按回车；支持同义词（番茄≈西红柿、土豆≈马铃薯）。</p>
-      <canvas id="graphCanvas" class="body-chart" height="150"></canvas>
-      <div class="row" style="margin:6px 0 0">
-        <button class="btn sm" id="graphAddRelation" type="button">添加关系 / 替代食材</button>
-      </div>
-      <div id="graphResult" class="body-history" style="max-height:240px"></div>
-    </div>
-  
-    <div class="card tools-card" data-tool-group="utility" id="tagCard" style="margin-top:12px">
-      <div class="row" style="margin:0 0 8px">
-        <h4 style="margin:0;font-size:16px">两级标签</h4>
-        <span class="sp"></span>
-        <button class="mini" id="tagAddGroup" type="button">＋组</button>
-      </div>
-      <p class="hint" style="margin:0 0 8px">标签格式：组/标签，例如「口味/微辣」。先选菜品，再点标签添加或移除（橙色为已选）；标签后的 × 可删除整个标签。</p>
-      <div class="row" style="margin:0 0 8px">
-        <select id="tagDish" style="flex:1"></select>
-      </div>
-      <div id="tagGroupsBox" class="body-history" style="max-height:260px"></div>
-    </div>
   </section>
 
   <section class="view" id="v-rand">
@@ -2890,8 +2856,6 @@ const DEF = {
   body:{ profiles:{}, records:[] },
   diary:[],
   dietEvents:[],
-  graphEdges:[],
-  tagGroups:[],
   sync:{deviceId:'',tombstones:[]},
   trash:[],
   dishVersions:{},
@@ -3084,8 +3048,6 @@ function migrateAndValidate(raw){
     body: { profiles:{}, records:[] },
     diary: [],
     dietEvents: [],
-    graphEdges: [],
-    tagGroups: [],
     sync: { deviceId:'', tombstones:[] },
     trash: [],
     dishVersions: {},
@@ -3262,8 +3224,6 @@ function migrateAndValidate(raw){
   out.body = validateBody(data.body);
   out.diary = Array.isArray(data.diary) ? data.diary.slice(-2000) : [];
   out.dietEvents = Array.isArray(data.dietEvents) ? data.dietEvents.slice(-2000) : [];
-  out.graphEdges = Array.isArray(data.graphEdges) ? data.graphEdges.slice(-1000) : [];
-  out.tagGroups = Array.isArray(data.tagGroups) ? data.tagGroups.slice(-80) : [];
   out.sync = data.sync && typeof data.sync === 'object' ? data.sync : { deviceId:'', tombstones:[] };
   out.trash = Array.isArray(data.trash) ? data.trash.slice(-200) : [];
   out.dishVersions = data.dishVersions && typeof data.dishVersions === 'object' ? data.dishVersions : {};
@@ -7182,8 +7142,6 @@ function buildBackupData(){
     body: clone(state.body || { profiles:{}, records:[] }),
     diary: clone(state.diary || []),
     dietEvents: clone(state.dietEvents || []),
-    graphEdges: clone(state.graphEdges || []),
-    tagGroups: clone(state.tagGroups || []),
     sync: clone(state.sync || { deviceId:'', tombstones:[] }),
     trash: clone(state.trash || []),
     dishVersions: clone(state.dishVersions || {}),
@@ -7270,8 +7228,6 @@ async function buildFullBackupData(){
   data.body = clone(state.body || { profiles:{}, records:[] });
   data.diary = clone(state.diary || []);
   data.dietEvents = clone(state.dietEvents || []);
-  data.graphEdges = clone(state.graphEdges || []);
-  data.tagGroups = clone(state.tagGroups || []);
   data.sync = clone(state.sync || { deviceId:'', tombstones:[] });
   data.trash = clone(state.trash || []);
   data.dishVersions = clone(state.dishVersions || {});
@@ -7632,8 +7588,6 @@ async function applyFullBackup(data){
     if(data.body) state.body = validateBody(data.body);
     if(Array.isArray(data.diary)) state.diary = data.diary;
     if(Array.isArray(data.dietEvents)) state.dietEvents = data.dietEvents;
-    if(Array.isArray(data.graphEdges)) state.graphEdges = data.graphEdges;
-    if(Array.isArray(data.tagGroups)) state.tagGroups = data.tagGroups;
     if(data.sync && typeof data.sync === 'object') state.sync = data.sync;
     if(Array.isArray(data.trash)) state.trash = data.trash;
     if(data.dishVersions && typeof data.dishVersions === 'object') state.dishVersions = data.dishVersions;
@@ -12335,7 +12289,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.106';
+const APP_VERSION_FALLBACK = '3.107';
 
 function getAppVersionKey(){
   let version = '';
@@ -12346,6 +12300,9 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.107', date:'2026-12-18', requireReConsent:false, summary:[
+    '精简：移除菜谱探索（相似菜品/关系图/按食材找菜）与两级标签工具，清理对应界面、脚本、同步字段与样式；菜品基础标签与搜索保留'
+  ]},
   { version:'3.106', date:'2026-12-18', requireReConsent:false, summary:[
     '五大功能集中修复：菜谱探索（同义词/多食材/换菜/双向关联）、两级标签（已选高亮/删除/保留选中）、烹饪展示墙（筛选高亮/批量保存防重/目录提示）、网盘完整备份（视频与PDF书页、端口归一化、完整恢复媒体与数据）、并行烹饪调度（暂停/完成状态与按钮同步）' 
   ]},
@@ -14132,8 +14089,8 @@ function ensureTermsConsent(){
 })();
 
 </script>
-<script src="/js/menu-modules.js?v=3.106"></script>
-<script src="/js/api-center.js?v=3.106"></script>
+<script src="/js/menu-modules.js?v=3.107"></script>
+<script src="/js/api-center.js?v=3.107"></script>
 <script>
 (function(){
   window.__openMovedTool=function(id){

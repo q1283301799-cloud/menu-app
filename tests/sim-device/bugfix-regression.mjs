@@ -126,10 +126,13 @@ const backupRes = await ev(`(async()=>{ const origFetch=window.fetch; window.fet
 ok('BUG-009 full backup packs local photo files', backupRes && backupRes.photos === 1 && backupRes.name === 'reg-test.jpg' && backupRes.included === 1 && String(backupRes.scope).includes('photos'), JSON.stringify(backupRes));
 ok('backup manifest has stable file identity/hash/path', backupRes && backupRes.manifest === 1 && backupRes.media === 1 && /^file_/.test(String(backupRes.fileId)) && String(backupRes.sha).length === 64 && backupRes.rel === '图片/图片墙/reg-test.jpg', JSON.stringify(backupRes));
 
-// Secondary panels: exported opener, recipe explorer, tag tools, and unified image wall.
-const panelRes = await ev(`(()=>{ const nav=document.querySelector('[data-view="lib"]'); if(nav) nav.click(); const btn=document.querySelector('.view-subnav [data-panel="graphCard"]'); if(btn) btn.click(); const open=!document.querySelector('#toolPanelOverlay').hidden; const title=document.querySelector('#toolPanelTitle')?.textContent||''; const hasExplore=!!document.querySelector('#graphExplore'); document.querySelector('#toolPanelClose')?.click(); const tagBtn=document.querySelector('.view-subnav [data-panel="tagCard"]'); if(tagBtn) tagBtn.click(); const tagOpen=!document.querySelector('#toolPanelOverlay').hidden; const hasTag=!!document.querySelector('#tagGroupsBox'); document.querySelector('#toolPanelClose')?.click(); return {open,title,hasExplore,tagOpen,hasTag,exported:typeof window.openToolPanel==='function'}; })()`);
-ok('recipe explorer and tag tools open in secondary panel', panelRes && panelRes.exported && panelRes.open && panelRes.title === '菜谱探索' && panelRes.hasExplore && panelRes.tagOpen && panelRes.hasTag, JSON.stringify(panelRes));
+// Removed features: recipe explorer & two-level tag tool must be gone from DOM/state.
+const removedUi = await ev(`(()=>{ const nav=document.querySelector('[data-view="lib"]'); if(nav) nav.click(); return { graphCard:!!document.querySelector('#graphCard'), tagCard:!!document.querySelector('#tagCard'), graphBtn:!!document.querySelector('.view-subnav [data-panel="graphCard"]'), tagBtn:!!document.querySelector('.view-subnav [data-panel="tagCard"]'), explore:!!document.querySelector('#graphExplore'), graphDish:!!document.querySelector('#graphDish'), tagBox:!!document.querySelector('#tagGroupsBox'), tagDish:!!document.querySelector('#tagDish'), openToolPanel: typeof window.openToolPanel==='function', stateFields: ('graphEdges' in state) || ('tagGroups' in state), libSubnav: !!document.querySelector('#v-lib .view-subnav') }; })()`);
+ok('v3.107 recipe explorer removed from UI/state', removedUi && !removedUi.graphCard && !removedUi.graphBtn && !removedUi.explore && !removedUi.graphDish && !removedUi.stateFields, JSON.stringify(removedUi));
+ok('v3.107 two-level tag tool removed from UI/state', removedUi && !removedUi.tagCard && !removedUi.tagBtn && !removedUi.tagBox && !removedUi.tagDish && !removedUi.stateFields, JSON.stringify(removedUi));
+ok('v3.107 remaining secondary panel opener & lib view intact', removedUi && removedUi.openToolPanel && !removedUi.libSubnav, JSON.stringify(removedUi));
 
+// Unified image wall still present.
 const wallTypes = await ev(`(()=>{ state.diary=[{id:'wd',title:'测试日记',date:'2026-12-18',photos:['data:image/svg+xml;base64,AA=='],completed:true}]; state.dishes=[{id:'wd1',name:'测试菜',images:['data:image/svg+xml;base64,BB==']}]; state.wallImages=['data:image/svg+xml;base64,CC==']; if(window.renderAll) window.renderAll(); const types=(window.mmCollectCookWall?window.mmCollectCookWall():[]).map(x=>x.type); const settings=(typeof collectWallImages==='function'?collectWallImages():[]).map(x=>x.type); return {types,settings}; })()`);
 ok('image wall associations include diary, dish and uploaded images', wallTypes && wallTypes.types.includes('diary') && wallTypes.types.includes('dish') && wallTypes.types.includes('upload') && wallTypes.settings.includes('upload') && wallTypes.settings.includes('diary'), JSON.stringify(wallTypes));
 
@@ -217,113 +220,17 @@ const wallRes = await ev(`(()=>{ const old=state.wallImages; const arr=[]; for(l
 const wallNums = (String(wallRes).match(/\d+/g) || []).map(Number);
 ok('image wall status explains 60-item preview cap', /前 60 张/.test(String(wallRes)) && wallNums.length >= 3 && wallNums[0] > 60 && wallNums[0] === wallNums[wallNums.length-1], String(wallRes));
 
-// ---------- v3.106: explore graph / two-level tags / cook wall / full cloud backup / scheduler ----------
-const css106 = indexSrc.includes('.mini.on{') && indexSrc.includes('.tag-pick{') && indexSrc.includes('.tag-cell .tag-x{') && indexSrc.includes('.mini.danger{');
-ok('v3.106 missing CSS states (.mini.on/.tag-pick/.tag-cell/.mini.danger) added', css106);
-ok('v3.106 graph renderer no longer duplicated and uses canonical ingredients + bidirectional edges', (moduleSrc.match(/function renderGraphResult\s*\(/g) || []).length === 1 && /ING_CANON/.test(moduleSrc) && /toId/.test(moduleSrc) && /normIngName/.test(moduleSrc) && /graphQueryTerms/.test(moduleSrc) && !/function renderGraphResult\(list, title, d\)\{\s*const box=\$\('#graphResult'\); if\(!box\) return;/.test(moduleSrc.replace(/\s+/g,' ')));
-ok('v3.106 graph bindings: dish select onchange + Enter key on ingredient input', /\$\('#graphDish'\)\.onchange = exploreGraph/.test(moduleSrc) && /addEventListener\('keydown', e=>\{ if\(e\.key === 'Enter'\)/.test(moduleSrc));
-ok('v3.106 tag manager has selected highlight/toggle/delete handlers + legacy bare-tag compat', /tagHas\(/.test(moduleSrc) && /data-tag-toggle/.test(moduleSrc) && /data-tag-del-tag/.test(moduleSrc) && /data-tag-del-group/.test(moduleSrc) && /sel\.onchange = \(\)=>\{ renderTagManager\(\); \}/.test(moduleSrc));
+// ---------- v3.106/v3.107: cook wall / full cloud backup / scheduler; v3.107 removes explore graph & tag tool ----------
+const css107 = indexSrc.includes('.mini.on{') && indexSrc.includes('.tag-pick{') && indexSrc.includes('.mini.danger{') && !indexSrc.includes('.tag-cell .tag-x{');
+ok('v3.107 removed tag-tool-only CSS but kept shared control states', css107);
+ok('v3.107 removed recipe explorer and tag manager logic from module', !/renderGraphResult|exploreGraph|renderTagManager|tagHas\(|data-tag-toggle|graphDish|tagDish|graphEdges|tagGroups/.test(moduleSrc));
+ok('v3.107 removed recipe explorer and tag manager markup and sync fields', !/id="graphCard"|id="tagCard"|id="graphGroupsBox"|id="tagGroupsBox"|id="graphExplore"|id="tagAddGroup"|graphEdges|tagGroups/.test(indexSrc));
 ok('v3.106 cook wall: one-time filter binding, save-all guard/progress, exported dir updater', /window\.mmUpdateCookWallDir = updateCookWallDir/.test(moduleSrc) && /if\(btn && btn\.disabled\) return;/.test(moduleSrc) && /保存中 ' \+ \(i\+1\)/.test(moduleSrc) && /if\(added\)\{ cookWallFilter = 'upload'; \}/.test(moduleSrc) && /当前分类下没有图片/.test(moduleSrc));
 ok('v3.106 index backup: root videos recognised, diet included, pdf pages, media restore + url normalization', /const m = u\.pathname\.match\(\/\\\/media\\\/\(\?:\(\?:images\|videos\|audio\|documents\)\\\/\)\?\(\[\^\/\?#\]\+\)\$\/\)/.test(indexSrc) && /diet: clone\(state\.diet \|\| \{ allergens:\[\], avoid:\[\] \}\)/.test(indexSrc) && /folder:'pdfbooks\//.test(indexSrc) && /async function restoreBackupMediaFiles\(/.test(indexSrc) && /function normalizeMediaStateUrls\(/.test(indexSrc) && /window\.__menuRestoreMediaFiles = restoreBackupMediaFiles/.test(indexSrc) && /try\{ normalizeMediaStateUrls\(null\); \}/.test(indexSrc) && /window\.__lastCloudSummary = data\.mediaSummary/.test(indexSrc));
 ok('v3.106 java: restoreMediaFile allows pdfbooks/<id>, deleteVideo handles videos/ prefix, saveFile uses mimeFor', /pdfbooks\/\[A-Za-z0-9\._-\]\{1,64\}/.test(javaSrc) && /name\.startsWith\("videos\/"\)/.test(javaSrc) && /new File\(new File\(mediaDir, "videos"\), name\)/.test(javaSrc) && /isJson \? "application\/json" : mimeFor\(safe\)/.test(javaSrc));
 
-const gRes = await ev(`(async()=>{
-  const oldD=state.dishes, oldE=state.graphEdges, oldSel=document.querySelector('#graphDish')?.value;
-  const out={};
-  try{
-    state.dishes=[
-      {id:'gd1',name:'番茄炒蛋',cat:'家常',tags:['家常'],ingredients:['番茄','鸡蛋'],steps:['番茄切块 2 分钟','鸡蛋打散炒熟后合炒 3 分钟']},
-      {id:'gd2',name:'酸辣土豆丝',cat:'家常',tags:['下饭'],ingredients:[{name:'马铃薯'},'醋'],steps:['土豆切丝 2 分钟','大火快炒 3 分钟']},
-      {id:'gd3',name:'香菜牛肉',cat:'川菜',tags:['微辣'],ingredients:['香菜','牛肉'],steps:['牛肉切片炒熟 4 分钟']}
-    ];
-    state.graphEdges=[];
-    openToolPanel('graphCard');
-    const sel=document.querySelector('#graphDish');
-    sel.value='gd2'; sel.dispatchEvent(new Event('change'));
-    out.afterChangeVal=sel.value;
-    out.relatedText=document.querySelector('#graphResult').textContent;
-    const inp=document.querySelector('#graphIngredient');
-    inp.value='西红柿'; document.querySelector('#graphSearch').click();
-    out.syn=document.querySelector('#graphResult').textContent;
-    out.synOpen=document.querySelectorAll('#graphResult [data-graph-open]').length;
-    inp.value='番茄，鸡蛋'; inp.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
-    out.multi=document.querySelector('#graphResult').textContent;
-    out.multiRows=document.querySelectorAll('#graphResult [data-graph-open]').length;
-    inp.value='番茄 牛肉'; document.querySelector('#graphSearch').click();
-    out.miss=document.querySelector('#graphResult').textContent;
-    out.missRows=document.querySelectorAll('#graphResult [data-graph-open]').length;
-    inp.value=''; document.querySelector('#graphSearch').click();
-    out.empty=document.querySelector('#graphResult').textContent;
-    sel.value='gd1'; sel.dispatchEvent(new Event('change'));
-    document.querySelector('#graphAddRelation').click();
-    document.querySelector('#graphRelTarget').value='香菜牛肉';
-    document.querySelector('#graphRelSave').click();
-    out.edge=state.graphEdges[0] ? {toId:state.graphEdges[0].toId} : null;
-    sel.value='gd3'; sel.dispatchEvent(new Event('change'));
-    out.reverse=document.querySelector('#graphResult').textContent;
-    out.reverseOpen=document.querySelectorAll('#graphResult [data-graph-open]').length;
-    const m=document.querySelector('#graphResult').textContent.match(/相关（([0-9]+) 道）/);
-    out.reverseCount=m?Number(m[1]):-1;
-  }catch(e){ out.err=String(e && e.stack || e); }
-  finally{
-    closeModal(); if(typeof window.closeToolPanel==='function') window.closeToolPanel();
-    state.dishes=oldD; state.graphEdges=oldE;
-    if(oldSel && document.querySelector('#graphDish')){ try{ document.querySelector('#graphDish').value=oldSel; }catch(e){} }
-  }
-  return out;
-})()`);
-ok('v3.106 graph: switching dish select keeps selection and refreshes relations', gRes && gRes.afterChangeVal === 'gd2' && /与「酸辣土豆丝」相关/.test(String(gRes.relatedText||'')) && /番茄炒蛋/.test(String(gRes.relatedText||'')), JSON.stringify({v:gRes&&gRes.afterChangeVal, err:gRes&&gRes.err}).slice(0,300));
-ok('v3.106 graph: ingredient search understands synonyms (西红柿→番茄)', gRes && /含「西红柿」的菜品（1 道）/.test(String(gRes.syn||'')) && gRes.synOpen === 1 && /番茄炒蛋/.test(String(gRes.syn||'')), String(gRes&&gRes.syn).slice(0,120));
-ok('v3.106 graph: multi-ingredient search via Enter requires all ingredients', gRes && gRes.multiRows === 1 && /番茄炒蛋/.test(String(gRes.multi||'')) && /含「番茄，鸡蛋」的菜品（1 道）/.test(String(gRes.multi||'')), String(gRes&&gRes.multi).slice(0,120));
-ok('v3.106 graph: miss and empty searches show guidance instead of blank list', gRes && gRes.missRows === 0 && /没有含「番茄 牛肉」的菜品/.test(String(gRes.miss||'')) && /请输入食材名/.test(String(gRes.empty||'')), JSON.stringify({miss:String(gRes&&gRes.miss).slice(0,80),empty:String(gRes&&gRes.empty).slice(0,80)}));
-ok('v3.106 graph: manual relation to an existing dish stores toId and appears bidirectionally', gRes && gRes.edge && gRes.edge.toId === 'gd3' && gRes.reverseCount === 1 && /番茄炒蛋/.test(String(gRes.reverse||'')) && gRes.reverseOpen >= 1, JSON.stringify({edge:gRes&&gRes.edge,count:gRes&&gRes.reverseCount,err:gRes&&gRes.err}).slice(0,300));
-
-const tRes = await ev(`(async()=>{
-  const oldD=state.dishes, oldG=state.tagGroups, oldSel=document.querySelector('#tagDish')?.value, oldConfirm=window.confirmDanger;
-  const out={}; const wait=ms=>new Promise(r=>setTimeout(r,ms));
-  try{
-    state.dishes=[
-      {id:'td1',name:'番茄炒蛋',cat:'家常',tags:['家常'],ingredients:['番茄','鸡蛋'],steps:['炒 2 分钟']},
-      {id:'td2',name:'水煮肉片',cat:'川菜',tags:['口味/微辣'],ingredients:['牛肉'],steps:['煮 3 分钟']}
-    ];
-    state.tagGroups=[{id:'taste',name:'口味',tags:['清淡','微辣']},{id:'style',name:'风格',tags:['家常','下饭']}];
-    openToolPanel('tagCard');
-    const sel=document.querySelector('#tagDish');
-    sel.value='td2'; sel.dispatchEvent(new Event('change'));
-    out.selKept=document.querySelector('#tagDish').value;
-    const btnOf=(key)=>Array.from(document.querySelectorAll('#tagGroupsBox [data-tag-toggle]')).find(b=>b.dataset.tagToggle===key);
-    const mic=btnOf('口味/微辣');
-    out.micOn=!!mic && mic.classList.contains('on') && mic.getAttribute('aria-pressed')==='true';
-    sel.value='td1'; sel.dispatchEvent(new Event('change'));
-    const home=btnOf('风格/家常');
-    out.legacyOn=!!home && home.classList.contains('on');
-    const qing=btnOf('口味/清淡'); qing.click();
-    out.added=state.dishes.find(d=>d.id==='td1').tags.includes('口味/清淡');
-    const qing2=btnOf('口味/清淡');
-    out.rerenderOn=!!qing2 && qing2.classList.contains('on');
-    qing2.click();
-    out.removed=!state.dishes.find(d=>d.id==='td1').tags.includes('口味/清淡');
-    window.confirmDanger=async()=>true;
-    const delMic=document.querySelector('#tagGroupsBox [data-tag-del-tag="0|1"]'); delMic.click(); await wait(60);
-    out.tagDeleted=state.tagGroups[0].tags.indexOf('微辣')<0;
-    out.dishCleaned=!state.dishes.find(d=>d.id==='td2').tags.some(t=>t==='口味/微辣'||t==='微辣');
-    const delGroup=document.querySelector('#tagGroupsBox [data-tag-del-group="1"]'); delGroup.click(); await wait(60);
-    out.groupDeleted=state.tagGroups.length===1 && state.tagGroups[0].name==='口味';
-    out.groupCleaned=!state.dishes.find(d=>d.id==='td1').tags.includes('家常') && !state.dishes.find(d=>d.id==='td1').tags.includes('风格/家常');
-    document.querySelector('#tagGroupsBox [data-tag-add]').click();
-    document.querySelector('#tagNewName').value='香辣';
-    document.querySelector('#tagNewSave').click();
-    out.tagAdded=state.tagGroups[0].tags.includes('香辣');
-  }catch(e){ out.err=String(e && e.stack || e); }
-  finally{
-    window.confirmDanger=oldConfirm; closeModal(); if(typeof window.closeToolPanel==='function') window.closeToolPanel();
-    state.dishes=oldD; state.tagGroups=oldG;
-    if(oldSel && document.querySelector('#tagDish')){ try{ document.querySelector('#tagDish').value=oldSel; }catch(e){} }
-  }
-  return out;
-})()`);
-ok('v3.106 tags: switching dish keeps selection; keyed tag and legacy bare tag highlight as selected', tRes && tRes.selKept === 'td2' && tRes.micOn === true && tRes.legacyOn === true, JSON.stringify({sel:tRes&&tRes.selKept,mic:tRes&&tRes.micOn,legacy:tRes&&tRes.legacyOn,err:tRes&&tRes.err}).slice(0,300));
-ok('v3.106 tags: toggle adds/removes and re-renders on state; delete tag/group cleans dishes; add tag works', tRes && tRes.added && tRes.rerenderOn && tRes.removed && tRes.tagDeleted && tRes.dishCleaned && tRes.groupDeleted && tRes.groupCleaned && tRes.tagAdded, JSON.stringify(tRes).slice(0,300));
+const basicTagRes = await ev(`(()=>{ const old=state.dishes; const out={}; try{ state.dishes=[{id:'keep-tag',name:'基础标签菜',cat:'家常',tags:['家常','快手'],ingredients:[{name:'番茄',amount:'1',unit:'个'}],steps:['炒 2 分钟']}]; renderDishes(); const html=document.querySelector('#dishGrid')?document.querySelector('#dishGrid').innerHTML:''; out.shows=html.includes('基础标签菜'); out.tags=Array.isArray(state.dishes[0].tags)&&state.dishes[0].tags.join(',')==='家常,快手'; }catch(e){ out.err=String(e&&e.stack||e); } finally{ state.dishes=old; renderDishes(); } return out; })()`);
+ok('v3.107 basic dish tags (non-hierarchical) remain intact', basicTagRes && basicTagRes.shows && basicTagRes.tags, JSON.stringify(basicTagRes));
 
 const wRes = await ev(`(async()=>{
   const oldW=state.wallImages, oldD=state.dishes, oldDiary=state.diary, oldImgDir=nativeFolders.image, oldBridgeSave=window.AndroidBridge && window.AndroidBridge.saveFileEx, oldOnPick=window.onNativeFolderPicked;

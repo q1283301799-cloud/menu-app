@@ -98,8 +98,6 @@ await shot('01-dashboard');
 // secondary panels
 const secondary = [
   ['timer', 'schedCard'],
-  ['lib', 'graphCard'],
-  ['lib', 'tagCard'],
   ['memo', 'memoTodoCard'],
   ['shop', 'leftoverCard']
 ];
