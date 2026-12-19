@@ -3165,6 +3165,8 @@ const DEF = {
   cookingSession:null,
   music:[],
   pantry:[],
+  pantryLog:[],
+  household:{ leftoverDays:2, expiryReminder:true, expiryTime:'09:00', soonDays:3 },
   cookHistory:[],
   profiles:[],
   reminders:[],
@@ -3367,6 +3369,8 @@ function migrateAndValidate(raw){
     cookingSession: null,
     music: [],
     pantry: [],
+    pantryLog: [],
+    household: { leftoverDays:2, expiryReminder:true, expiryTime:'09:00', soonDays:3 },
     cookHistory: [],
     profiles: [],
     reminders: [],
@@ -3473,16 +3477,89 @@ function migrateAndValidate(raw){
       if(seen.has(id)) return;
       seen.add(id);
       const expiry = /^\d{4}-\d{2}-\d{2}$/.test(p.expiry || '') ? p.expiry : '';
+      const amount = sanitizeString(p.amount || '', 30).trim();
+      let qty = Number(p.qty);
+      let unit = sanitizeString(p.unit || '', 10).trim();
+      let loose = p.loose === true;
+      if(!Number.isFinite(qty) || qty <= 0 || !unit){
+        const m = /^(\d+(?:\.\d+)?)\s*([^\d\s]{0,4})/.exec(amount);
+        if(m){
+          qty = Math.min(100000, Math.round(Number(m[1]) * 1000) / 1000);
+          unit = sanitizeString(m[2] || '份', 10) || '份';
+          loose = false;
+        }else{
+          qty = 1; unit = '份'; loose = true;
+        }
+      }
+      qty = Math.min(100000, Math.max(0, Math.round(qty * 1000) / 1000));
+      const price = Number(p.price);
+      const boughtAt = Number(p.boughtAt);
+      const addedAt = sanitizeString(p.addedAt || '', 40);
+      const boughtAtMs = Number.isFinite(boughtAt) && boughtAt > 0 ? boughtAt : (Date.parse(addedAt) || 0);
       out.pantry.push({
         id, name,
-        amount: sanitizeString(p.amount || '', 30).trim(),
+        qty: qty > 0 ? qty : 1,
+        unit: unit.slice(0, 10) || '份',
+        amount: amount || ((Math.round(qty * 1000) / 1000) + (unit || '份')),
         expiry,
-        addedAt: sanitizeString(p.addedAt || '', 40),
+        price: Number.isFinite(price) && price > 0 && price <= 100000 ? Math.round(price * 100) / 100 : 0,
+        priceUnit: sanitizeString(p.priceUnit || '', 10) || unit || '份',
+        source: ['manual','shopping','migration','share'].includes(p.source) ? p.source : 'manual',
+        shopKey: sanitizeString(p.shopKey || '', 80),
+        loose: loose === true,
+        boughtAt: boughtAtMs,
+        createdAt: Number.isFinite(Number(p.createdAt)) ? Number(p.createdAt) : 0,
+        updatedAt: Number.isFinite(Number(p.updatedAt)) ? Number(p.updatedAt) : 0,
+        addedAt,
         syncAt: Number.isFinite(Number(p.syncAt)) ? Number(p.syncAt) : 0,
         syncDevice: sanitizeString(p.syncDevice || '', 40)
       });
     });
-    out.pantry = out.pantry.slice(0, 300);
+    out.pantry = out.pantry.slice(0, 500);
+  }
+
+  if(Array.isArray(data.pantryLog)){
+    const seenL = new Set();
+    data.pantryLog.forEach(e=>{
+      if(!e || typeof e !== 'object') return;
+      const name = sanitizeString(e.name || '', 50).trim();
+      const type = String(e.type || '');
+      if(!name || !['in','out','waste','adjust','revert'].includes(type)) return;
+      const qty = Number(e.qty);
+      if(!Number.isFinite(qty) || qty <= 0) return;
+      let id = sanitizeString(e.id || '', 50).replace(/[^a-zA-Z0-9_-]/g,'') || uid();
+      if(seenL.has(id)) id = uid();
+      seenL.add(id);
+      out.pantryLog.push({
+        id, txId: sanitizeString(e.txId || '', 60), type,
+        at: Number.isFinite(Number(e.at)) ? Number(e.at) : 0,
+        name, qty: Math.round(Math.min(100000, qty) * 1000) / 1000,
+        unit: sanitizeString(e.unit || '份', 10) || '份',
+        batchId: sanitizeString(e.batchId || '', 50),
+        expiry: /^\d{4}-\d{2}-\d{2}$/.test(e.expiry || '') ? e.expiry : '',
+        price: Number.isFinite(Number(e.price)) ? Number(e.price) : 0,
+        cost: Number.isFinite(Number(e.cost)) ? Math.max(0, Math.min(10000000, Number(e.cost))) : 0,
+        dishId: sanitizeString(e.dishId || '', 60),
+        dishName: sanitizeString(e.dishName || '', 80),
+        cookHistoryId: sanitizeString(e.cookHistoryId || '', 60),
+        refId: sanitizeString(e.refId || '', 60),
+        source: sanitizeString(e.source || '', 20),
+        syncAt: Number.isFinite(Number(e.syncAt)) ? Number(e.syncAt) : 0,
+        syncDevice: sanitizeString(e.syncDevice || '', 40)
+      });
+    });
+    out.pantryLog = out.pantryLog.slice(-5000);
+  }
+  if(data.household && typeof data.household === 'object'){
+    const hh = data.household;
+    const ld = Number(hh.leftoverDays);
+    const sd = Number(hh.soonDays);
+    out.household = {
+      leftoverDays: Number.isFinite(ld) ? Math.max(1, Math.min(14, Math.round(ld))) : 2,
+      expiryReminder: hh.expiryReminder !== false,
+      expiryTime: /^([01]\d|2[0-3]):[0-5]\d$/.test(hh.expiryTime || '') ? hh.expiryTime : '09:00',
+      soonDays: Number.isFinite(sd) ? Math.max(1, Math.min(14, Math.round(sd))) : 3
+    };
   }
 
   if(Array.isArray(data.cookHistory)){
@@ -3490,13 +3567,23 @@ function migrateAndValidate(raw){
       if(!h || typeof h !== 'object') return;
       const dishName = sanitizeString(h.dishName || '', 100).trim();
       if(!dishName) return;
+      const inv = h.inventory && typeof h.inventory === 'object' ? {
+        txId: sanitizeString(h.inventory.txId || '', 60),
+        at: Number.isFinite(Number(h.inventory.at)) ? Number(h.inventory.at) : 0,
+        deducted: Array.isArray(h.inventory.deducted) ? h.inventory.deducted.slice(0, 30).map(x=>({ name: sanitizeString(x && x.name || '', 50), qty: Number(x && x.qty) || 0, unit: sanitizeString(x && x.unit || '', 10) })) : [],
+        shortages: Array.isArray(h.inventory.shortages) ? h.inventory.shortages.slice(0, 30).map(x=>({ name: sanitizeString(x && x.name || '', 50), qty: Number(x && x.qty) || 0, unit: sanitizeString(x && x.unit || '', 10) })) : [],
+        skipped: Array.isArray(h.inventory.skipped) ? h.inventory.skipped.slice(0, 30).map(x=>sanitizeString(x, 50)) : [],
+        manual: Array.isArray(h.inventory.manual) ? h.inventory.manual.slice(0, 30).map(x=>sanitizeString(x, 50)) : [],
+        mismatched: Array.isArray(h.inventory.mismatched) ? h.inventory.mismatched.slice(0, 30).map(x=>sanitizeString(x, 50)) : []
+      } : undefined;
       out.cookHistory.push({
         id: sanitizeString(h.id || '', 50) || uid(),
         dishId: sanitizeString(h.dishId || '', 50),
         dishName,
         date: /^\d{4}-\d{2}-\d{2}$/.test(h.date || '') ? h.date : TimeUtil.today(),
         at: sanitizeString(h.at || '', 40),
-        servings: Number.isFinite(h.servings) ? Math.max(1, Math.min(20, Math.round(h.servings))) : 2
+        servings: Number.isFinite(h.servings) ? Math.max(1, Math.min(20, Math.round(h.servings))) : 2,
+        inventory: inv && inv.txId ? inv : undefined
       });
     });
     out.cookHistory = out.cookHistory.slice(-300);
@@ -3526,6 +3613,16 @@ function migrateAndValidate(raw){
 
   if(data.shop && typeof data.shop === 'object'){
     out.shop.budget = Number.isFinite(data.shop.budget) ? Math.max(0, Math.min(1000000, data.shop.budget)) : 0;
+    if(data.shop.unitPrices && typeof data.shop.unitPrices === 'object'){
+      out.shop.unitPrices = {};
+      Object.keys(data.shop.unitPrices).slice(0, 500).forEach(k=>{
+        const v = data.shop.unitPrices[k];
+        const key = sanitizeString(k, 50).trim();
+        const price = Number(v && v.price);
+        const unit = sanitizeString(v && v.unit || '', 10).trim() || '份';
+        if(key && Number.isFinite(price) && price > 0 && price <= 100000) out.shop.unitPrices[key] = { price: Math.round(price * 100) / 100, unit };
+      });
+    }
     if(data.shop.prices && typeof data.shop.prices === 'object'){
       Object.keys(data.shop.prices).slice(0,500).forEach(name=>{
         const n = sanitizeString(name, 50).trim();
@@ -7768,6 +7865,8 @@ async function buildFullBackupData(opts){
   data.cookingSession = clone(state.cookingSession || null);
   data.music = clone(state.music || []);
   data.pantry = clone(state.pantry || []);
+  data.pantryLog = clone(state.pantryLog || []);
+  data.household = clone(state.household || { leftoverDays:2, expiryReminder:true, expiryTime:'09:00', soonDays:3 });
   data.cookHistory = clone(state.cookHistory || []);
   data.profiles = clone(state.profiles || []);
   data.nutritionLibrary = clone(state.nutritionLibrary || []);
@@ -8145,6 +8244,8 @@ async function applyFullBackup(data, opts){
     if(data.diet && typeof data.diet === 'object') state.diet = data.diet;
     if(Array.isArray(data.music)) state.music = data.music;
     if(Array.isArray(data.pantry)) state.pantry = data.pantry;
+    if(Array.isArray(data.pantryLog)) state.pantryLog = data.pantryLog;
+    if(data.household && typeof data.household === 'object') state.household = data.household;
     if(Array.isArray(data.cookHistory)) state.cookHistory = data.cookHistory;
     if(Array.isArray(data.profiles)) state.profiles = data.profiles;
     if(Array.isArray(data.reminders)) state.reminders = data.reminders;
@@ -13029,7 +13130,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.117';
+const APP_VERSION_FALLBACK = '3.118';
 
 function getAppVersionKey(){
   let version = '';
@@ -13040,6 +13141,15 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.118', date:'2026-12-19', requireReConsent:false, summary:[
+    '库存升级为批次管理：每批独立记录数量/单位/到期日/单价/来源，按到期先后先进先出（FIFO）扣减，已过期批次不自动扣',
+    '新增出入库流水台账：手动入库、采购入库、做菜扣减、丢弃浪费、撤销冲正、删除调整全部留痕，可一键展开查看',
+    '购物清单勾选即入库（带价格），取消勾选自动撤回；做菜完成后自动按份量扣减库存，缺料一键加入购物清单，并按「做了 N 份吃了 M 份」生成剩菜',
+    '新增每天聚合的临期/过期提醒（时间、提前天数可调），可撤销某次做菜的库存扣减，丢弃批次自动记录浪费金额',
+    '菜品详情新增成本（按已记录单价估算）、每份营养估算与过敏原自动识别（花生/麸质/蛋/奶/大豆/鱼/甲壳类/芝麻/带壳贝类），家庭忌口按标签命中',
+    '智能周菜单优先选择库存已有、尤其临期食材；新增「把本周缺料加入购物清单」按钮与厨房看板（周转/浪费/消耗排行）',
+    '多设备同步：库存流水与剩菜纳入局域网同步，修复连续保存时节流丢变更的问题，合并覆盖前自动保留冲突副本；完整备份/恢复包含流水与库存设置'
+  ]},
   { version:'3.117', date:'2026-12-18', requireReConsent:false, summary:[
     '新增平板 / 电脑专用的侧边栏导航：导航改为左侧竖栏，标题常驻左上，内容区右移，宽屏不再挤占顶栏',
     '支持一键切换：顶栏布局按钮在「顶部选项卡 / 侧边栏」之间即时切换；设置-外观新增「导航布局」三档（自动 / 顶部选项卡 / 侧边栏），自动档默认 800px 以上启用侧栏',
@@ -14884,9 +14994,10 @@ function ensureTermsConsent(){
 })();
 
 </script>
-<script src="/js/menu-modules.js?v=3.117"></script>
-<script src="/js/menu-v3114.js?v=3.117"></script>
-<script src="/js/api-center.js?v=3.117"></script>
+<script src="/js/menu-modules.js?v=3.118"></script>
+<script src="/js/menu-v3114.js?v=3.118"></script>
+<script src="/js/api-center.js?v=3.118"></script>
+<script src="/js/kitchen-v4.js?v=3.118"></script>
 <script>
 (function(){
   window.__openMovedTool=function(id){

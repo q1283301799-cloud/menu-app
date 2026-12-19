@@ -62,8 +62,8 @@ Step '2/8 aapt2 link'
     -A "$app\assets" `
     --min-sdk-version 24 `
     --target-sdk-version 34 `
-    --version-code 138 `
-    --version-name 3.117 `
+    --version-code 139 `
+    --version-name 3.118 `
     "$out\res.zip"
 Check $LASTEXITCODE 'aapt2 link'
 

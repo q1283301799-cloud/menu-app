@@ -360,7 +360,7 @@
   }
 
   /* ---------------- LAN sync + tombstones ---------------- */
-  const SYNC_ENTITIES = ['dishes','memos','diary','wallImages','pantry','profiles','cookHistory','dietEvents'];
+  const SYNC_ENTITIES = ['dishes','memos','diary','wallImages','pantry','pantryLog','leftovers','profiles','cookHistory','dietEvents'];
   function ensureSyncState(){
     ensureState();
     if(!state.sync || typeof state.sync !== 'object') state.sync = { deviceId:'', tombstones:[] };
@@ -378,7 +378,16 @@
     try{
       ensureSyncState();
       const now = Date.now();
-      if(window.__lastSyncTrack && now - window.__lastSyncTrack < 1200) return;
+      if(window.__lastSyncTrack && now - window.__lastSyncTrack < 1200){
+        /* 节流窗口内的连续修改不能丢：安排一次尾随跟踪，保证 syncAt 覆盖最后一次改动 */
+        if(!window.__syncTrackTail){
+          window.__syncTrackTail = setTimeout(()=>{
+            window.__syncTrackTail = 0;
+            try{ window.trackSyncChanges(); }catch(e){}
+          }, Math.max(50, 1220 - (now - window.__lastSyncTrack)));
+        }
+        return;
+      }
       window.__lastSyncTrack = now;
       const cur = {};
       SYNC_ENTITIES.forEach(key=>{
@@ -438,7 +447,16 @@
       const local = map.get(r.id);
       if(!local){ state[key].push(Object.assign({}, r)); n++; return; }
       if((Number(r.syncAt)||0) > (Number(local.syncAt)||0)){
-        if(local.syncDevice && r.syncDevice && local.syncDevice !== r.syncDevice) mergeConflicts.push({entity:key,id:r.id});
+        if(local.syncDevice && r.syncDevice && local.syncDevice !== r.syncDevice){
+          mergeConflicts.push({entity:key,id:r.id});
+          /* 双方都改过：覆盖前把本机版本另存为冲突副本，绝不静默丢数据 */
+          try{
+            ensureSyncState();
+            if(!Array.isArray(state.sync.conflicts)) state.sync.conflicts = [];
+            state.sync.conflicts.push({ id: uidSafe(), entity:key, origId:r.id, at: Date.now(), kept:'remote', local: JSON.parse(JSON.stringify(local)), remoteSyncAt: Number(r.syncAt)||0, localSyncAt: Number(local.syncAt)||0 });
+            if(state.sync.conflicts.length > 50) state.sync.conflicts = state.sync.conflicts.slice(-50);
+          }catch(e){}
+        }
         Object.assign(local, r); n++;
       }
     });
@@ -483,6 +501,13 @@
     try{ if(typeof renderDishes==='function') renderDishes(); if(typeof renderMemos==='function') renderMemos(); if(typeof renderBody==='function') renderBody(); }catch(e){}
     return { added, removed, conflicts: mergeConflicts.length };
   }
+  window.__menuSync = {
+    entities: SYNC_ENTITIES,
+    buildPackage: buildSyncPackage,
+    mergePackage: mergeSyncPackage,
+    mergeArray: mergeArrayBySync,
+    ensure: ensureSyncState
+  };
   function lanInfoText(txt){
     const el = $('#lanInfo'); if(el) el.textContent = txt;
   }

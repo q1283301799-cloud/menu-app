@@ -107,7 +107,8 @@ const scripts = [
   ['v3113-features.mjs', 'v3.113 新功能（日记/成果墙/手机跳转）'],
   ['v3114-features.mjs', 'v3.114 新功能（智能周菜单/提醒/账本/导入导出/宴客时间线）'],
   ['layout-3117.mjs', 'v3.117 侧边栏（平板/桌面）布局切换'],
-  ['ui-audit.mjs', 'UI/排版/无障碍审计']
+  ['ui-audit.mjs', 'UI/排版/无障碍审计'],
+  ['kitchen-3118.mjs', 'v3.118 厨房闭环（批次/FIFO/流水/采购/剩菜/提醒/成本营养/过敏原/同步）']
 ].filter(([script]) => !onlySuites.length || onlySuites.includes(script));
 let failed = null;
 try {
