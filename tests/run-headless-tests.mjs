@@ -113,7 +113,8 @@ const scripts = [
   ['v3123.mjs', 'v3.123 剩菜回填/6项看板指标/小组件增强'],
   ['focus-voice-3122.mjs', 'v3.122 专注模式/多步计时队列/语音指令与朗读'],
   ['ocr-3122.mjs', 'v3.122 OCR 菜谱导入（草稿/纠错/降级/隐私/性能）'],
-  ['perf-3124.mjs', 'v3.124 性能基线（冷启动/首屏/搜索/切页/保存/内存）']
+  ['perf-3124.mjs', 'v3.124 性能基线（冷启动/首屏/搜索/切页/保存/内存）'],
+  ['storage100-3125.mjs', 'v3.125 100GB 容量汇总/迁移上限/进度心跳/TB 显示']
 ].filter(([script]) => !onlySuites.length || onlySuites.includes(script));
 let failed = null;
 try {
@@ -140,7 +141,7 @@ try {
     if (r.status !== 0) { failed = script; break; }
   }
   if (!failed) {
-    console.log('\n[headless] >>> 60GiB/20GiB 稀疏文件存储压力测试 (storage-sparse-test.mjs)');
+    console.log('\n[headless] >>> 100GiB 稀疏文件存储压力测试（70GiB 视频 + 30GiB 文档） (storage-sparse-test.mjs)');
     const r = spawnSync(process.execPath, [path.join(__dirname, 'storage-sparse-test.mjs')], { stdio: 'inherit', env: process.env });
     if (r.status !== 0) failed = 'storage-sparse-test.mjs';
   }

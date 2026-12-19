@@ -181,8 +181,8 @@
 - AndroidBridge 新方法：`exportMigrationArchive(backupJson, metaJson)` → `onMigrationArchiveExported`；`pickMigrationArchive()` → `onMigrationArchivePicked(summaryJson, backupJson)`；`commitMigrationArchive(token)` → `onMigrationArchiveCommitted(resultJson)`；`cancelMigrationArchive(token)`。Android 与桌面 `preload.js` 均实现同名方法。
 - Android 原生：`ZipOutputStream` 导出到备份 SAF 目录或 `Download/MenuMigration`（MediaStore Q+ / 外部下载旧版）；`ZipInputStream` 解压到缓存，校验 `manifest.json`、`backup.json`、路径安全、清单完整性、文件大小与 SHA-256；提交时覆盖写回应用媒体、默认备忘录与自定义文件夹，目标未配置对应文件夹时回退 `media/migrated-folders/<kind>`（memo 回退默认 memoDir）；清理过期暂存目录。
 - Windows 桌面原生：Node + zlib 实现标准 ZIP 写入/读取（数据描述符、UTF-8 文件名、CRC32、SHA-256）；保存对话框先写 `.part` 再替换；打开对话框解压到 `userData/temp/migration-import-<token>`，拒绝 ZIP64/未知路径/重复清单/清单外文件/越界路径；提交后通过 `notifyJs('onMigrationArchiveCommitted', ...)` 通知前端并清理暂存。
-- 上限：导出单文件 2GB / 总原始约 3.8GB / 6000 文件；导入 Android 解压上限 6GB、桌面 8GB、最多 10000 项；超过上限跳过并在 manifest `skipped`（最多列 300 条）与界面提示。
-- 测试：`tests/sim-device/migration-test.mjs`（15 项）、`tests/desktop-migration-native-test.mjs`（25 项，含 Java ZipOutputStream/ZipInputStream 与 Python zipfile 交叉验证）。
+- 上限（v3.125 起）：单文件 100GiB / 总原始 120GiB / 50000 文件（三端一致）；导入无整包解压上限，改为逐条流式校验并检查目标磁盘可用空间；超过上限跳过并在 manifest `skipped`（最多列 300 条）与界面提示。
+- 测试：`tests/sim-device/migration-test.mjs`（15 项）、`tests/desktop-migration-native-test.mjs`（v3.125 扩至 32 项，含 ZIP64 头字段、Python force_zip64 跨端恢复、Java `MigrationZipRoundtrip` 经典/强制 ZIP64/损坏检测单测）、`tests/sim-device/storage100-3125.mjs`（22 项），另见 `docs/STORAGE-100GB-v3.125.md`。
 
 ## 17. v3.111 弹窗可靠性与跨平台测试流程
 

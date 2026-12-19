@@ -1,5 +1,18 @@
 ﻿# 更新记录
 
+## v3.125 — 2026-12-19
+
+### 100GB 级大容量存储稳定性
+- 迁移上限全面提升：单文件 100GiB、总原始 120GiB、最多 50000 个文件（JS 预检、Windows 桌面原生、Android 原生三端常量一致）；`fmtSize()` 增加 TB 档位（≥1024GiB 显示 `xx.xx TB`）。
+- 桌面端迁移 ZIP 重写为流式 ZIP64 写入：单文件/偏移超过 4GiB 自动写 ZIP64 本地头（0xFFFFFFFF + 0x0001 扩展）与 24 字节数据描述符、ZIP64 中央目录扩展字段；条目数 ≥65535 或中央目录偏移/大小超过 4GiB 时写 ZIP64 EOCD + locator。≤8MiB 条目仍用 DEFLATE(8)，>8MiB 直接用 STORED(0)，避免对视频/大文件做无效压缩。
+- 桌面端迁移导入改为**零暂存目录**：只读 ZIP 中央目录与 `manifest.json`/`backup.json`，按 4MiB 分块流式校验每个文件的 SHA-256/CRC32，不再把整包解到临时目录；提交时逐文件流式解到目标路径的 `.menu-migrating-*.part` 临时文件，校验大小/SHA-256 后原子 rename 覆盖。导出前与提交时按目标磁盘逐一用 `fs.statfsSync` 预检可用空间（导出需 `总大小 + max(256MiB, min(2GiB, 0.5%))`，恢复按每个目标目录校验 `expected + 32MiB`），空间不足在开始前给出明确中文错误。
+- 桌面端导入读取支持 classic + ZIP64：解析 ZIP64 locator/EOCD、中央目录 0xFFFFFFFF 字段从 0x0001 extra 读取；DEFLATE 小条目限制 `csize ≤ 64MiB`、`usize ≤ 256MiB` 防 ZIP 炸弹；所有条目校验大小/CRC/SHA-256 后才允许恢复。
+- Android 端新增纯 Java `MigrationZip.java`：顺序 `RandomAccessFile` 写入（STORED + 流式 CRC32/SHA-256，写后回填本地头 CRC；单文件/偏移超 4GiB 自动 ZIP64 头与扩展、结尾自动 ZIP64 EOCD/locator）；读取端基于 `FileChannel` 随机读中央目录，4MiB 分块流式校验/恢复；自定义 SAF 文件夹直接流式写出到目标 URI（`DocumentsContract.createDocument` / `openOutputStream("wt")`），不再先落一份 100GB 本地临时副本；仅在来源 URI 不可 seek 时回退缓存临时文件。
+- Android 迁移导出改由 `MigrationZip.Writer` 边读边算 SHA-256/CRC32 写入（`addStream`），导出前检查缓存目录可用空间；清单上限 50000 文件 / 100GiB 单文件 / 120GiB 总量。
+- 迁移进度心跳与超时：JS `migrationWaitOnce()` 每次收到 `onMigrationArchiveProgress` 都会重置空闲超时（15 分钟），原生在导出/校验/恢复阶段每 400–500ms 回传 `{phase,done,total,current}`；界面实时显示 `已处理 / 总量 / 百分比 / 当前文件`，100GB 慢速读写不再误报超时。
+- 稳定性测试：`tests/storage-sparse-test.mjs` 升级为 70GiB 视频 + 30GiB 文档 = 100GiB 稀疏文件压力；新增 `tests/sim-device/storage100-3125.mjs`（100GiB 库汇总、单文件 100GiB 边界、120GiB 总量边界、50000 文件上限、TB 显示、进度文本与心跳重置超时）；`tests/desktop-migration-native-test.mjs` 扩至 32 项（新增 ZIP64 头字段断言、Python `force_zip64` 包跨端恢复、Java `MigrationZipRoundtrip` 经典/强制 ZIP64/损坏检测单测）；另完成真 4.2GB 单文件 ZIP64 双向读写实测（桌面 Node 写入/读取 + Java 写入/读取 + Python `zipfile` 校验）。
+- 版本：Android v3.125（versionCode 142）；桌面版 3.125.0。签名证书不变，数据格式兼容，可直接覆盖升级。
+
 ## v3.124 — 2026-12-19
 
 ### 性能与内存

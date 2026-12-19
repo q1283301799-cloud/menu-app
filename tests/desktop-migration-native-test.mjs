@@ -50,7 +50,7 @@ const events = [];
 const dialogState = { savePath: '', openPath: '', cancelSave: false, cancelOpen: false };
 const sandbox = {
   console, fs, path, zlib, crypto, Buffer, os, URL, TextDecoder, TextEncoder,
-  APP_VERSION: '3.124.0', VERSION_CODE: 141, STATE, events, dialogState, mainWindow: {},
+  APP_VERSION: '3.125.0', VERSION_CODE: 142, STATE, events, dialogState, mainWindow: {},
   setTimeout, clearTimeout, setInterval, clearInterval,
   desktopState: { folders: {}, restoreTree: '' },
   ensureDir(dir) { try { fs.mkdirSync(dir, { recursive: true }); } catch (_) { } },
@@ -129,7 +129,7 @@ setState({ folders: origFolders, restoreTree: '' });
 const destZip = path.join(rootA, 'downloads', '菜单数据迁移_20261218_120000.zip');
 fs.mkdirSync(path.dirname(destZip), { recursive: true });
 dialogState.savePath = destZip.replace(/\.zip$/, ''); // test auto .zip append
-await run(`desktopMigrationExport(${JSON.stringify(backupJson)}, ${JSON.stringify(JSON.stringify({ appVersion: '3.124.0', fileName: '菜单数据迁移_20261218_120000.zip' }))})`);
+await run(`desktopMigrationExport(${JSON.stringify(backupJson)}, ${JSON.stringify(JSON.stringify({ appVersion: '3.125.0', fileName: '菜单数据迁移_20261218_120000.zip' }))})`);
 const exportEv = await waitEvent(events, e => e.name === 'onMigrationArchiveExported');
 const exportRes = JSON.parse(exportEv.args[0] || '{}');
 check('desktop export succeeds and appends .zip', exportRes.ok === true && fs.existsSync(destZip) && !fs.existsSync(destZip + '.part') && exportRes.name === path.basename(destZip), JSON.stringify(exportRes));
@@ -161,17 +161,17 @@ await run(`desktopMigrationPick()`);
 const pickEv = await waitEvent(events, e => e.name === 'onMigrationArchivePicked');
 const pickRes = JSON.parse(pickEv.args[0] || '{}');
 const pickBackup = pickEv.args[1];
-check('desktop pick stages archive and returns manifest + backupJson', pickRes.ok === true && pickRes.token && pickRes.manifest && pickRes.manifest.counts && pickRes.manifest.counts.totalFiles === 8 && pickRes.manifest.appVersion === '3.124.0' && pickBackup === backupJson, JSON.stringify({ token: pickRes.token, counts: pickRes.manifest && pickRes.manifest.counts, err: pickRes.error }).slice(0, 400));
+check('desktop pick stages archive and returns manifest + backupJson', pickRes.ok === true && pickRes.token && pickRes.manifest && pickRes.manifest.counts && pickRes.manifest.counts.totalFiles === 8 && pickRes.manifest.appVersion === '3.125.0' && pickBackup === backupJson, JSON.stringify({ token: pickRes.token, counts: pickRes.manifest && pickRes.manifest.counts, err: pickRes.error }).slice(0, 400));
 const token = pickRes.token;
-const stagedDir = run(`migrationSessions.get(${JSON.stringify(token)}).dir`);
-check('staging files exist under userData temp', stagedDir && fs.existsSync(path.join(stagedDir, 'raw')) && fs.existsSync(path.join(stagedDir, 'raw/files/folders/books/章节 1.txt')), stagedDir);
+const stagedInfo = run(`(()=>{ const s=migrationSessions.get(${JSON.stringify(token)}); return s ? {dir:s.dir, zipPath:s.zipPath, totalBytes:s.totalBytes} : null; })()`);
+check('pick validates archive in place without extracting temp staging', stagedInfo && stagedInfo.dir === '' && stagedInfo.zipPath === destZip && stagedInfo.totalBytes > 0 && !fs.existsSync(path.join(rootB, 'userdata/temp')), JSON.stringify(stagedInfo));
 
 events.length = 0;
 const commitRes = run(`desktopMigrationCommit(${JSON.stringify(token)})`);
 check('desktop commit restores media, default memos, custom books and backup fallback', commitRes.ok === true && commitRes.restoredMedia === 4 && commitRes.restoredMemos === 1 && commitRes.restoredFolderFiles === 3 && commitRes.restoredFolders.books === 1 && commitRes.restoredFolders.backup === 2 && commitRes.fallbackFolders.includes('backup') && commitRes.errors.length === 0, JSON.stringify(commitRes).slice(0, 500));
 const cmp = (relA, absB) => fs.existsSync(absB) && sha256(path.join(rootA, relA)) === sha256(absB);
 check('restored file bytes match source', cmp('media/images/菜品 图1.jpg', path.join(rootB, 'media/images/菜品 图1.jpg')) && cmp('media/videos/clip 1.mp4', path.join(rootB, 'media/videos/clip 1.mp4')) && cmp('media/documents/说明.pdf', path.join(rootB, 'media/documents/说明.pdf')) && cmp('memos/默认 备忘.txt', path.join(rootB, 'memos/默认 备忘.txt')) && cmp('custom/书库/章节 1.txt', path.join(targetBooks, '章节 1.txt')) && cmp('custom/我的备份/子目录/data.bin', path.join(rootB, 'media/migrated-folders/backup/子目录/data.bin')), 'some restored file mismatch');
-check('commit cleans staging session', !fs.existsSync(stagedDir) && run(`migrationSessions.has(${JSON.stringify(token)})`) === false);
+check('commit cleans migration session and leaks no temp files', run(`migrationSessions.has(${JSON.stringify(token)})`) === false && !fs.existsSync(path.join(rootB, 'userdata/temp')));
 check('commit on expired token reports error', (() => { const r = run(`desktopMigrationCommit('deadbeefdeadbeefdeadbeef')`); return r && r.ok === false && /失效/.test(r.error || ''); })());
 
 // Cancel picker
@@ -185,9 +185,9 @@ dialogState.cancelOpen = false;
 events.length = 0; dialogState.openPath = destZip;
 await run(`desktopMigrationPick()`);
 const pick2 = JSON.parse((await waitEvent(events, e => e.name === 'onMigrationArchivePicked')).args[0]);
-const dir2 = run(`migrationSessions.get(${JSON.stringify(pick2.token)}).dir`);
+const dir2 = run(`(()=>{ const s=migrationSessions.get(${JSON.stringify(pick2.token)}); return s ? s.dir : null; })()`);
 run(`desktopMigrationCancel(${JSON.stringify(pick2.token)})`);
-check('cancel staged import removes temp directory', dir2 && !fs.existsSync(dir2) && run(`migrationSessions.has(${JSON.stringify(pick2.token)})`) === false, dir2);
+check('cancel staged import clears session without temp directory', dir2 === '' && run(`migrationSessions.has(${JSON.stringify(pick2.token)})`) === false);
 
 // --- Phase 3: invalid/corrupted archives ---
 const tmpBad = path.join(rootB, 'bad.zip');
@@ -272,7 +272,7 @@ const androidBackup = JSON.stringify({ type: 'menu-full-backup', schemaVersion: 
 writeFile(path.join(stageDir, 'backup.json'), androidBackup);
 const hashes = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 const androidManifest = {
-  magic: 'MENU_MIGRATION_ARCHIVE', formatVersion: 1, app: 'MenuApp', appVersion: '3.124', versionCode: '141', platform: 'android',
+  magic: 'MENU_MIGRATION_ARCHIVE', formatVersion: 1, app: 'MenuApp', appVersion: '3.125', versionCode: '142', platform: 'android',
   exportedAt: new Date().toISOString(), archiveName: '菜单数据迁移_android.zip', backupFile: 'backup.json',
   counts: { mediaFiles: 1, memoFiles: 1, folderFiles: 1, totalFiles: 3, totalBytes: payloadMedia.length + payloadMemo.length + payloadBook.length },
   folders: [{ kind: 'books', name: '安卓书库', files: 1, bytes: payloadBook.length, truncated: false, error: '' }],
@@ -303,6 +303,62 @@ let commitAndroid = null;
 if (stagedAndroid && stagedAndroid.token) commitAndroid = run(`desktopMigrationCommit(${JSON.stringify(stagedAndroid.token)})`);
 const bytesEq = (p, buf) => fs.existsSync(p) && Buffer.compare(fs.readFileSync(p), buf) === 0;
 check('desktop commits Android-created archive into media, memos and custom folder', commitAndroid && commitAndroid.ok === true && commitAndroid.restoredMedia === 1 && commitAndroid.restoredMemos === 1 && commitAndroid.restoredFolderFiles === 1 && commitAndroid.restoredFolders.books === 1 && commitAndroid.errors.length === 0 && commitAndroid.fallbackFolders.length === 0 && bytesEq(path.join(rootC, 'media/images/安卓 图.jpg'), payloadMedia) && bytesEq(path.join(rootC, 'memos/手机 备忘.txt'), payloadMemo) && bytesEq(path.join(targetBooksC, '目录 一/安卓书.txt'), payloadBook), JSON.stringify(commitAndroid || {}).slice(0, 500));
+
+
+// --- Phase 5: ZIP64 compatibility (v3.125) ---
+const z64hdr = run(`(()=>{ const nb=Buffer.from('files/big.bin','utf8'); const h=zipCentralHeader(nb,0x0808,0,0,ZIP64_LIMIT, ZIP64_LIMIT, 0, 0, ZIP64_LIMIT); const l=zipLocalHeader(nb,0x0808,0,0,ZIP64_LIMIT,ZIP64_LIMIT,0,0,true); const ex=46+nb.length; return { elen:h.readUInt16LE(30), total:h.length, extraId:h.readUInt16LE(ex), extraSize:h.readUInt16LE(ex+2), usize64:Number(h.readBigUInt64LE(ex+4)), csize64:Number(h.readBigUInt64LE(ex+12)), loff64:Number(h.readBigUInt64LE(ex+20)), lextra:l.readUInt16LE(28), ltotal:l.length, nbytes:nb.length }; })()`);
+check('ZIP64 central/local headers encode extra length and 64-bit sizes', z64hdr && z64hdr.elen === 28 && z64hdr.extraId === 0x0001 && z64hdr.extraSize === 24 && z64hdr.usize64 === 0xFFFFFFFF && z64hdr.csize64 === 0xFFFFFFFF && z64hdr.loff64 === 0xFFFFFFFF && z64hdr.total === 46 + z64hdr.nbytes + 28 && z64hdr.lextra === 20 && z64hdr.ltotal === 30 + z64hdr.nbytes + 20, JSON.stringify(z64hdr));
+
+// 5a. Python force_zip64 生成的小迁移包（ZIP64 本地头/扩展字段）可被桌面端读取并恢复
+const rootD = fs.mkdtempSync(path.join(os.tmpdir(), 'menu-desktop-migD-'));
+STATE.root = rootD;
+fs.mkdirSync(path.join(rootD, 'media/images'), { recursive: true });
+fs.mkdirSync(path.join(rootD, 'memos'), { recursive: true });
+setState({ folders: {}, restoreTree: '' });
+const zip64Small = path.join(rootD, 'py-zip64.zip');
+const zip64Payload = Buffer.from('ZIP64 本地头测试内容');
+const zip64Script = 'import sys,zipfile,json,hashlib\n' +
+  'p=sys.argv[1]; data=' + JSON.stringify(zip64Payload.toString('utf8')) + '.encode("utf-8")\n' +
+  'backup={"type":"menu-full-backup","schemaVersion":4,"appVersion":"3.125","dishes":[],"memos":[],"books":[],"mediaFiles":[],"photoFiles":[],"migration":{"format":"MENU_MIGRATION_ARCHIVE","formatVersion":1}}\n' +
+  'h=hashlib.sha256(data).hexdigest()\n' +
+  'manifest={"magic":"MENU_MIGRATION_ARCHIVE","formatVersion":1,"app":"MenuApp","appVersion":"3.125","versionCode":"142","platform":"desktop","exportedAt":"2026-12-19T00:00:00.000Z","archiveName":"py-zip64.zip","backupFile":"backup.json","counts":{"mediaFiles":1,"memoFiles":0,"folderFiles":0,"totalFiles":1,"totalBytes":len(data)},"folders":[],"skippedCount":0,"skipped":[],"files":[{"path":"files/media/zip64.txt","size":len(data),"sha256":h}]}\n' +
+  'z=zipfile.ZipFile(p,"w",zipfile.ZIP_DEFLATED)\n' +
+  'with z.open("backup.json","w",force_zip64=True) as f: f.write(json.dumps(backup,ensure_ascii=False).encode("utf-8"))\n' +
+  'with z.open("files/media/zip64.txt","w",force_zip64=True) as f: f.write(data)\n' +
+  'with z.open("manifest.json","w",force_zip64=True) as f: f.write(json.dumps(manifest,ensure_ascii=False).encode("utf-8"))\n' +
+  'z.close()\n';
+const py64 = pyBuild(zip64Script, [zip64Small]);
+check('Python force_zip64 archive created', py64.status === 0 && fs.existsSync(zip64Small), (py64.stderr || '') + (py64.stdout || ''));
+let staged64 = null, err64 = '';
+try { staged64 = await run(`stageDesktopMigrationArchive(${JSON.stringify(zip64Small)})`); } catch (e) { err64 = e.message || String(e); }
+check('desktop stages Python force_zip64 archive', staged64 && staged64.token && staged64.summary && staged64.summary.counts && staged64.summary.counts.totalFiles === 1, err64 || JSON.stringify(staged64 && { token: !!staged64.token, summary: staged64.summary }).slice(0, 300));
+let commit64 = null;
+if (staged64 && staged64.token) commit64 = run(`desktopMigrationCommit(${JSON.stringify(staged64.token)})`);
+const restored64 = path.join(rootD, 'media', 'zip64.txt');
+check('desktop restores file from ZIP64 local-header archive', commit64 && commit64.ok === true && commit64.restoredMedia === 1 && fs.existsSync(restored64) && Buffer.compare(fs.readFileSync(restored64), zip64Payload) === 0, JSON.stringify(commit64 || {}));
+
+// 5b. Java MigrationZip 写入经典/强制 ZIP64 包，内部校验 + Python zipfile 双重验证
+const javacBin = fs.existsSync(path.join(repoRoot, 'android/tools/jdk_tmp/jdk-17.0.2/bin/javac'))
+  ? path.join(repoRoot, 'android/tools/jdk_tmp/jdk-17.0.2/bin/javac') : 'javac';
+const mzRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'menu-migrationzip-test-'));
+const mzClasses = path.join(mzRoot, 'classes');
+const mzOut = path.join(mzRoot, 'out');
+fs.mkdirSync(mzClasses, { recursive: true });
+fs.mkdirSync(mzOut, { recursive: true });
+const jc = spawnSync(javacBin, ['-encoding', 'UTF-8', '--release', '11', '-d', mzClasses,
+  path.join(repoRoot, 'android/app/src/com/dsh/menu/MigrationZip.java'),
+  path.join(repoRoot, 'tests/java/MigrationZipRoundtrip.java')], { encoding: 'utf8' });
+check('MigrationZip Java sources compile on JDK', jc.status === 0, (jc.stderr || jc.stdout || '').slice(0, 400));
+const javaBin2 = fs.existsSync(path.join(repoRoot, 'android/tools/jdk_tmp/jdk-17.0.2/bin/java'))
+  ? path.join(repoRoot, 'android/tools/jdk_tmp/jdk-17.0.2/bin/java') : 'java';
+const jr = spawnSync(javaBin2, ['-cp', mzClasses, 'com.dsh.menu.MigrationZipRoundtrip', mzOut], { encoding: 'utf8' });
+const jSummary = /__SUMMARY__\t(\d+)\t(\d+)/.exec(String(jr.stdout || ''));
+check('MigrationZip Java roundtrip (classic + forced ZIP64 + corruption) all pass', jr.status === 0 && jSummary && Number(jSummary[1]) >= 11 && Number(jSummary[2]) === 0 && /PASS zip64 extract big entry matches bytes/.test(jr.stdout || ''), (jr.stderr || jr.stdout || '').slice(0, 500));
+const pyMz = runPython(['-c', 'import sys,json,zipfile; r={};\nfor p in sys.argv[1:]:\n z=zipfile.ZipFile(p); r[p]={"bad":z.testzip(),"count":len(z.namelist()),"names":z.namelist()}\nprint(json.dumps(r,ensure_ascii=False))', path.join(mzOut, 'classic.zip'), path.join(mzOut, 'zip64.zip')], { encoding: 'utf8' });
+let pyMzRes = null; try { pyMzRes = JSON.parse(pyMz.stdout || '{}'); } catch (_) { }
+check('Python zipfile validates Java classic + ZIP64 archives', pyMzRes && pyMzRes[path.join(mzOut, 'classic.zip')] && pyMzRes[path.join(mzOut, 'zip64.zip')] && pyMzRes[path.join(mzOut, 'classic.zip')].bad === null && pyMzRes[path.join(mzOut, 'zip64.zip')].bad === null && pyMzRes[path.join(mzOut, 'zip64.zip')].count === 4, (pyMz.stderr || pyMz.stdout || '').slice(0, 400));
+try { fs.rmSync(mzRoot, { recursive: true, force: true }); } catch (_) { }
+try { fs.rmSync(rootD, { recursive: true, force: true }); } catch (_) { }
 
 try { fs.rmSync(rootC, { recursive: true, force: true }); } catch (_) { }
 try { fs.rmSync(rootA, { recursive: true, force: true }); } catch (_) { }

@@ -126,10 +126,13 @@ WebView 设置 → 数据 → 跨设备恢复选项：
   - `files/memos/...`：默认备忘录目录；
   - `files/folders/<kind>/...`：所有已选择的自定义文件夹（`backup/export/video/image/memo/download/books/music/font/body/restore`）。
   - `manifest.json`：`MENU_MIGRATION_ARCHIVE`、formatVersion 1、导出平台/版本/时间、`counts`、`folders`、`skipped`、`files[{path,size,sha256}]`。
-- 上限：导出单文件 2GB、总原始约 3.8GB、6000 个文件（跳过超限项并写入 `skipped`）；自动跳过已有迁移包/临时文件避免递归打包。
-- 导入：原生选择 ZIP → 解压到缓存/临时暂存并校验路径安全、清单完整性、文件大小与 SHA-256 → 前端二次确认 + `verifyBackupIntegrity` 校验 `backup.json` 校验和 → 原生写回媒体/默认备忘/自定义文件夹（目标设备无对应自定义文件夹时：memo 写默认备忘录目录，其余写 `media/migrated-folders/<kind>`）→ `applyFullBackup(data,{mediaAlreadyRestored:true})` 应用业务数据并自动保存快照。
-- 互认：Android 与 Windows 共用标准 ZIP（UTF-8 文件名、deflate、数据描述符），可双向导入；不兼容 ZIP64、加密 ZIP 或分卷 ZIP。
-- 失败清理：Android 取消/失败删除缓存暂存；桌面取消/提交/超时清理 `userData/temp/migration-import-<token>`，超过 2 小时的旧暂存自动清理。
+- 上限（v3.125 起）：单文件 100GiB、总原始 120GiB、最多 50000 个文件（跳过超限项并写入 `skipped`）；自动跳过已有迁移包/临时文件避免递归打包。三端常量一致：JS `STORAGE_MIGRATION_MAX_FILE/TOTAL/FILES`、桌面 `main.js`、Android `MainActivity`。
+- 大容量格式（v3.125 起）：写入端在单文件/偏移超过 4GiB、或条目数超过 65535 / 中央目录超过 4GiB 时自动使用 ZIP64（本地头 0xFFFFFFFF + 0x0001 extra、24B 数据描述符、ZIP64 中央目录 extra、ZIP64 EOCD + locator）；≤8MiB 条目用 DEFLATE(8)，>8MiB 用 STORED(0)。读取端支持 classic + ZIP64，DEFLATE 仅用于 `csize ≤ 64MiB && usize ≤ 256MiB` 防 ZIP 炸弹，大条目一律 4MiB 分块流式 STORED 读写。
+- 导入（v3.125 起）：原生选择 ZIP → 只读中央目录/manifest/backup 并流式全量校验大小/CRC32/SHA-256（桌面零暂存目录；Android 基于 `FileChannel` 随机读源 URI，不复制整包、不落 100GB 临时副本）→ 前端二次确认 + `verifyBackupIntegrity` 校验 `backup.json` 校验和 → 逐文件流式写回（桌面先写目标目录 `.part` 再校验后原子 rename；Android 自定义文件夹直接流式写入 SAF URI，失败才回退内部迁移目录）。
+- 空间预检：桌面导出前校验目标目录可用空间 ≥ `总大小 + max(256MiB, min(2GiB, 0.5%))`；桌面恢复对每个目标目录检查 `expected + 32MiB`、Android 对内部媒体/默认备忘目录检查 `expected + 32MiB`，不足时提前报中文错误，不会写到一半失败。
+- 进度与超时（v3.125 起）：原生每 400–500ms 回传 `onMigrationArchiveProgress {phase:'export'|'verify'|'restore', done, total, current}`；JS `migrationWaitOnce()` 空闲超时 15 分钟，每次收到进度都会重置计时器，并实时显示百分比与当前文件。
+- 互认：Android 与 Windows 共用标准 ZIP/ZIP64（UTF-8 文件名、deflate/stored、数据描述符），可双向导入；不兼容加密 ZIP 或分卷 ZIP。
+- 失败清理：Android 取消/失败关闭随机读源并删除回退缓存临时文件与 `.part`；桌面取消/提交/超时只清会话（`dir` 为空，无 raw 暂存目录），超过 2 小时的旧会话自动清理。
 - v3.111 修复：导入前的二次确认弹窗点击遮罩或按 Esc 关闭时，现会正确按“取消”处理并调用 `cancelMigrationArchive(token)`、恢复按钮和 `migrationBusy`，不再出现界面永久锁死；回归测试覆盖于 `tests/sim-device/migration-test.mjs`。
 - v3.112 修复：`migrateAndValidate()` 的 `memos` 截断上限由 200 提升到 50000，消除大规模数据（如 16000 条备忘）导入/重载后大部分备忘丢失的问题；全量备份/迁移校验保留完整备忘并在测试中验证 16000 条往返一致。归档上限仍为 2GiB/单文件、约 3.8GiB 总量、6000 文件，前端 `summaryStorageLibrary()` 仅用于迁移前预判与提示，实际打包与校验仍以原生 ZIP 层为准。
 - v3.113 补充：`buildBackupData()` / `applyFullBackup()` 与迁移备份纳入 `diary`（烹饪日记）和 `wallImages`（成果墙上传记录）；`backupMediaRefs()` 分别从日记照片（`图片/日记`）与成果墙图片（`图片/成果墙`）收集待打包媒体；`normalizeMediaStateUrls()` 同步修复这两类媒体 URL。

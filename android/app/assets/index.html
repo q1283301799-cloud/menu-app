@@ -3059,12 +3059,13 @@ function fmtSize(bytes){
   if(bytes < 1024) return Math.round(bytes) + ' B';
   if(bytes < 1024*1024) return (bytes/1024).toFixed(0)+' KB';
   if(bytes < 1024*1024*1024) return (bytes/1024/1024).toFixed(1)+' MB';
-  return (bytes/1024/1024/1024).toFixed(2)+' GB';
+  if(bytes < 1024*1024*1024*1024) return (bytes/1024/1024/1024).toFixed(2)+' GB';
+  return (bytes/1024/1024/1024/1024).toFixed(2)+' TB';
 }
-/* 媒体/文档库容量估算与迁移上限预判（与桌面/Android 迁移上限保持一致） */
-const STORAGE_MIGRATION_MAX_FILE = 2 * 1024 * 1024 * 1024;
-const STORAGE_MIGRATION_MAX_TOTAL = 3.8 * 1024 * 1024 * 1024;
-const STORAGE_MIGRATION_MAX_FILES = 6000;
+/* 媒体/文档库容量估算与迁移上限预判（与桌面/Android 迁移上限保持一致；v3.125 起支持 100GB 级内容，ZIP64 打包） */
+const STORAGE_MIGRATION_MAX_FILE = 100 * 1024 * 1024 * 1024;
+const STORAGE_MIGRATION_MAX_TOTAL = 120 * 1024 * 1024 * 1024;
+const STORAGE_MIGRATION_MAX_FILES = 50000;
 function storageEntryKind(entry){
   const t = String((entry && (entry.type || entry.kind)) || '').toLowerCase();
   const n = String((entry && (entry.name || entry.path)) || '').toLowerCase();
@@ -8413,20 +8414,48 @@ function migrationSetBusy(busy){
   migrationBusy = !!busy;
   ['#migrationExport','#migrationImport'].forEach(sel=>{ const b=$(sel); if(b) b.disabled = migrationBusy; });
 }
-function migrationWaitOnce(cbName, timeoutMs, label){
+function migrationWaitOnce(cbName, timeoutMs, label, progressName, onProgress){
   return new Promise((resolve, reject)=>{
     let finished = false;
-    const timer = setTimeout(()=>{
-      if(finished) return; finished = true;
+    let timer = null;
+    const cleanup = ()=>{
+      if(timer){ clearTimeout(timer); timer = null; }
       try{ delete window[cbName]; }catch(e){ window[cbName] = undefined; }
-      reject(new Error((label || '操作') + '超时，请检查文件是否过大或存储空间不足'));
-    }, timeoutMs);
+      if(progressName){ try{ delete window[progressName]; }catch(e){ window[progressName] = undefined; } }
+    };
+    const arm = ()=>{
+      if(timer) clearTimeout(timer);
+      timer = setTimeout(()=>{
+        if(finished) return; finished = true; cleanup();
+        reject(new Error((label || '操作') + '超时（长时间没有进度），请检查文件是否过大或存储空间不足'));
+      }, timeoutMs);
+    };
+    arm();
+    if(progressName && typeof onProgress === 'function'){
+      window[progressName] = (...args)=>{
+        if(finished) return;
+        arm();
+        try{
+          let p = args && args[0];
+          if(typeof p === 'string'){ try{ p = JSON.parse(p); }catch(e){ p = null; } }
+          if(p) onProgress(p);
+        }catch(e){}
+      };
+    }
     window[cbName] = (...args)=>{
-      if(finished) return; finished = true; clearTimeout(timer);
-      try{ delete window[cbName]; }catch(e){ window[cbName] = undefined; }
+      if(finished) return; finished = true; cleanup();
       resolve(args);
     };
   });
+}
+function migrationProgressText(p, prefix){
+  if(!p) return prefix;
+  const done = Number(p.done) || 0, total = Number(p.total) || 0;
+  let s = prefix;
+  if(total > 0) s += '：已处理 ' + fmtSize(done) + ' / ' + fmtSize(total) + '（' + Math.min(100, Math.floor(done * 100 / total)) + '%）';
+  else if(done > 0) s += '：已处理 ' + fmtSize(done);
+  if(p.current) s += ' · ' + String(p.current).slice(0, 80);
+  return s;
 }
 function migrationStamp(){
   const d = new Date(), p = n=>String(n).padStart(2,'0');
@@ -8448,8 +8477,9 @@ $('#migrationExport') && ($('#migrationExport').onclick = async ()=>{
     const data = await buildFullBackupData({ migration:true });
     const json = JSON.stringify(data);
     const meta = { appVersion: (typeof APP_VERSION_FALLBACK !== 'undefined' ? APP_VERSION_FALLBACK : '0'), fileName: '菜单数据迁移_' + migrationStamp() + '.zip' };
-    migrationSetInfo('正在扫描应用媒体、默认备忘录和所有自定义文件夹并生成 ZIP（文件较多时需要一点时间）…');
-    const wait = migrationWaitOnce('onMigrationArchiveExported', 8 * 60 * 1000, '打包');
+    const wait = migrationWaitOnce('onMigrationArchiveExported', 15 * 60 * 1000, '打包', 'onMigrationArchiveProgress', p=>{
+      migrationSetInfo(migrationProgressText(p, p && p.phase === 'scan' ? '正在扫描文件' : '正在写入迁移包'));
+    });
     AndroidBridge.exportMigrationArchive(json, JSON.stringify(meta));
     const args = await wait;
     const res = safeParseJSON((args && args[0]) || '{}', {});
@@ -8482,7 +8512,9 @@ $('#migrationImport') && ($('#migrationImport').onclick = async ()=>{
   let token = '';
   try{
     migrationSetInfo('请选择 .zip 数据迁移包…');
-    const waitPick = migrationWaitOnce('onMigrationArchivePicked', 5 * 60 * 1000, '读取迁移包');
+    const waitPick = migrationWaitOnce('onMigrationArchivePicked', 15 * 60 * 1000, '读取迁移包', 'onMigrationArchiveProgress', p=>{
+      migrationSetInfo(migrationProgressText(p, '正在校验迁移包'));
+    });
     AndroidBridge.pickMigrationArchive();
     const pickedArgs = await waitPick;
     const picked = safeParseJSON((pickedArgs && pickedArgs[0]) || '{}', {});
@@ -8508,7 +8540,9 @@ $('#migrationImport') && ($('#migrationImport').onclick = async ()=>{
     );
     if(!ok){ cancelMigrationStaged(token); token = ''; migrationSetInfo('已取消导入迁移包'); return; }
     migrationSetInfo('正在写入迁移文件（媒体、备忘录、自定义文件夹）…');
-    const waitCommit = migrationWaitOnce('onMigrationArchiveCommitted', 8 * 60 * 1000, '恢复迁移文件');
+    const waitCommit = migrationWaitOnce('onMigrationArchiveCommitted', 15 * 60 * 1000, '恢复迁移文件', 'onMigrationArchiveProgress', p=>{
+      migrationSetInfo(migrationProgressText(p, '正在恢复文件'));
+    });
     AndroidBridge.commitMigrationArchive(token);
     const commitArgs = await waitCommit;
     const res = safeParseJSON((commitArgs && commitArgs[0]) || '{}', {});
@@ -13221,7 +13255,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.124';
+const APP_VERSION_FALLBACK = '3.125';
 
 function getAppVersionKey(){
   let version = '';
@@ -13232,6 +13266,14 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.125', date:'2026-12-19', requireReConsent:false, summary:[
+    '100GB 级大容量支持：迁移打包/恢复上限提升到单文件 100GB、总量 120GB、50000 个文件，并完整支持 ZIP64（>4GB 单文件与 >4GB 压缩包），100GB 视频/文档库也能完整打包与恢复',
+    '迁移稳定性：电脑端改为边读边校验、直接按目标位置原子写入（不再把整个压缩包解到临时目录），手机端改为随机读取中央目录 + 4MB 分块流式恢复，全程不整文件进内存、不额外占用一份 100GB 临时空间',
+    '流式 ZIP64 读写：大文件直写 STORED 不再重复压缩消耗 CPU，写入前检查可用磁盘空间（按文件所在磁盘逐一校验），空间不足会提前给出明确提示而不是写到一半失败',
+    '迁移进度与超时：打包/校验/恢复每 0.5 秒回传进度（已处理大小/总量/当前文件），界面显示百分比，只要持续有进度就会自动刷新超时，100GB 慢速存储也不会误报超时',
+    '存储容量显示新增 TB 单位；100GB 库容量汇总/迁移上限预判与桌面、Android 原生上限保持一致',
+    '新增 100GiB 稀疏文件压力测试（70GiB 视频 + 30GiB 文档）、100GB 容量回归测试、ZIP64 跨端读写单测，版本号 3.125（Android versionCode 142 / 桌面 3.125.0）'
+  ]},
   { version:'3.124', date:'2026-12-19', requireReConsent:false, summary:[
     '性能优化：保存到本机的数据瘦身约 36%（只写非默认字段，并去掉每次启动都会重算的同步标记），相同数据单次保存从约 26ms 降到约 13ms',
     '保存主路径减负：同步变更记录与 60 秒滚动备份改为空闲时执行，保存时不再扫描全部记录',
@@ -15103,12 +15145,12 @@ function ensureTermsConsent(){
 })();
 
 </script>
-<script src="/js/menu-modules.js?v=3.124"></script>
-<script src="/js/menu-v3114.js?v=3.124"></script>
-<script src="/js/api-center.js?v=3.124"></script>
-<script src="/js/kitchen-v4.js?v=3.124"></script>
-<script src="/js/focus-v4.js?v=3.124"></script>
-<script src="/js/ocr-import.js?v=3.124"></script>
+<script src="/js/menu-modules.js?v=3.125"></script>
+<script src="/js/menu-v3114.js?v=3.125"></script>
+<script src="/js/api-center.js?v=3.125"></script>
+<script src="/js/kitchen-v4.js?v=3.125"></script>
+<script src="/js/focus-v4.js?v=3.125"></script>
+<script src="/js/ocr-import.js?v=3.125"></script>
 <script>
 (function(){
   window.__openMovedTool=function(id){

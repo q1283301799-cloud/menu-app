@@ -1,5 +1,5 @@
-// v3.112 real sparse-file storage stress: 60GiB video + 20GiB document.
-// Creates truly 60GiB/20GiB logical files without allocating physical space,
+// v3.125 real sparse-file storage stress: 70GiB video + 30GiB document = 100GiB.
+// Creates truly 70GiB/30GiB logical files without allocating physical space,
 // verifies stat/read/sparse behavior and cleanup. Windows uses fsutil sparse;
 // Linux/macOS rely on ftruncate sparse files.
 import fs from 'node:fs';
@@ -13,8 +13,8 @@ const GiB = 1024 ** 3;
 const results = [];
 const add = (name, pass, detail = '') => { results.push({ name, pass: !!pass, detail: String(detail).slice(0, 500) }); };
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'menu-sparse-'));
-const video = path.join(dir, 'video_60gb.mp4');
-const doc = path.join(dir, 'document_20gb.pdf');
+const video = path.join(dir, 'video_70gb.mp4');
+const doc = path.join(dir, 'document_30gb.pdf');
 
 function makeSparse(file, size) {
   if (process.platform === 'win32') {
@@ -42,15 +42,16 @@ function freeBytes(p) {
 try {
   const freeBefore = freeBytes(dir);
   const t0 = Date.now();
-  makeSparse(video, 60 * GiB);
-  makeSparse(doc, 20 * GiB);
-  add('create 60GiB sparse video and 20GiB sparse document', true, `ms=${Date.now() - t0}`);
+  makeSparse(video, 70 * GiB);
+  makeSparse(doc, 30 * GiB);
+  add('create 70GiB sparse video and 30GiB sparse document', true, `ms=${Date.now() - t0}`);
   const sv = fs.statSync(video), sd = fs.statSync(doc);
-  add('sparse video logical size is exactly 60GiB', sv.size === 60 * GiB, `size=${sv.size}`);
-  add('sparse document logical size is exactly 20GiB', sd.size === 20 * GiB, `size=${sd.size}`);
-  add('total sparse logical size is exactly 80GiB', sv.size + sd.size === 80 * GiB, `total=${sv.size + sd.size}`);
-  const headV = readAt(video, 0, 16), tailV = readAt(video, 60 * GiB - 16, 16);
-  const headD = readAt(doc, 0, 16), tailD = readAt(doc, 20 * GiB - 16, 16);
+  add('sparse video logical size is exactly 70GiB', sv.size === 70 * GiB, `size=${sv.size}`);
+  add('sparse document logical size is exactly 30GiB', sd.size === 30 * GiB, `size=${sd.size}`);
+  add('total sparse logical size is exactly 100GiB', sv.size + sd.size === 100 * GiB, `total=${sv.size + sd.size}`);
+  add('total logical size passes 100GB-class threshold', sv.size + sd.size >= 100 * GiB, `total=${sv.size + sd.size}`);
+  const headV = readAt(video, 0, 16), tailV = readAt(video, 70 * GiB - 16, 16);
+  const headD = readAt(doc, 0, 16), tailD = readAt(doc, 30 * GiB - 16, 16);
   add('sparse video head/tail read back as zeros without error', headV.length === 16 && tailV.length === 16 && headV.every(b => b === 0) && tailV.every(b => b === 0), `${headV.length}/${tailV.length}`);
   add('sparse document head/tail read back as zeros without error', headD.length === 16 && tailD.length === 16 && headD.every(b => b === 0) && tailD.every(b => b === 0), `${headD.length}/${tailD.length}`);
   const freeAfter = freeBytes(dir);
