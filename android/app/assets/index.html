@@ -1152,7 +1152,7 @@ body:not(.layout-rail) #railCollapse{display:none}
     </div>
   </div>
 
-  <nav class="seg">
+  <nav class="seg" id="appNav">
     <button class="on" data-view="lib" data-ico="🍽">菜品</button>
     <button data-view="rand" data-ico="🎲">摇菜</button>
     <button data-view="plan" data-ico="🍚">三餐</button>
@@ -3166,6 +3166,7 @@ const DEF = {
   music:[],
   pantry:[],
   pantryLog:[],
+  leftoverLog:[],
   household:{ leftoverDays:2, expiryReminder:true, expiryTime:'09:00', soonDays:3 },
   cookHistory:[],
   profiles:[],
@@ -3370,6 +3371,7 @@ function migrateAndValidate(raw){
     music: [],
     pantry: [],
     pantryLog: [],
+    leftoverLog: [],
     household: { leftoverDays:2, expiryReminder:true, expiryTime:'09:00', soonDays:3 },
     cookHistory: [],
     profiles: [],
@@ -3549,6 +3551,23 @@ function migrateAndValidate(raw){
       });
     });
     out.pantryLog = out.pantryLog.slice(-5000);
+  }
+  out.leftoverLog = [];
+  if(Array.isArray(data.leftoverLog)){
+    data.leftoverLog.forEach(e=>{
+      if(!e || typeof e !== 'object') return;
+      if(out.leftoverLog.length >= 2000) return;
+      out.leftoverLog.push({
+        id: sanitizeString(e.id || ('ll_' + out.leftoverLog.length), 60),
+        at: Number.isFinite(Number(e.at)) ? Number(e.at) : 0,
+        leftoverId: sanitizeString(e.leftoverId || '', 60),
+        dishId: sanitizeString(e.dishId || '', 80),
+        dishName: sanitizeString(e.dishName || '', 60),
+        action: e.action === 'eat' ? 'eat' : 'plan',
+        portions: Math.max(0, Math.min(1000, Number(e.portions) || 1)),
+        date: /^\d{4}-\d{2}-\d{2}$/.test(String(e.date || '')) ? e.date : ''
+      });
+    });
   }
   if(data.household && typeof data.household === 'object'){
     const hh = data.household;
@@ -7866,6 +7885,7 @@ async function buildFullBackupData(opts){
   data.music = clone(state.music || []);
   data.pantry = clone(state.pantry || []);
   data.pantryLog = clone(state.pantryLog || []);
+  data.leftoverLog = clone(state.leftoverLog || []);
   data.household = clone(state.household || { leftoverDays:2, expiryReminder:true, expiryTime:'09:00', soonDays:3 });
   data.cookHistory = clone(state.cookHistory || []);
   data.profiles = clone(state.profiles || []);
@@ -8245,6 +8265,7 @@ async function applyFullBackup(data, opts){
     if(Array.isArray(data.music)) state.music = data.music;
     if(Array.isArray(data.pantry)) state.pantry = data.pantry;
     if(Array.isArray(data.pantryLog)) state.pantryLog = data.pantryLog;
+    if(Array.isArray(data.leftoverLog)) state.leftoverLog = data.leftoverLog.slice(-2000);
     if(data.household && typeof data.household === 'object') state.household = data.household;
     if(Array.isArray(data.cookHistory)) state.cookHistory = data.cookHistory;
     if(Array.isArray(data.profiles)) state.profiles = data.profiles;
@@ -13130,7 +13151,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.118';
+const APP_VERSION_FALLBACK = '3.123';
 
 function getAppVersionKey(){
   let version = '';
@@ -13141,6 +13162,16 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.123', date:'2026-12-19', requireReConsent:false, summary:[
+    '剩菜闭环：每条剩菜新增「加入今晚」一键排进晚餐计划（同一条当天重复点只生效一次），吃掉/排计划都会记入剩菜复用流水',
+    '厨房看板升级为 6 项指标：采购支出、菜品成本、浪费率（金额口径，缺价时按次数估算）、临期消耗率、做饭次数、剩菜复用次数，空数据显示 0 或 —',
+    '桌面小组件数据增强：除今日三餐外追加临期/过期数量与剩菜份数，超长菜名自动截断',
+    '烹饪模式新增专注模式：一键隐藏顶栏与导航、步骤字号放大到 22px、保持屏幕常亮；退出恢复，重载后自动回到上次进度',
+    '多步计时队列：一步里识别多个时长（如「煮 5 分钟再焖 2 分钟」），按步骤并排显示、可点按暂停/继续；到点震动+提示音+步骤高亮，后台回来按绝对时间立即校正',
+    '语音指令与朗读：支持 下一步 / 上一步 / 开始 / 暂停 / 好了（含“下一部”等错字软匹配），无可用的系统语音识别时自动隐藏按钮；朗读去掉序号与 markdown 后只读一遍当前步骤',
+    '新增拍图识字导入菜谱（OCR）：本地引擎优先不上传，识别结果只生成草稿（低置信字段黄色标记、食材可勾选、字段可改），点保存才进入菜品库；无引擎时引导「文字粘贴导入」；在线接口默认关闭且上传前必须确认',
+    '隐私与设置：在线 OCR 密钥只存本机不进备份；新增 docs/PRIVACY.md 隐私说明'
+  ]},
   { version:'3.118', date:'2026-12-19', requireReConsent:false, summary:[
     '库存升级为批次管理：每批独立记录数量/单位/到期日/单价/来源，按到期先后先进先出（FIFO）扣减，已过期批次不自动扣',
     '新增出入库流水台账：手动入库、采购入库、做菜扣减、丢弃浪费、撤销冲正、删除调整全部留痕，可一键展开查看',
@@ -14994,10 +15025,12 @@ function ensureTermsConsent(){
 })();
 
 </script>
-<script src="/js/menu-modules.js?v=3.118"></script>
-<script src="/js/menu-v3114.js?v=3.118"></script>
-<script src="/js/api-center.js?v=3.118"></script>
-<script src="/js/kitchen-v4.js?v=3.118"></script>
+<script src="/js/menu-modules.js?v=3.123"></script>
+<script src="/js/menu-v3114.js?v=3.123"></script>
+<script src="/js/api-center.js?v=3.123"></script>
+<script src="/js/kitchen-v4.js?v=3.123"></script>
+<script src="/js/focus-v4.js?v=3.123"></script>
+<script src="/js/ocr-import.js?v=3.123"></script>
 <script>
 (function(){
   window.__openMovedTool=function(id){

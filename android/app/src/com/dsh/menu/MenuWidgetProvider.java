@@ -23,6 +23,13 @@ public class MenuWidgetProvider extends AppWidgetProvider {
         } catch (Throwable ignored) { }
     }
 
+    static String clip(String s, int max) {
+        if (s == null) return "";
+        s = s.replace("\n", " ").replace("\r", " ").trim();
+        if (max <= 1) return s;
+        return s.length() > max ? s.substring(0, max - 1) + "…" : s;
+    }
+
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
         String raw = "{}";
@@ -34,12 +41,14 @@ public class MenuWidgetProvider extends AppWidgetProvider {
         String line1 = "早：—";
         String line2 = "午：—";
         String line3 = "晚：—";
+        String line4 = "";
         try {
             JSONObject o = new JSONObject(raw);
-            title = o.optString("title", title);
-            line1 = o.optString("line1", line1);
-            line2 = o.optString("line2", line2);
-            line3 = o.optString("line3", line3);
+            title = clip(o.optString("title", title), 28);
+            line1 = clip(o.optString("line1", line1), 46);
+            line2 = clip(o.optString("line2", line2), 46);
+            line3 = clip(o.optString("line3", line3), 46);
+            line4 = clip(o.optString("line4", o.optString("badge", "")), 46);
         } catch (Throwable ignored) { }
         for (int id : ids) {
             int layout = context.getResources().getIdentifier("widget_menu", "layout", context.getPackageName());
@@ -53,7 +62,7 @@ public class MenuWidgetProvider extends AppWidgetProvider {
             int bodyId = context.getResources().getIdentifier("widget_body", "id", context.getPackageName());
             int hintId = context.getResources().getIdentifier("widget_hint", "id", context.getPackageName());
             if (titleId != 0) { views.setTextViewText(titleId, title); views.setOnClickPendingIntent(titleId, pi); }
-            if (bodyId != 0) { views.setTextViewText(bodyId, line1 + "\n" + line2 + "\n" + line3); views.setOnClickPendingIntent(bodyId, pi); }
+            if (bodyId != 0) { String body = line1 + "\n" + line2 + "\n" + line3 + (line4.length() > 0 ? "\n" + line4 : ""); views.setTextViewText(bodyId, body); views.setOnClickPendingIntent(bodyId, pi); }
             if (hintId != 0) { views.setTextViewText(hintId, "点按打开菜单 App"); views.setOnClickPendingIntent(hintId, pi); }
             manager.updateAppWidget(id, views);
         }

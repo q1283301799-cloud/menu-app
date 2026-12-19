@@ -109,6 +109,10 @@ const scripts = [
   ['layout-3117.mjs', 'v3.117 侧边栏（平板/桌面）布局切换'],
   ['ui-audit.mjs', 'UI/排版/无障碍审计'],
   ['kitchen-3118.mjs', 'v3.118 厨房闭环（批次/FIFO/流水/采购/剩菜/提醒/成本营养/过敏原/同步）']
+,
+  ['v3123.mjs', 'v3.123 剩菜回填/6项看板指标/小组件增强'],
+  ['focus-voice-3122.mjs', 'v3.122 专注模式/多步计时队列/语音指令与朗读'],
+  ['ocr-3122.mjs', 'v3.122 OCR 菜谱导入（草稿/纠错/降级/隐私/性能）']
 ].filter(([script]) => !onlySuites.length || onlySuites.includes(script));
 let failed = null;
 try {

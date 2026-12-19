@@ -121,6 +121,7 @@ public class MainActivity extends Activity {
     private static final int REQ_IMAGE = 1006;
     private static final int REQ_TORRENT = 1007;
     private static final int REQ_LOCATION = 1008;
+    private static final int REQ_AUDIO = 1009;
     private static final int REQ_NOTIFY = 1009;
     private static final int REQ_MUSIC_FOLDER = 1010;
     private static final int REQ_CLOUD_BACKUP = 1011;
@@ -141,6 +142,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private LocalServer server;
     private android.speech.tts.TextToSpeech tts;
+    private android.speech.SpeechRecognizer speechRecognizer;
+    private boolean voicePermissionAsked = false;
     private android.media.AudioManager audioManager;
     private android.content.BroadcastReceiver volumeReceiver;
     private ValueCallback<Uri[]> filePathCallback;
@@ -1110,6 +1113,13 @@ public class MainActivity extends Activity {
             }
             if (granted) startAltimeterInternal();
             else notifyJs("onNativeAltitudeError", "定位权限被拒绝");
+            return;
+        }
+        if (requestCode == REQ_AUDIO) {
+            boolean granted = grantResults != null && grantResults.length > 0
+                    && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            if (granted) startVoiceInternal();
+            else notifyJs("onVoiceError", "denied");
             return;
         }
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
@@ -3153,6 +3163,44 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void stopSpeakText() {
             try { if (tts != null) tts.stop(); } catch (Throwable ignored) { }
+        }
+
+        @JavascriptInterface
+        public boolean hasTtsEngine() {
+            try {
+                android.content.Intent i = new android.content.Intent(android.speech.tts.TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE);
+                return !getPackageManager().queryIntentServices(i, 0).isEmpty();
+            } catch (Throwable e) { return false; }
+        }
+
+        @JavascriptInterface
+        public boolean isVoiceInputAvailable() {
+            try {
+                return android.os.Build.VERSION.SDK_INT >= 8
+                        && android.speech.SpeechRecognizer.isRecognitionAvailable(MainActivity.this);
+            } catch (Throwable e) { return false; }
+        }
+
+        @JavascriptInterface
+        public void startVoiceCommand() {
+            runOnUiThread(new Runnable() { public void run() { startVoiceInternal(); } });
+        }
+
+        @JavascriptInterface
+        public void stopVoiceCommand() {
+            runOnUiThread(new Runnable() { public void run() { stopVoiceInternal(); } });
+        }
+
+        @JavascriptInterface
+        public String ocrImage(final String dataUrl) {
+            // 本地 OCR 插件位：如后续接入 ML Kit 动态模块/系统 OCR，可提供 com.dsh.menu.OcrEngineImpl.recognize(String) 返回同格式 JSON
+            try {
+                Class<?> c = Class.forName("com.dsh.menu.OcrEngineImpl");
+                java.lang.reflect.Method m = c.getMethod("recognize", String.class);
+                Object r = m.invoke(null, dataUrl == null ? "" : dataUrl);
+                if (r != null) return String.valueOf(r);
+            } catch (Throwable ignored) { }
+            return "{\"ok\":false,\"reason\":\"engine_missing\"}";
         }
 
 
@@ -5505,6 +5553,69 @@ public class MainActivity extends Activity {
     private String mediaUrl(String stored) {
         int port = server == null ? 18765 : server.getPort();
         return "http://127.0.0.1:" + port + "/media/" + Uri.encode(stored, "/");
+    }
+
+    private void startVoiceInternal() {
+        try {
+            if (android.os.Build.VERSION.SDK_INT < 8
+                    || !android.speech.SpeechRecognizer.isRecognitionAvailable(this)) {
+                notifyJs("onVoiceError", "unavailable");
+                return;
+            }
+            if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                if (voicePermissionAsked) {
+                    notifyJs("onVoiceError", "denied");
+                    return;
+                }
+                voicePermissionAsked = true;
+                requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQ_AUDIO);
+                return;
+            }
+            stopVoiceInternal();
+            speechRecognizer = android.speech.SpeechRecognizer.createSpeechRecognizer(this);
+            speechRecognizer.setRecognitionListener(new android.speech.RecognitionListener() {
+                public void onReadyForSpeech(android.os.Bundle params) { }
+                public void onBeginningOfSpeech() { }
+                public void onRmsChanged(float rmsdB) { }
+                public void onBufferReceived(byte[] buffer) { }
+                public void onEndOfSpeech() { }
+                public void onEvent(int eventType, android.os.Bundle params) { }
+                public void onPartialResults(android.os.Bundle partialResults) { }
+                public void onResults(android.os.Bundle results) {
+                    String text = "";
+                    try {
+                        java.util.ArrayList<String> list = results == null ? null
+                                : results.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+                        if (list != null && !list.isEmpty() && list.get(0) != null) text = list.get(0);
+                    } catch (Throwable ignored) { }
+                    notifyJs("onVoiceResult", text);
+                }
+                public void onError(int error) {
+                    String reason = (error == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS)
+                            ? "denied" : ("error_" + error);
+                    notifyJs("onVoiceError", reason);
+                }
+            });
+            android.content.Intent intent = new android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "zh-CN");
+            intent.putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 3);
+            speechRecognizer.startListening(intent);
+        } catch (Throwable e) {
+            notifyJs("onVoiceError", "unavailable");
+        }
+    }
+
+    private void stopVoiceInternal() {
+        try {
+            if (speechRecognizer != null) {
+                speechRecognizer.stopListening();
+                speechRecognizer.destroy();
+            }
+        } catch (Throwable ignored) { }
+        speechRecognizer = null;
     }
 
     private void notifyJs(String function, String... args) {

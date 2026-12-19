@@ -1012,13 +1012,16 @@
       if(!window.AndroidBridge || typeof AndroidBridge.updateWidget !== 'function') return;
       const date = todayStr();
       const p = state.plans && state.plans[date] || {};
-      const names = k => (p[k] || []).map(id => { const d = dishById(id); return d ? d.name : ''; }).filter(Boolean).slice(0,3).join('、') || '—';
+      const clipName = s => { s = String(s || '').trim(); return s.length > 12 ? s.slice(0, 11) + '…' : s; };
+      const names = k => (p[k] || []).map(id => { const d = dishById(id); return d ? clipName(d.name) : ''; }).filter(Boolean).slice(0,3).join('、') || '—';
       const payload = {
         title: `今日菜单 ${date.slice(5)}`,
         line1: '早：' + names('breakfast'),
         line2: '午：' + names('lunch'),
         line3: '晚：' + names('dinner')
       };
+      /* v3.123 WIDGET-01：追加临期/过期数量 + 剩菜份数（由 kitchen-v4 提供，未加载时自动跳过） */
+      try{ if(window.MenuInventory && typeof window.MenuInventory.widgetPayloadExtra === 'function') Object.assign(payload, window.MenuInventory.widgetPayloadExtra()); }catch(e){}
       AndroidBridge.updateWidget(JSON.stringify(payload));
     }catch(e){}
   }

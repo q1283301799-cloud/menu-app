@@ -89,6 +89,8 @@
     if(!st) return null;
     if(!Array.isArray(st.pantry)) st.pantry = [];
     if(!Array.isArray(st.pantryLog)) st.pantryLog = [];
+    if(!Array.isArray(st.leftoverLog)) st.leftoverLog = [];
+    if(st.leftoverLog.length > 2000) st.leftoverLog = st.leftoverLog.slice(-2000);
     if(!st.household || typeof st.household !== 'object') st.household = {};
     const hh = st.household;
     const ld = Number(hh.leftoverDays), sd = Number(hh.soonDays);
@@ -197,7 +199,13 @@
     };
     st.pantry.push(b);
     if(b.price > 0) setUnitPrice(name, b.price, b.priceUnit);
-    pushLog({ txId:'in_' + b.id, type:'in', name:b.name, qty:b.qty, unit:b.unit, batchId:b.id, expiry:b.expiry, price:b.price, source:b.source });
+    let inCost = 0;
+    if(b.price > 0){
+      const pu = b.priceUnit || b.unit;
+      const cv = (pu && pu !== b.unit) ? convert(b.qty, b.unit, pu) : b.qty;
+      inCost = round2(b.price * (cv != null ? cv : b.qty));
+    }
+    pushLog({ txId:'in_' + b.id, type:'in', name:b.name, qty:b.qty, unit:b.unit, batchId:b.id, expiry:b.expiry, price:b.price, cost:inCost, source:b.source });
     queueExpirySync();
     return b;
   }
@@ -602,6 +610,50 @@
     try{ if(typeof window.refreshAll === 'function') window.refreshAll(); else if(typeof refreshAll === 'function') refreshAll(); }catch(e){}
     return item;
   }
+  /* v3.123：剩菜使用流水（复用次数统计），独立于 leftovers 数组，剩菜删掉后统计仍保留 */
+  function ensureLeftoverLog(){
+    const st = getState();
+    if(!Array.isArray(st.leftoverLog)) st.leftoverLog = [];
+    return st.leftoverLog;
+  }
+  function logLeftoverUse(lo, action, portions){
+    if(!lo) return null;
+    ensure();
+    const st = getState();
+    const log = ensureLeftoverLog();
+    const e = {
+      id: uidK('ll'), at: Date.now(), leftoverId: lo.id || '', dishId: lo.dishId || '', dishName: lo.dishName || '',
+      action: action === 'eat' ? 'eat' : 'plan', portions: Number(portions) || 1, date: todayStr()
+    };
+    log.push(e);
+    if(log.length > 2000) st.leftoverLog = log.slice(-2000);
+    return e;
+  }
+  /* 「加入今晚」：把剩菜对应的菜排进今天的晚餐，幂等（同一条剩菜当天重复点击只生效 1 次） */
+  function addLeftoverToTonight(id){
+    ensure();
+    const st = getState();
+    const lo = (st.leftovers || []).find(x => x && x.id === id);
+    if(!lo) return { ok:false, reason:'not_found' };
+    if(!lo.dishId) return { ok:false, reason:'no_dish' };
+    const date = todayStr();
+    if(!st.plans || typeof st.plans !== 'object') st.plans = {};
+    if(!st.plans[date] || typeof st.plans[date] !== 'object') st.plans[date] = { breakfast:[], lunch:[], dinner:[] };
+    const p = st.plans[date];
+    if(!Array.isArray(p.dinner)) p.dinner = [];
+    if(lo.planDate === date) return { ok:true, idempotent:true, date, dishId:lo.dishId, dinner:p.dinner.slice() };
+    const dishExists = (st.dishes || []).some(d => d && d.id === lo.dishId);
+    if(dishExists && !p.dinner.includes(lo.dishId)) p.dinner.push(lo.dishId);
+    lo.planDate = date;
+    lo.plannedAt = Date.now();
+    lo.updatedAt = Date.now();
+    logLeftoverUse(lo, 'plan', lo.portions || 1);
+    saveSafe();
+    try{ if(typeof window.renderPlans === 'function') window.renderPlans(); else if(typeof renderPlans === 'function') renderPlans(); }catch(e){}
+    try{ if(typeof window.renderPlanMeals === 'function') window.renderPlanMeals(); }catch(e){}
+    try{ if(typeof window.renderDishes === 'function') window.renderDishes(); }catch(e){}
+    return { ok:true, idempotent:false, date, dishId:lo.dishId, dinner:p.dinner.slice() };
+  }
 
   /* =========================================================
      7. 购物清单勾选 ↔ 库存
@@ -762,6 +814,11 @@
 .kk-board .kk-cols{display:flex;gap:12px;flex-wrap:wrap}
 .kk-board .kk-col{flex:1 1 140px;background:rgba(128,128,128,.07);border-radius:10px;padding:8px 10px}
 .kk-board .kk-col small{display:block;color:var(--muted,#888);font-size:11.5px}
+.kk-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kk-metric{background:rgba(128,128,128,.07);border-radius:10px;padding:8px 10px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.kk-metric small{color:var(--muted,#888);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kk-metric b{font-size:19px;line-height:1.2;font-variant-numeric:tabular-nums}
+@media (max-width:420px){.kk-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kk-inv-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:4px 0;font-size:12.5px;border-bottom:1px dashed var(--line,rgba(128,128,128,.25))}
 `;
     document.head.appendChild(stEl);
@@ -1054,10 +1111,74 @@
     const t = new Date(Number(ms) || 0);
     return t.getFullYear() + '-' + pad2(t.getMonth() + 1) + '-' + pad2(t.getDate());
   }
-  function boardStats(kind){
+  function logCostOf(e){
+    if(!e) return 0;
+    const c = Number(e.cost);
+    if(isFinite(c) && c > 0) return c;
+    const p = Number(e.price);
+    return (isFinite(p) && p > 0) ? p * Number(e.qty || 0) : 0;
+  }
+  /* 看板指标 1：采购支出（账本优先；账本为空时回退到带价入库流水） */
+  function purchaseSpend(kind){
+    const st = getState();
+    const start = startOfRange(kind || 'month');
+    let total = 0, count = 0;
+    (st.expenses || []).forEach(e => {
+      if(!e) return;
+      const d = String(e.date || toDateStr(e.at || e.ts || 0));
+      if(start && d < start) return;
+      const amt = Number(e.amount);
+      if(!isFinite(amt) || amt <= 0) return;
+      total += amt; count++;
+    });
+    if(count === 0){
+      (st.pantryLog || []).forEach(e => {
+        if(!e || e.type !== 'in') return;
+        if(start && toDateStr(e.at) < start) return;
+        const c = logCostOf(e);
+        if(c > 0){ total += c; count++; }
+      });
+    }
+    return { total: round2(total), count, has: count > 0 };
+  }
+  /* 看板指标 4：临期消耗率 = 进入临期窗口(soonDays)后、到期前被消耗的批次 ÷ 有到期日的入库批次 */
+  function expiryConsumeRate(kind){
     ensure();
     const st = getState();
     const start = startOfRange(kind || 'month');
+    const sd = soonDays();
+    const logs = st.pantryLog || [];
+    const nowT = nowMs();
+    /* 只看已经进入过临期窗口（到期日 - soonDays <= 现在）的批次；还早的批次不计入分母 */
+    const inBatches = logs.filter(e => {
+      if(!e || e.type !== 'in' || !e.expiry || !/^\d{4}-\d{2}-\d{2}$/.test(e.expiry) || !e.batchId) return false;
+      if(start && toDateStr(e.at) < start) return false;
+      const winStart = new Date(e.expiry + 'T00:00:00').getTime() - sd * 86400000;
+      return winStart <= nowT;
+    });
+    if(!inBatches.length) return { rate:null, consumed:0, total:0, has:false };
+    const outByBatch = {};
+    logs.forEach(e => { if(e && e.type === 'out' && e.batchId){ (outByBatch[e.batchId] = outByBatch[e.batchId] || []).push(e); } });
+    let consumed = 0;
+    inBatches.forEach(b => {
+      const expEnd = new Date(b.expiry + 'T23:59:59').getTime();
+      const winStart = new Date(b.expiry + 'T00:00:00').getTime() - sd * 86400000;
+      const outs = outByBatch[b.batchId] || [];
+      if(outs.some(o => { const t = Number(o.at) || 0; return t >= winStart && t <= expEnd; })) consumed++;
+    });
+    return { rate: Math.round(consumed / inBatches.length * 1000) / 10, consumed, total: inBatches.length, has:true };
+  }
+  /* 看板指标 6：剩菜复用次数（加入今晚 + 吃掉一份） */
+  function leftoverReuseCount(kind){
+    const st = getState();
+    const start = startOfRange(kind || 'month');
+    return ensureLeftoverLog().filter(e => e && (!start || String(e.date || toDateStr(e.at)) >= start)).length;
+  }
+  function boardStats(kind){
+    kind = kind || 'month';
+    ensure();
+    const st = getState();
+    const start = startOfRange(kind);
     const logs = st.pantryLog.filter(e => e && (!start || toDateStr(e.at) >= start));
     const ins = logs.filter(e => e.type === 'in').length;
     const outs = logs.filter(e => e.type === 'out').length;
@@ -1066,7 +1187,7 @@
     const outNames = {};
     logs.filter(e => e.type === 'out').forEach(e => { const k = normName(e.name); if(!outNames[k]) outNames[k] = { name: e.name, n: 0 }; outNames[k].n++; });
     const topUsed = Object.values(outNames).sort((a, b) => b.n - a.n).slice(0, 3);
-    /* 做菜成本估算：按当前单价估算本月做过的菜（仅已定价菜品） */
+    /* 做菜成本估算：按当前单价估算区间内做过的菜（仅已定价菜品） */
     let estCost = 0, estCooks = 0;
     cooks.forEach(c => {
       const d = (st.dishes || []).find(x => x.id === c.dishId);
@@ -1074,8 +1195,21 @@
       const cc = dishCost(d, c.servings || d.defaultServings || 2);
       if(cc.items.length){ estCost += cc.total; estCooks++; }
     });
+    /* 浪费率：优先金额口径（浪费金额 ÷ 入库金额），无金额数据时退到次数口径 */
+    let inCost = 0;
+    logs.filter(e => e.type === 'in').forEach(e => { inCost += logCostOf(e); });
+    let wasteRate = null, wasteBasis = 'none';
+    if(inCost > 0){ wasteRate = Math.round(waste.cost / inCost * 1000) / 10; wasteBasis = 'money'; }
+    else if(ins > 0 || waste.count > 0){ wasteRate = Math.round(waste.count / Math.max(1, ins + waste.count) * 1000) / 10; wasteBasis = 'count'; }
+    const spend = purchaseSpend(kind);
+    const expiry = expiryConsumeRate(kind);
+    const leftoverReuse = leftoverReuseCount(kind);
     const expiredNow = summary().expired;
-    return { ins, outs, waste, topUsed, cooks: cooks.length, estCost: round2(estCost), estCooks, expiredNow };
+    return {
+      ins, outs, waste, topUsed, cooks: cooks.length, estCost: round2(estCost), estCooks,
+      expiredNow, spend, wasteRate, wasteBasis, inCost: round2(inCost), expiry, leftoverReuse,
+      dishCostHas: estCooks > 0
+    };
   }
   function renderBoard(){
     const topEl = qs('#analyticsTop');
@@ -1086,15 +1220,29 @@
     const kind = (qs('#analyticsRange') && qs('#analyticsRange').value) || 'month';
     const b = boardStats(kind);
     const w = b.waste;
-    box.innerHTML = `<h4 style="margin:0 0 8px;font-size:15px">厨房看板</h4>
-      <div class="kk-board"><div class="kk-cols">
-        <div class="kk-col"><b>近${kind === 'week' ? '一周' : kind === 'year' ? '一年' : kind === 'all' ? '全部' : '三月' === kind ? '三月' : '一月'}库存周转</b><small>入库 ${b.ins} 笔 · 出库 ${b.outs} 笔</small><small>做菜 ${b.cooks} 次 · 当前已过期 ${b.expiredNow} 样</small></div>
-        <div class="kk-col"><b>浪费</b><small>丢弃 ${w.count} 次 · 涉及金额 ¥${fmtMoney(w.cost)}</small><small>${w.top.length ? '最多：' + escH(w.top.map(x => x.name + '×' + x.count).join('、')) : '暂无丢弃记录'}</small></div>
-        <div class="kk-col"><b>消耗最多</b><small>${b.topUsed.length ? escH(b.topUsed.map(x => x.name + '×' + x.n).join('、')) : '暂无扣减记录'}</small><small>已定价菜品做菜估算：¥${fmtMoney(b.estCost)}（${b.estCooks} 次）</small></div>
-      </div></div>
+    const rangeTxt = kind === 'week' ? '本周' : kind === 'year' ? '今年' : !kind ? '全部' : kind === 'all' ? '全部' : kind === 'quarter' ? '近三月' : '本月';
+    const dash = '—';
+    const mSpend = b.spend.has ? '¥' + fmtMoney(b.spend.total) : '¥0.00';
+    const mDish = b.dishCostHas ? '¥' + fmtMoney(b.estCost) : dash;
+    const mWaste = b.wasteRate == null ? dash : b.wasteRate + '%';
+    const mExpiry = b.expiry.has ? b.expiry.rate + '%' : dash;
+    const mCook = String(b.cooks);
+    const mLeft = String(b.leftoverReuse);
+    box.innerHTML = `<h4 style="margin:0 0 8px;font-size:15px">厨房看板 <small class="memo-meta">${rangeTxt}</small></h4>
+      <div class="kk-metrics">
+        <div class="kk-metric" data-metric="spend"><small>采购支出</small><b data-val="${b.spend.has ? b.spend.total : 0}">${mSpend}</b><small>${b.spend.count} 笔</small></div>
+        <div class="kk-metric" data-metric="dishcost"><small>菜品成本</small><b data-val="${b.dishCostHas ? b.estCost : -1}">${mDish}</b><small>${b.estCooks} 次已定价</small></div>
+        <div class="kk-metric" data-metric="wasterate"><small>浪费率</small><b data-val="${b.wasteRate == null ? -1 : b.wasteRate}">${mWaste}</b><small>${b.wasteBasis === 'money' ? '¥' + fmtMoney(w.cost) + ' / 入库 ¥' + fmtMoney(b.inCost) : b.wasteBasis === 'count' ? '丢弃 ' + w.count + ' 次（按次估算）' : '暂无数据'}</small></div>
+        <div class="kk-metric" data-metric="expiryrate"><small>临期消耗率</small><b data-val="${b.expiry.has ? b.expiry.rate : -1}">${mExpiry}</b><small>${b.expiry.has ? b.expiry.consumed + ' / ' + b.expiry.total + ' 批' : '暂无到期批次'}</small></div>
+        <div class="kk-metric" data-metric="cooks"><small>做饭次数</small><b data-val="${b.cooks}">${mCook}</b><small>已过期 ${b.expiredNow} 样</small></div>
+        <div class="kk-metric" data-metric="leftoverreuse"><small>剩菜复用次数</small><b data-val="${b.leftoverReuse}">${mLeft}</b><small>加入今晚 / 吃掉一份</small></div>
+      </div>
+      <div class="kk-cols" style="margin-top:8px">
+        <div class="kk-col"><b>库存周转</b><small>入库 ${b.ins} 笔 · 出库 ${b.outs} 笔</small><small>${w.top.length ? '丢弃最多：' + escH(w.top.map(x => x.name + '×' + x.count).join('、')) : '暂无丢弃记录'}</small></div>
+        <div class="kk-col"><b>消耗最多</b><small>${b.topUsed.length ? escH(b.topUsed.map(x => x.name + '×' + x.n).join('、')) : '暂无扣减记录'}</small><small>另有 ${Math.max(0, b.ins - 0)} 笔入库记录</small></div>
+      </div>
       <div class="row" style="margin-top:8px"><button class="btn sm" id="kkBoardRefresh" type="button">刷新看板</button></div>`;
     const rf = qs('#kkBoardRefresh'); if(rf) rf.onclick = renderBoard;
-    void b;
   }
 
   /* =========================================================
@@ -1243,6 +1391,63 @@
     };
   }
 
+  function widgetClip(s, max){
+    s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    const m = Math.max(2, max || 10);
+    return s.length > m ? s.slice(0, m - 1) + '…' : s;
+  }
+  function widgetSummaryLine(){
+    ensure();
+    const sm = summary();
+    const expiringSoon = Number(sm.soon || 0) || 0;
+    const expired = Number(sm.expired || 0) || 0;
+    const portions = (getState().leftovers || []).reduce((a, l) => a + Math.max(0, Number(l.portions) || 0), 0);
+    const parts = [];
+    if(expired > 0) parts.push('过期 ' + expired + ' 样');
+    if(expiringSoon > 0) parts.push('临期 ' + expiringSoon + ' 样');
+    parts.push('剩菜 ' + (Math.round(portions * 10) / 10) + ' 份');
+    return parts.join(' · ');
+  }
+  function widgetPayloadExtra(){
+    ensure();
+    const st = getState();
+    const sm = summary();
+    const portions = Math.round((st.leftovers || []).reduce((a, l) => a + Math.max(0, Number(l.portions) || 0), 0) * 10) / 10;
+    const line4 = widgetSummaryLine();
+    return { line4, badge: line4, expiring: Number(sm.soon || 0) || 0, expired: Number(sm.expired || 0) || 0, leftovers: portions };
+  }
+  function buildWidgetPayload(){
+    const st = getState();
+    const date = todayStr();
+    const p = (st.plans && st.plans[date]) || {};
+    const names = k => (p[k] || []).map(id => { const d = (st.dishes || []).find(x => x && x.id === id); return d ? widgetClip(d.name, 12) : ''; }).filter(Boolean).slice(0, 3).join('、') || '—';
+    return Object.assign({
+      title: '今日菜单 ' + date.slice(5),
+      line1: '早：' + names('breakfast'),
+      line2: '午：' + names('lunch'),
+      line3: '晚：' + names('dinner')
+    }, widgetPayloadExtra());
+  }
+  function wrapSyncWidget(){
+    if(window.__kkWidgetWrapped) return;
+    const orig = window.syncWidget;
+    if(typeof orig !== 'function') return;
+    const wrapped = function(){
+      let r;
+      try{ r = orig.apply(this, arguments); }catch(e){}
+      try{
+        if(window.AndroidBridge && typeof AndroidBridge.updateWidget === 'function'){
+          AndroidBridge.updateWidget(JSON.stringify(buildWidgetPayload()));
+        }
+      }catch(e){}
+      return r;
+    };
+    wrapped.__kkWidgetWrapped = true;
+    window.__kkWidgetWrapped = true;
+    window.syncWidget = wrapped;
+    try{ window.mm3114Refresh = (function(of){ return function(){ const x = of.apply(this, arguments); try{ if(window.AndroidBridge && typeof AndroidBridge.updateWidget === 'function') AndroidBridge.updateWidget(JSON.stringify(buildWidgetPayload())); }catch(e){} return x; }; })(window.mm3114Refresh || function(){}); }catch(e){}
+  }
+
   /* =========================================================
      14. 初始化 & 挂载
      ========================================================= */
@@ -1318,6 +1523,8 @@
       }
       const ar = qs('#analyticsRefresh'); if(ar) ar.addEventListener('click', () => setTimeout(renderBoard, 0));
     }catch(e){}
+    /* 桌面小组件：在原有三餐基础上追加临期/剩菜提示（WIDGET-01），超长菜名截断 */
+    try{ wrapSyncWidget(); }catch(e){}
     /* 渲染 */
     try{ renderPantry(); }catch(e){}
     try{ syncExpiryReminder(); }catch(e){}
@@ -1328,15 +1535,15 @@
   window.MenuInventory = {
     ensure, parseAmount, convert, normUnit, add, consume, revert, waste, removeBatch,
     list, findBatch, batchesOf, summary, groups, log: allLogs, logOf, isReverted,
-    afterCook, addLeftover, shopCheckIn, shopCheckOut, shopKeyOf,
+    afterCook, addLeftover, addLeftoverToTonight, logLeftoverUse, leftoverReuseCount, purchaseSpend, expiryConsumeRate, shopCheckIn, shopCheckOut, shopKeyOf,
     syncExpiryReminder, expiryTitle, getUnitPrice, setUnitPrice, defaultPriceUnit,
     autoAllergens, dishAllergens, profileHits: profileHitsV2, dishDietHits: dishDietHitsV2, familyHits: familyHitsV2,
     dishCost, dishNutrition, boardStats, wasteStats, stockBonusForDish, weekShortage,
     smartGenerateWeek: smartGenerateWeekWithStock,
-    renderPantry, renderCookInv, renderBoard, _version: '3.118'
+    renderPantry, renderCookInv, renderBoard, widgetPayloadExtra, buildWidgetPayload, _version: '3.123'
   };
   window.KitchenV4 = {
-    version: '3.118',
+    version: '3.123',
     weeks: 0
   };
 

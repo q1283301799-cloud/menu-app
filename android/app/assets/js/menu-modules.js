@@ -762,13 +762,17 @@
     const box=$('#leftoverList'); if(!box) return; ensureLifecycle();
     const list=state.leftovers.slice().sort((a,b)=>String(a.expiry).localeCompare(String(b.expiry)));
     if(!list.length){ box.innerHTML='<p class="hint" style="margin:10px 0">还没有剩菜/备餐记录。</p>'; return; }
-    box.innerHTML=list.map(l=>{ const expired=l.expiry && l.expiry < today(); return `<div class="body-row">
-      <b>${esc(l.dishName)}</b><span class="memo-meta">${l.portions||1} 份 · ${esc(l.expiry||'未设期限')}${expired?' · 已过期':''}</span>
-      <span class="sp"></span><button class="mini" data-left-eat="${esc(l.id)}" type="button">吃掉一份</button><button class="mini danger" data-left-del="${esc(l.id)}" type="button">删除</button>
+    const todayKey = today();
+    box.innerHTML=list.map(l=>{ const expired=l.expiry && l.expiry < today(); const planned = l.planDate === todayKey; return `<div class="body-row">
+      <b>${esc(l.dishName)}</b><span class="memo-meta">${l.portions||1} 份 · ${esc(l.expiry||'未设期限')}${expired?' · 已过期':''}${planned?' · 今晚已排':''}</span>
+      <span class="sp"></span><button class="mini" data-left-tonight="${esc(l.id)}" type="button" ${planned?'disabled':''}>${planned?'已在今晚':'加入今晚'}</button><button class="mini" data-left-eat="${esc(l.id)}" type="button">吃掉一份</button><button class="mini danger" data-left-del="${esc(l.id)}" type="button">删除</button>
     </div>`; }).join('');
-    box.querySelectorAll('[data-left-eat]').forEach(b=>b.onclick=()=>{ const l=state.leftovers.find(x=>x.id===b.dataset.leftEat); if(!l)return; l.portions=Math.max(0,(l.portions||1)-1); if(l.portions<=0) state.leftovers=state.leftovers.filter(x=>x.id!==l.id); save(); renderLeftovers(); });
+    box.querySelectorAll('[data-left-eat]').forEach(b=>b.onclick=()=>{ const l=state.leftovers.find(x=>x.id===b.dataset.leftEat); if(!l)return; const used=Math.min(1, Number(l.portions)||1); l.portions=Math.max(0,(l.portions||1)-1); if(typeof window.MenuInventory!=='undefined' && window.MenuInventory && typeof window.MenuInventory.logLeftoverUse==='function'){ try{ window.MenuInventory.logLeftoverUse(l,'eat',used); }catch(e){} } if(l.portions<=0) state.leftovers=state.leftovers.filter(x=>x.id!==l.id); save(); renderLeftovers(); });
+    box.querySelectorAll('[data-left-tonight]').forEach(b=>b.onclick=()=>{ const id=b.dataset.leftTonight; let r=null; if(window.MenuInventory && typeof window.MenuInventory.addLeftoverToTonight==='function'){ try{ r=window.MenuInventory.addLeftoverToTonight(id); }catch(e){ toast('加入今晚失败：'+(e.message||e)); return; } } if(r && r.ok){ toast(r.idempotent ? '这道剩菜今晚已经安排过了' : '已加入今晚菜单'); save(); renderLeftovers(); } else if(r && r.reason==='no_dish'){ toast('这条剩菜没有关联菜品，无法加入今晚'); } });
     box.querySelectorAll('[data-left-del]').forEach(b=>b.onclick=()=>{ state.leftovers=state.leftovers.filter(x=>x.id!==b.dataset.leftDel); save(); renderLeftovers(); });
   }
+  window.renderLeftovers = renderLeftovers;
+  window.openLeftoverForm = openLeftoverForm;
   function openLeftoverForm(){
     ensureLifecycle();
     openModal(`<h3>记录剩菜/备餐</h3>

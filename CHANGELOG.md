@@ -1,5 +1,16 @@
 # 更新记录
 
+## v3.123 — 2026-12-19
+- 剩菜闭环：剩菜卡片新增「加入今晚」（同一剩菜当天重复点击幂等，只生成 1 条晚餐引用）；吃掉一份/加入今晚写入剩菜复用流水（`state.leftoverLog`，随备份/恢复/迁移一起走）
+- 厨房看板 6 项指标：采购支出、菜品成本、浪费率（金额口径 / 缺价时按次数估算）、临期消耗率、做饭次数、剩菜复用次数；空数据显示 0 / —；旧看板信息折叠保留
+- 桌面小组件：payload 增加 `line4/badge`（临期数、过期数、剩菜份数），Java 端截断超长菜名并显示第 4 行
+- 烹饪专注模式（`js/focus-v4.js`）：隐藏顶栏与 `#appNav`、步骤字号 22px、保持屏幕常亮；`state.cookingSession` 全量持久化，重载自动恢复进度与专注状态
+- 多步计时队列：一步可识别多个时长（如“煮 5 分钟再焖 2 分钟”），链式计时用绝对 `endsAt` 不漂移；推进步骤结束该步计时、其它步计时不受影响；后台回来立即校正；到点震动 + 提示音 + 步骤高亮
+- 语音：Android 桥接 `SpeechRecognizer`（`isVoiceInputAvailable/startVoiceCommand/stopVoiceCommand/hasTtsEngine`），软匹配 下一步/上一步/开始/暂停/好了（含“下一部”错字）；不可用或拒绝授权只 toast 一次并隐藏按钮；桌面端隐藏；朗读去掉序号/markdown 且只读 1 次
+- 拍图识字导入（OCR，`js/ocr-import.js`）：本地桥接优先（`AndroidBridge.ocrImage`，无模型时返回 engine_missing 并引导「文字粘贴导入」）；在线 OCR 接口默认关闭、上传前必须确认、密钥存本机不进备份；识别只生成草稿（独立 localStorage key），低置信字段黄色标记、配料可勾选、字段可改，点保存才写入菜品库
+- 隐私与文档：新增 `docs/PRIVACY.md`；Android 增加 `RECORD_AUDIO` 权限（仅语音指令使用）
+- 版本：Android v3.123（versionCode 140）；桌面版 3.123.0。签名证书保持不变，可直接覆盖升级。
+
 ## v3.118 — 2026-12-19
 
 ### 新增
