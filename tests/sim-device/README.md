@@ -43,6 +43,9 @@ Suites:
 - `migration-test.mjs` — data-migration UI, ZIP roundtrip, checksum, cancel/tamper/backdrop dismiss
 - `ui-audit.mjs` — viewport sweep 320→1280, balanced 5×2 mobile nav, touch heights, accessible button
   names, modal/Esc dismissal and random-plan field grids
+- `perf-3124.mjs` — v3.124 performance baseline: 500 dishes / 300 pantry batches / 2000 memos / 10000 raw
+  cook-history fixture; loadState, cold start to interactive, first render, search, tab switch, single-save time,
+  retained JS heap (10 checks, budgets from ROADMAP v3.123)
 - `storage-sparse-test.mjs` (repo `tests/`, appended by the runner) — real sparse files: 60GiB video +
   20GiB document (`fsutil sparse` on Windows, `ftruncate` on POSIX), head/tail zero read, physical usage
   <1GiB, scan visibility and cleanup (10 checks)

@@ -112,7 +112,8 @@ const scripts = [
 ,
   ['v3123.mjs', 'v3.123 剩菜回填/6项看板指标/小组件增强'],
   ['focus-voice-3122.mjs', 'v3.122 专注模式/多步计时队列/语音指令与朗读'],
-  ['ocr-3122.mjs', 'v3.122 OCR 菜谱导入（草稿/纠错/降级/隐私/性能）']
+  ['ocr-3122.mjs', 'v3.122 OCR 菜谱导入（草稿/纠错/降级/隐私/性能）'],
+  ['perf-3124.mjs', 'v3.124 性能基线（冷启动/首屏/搜索/切页/保存/内存）']
 ].filter(([script]) => !onlySuites.length || onlySuites.includes(script));
 let failed = null;
 try {

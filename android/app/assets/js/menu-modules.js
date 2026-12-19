@@ -374,6 +374,18 @@
     (Array.isArray(list) ? list : []).forEach(x=>{ if(x && x.id) map[x.id] = JSON.stringify(x); });
     return map;
   }
+  /* v3.124：快照只保留内容指纹（64 位散列 + 长度），不再为每条记录长期保留一份 JSON 字符串副本，
+     内存占用约减半，且每条记录只序列化一次（原先比较 + 存快照各序列化一次）。 */
+  function syncItemSig(item){
+    const json = JSON.stringify(item);
+    let h1 = 0x811c9dc5, h2 = 0x9747b28c;
+    for(let i=0;i<json.length;i++){
+      const c = json.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 16777619);
+      h2 = Math.imul(h2 ^ c, 2246822519);
+    }
+    return (h1>>>0).toString(36) + ':' + (h2>>>0).toString(36) + ':' + json.length;
+  }
   window.trackSyncChanges = function(){
     try{
       ensureSyncState();
@@ -396,13 +408,13 @@
         const newMap = {};
         state[key].forEach(item=>{
           if(!item || !item.id) return;
-          const json = JSON.stringify(item);
           const old = oldMap[item.id];
-          if(!old || old !== json){
+          const sig = syncItemSig(item);
+          if(!old || old !== sig){
             item.syncAt = now;
             item.syncDevice = state.sync.deviceId;
           }
-          newMap[item.id] = JSON.stringify(item);
+          newMap[item.id] = sig;
         });
         if(window.__syncSnap){
           Object.keys(oldMap).forEach(id=>{
