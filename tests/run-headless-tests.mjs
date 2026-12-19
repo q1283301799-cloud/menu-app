@@ -114,7 +114,8 @@ const scripts = [
   ['focus-voice-3122.mjs', 'v3.122 专注模式/多步计时队列/语音指令与朗读'],
   ['ocr-3122.mjs', 'v3.122 OCR 菜谱导入（草稿/纠错/降级/隐私/性能）'],
   ['perf-3124.mjs', 'v3.124 性能基线（冷启动/首屏/搜索/切页/保存/内存）'],
-  ['storage100-3125.mjs', 'v3.125 100GB 容量汇总/迁移上限/进度心跳/TB 显示']
+  ['storage100-3125.mjs', 'v3.125 100GB 容量汇总/迁移上限/进度心跳/TB 显示'],
+  ['storage-overview-3126.mjs', 'v3.126 存储容量总览（分类总量/设备容量/刷新/原生桥/回退）']
 ].filter(([script]) => !onlySuites.length || onlySuites.includes(script));
 let failed = null;
 try {
@@ -144,6 +145,11 @@ try {
     console.log('\n[headless] >>> 100GiB 稀疏文件存储压力测试（70GiB 视频 + 30GiB 文档） (storage-sparse-test.mjs)');
     const r = spawnSync(process.execPath, [path.join(__dirname, 'storage-sparse-test.mjs')], { stdio: 'inherit', env: process.env });
     if (r.status !== 0) failed = 'storage-sparse-test.mjs';
+  }
+  if (!failed) {
+    console.log('\n[headless] >>> 桌面存储容量总览原生扫描单测 (desktop-storage-overview-test.mjs)');
+    const r = spawnSync(process.execPath, [path.join(__dirname, 'desktop-storage-overview-test.mjs')], { stdio: 'inherit', env: process.env });
+    if (r.status !== 0) failed = 'desktop-storage-overview-test.mjs';
   }
 } finally {
   stopProcess(browser, 'browser');

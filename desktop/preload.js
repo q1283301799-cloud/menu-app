@@ -24,6 +24,7 @@ window.AndroidBridge = {
   getDownloadDir: () => sync('get-paths', 'downloads'),
   getFolderName: (kind) => sync('get-folder-name', kind),
   getVideoStorageInfo: () => sync('get-video-storage-info'),
+  getStorageBreakdown: () => sync('get-storage-breakdown'),
   getMemoryInfo: () => sync('get-memory-info'),
   getHardwareInfo: () => sync('get-hardware-info'),
   getLocaleState: () => sync('get-locale-state'),

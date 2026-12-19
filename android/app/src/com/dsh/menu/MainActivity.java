@@ -2745,6 +2745,158 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void requestStorageBreakdown() {
+            new Thread(new Runnable() {
+                public void run() {
+                    String json = buildStorageBreakdownJson();
+                    notifyJsOnUi("onStorageBreakdown", json);
+                }
+            }, "menu-storage-breakdown").start();
+        }
+
+        private void addStorageStat(Map<String, long[]> map, String key, long files, long bytes) {
+            if (key == null) return;
+            long[] v = map.get(key);
+            if (v == null) { v = new long[]{0L, 0L}; map.put(key, v); }
+            v[0] += Math.max(0L, files);
+            v[1] += Math.max(0L, bytes);
+        }
+
+        private String classifyStorageRel(String rel) {
+            String r = rel == null ? "" : rel.replace('\\', '/').toLowerCase(Locale.ROOT);
+            if (r.startsWith("images/")) return "images";
+            if (r.startsWith("videos/")) return "videos";
+            if (r.startsWith("pdfbooks/")) return "books";
+            if (r.startsWith("fonts/")) return "fonts";
+            if (r.startsWith("imported-music/")) return "audio";
+            if (r.startsWith("migrated-folders/")) return "migrated";
+            String ext = "";
+            int slash = r.lastIndexOf('/');
+            int dot = r.lastIndexOf('.');
+            if (dot > slash) ext = r.substring(dot);
+            if (ext.equals(".jpg") || ext.equals(".jpeg") || ext.equals(".png") || ext.equals(".webp")
+                    || ext.equals(".gif") || ext.equals(".bmp") || ext.equals(".avif") || ext.equals(".svg") || ext.equals(".heic")) return "images";
+            if (ext.equals(".mp4") || ext.equals(".mov") || ext.equals(".mkv") || ext.equals(".avi") || ext.equals(".webm")
+                    || ext.equals(".m4v") || ext.equals(".3gp") || ext.equals(".ts") || ext.equals(".flv")) return "videos";
+            if (ext.equals(".mp3") || ext.equals(".wav") || ext.equals(".flac") || ext.equals(".aac") || ext.equals(".ogg")
+                    || ext.equals(".m4a") || ext.equals(".opus") || ext.equals(".wma")) return "audio";
+            if (ext.equals(".ttf") || ext.equals(".otf") || ext.equals(".woff") || ext.equals(".woff2")) return "fonts";
+            if (ext.equals(".pdf") || ext.equals(".epub") || ext.equals(".mobi") || ext.equals(".azw3")) return "books";
+            if (ext.equals(".doc") || ext.equals(".docx") || ext.equals(".xls") || ext.equals(".xlsx") || ext.equals(".ppt")
+                    || ext.equals(".pptx") || ext.equals(".txt") || ext.equals(".md") || ext.equals(".csv") || ext.equals(".json")
+                    || ext.equals(".rtf") || ext.equals(".odt")) return "documents";
+            return "other";
+        }
+
+        private void scanStorageDir(File dir, String relPrefix, String fixedKey, Map<String, long[]> map,
+                                    int[] budget, boolean[] truncated, int depth) {
+            if (dir == null || depth > 16) return;
+            if (budget[0] <= 0) { truncated[0] = true; return; }
+            File[] list = dir.listFiles();
+            if (list == null) return;
+            for (File f : list) {
+                if (budget[0] <= 0) { truncated[0] = true; return; }
+                String name = f.getName();
+                String rel = relPrefix.isEmpty() ? name : relPrefix + "/" + name;
+                if (f.isDirectory()) {
+                    scanStorageDir(f, rel, fixedKey, map, budget, truncated, depth + 1);
+                } else if (f.isFile()) {
+                    budget[0]--;
+                    long len = 0;
+                    try { len = f.length(); } catch (Throwable ignored) { }
+                    String key = fixedKey != null ? fixedKey : classifyStorageRel(rel);
+                    addStorageStat(map, key, 1L, len);
+                }
+            }
+        }
+
+        private void measureSavTreeStorage(Uri tree, String parentId, int depth, int[] budget, long[] fc,
+                                           boolean[] truncated, Set<String> seen) {
+            if (depth > 8 || parentId == null || seen.contains(parentId)) return;
+            if (budget[0] <= 0) { truncated[0] = true; return; }
+            seen.add(parentId);
+            Cursor c = null;
+            try {
+                Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId);
+                c = getContentResolver().query(children, new String[]{
+                        DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                        DocumentsContract.Document.COLUMN_MIME_TYPE,
+                        DocumentsContract.Document.COLUMN_SIZE
+                }, null, null, null);
+                if (c == null) return;
+                while (c.moveToNext()) {
+                    if (budget[0] <= 0) { truncated[0] = true; break; }
+                    String docId = c.getString(0);
+                    String mime = c.getString(1);
+                    long size = c.isNull(2) ? -1 : c.getLong(2);
+                    if (docId == null) continue;
+                    if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
+                        measureSavTreeStorage(tree, docId, depth + 1, budget, fc, truncated, seen);
+                    } else {
+                        budget[0]--;
+                        fc[0]++;
+                        if (size > 0) fc[1] += size;
+                    }
+                }
+            } catch (Throwable ignored) {
+            } finally {
+                if (c != null) { try { c.close(); } catch (Throwable ignored) { } }
+            }
+        }
+
+        private String buildStorageBreakdownJson() {
+            JSONObject out = new JSONObject();
+            try {
+                File mediaRoot = (mediaDir != null) ? mediaDir : getFilesDir();
+                Map<String, long[]> map = new LinkedHashMap<String, long[]>();
+                int[] budget = new int[]{200000};
+                boolean[] truncated = new boolean[]{false};
+                scanStorageDir(mediaRoot, "", null, map, budget, truncated, 0);
+                if (memoDir != null) scanStorageDir(memoDir, "", "memos", map, budget, truncated, 0);
+                for (String kind : MIGRATION_FOLDER_KINDS) {
+                    if (budget[0] <= 0) { truncated[0] = true; break; }
+                    String uriStr = "";
+                    try { uriStr = prefs.getString("folder_" + kind, ""); } catch (Throwable ignored) { }
+                    if (uriStr == null || uriStr.isEmpty()) continue;
+                    try {
+                        Uri tree = Uri.parse(uriStr);
+                        String rootId = DocumentsContract.getTreeDocumentId(tree);
+                        long[] fc = new long[]{0L, 0L};
+                        boolean[] t2 = new boolean[]{false};
+                        Set<String> seen = new HashSet<String>();
+                        measureSavTreeStorage(tree, rootId, 0, budget, fc, t2, seen);
+                        if (t2[0]) truncated[0] = true;
+                        if (fc[0] > 0) addStorageStat(map, "folder:" + kind, fc[0], fc[1]);
+                    } catch (Throwable ignored) { }
+                }
+                JSONArray arr = new JSONArray();
+                for (Map.Entry<String, long[]> e : map.entrySet()) {
+                    if (e.getValue()[0] <= 0) continue;
+                    JSONObject c = new JSONObject();
+                    c.put("key", e.getKey());
+                    c.put("files", e.getValue()[0]);
+                    c.put("bytes", e.getValue()[1]);
+                    arr.put(c);
+                }
+                long total = 0, free = 0;
+                try {
+                    StatFs stat = new StatFs(mediaRoot.getAbsolutePath());
+                    total = stat.getTotalBytes();
+                    free = stat.getAvailableBytes();
+                } catch (Throwable ignored) { }
+                out.put("ok", true);
+                out.put("source", "android");
+                out.put("total", total);
+                out.put("free", free);
+                out.put("truncated", truncated[0]);
+                out.put("categories", arr);
+            } catch (Throwable e) {
+                try { out.put("ok", false); out.put("message", String.valueOf(e.getMessage())); } catch (Throwable ignored) { }
+            }
+            return out.toString();
+        }
+
+        @JavascriptInterface
         public void pickVideo() {
             runOnUiThread(new Runnable() {
                 public void run() {

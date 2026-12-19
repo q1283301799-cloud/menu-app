@@ -642,6 +642,22 @@ body.terms-blocked{overflow:hidden}
 .timer-item .ti-time.done{color:var(--ok);font-weight:600}
 .backup-info{font-size:12px;color:var(--muted);padding:8px 12px;background:#f9f8f5;border-radius:9px;margin-top:10px;position:relative;z-index:3;word-break:break-all;white-space:pre-line}
 [data-theme="dark"] .backup-info{background:#252525}
+.storage-cap-card .storage-cap-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.storage-cap-card .storage-cap-head h4{margin:0;flex:1;min-width:0}
+.storage-cap-summary{font-size:13px;line-height:1.65;color:var(--text);background:color-mix(in srgb,var(--accent-soft) 55%,var(--card));border:1px solid var(--line);border-radius:11px;padding:10px 12px;word-break:break-word;position:relative;z-index:3}
+.storage-cap-bar{height:8px;border-radius:999px;background:var(--line);overflow:hidden;margin:10px 0 12px;position:relative;z-index:3}
+.storage-cap-bar>i{display:block;height:100%;width:0;border-radius:999px;background:var(--accent);transition:width .3s ease}
+.storage-cap-bar.warn>i{background:var(--warn,#d59a2f)}
+.storage-cap-bar.danger>i{background:var(--danger,#b83a2f)}
+.storage-cap-list{display:flex;flex-direction:column;position:relative;z-index:3}
+.storage-cap-row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid var(--line);font-size:13px;min-width:0}
+.storage-cap-row:first-child{border-top:0}
+.storage-cap-name{flex:1;min-width:0;color:var(--text);line-height:1.4}
+.storage-cap-name small{display:block;color:var(--muted);font-size:11px;margin-top:2px;word-break:break-word}
+.storage-cap-size{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--text)}
+.storage-cap-size.unknown{font-weight:400;color:var(--muted);font-size:12px}
+.storage-cap-note{font-size:11px;line-height:1.55;color:var(--muted);margin:8px 0 0}
+@media (max-width:520px){.storage-cap-row{gap:8px;font-size:12.5px}.storage-cap-size{font-size:12.5px}}
 .backup-info.err{color:var(--danger)}
 .log-box{max-height:300px;overflow-y:auto;background:#1e1e1e;color:#ddd;border-radius:11px;padding:14px;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.6;position:relative;z-index:3}
 .log-line{padding:2px 0;border-bottom:1px solid #2a2a2a;display:flex;gap:8px;flex-wrap:wrap}
@@ -1943,6 +1959,17 @@ body:not(.layout-rail) #railCollapse{display:none}
   </section>
 
   <section class="view" id="v-data">
+    <div class="card settings-wide storage-cap-card" id="storageOverviewCard" style="margin-bottom:14px">
+      <div class="storage-cap-head">
+        <h4>存储容量总览</h4>
+        <button class="btn sm" id="storageOverviewRefresh" type="button">刷新统计</button>
+      </div>
+      <p class="hint" style="margin:0 0 10px">按数据类型分别显示总占用容量；业务数据为本地数据库大小，图片/视频/文档等为磁盘实际文件大小。</p>
+      <div class="storage-cap-summary" id="storageOverviewSummary">正在统计…</div>
+      <div class="storage-cap-bar" id="storageOverviewBarWrap"><i id="storageOverviewBar"></i></div>
+      <div class="storage-cap-list" id="storageOverviewList"></div>
+      <p class="storage-cap-note" id="storageOverviewNote"></p>
+    </div>
     <div class="card" style="margin-bottom:14px">
       <h4 style="margin-bottom:12px">偏好设置</h4>
       <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text);cursor:pointer;margin-bottom:12px">
@@ -3108,6 +3135,233 @@ function storageBudgetCheck(requiredBytes, freeBytes){
     freeRatio:Number.isFinite(ratio) ? ratio : null, freePercent:Number.isFinite(ratio) ? Math.round(ratio * 100) : null,
     message:deficit === 0 ? '空间充足' : ('空间不足，还差 ' + fmtSize(deficit)) };
 }
+
+/* =========================================================
+   各数据存储总容量统计（v3.126）
+   原生端返回磁盘目录分类统计；浏览器/无原生环境回退到业务数据与记录计数
+   ========================================================= */
+const STORAGE_OVERVIEW_LABELS = {
+  appdata:'业务数据（菜品/库存/备忘等）', images:'图片（菜品/日记/成果墙）', videos:'视频',
+  books:'书籍 / PDF', memos:'备忘录文件', audio:'音乐 / 音频', fonts:'字体',
+  documents:'文档', migrated:'迁移回退文件', other:'其他文件'
+};
+const STORAGE_FOLDER_KIND_LABELS = {
+  backup:'备份', export:'导出', video:'视频', image:'图片', memo:'备忘录',
+  download:'下载', books:'书籍', music:'音乐', font:'字体', body:'身体数据', restore:'恢复'
+};
+function storageOverviewLabel(key){
+  key = String(key || '');
+  if(key === 'appdata') return STORAGE_OVERVIEW_LABELS.appdata;
+  if(key.indexOf('folder:') === 0){
+    const k = key.slice(7);
+    return '自定义文件夹 · ' + (STORAGE_FOLDER_KIND_LABELS[k] || k);
+  }
+  return STORAGE_OVERVIEW_LABELS[key] || key;
+}
+function utf8ByteLength(str){
+  const text = String(str == null ? '' : str);
+  try{ if(typeof TextEncoder !== 'undefined') return new TextEncoder().encode(text).length; }catch(e){}
+  try{ return encodeURIComponent(text).replace(/%[0-9A-F]{2}/g, 'x').length; }catch(e){ return text.length; }
+}
+function normalizeStorageBreakdown(raw){
+  let obj = raw;
+  if(typeof raw === 'string'){
+    try{ obj = JSON.parse(raw || '{}'); }catch(e){ obj = {}; }
+  }
+  if(!obj || typeof obj !== 'object') obj = {};
+  const map = new Map();
+  for(const c of (Array.isArray(obj.categories) ? obj.categories : [])){
+    if(!c || !c.key) continue;
+    const key = String(c.key);
+    const files = Math.max(0, Number(c.files) || 0);
+    const bytes = Math.max(0, Number(c.bytes) || 0);
+    if(!Number.isFinite(files) || !Number.isFinite(bytes)) continue;
+    const cur = map.get(key) || { key, files:0, bytes:0 };
+    cur.files += files; cur.bytes += bytes;
+    map.set(key, cur);
+  }
+  return {
+    ok: obj.ok !== false,
+    total: Math.max(0, Number(obj.total) || 0),
+    free: Math.max(0, Number(obj.free) || 0),
+    truncated: !!obj.truncated,
+    source: String(obj.source || 'native'),
+    categories: Array.from(map.values())
+  };
+}
+function summarizeStateStorageCounts(stateObj){
+  const st = (stateObj && typeof stateObj === 'object') ? stateObj : {};
+  const images = (st.dishes || []).reduce((n,d)=>n + ((d && Array.isArray(d.images)) ? d.images.length : 0), 0)
+    + (st.diary || []).reduce((n,d)=>n + ((d && Array.isArray(d.photos)) ? d.photos.length : 0), 0)
+    + ((st.wallImages || []).length);
+  const videos = (st.dishes || []).filter(d=>d && d.video).length;
+  const books = (st.books || []).length;
+  const memos = (st.memos || []).length;
+  return { images, videos, books, memos };
+}
+function buildStorageOverviewData(nativeInfo, stateObj, opts){
+  opts = opts || {};
+  const st = (stateObj && typeof stateObj === 'object') ? stateObj : {};
+  let appdataBytes = Number(opts.appdataBytes);
+  if(!Number.isFinite(appdataBytes) || appdataBytes < 0){
+    try{
+      const payload = (typeof compactStateForStorage === 'function') ? compactStateForStorage(st) : st;
+      appdataBytes = utf8ByteLength(JSON.stringify(payload));
+    }catch(e){
+      appdataBytes = Math.max(0, Number(typeof saveLastBytes !== 'undefined' ? saveLastBytes : 0) || 0);
+    }
+  }
+  const counts = summarizeStateStorageCounts(st);
+  const cats = [];
+  const catMap = new Map();
+  const add = (key, files, bytes, extra)=>{
+    if(!key) return;
+    let c = catMap.get(key);
+    if(!c){ c = { key, files:0, bytes:0 }; catMap.set(key, c); cats.push(c); }
+    c.files += Math.max(0, Number(files) || 0);
+    c.bytes += Math.max(0, Number(bytes) || 0);
+    if(extra) Object.assign(c, extra);
+  };
+  const records = {
+    dishes:(st.dishes || []).length, memos:(st.memos || []).length,
+    pantry:(st.pantry || []).length, history:(st.cookHistory || []).length,
+    images:counts.images, videos:counts.videos, books:counts.books
+  };
+  add('appdata', 0, Math.max(0, Math.round(appdataBytes)), { records });
+  const native = normalizeStorageBreakdown(nativeInfo || {});
+  const nativeValid = native.ok && (native.source === 'android' || native.source === 'desktop' || native.total > 0 || native.categories.length > 0);
+  if(native.ok && native.categories.length){
+    for(const c of native.categories) if(c.key !== 'appdata') add(c.key, c.files, c.bytes);
+  }else{
+    add('images', counts.images, 0, { unknownBytes:true });
+    add('videos', counts.videos, 0, { unknownBytes:true });
+    add('books', counts.books, 0, { unknownBytes:true });
+    add('memos', counts.memos, 0, { unknownBytes:true });
+  }
+  const order = ['appdata','images','videos','books','memos','audio','fonts','documents','migrated','other'];
+  const rank = k=>{
+    const i = order.indexOf(k);
+    if(i >= 0) return i;
+    if(k.indexOf('folder:') === 0) return 100;
+    return 90;
+  };
+  const filtered = cats.filter(c=>c.key === 'appdata' || c.unknownBytes || c.files > 0 || c.bytes > 0);
+  filtered.sort((a,b)=> rank(a.key) - rank(b.key) || storageOverviewLabel(a.key).localeCompare(storageOverviewLabel(b.key), 'zh-CN'));
+  for(const c of filtered) c.label = storageOverviewLabel(c.key);
+  const appTotalBytes = filtered.reduce((s,c)=>s + c.bytes, 0);
+  const appTotalFiles = filtered.reduce((s,c)=> s + (c.key === 'appdata' ? 0 : c.files), 0);
+  let total = nativeValid ? native.total : 0;
+  let free = 0;
+  if(nativeValid){
+    if(total > 0) free = Math.min(total, native.free);
+  }else if(opts.webQuota && Number(opts.webQuota.quota) > 0){
+    total = Math.max(0, Number(opts.webQuota.quota) || 0);
+    const usage = Math.max(0, Number(opts.webQuota.usage) || 0);
+    free = Math.max(0, total - usage);
+  }
+  const used = total > 0 ? Math.max(0, total - Math.min(total, free)) : 0;
+  const usedPercent = total > 0 ? Math.min(100, Math.max(0, Math.round(used / total * 100))) : 0;
+  return {
+    ok:true, categories:filtered, appTotalBytes, appTotalFiles, total, free, used, usedPercent,
+    truncated:nativeValid && native.truncated, source:nativeValid ? native.source : 'web',
+    estimated:!nativeValid, recordCounts:records
+  };
+}
+function renderStorageOverviewDom(data){
+  const summary = $('#storageOverviewSummary'), list = $('#storageOverviewList');
+  const note = $('#storageOverviewNote'), bar = $('#storageOverviewBar'), wrap = $('#storageOverviewBarWrap');
+  if(!summary || !list || !data) return;
+  let text = '应用数据占用 ' + fmtSize(data.appTotalBytes);
+  if(data.total > 0){
+    if(data.estimated){
+      text += ' · 浏览器配额已用 ' + fmtSize(data.used) + ' / ' + fmtSize(data.total) + '（' + data.usedPercent + '%）';
+    }else{
+      text += ' · 设备已用 ' + fmtSize(data.used) + ' / 总容量 ' + fmtSize(data.total) + ' · 可用 ' + fmtSize(data.free) + '（已用 ' + data.usedPercent + '%）';
+    }
+  }else if(!data.estimated && data.free > 0){
+    text += ' · 可用空间 ' + fmtSize(data.free);
+  }
+  if(data.appTotalFiles > 0) text += ' · 文件 ' + data.appTotalFiles + ' 个';
+  summary.textContent = text;
+  const pct = data.total > 0 ? Math.min(100, Math.max(0, data.usedPercent)) : 0;
+  if(bar) bar.style.width = pct + '%';
+  if(wrap){
+    wrap.classList.toggle('warn', pct >= 80 && pct < 90);
+    wrap.classList.toggle('danger', pct >= 90);
+  }
+  const cats = Array.isArray(data.categories) ? data.categories : [];
+  list.innerHTML = cats.map(c=>{
+    let meta;
+    if(c.key === 'appdata'){
+      const r = c.records || {};
+      meta = '菜品 ' + (r.dishes || 0) + ' · 备忘 ' + (r.memos || 0) + ' · 库存批次 ' + (r.pantry || 0) + ' · 历史 ' + (r.history || 0);
+    }else{
+      meta = (c.files || 0) + ' 个文件' + (String(c.key).indexOf('folder:') === 0 ? ' · 已选择的自定义文件夹' : '');
+    }
+    const unknown = !!(c.unknownBytes && !c.bytes);
+    const sizeText = unknown ? '未统计' : fmtSize(c.bytes || 0);
+    return '<div class="storage-cap-row" data-storage-key="' + esc(c.key) + '"><div class="storage-cap-name">' + esc(c.label || c.key)
+      + '<small>' + esc(meta) + '</small></div><div class="storage-cap-size' + (unknown ? ' unknown' : '') + '">' + esc(sizeText) + '</div></div>';
+  }).join('');
+  if(!cats.length) list.innerHTML = '<p class="hint" style="margin:8px 0">暂无容量数据</p>';
+  if(note){
+    if(data.estimated) note.textContent = '未获取到原生目录统计，仅显示业务数据大小与记录数量；在 Android 或 Windows 版可查看各媒体目录的实际占用。';
+    else if(data.truncated) note.textContent = '部分目录文件数量超过统计上限，实际占用可能更大；已统计到的容量仍可参考。';
+    else note.textContent = '应用数据合计包含本地数据库、媒体文件与已选择的自定义文件夹，不含系统缓存和其他应用。';
+  }
+}
+function renderStorageOverview(force){
+  const summary = $('#storageOverviewSummary');
+  if(!summary) return;
+  const seq = (window.__storageOverviewSeq = (window.__storageOverviewSeq || 0) + 1);
+  summary.textContent = '正在统计存储容量…';
+  const list = $('#storageOverviewList'); if(list) list.innerHTML = '';
+  const note = $('#storageOverviewNote'); if(note) note.textContent = '';
+  const finish = (nativeRaw, opts)=>{
+    if(seq !== window.__storageOverviewSeq) return;
+    const st = (typeof state !== 'undefined' && state) ? state : {};
+    const data = buildStorageOverviewData(nativeRaw, st, opts || {});
+    renderStorageOverviewDom(data);
+    window.__storageOverviewData = data;
+  };
+  const webFallback = async ()=>{
+    let webQuota = null;
+    try{
+      if(navigator.storage && navigator.storage.estimate){
+        const est = await navigator.storage.estimate();
+        const quota = Number(est.quota) || 0, usage = Number(est.usage) || 0;
+        if(quota > 0) webQuota = { quota, usage };
+      }
+    }catch(e){}
+    finish(null, { source:'web', webQuota });
+  };
+  if(window.__storageOverviewTimer){ clearTimeout(window.__storageOverviewTimer); window.__storageOverviewTimer = 0; }
+  try{
+    if(window.AndroidBridge && typeof AndroidBridge.requestStorageBreakdown === 'function'){
+      window.onStorageBreakdown = (raw)=>{
+        if(window.__storageOverviewTimer){ clearTimeout(window.__storageOverviewTimer); window.__storageOverviewTimer = 0; }
+        finish(raw, {});
+      };
+      window.__storageOverviewTimer = setTimeout(()=>{
+        window.__storageOverviewTimer = 0;
+        if(seq === window.__storageOverviewSeq) webFallback();
+      }, 45000);
+      try{ AndroidBridge.requestStorageBreakdown(); }
+      catch(e){
+        if(window.__storageOverviewTimer){ clearTimeout(window.__storageOverviewTimer); window.__storageOverviewTimer = 0; }
+        webFallback();
+      }
+      return;
+    }
+    if(window.AndroidBridge && typeof AndroidBridge.getStorageBreakdown === 'function'){
+      let raw = '';
+      try{ raw = AndroidBridge.getStorageBreakdown(); }catch(e){ raw = ''; }
+      if(raw){ finish(raw, {}); return; }
+    }
+  }catch(e){ log.warn('原生存储统计失败: ' + (e.message || e)); }
+  webFallback();
+}
+$('#storageOverviewRefresh') && ($('#storageOverviewRefresh').onclick = ()=>renderStorageOverview(true));
 
 /* =========================================================
    敏感输入过滤（导入 JSON 时清洗）
@@ -12787,6 +13041,7 @@ function switchSettingsTab(tab){
       loadDietUI(); renderCookHistory(); renderProfiles(); loadWebdavUI();
       loadPrefsUI(); updateBackupInfo(); renderDiag(); checkStorageHealth();
       updateVideoDirInfo(); updateMemoDirInfo(); updateBookDirInfo();
+      renderStorageOverview();
       renderSnapshotInfo(); refreshBuildInfo();
     }catch(e){ log.error('刷新数据设置失败: ' + (e.message||e)); }
   }
@@ -12982,6 +13237,20 @@ $('#toolMemClean').onclick = async ()=>{
    English (Beta) language layer
    ========================================================= */
 const EN = {
+  '存储容量总览':'Storage overview',
+  '刷新统计':'Refresh',
+  '按数据类型分别显示总占用容量；业务数据为本地数据库大小，图片/视频/文档等为磁盘实际文件大小。':'Shows total size by data type. App data is the local database size; media sizes are actual files on disk.',
+  '正在统计…':'Calculating…',
+  '业务数据（菜品/库存/备忘等）':'App data (dishes / pantry / memos)',
+  '图片（菜品/日记/成果墙）':'Images (dishes / diary / wall)',
+  '视频':'Video',
+  '书籍 / PDF':'Books / PDF',
+  '备忘录文件':'Memo files',
+  '音乐 / 音频':'Music / Audio',
+  '字体':'Fonts',
+  '文档':'Documents',
+  '迁移回退文件':'Migrated fallback files',
+  '其他文件':'Other files',
   '菜单':'Menu',
   'MENU · 使用前必读':'MENU · PLEASE READ',
   '使用守则与隐私声明':'Terms of Use & Privacy',
@@ -13255,7 +13524,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.125';
+const APP_VERSION_FALLBACK = '3.126';
 
 function getAppVersionKey(){
   let version = '';
@@ -13266,6 +13535,13 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.126', date:'2026-12-19', requireReConsent:false, summary:[
+    '新增「存储容量总览」：数据设置页顶部按类别显示各部分总占用容量——业务数据（菜品/库存/备忘/历史等本地数据库）、图片、视频、书籍/PDF、备忘录文件、音乐/音频、字体、文档、迁移回退文件及已选择的自定义文件夹',
+    '总览同时显示应用数据合计与文件数量、设备已用/总容量/可用空间/已用百分比与进度条；接近或超过 90% 变红提醒；桌面端与 Android 端扫描真实磁盘目录，浏览器环境自动回退为业务数据与记录计数',
+    'Android 新增后台异步统计 requestStorageBreakdown（不阻塞界面；同时统计应用媒体目录、默认备忘目录和已选择的自定义 SAF 文件夹，最多 20 万文件并标记截断）；Windows 桌面端新增 get-storage-breakdown 桥接，扫描媒体/备忘/自定义文件夹',
+    '支持手动刷新统计与重新打开数据设置页自动刷新；中英文界面同步；新增存储总览回归测试',
+    '版本号 3.126（Android versionCode 143 / 桌面 3.126.0）'
+  ]},
   { version:'3.125', date:'2026-12-19', requireReConsent:false, summary:[
     '100GB 级大容量支持：迁移打包/恢复上限提升到单文件 100GB、总量 120GB、50000 个文件，并完整支持 ZIP64（>4GB 单文件与 >4GB 压缩包），100GB 视频/文档库也能完整打包与恢复',
     '迁移稳定性：电脑端改为边读边校验、直接按目标位置原子写入（不再把整个压缩包解到临时目录），手机端改为随机读取中央目录 + 4MB 分块流式恢复，全程不整文件进内存、不额外占用一份 100GB 临时空间',
@@ -15145,12 +15421,12 @@ function ensureTermsConsent(){
 })();
 
 </script>
-<script src="/js/menu-modules.js?v=3.125"></script>
-<script src="/js/menu-v3114.js?v=3.125"></script>
-<script src="/js/api-center.js?v=3.125"></script>
-<script src="/js/kitchen-v4.js?v=3.125"></script>
-<script src="/js/focus-v4.js?v=3.125"></script>
-<script src="/js/ocr-import.js?v=3.125"></script>
+<script src="/js/menu-modules.js?v=3.126"></script>
+<script src="/js/menu-v3114.js?v=3.126"></script>
+<script src="/js/api-center.js?v=3.126"></script>
+<script src="/js/kitchen-v4.js?v=3.126"></script>
+<script src="/js/focus-v4.js?v=3.126"></script>
+<script src="/js/ocr-import.js?v=3.126"></script>
 <script>
 (function(){
   window.__openMovedTool=function(id){

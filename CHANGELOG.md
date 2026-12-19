@@ -1,4 +1,16 @@
-﻿# 更新记录
+# 更新记录
+
+## v3.126 — 2026-12-19
+
+### 存储容量总览
+- 设置 → 数据页顶部新增「存储容量总览」卡片：按数据类型分别显示总占用容量——业务数据（菜品/库存/备忘/历史等本地数据库）、图片（菜品/日记/成果墙）、视频、书籍 / PDF、备忘录文件、音乐 / 音频、字体、文档、迁移回退文件、其他文件，以及备份/导出/视频/图片/备忘/下载/书籍/音乐/字体/身体/恢复等已选择的自定义文件夹。
+- 总览头部显示应用数据合计（含文件数量）与设备已用 / 总容量 / 可用空间 / 已用百分比和进度条；≥80% 变黄、≥90% 变红。截断时提示实际占用可能更大。
+- Windows 桌面端：`desktop/main.js` 新增 `storageBreakdownInfo()`（扫描媒体目录、默认备忘目录、已选择的自定义文件夹，按路径/扩展名归类，路径去重并跳过已被媒体目录覆盖的子目录，最多 20 万文件）；`preload.js` 暴露 `AndroidBridge.getStorageBreakdown()`，同步走 `get-storage-breakdown` IPC；容量取自 `fs.statfsSync`。
+- Android 端：`MainActivity` 新增 `AndroidBridge.requestStorageBreakdown()` 后台线程扫描（`onStorageBreakdown` 回调），统计应用媒体目录、默认备忘目录和已选 SAF 自定义文件夹（递归深度 ≤8、`seen` 防环、最多 20 万文件，容量取自 `StatFs`），不阻塞界面；45 秒超时或桥接不可用时回退浏览器统计。
+- 浏览器 / 无原生环境回退：业务数据按 `compactStateForStorage(state)` 的 UTF-8 JSON 字节数计算，媒体类别显示记录/文件数并标「未统计」，同时用 `navigator.storage.estimate()` 显示浏览器配额；45 秒超时回退。
+- 支持「刷新统计」按钮与每次切换到数据设置页时自动刷新；并发刷新用 `__storageOverviewSeq` 防乱序覆盖。中英文词条同步。
+- 测试：新增 `tests/sim-device/storage-overview-3126.mjs`（分类归一化/合并、容量与百分比、排序、原生同步/异步桥、刷新与危险阈值、Web 回退、移动端无溢出）与 `tests/desktop-storage-overview-test.mjs`（真实临时目录扫描、去重、跳过媒体内子目录、总字节精确匹配）。
+- 版本：Android v3.126（versionCode 143）；桌面版 3.126.0。数据格式兼容，签名证书不变，可直接覆盖升级。
 
 ## v3.125 — 2026-12-19
 

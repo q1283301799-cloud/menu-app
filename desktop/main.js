@@ -12,8 +12,8 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { spawnSync } = require('child_process');
 
-const APP_VERSION = '3.125';
-const VERSION_CODE = '142';
+const APP_VERSION = '3.126';
+const VERSION_CODE = '143';
 const APP_ID = 'com.dsh.menu.desktop';
 
 let localOrigin = '';
@@ -258,6 +258,80 @@ function videoStorageInfo() {
   let free = 0, total = 0;
   try { const st = fs.statfsSync(dir); free = Number(st.bavail) * Number(st.bsize); total = Number(st.blocks) * Number(st.bsize); } catch (_) { }
   return { ok: true, free, total, dir };
+}
+
+const DESKTOP_STORAGE_FOLDER_KINDS = ['backup','export','video','image','memo','download','books','music','font','body','restore'];
+function classifyDesktopStorageRel(rel) {
+  const r = String(rel || '').replace(/\\/g, '/').toLowerCase();
+  if (r.startsWith('images/')) return 'images';
+  if (r.startsWith('videos/')) return 'videos';
+  if (r.startsWith('pdfbooks/')) return 'books';
+  if (r.startsWith('fonts/')) return 'fonts';
+  if (r.startsWith('imported-music/')) return 'audio';
+  if (r.startsWith('migrated-folders/')) return 'migrated';
+  const ext = path.extname(r);
+  if (['.jpg','.jpeg','.png','.webp','.gif','.bmp','.avif','.svg','.heic'].includes(ext)) return 'images';
+  if (['.mp4','.mov','.mkv','.avi','.webm','.m4v','.3gp','.ts','.flv'].includes(ext)) return 'videos';
+  if (['.mp3','.wav','.flac','.aac','.ogg','.m4a','.opus','.wma'].includes(ext)) return 'audio';
+  if (['.ttf','.otf','.woff','.woff2'].includes(ext)) return 'fonts';
+  if (['.pdf','.epub','.mobi','.azw3'].includes(ext)) return 'books';
+  if (['.doc','.docx','.xls','.xlsx','.ppt','.pptx','.txt','.md','.csv','.json','.rtf','.odt'].includes(ext)) return 'documents';
+  return 'other';
+}
+function scanDesktopStorageDir(rootDir, buckets, budget, fixedKey) {
+  const walk = (dir, relPrefix, depth) => {
+    if (budget.left <= 0) { budget.truncated = true; return; }
+    if (depth > 24) return;
+    let entries;
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (_) { return; }
+    for (const ent of entries) {
+      if (budget.left <= 0) { budget.truncated = true; return; }
+      const full = path.join(dir, ent.name);
+      const rel = relPrefix ? relPrefix + '/' + ent.name : ent.name;
+      if (ent.isDirectory()) { walk(full, rel, depth + 1); continue; }
+      if (!ent.isFile()) continue;
+      let size = 0;
+      try { size = Number(fs.statSync(full).size) || 0; } catch (_) { size = 0; }
+      budget.left--;
+      const key = fixedKey || classifyDesktopStorageRel(rel);
+      let b = buckets.get(key);
+      if (!b) { b = { key, files: 0, bytes: 0 }; buckets.set(key, b); }
+      b.files++;
+      b.bytes += Math.max(0, size);
+    }
+  };
+  walk(rootDir, '', 0);
+}
+function storageBreakdownInfo() {
+  const buckets = new Map();
+  const budget = { left: 200000, truncated: false };
+  const media = path.resolve(mediaRoot());
+  const memos = path.resolve(memosDefaultDir());
+  try { if (fs.existsSync(media)) scanDesktopStorageDir(media, buckets, budget, null); } catch (_) { }
+  try { if (fs.existsSync(memos)) scanDesktopStorageDir(memos, buckets, budget, 'memos'); } catch (_) { }
+  const seen = new Set([media, memos]);
+  const folders = (desktopState && desktopState.folders) || {};
+  for (const kind of DESKTOP_STORAGE_FOLDER_KINDS) {
+    const raw = folders[kind];
+    if (!raw) continue;
+    let resolved;
+    try { resolved = path.resolve(String(raw)); } catch (_) { continue; }
+    if (seen.has(resolved)) continue;
+    if (isInside(resolved, media) || isInside(resolved, memos) || isInside(media, resolved) || isInside(memos, resolved)) continue;
+    let st;
+    try { st = fs.statSync(resolved); } catch (_) { continue; }
+    if (!st.isDirectory()) continue;
+    seen.add(resolved);
+    try { scanDesktopStorageDir(resolved, buckets, budget, 'folder:' + kind); } catch (_) { }
+  }
+  let total = 0, free = 0;
+  try {
+    const st = fs.statfsSync(userDataDir());
+    total = Number(st.blocks) * Number(st.bsize);
+    free = Number(st.bavail) * Number(st.bsize);
+  } catch (_) { }
+  const categories = Array.from(buckets.values()).filter(c => c.files > 0);
+  return { ok: true, source: 'desktop', total, free, truncated: !!budget.truncated, categories };
 }
 function hardwareInfo() {
   const cpus = os.cpus() || [];
@@ -1468,6 +1542,7 @@ function handleSync(action, args) {
     }
     case 'get-memory-info': return JSON.stringify(memoryInfo());
     case 'get-video-storage-info': return JSON.stringify(videoStorageInfo());
+    case 'get-storage-breakdown': return JSON.stringify(storageBreakdownInfo());
     case 'get-hardware-info': return JSON.stringify(hardwareInfo());
     case 'get-locale-state': return JSON.stringify(localeState());
     case 'set-app-locale': {
@@ -1736,7 +1811,7 @@ function registerIpc() {
       else if (actionStr === 'save-file' || actionStr === 'save-file-ex') event.returnValue = '__ERROR__:' + (e.message || String(e));
       else if (actionStr === 'webdav-upload') event.returnValue = JSON.stringify({ ok: false, status: 0, message: e.message || String(e) });
       else if (actionStr === 'webdav-download') event.returnValue = JSON.stringify({ ok: false, status: 0, message: e.message || String(e), data: '' });
-      else if (actionStr === 'get-memory-info' || actionStr === 'get-video-storage-info' || actionStr === 'get-hardware-info' || actionStr === 'get-locale-state') event.returnValue = '{}';
+      else if (actionStr === 'get-memory-info' || actionStr === 'get-video-storage-info' || actionStr === 'get-storage-breakdown' || actionStr === 'get-hardware-info' || actionStr === 'get-locale-state') event.returnValue = '{}';
       else event.returnValue = '';
     }
   });

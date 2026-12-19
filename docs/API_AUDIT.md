@@ -209,3 +209,9 @@
 - 原生桥：Android `MainActivity.saveWallPhoto/saveDiaryPhoto` 写入 `images/` 前缀 `wall_`/`diary_` 并 `notifyJs("onNativeWallPhoto"/"onNativeDiaryPhoto", url)`；桌面 `main.js` 新增 `saveNativePhotoDataUrl` 与 `save-wall-photo`/`save-diary-photo` case，`preload.js` 暴露 `saveWallPhoto/saveDiaryPhoto`。
 - 数据/同步：`DEF`、`migrateAndValidate()`、`buildBackupData()`、`applyFullBackup()`、`backupMediaRefs`（`图片/日记`、`图片/成果墙`）、`normalizeMediaStateUrls()`、配额精简、`renderDataSafety()` 均覆盖 `diary`/`wallImages`；`SYNC_ENTITIES` 与 `mergeSyncPackage` 合并列表加入 `diary`、`wallImages`。
 - 测试：新增 `tests/sim-device/v3113-features.mjs` 26 项并接入 `run-headless-tests.mjs`（全套无头 160+10+... 通过，运行时异常 0）。
+
+## v3.126 新增接口（存储容量总览）
+
+- AndroidBridge：`requestStorageBreakdown()`（无参；异步回调 JS `window.onStorageBreakdown(json)`，json 为 `{ok,source:"android",total,free,truncated,categories:[{key,files,bytes}]}`，仅 Android 提供）。
+- 桌面桥：`getStorageBreakdown()`（同步返回 JSON 字符串，`source:"desktop"`，桌面端及 Android 均实现；桌面 `preload.js` 映射 `get-storage-breakdown` sync IPC）。
+
