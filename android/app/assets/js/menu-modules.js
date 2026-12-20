@@ -816,7 +816,11 @@
   }
   function renderDataSafety(){
     const el=$('#dataSafetyInfo'); if(!el) return; ensureLifecycle();
-    const images=(state.dishes||[]).reduce((n,d)=>n+((d.images||[]).length),0);
+    const images=(state.dishes||[]).reduce((n,d)=>{
+      const imgs=d.images||[]; const seen=new Set(imgs);
+      const stepImgs=(d.stepImages||[]).filter(u=>u && !seen.has(u));
+      return n+imgs.length+stepImgs.length;
+    },0);
     const diaryPhotos=(state.diary||[]).reduce((n,d)=>n+((d.photos||[]).length),0);
     const wall=(state.wallImages||[]).length;
     el.textContent='日记 '+state.diary.length+' 篇（照片 '+diaryPhotos+' 张） · 成果墙上传 '+wall+' 张 · 菜品图片 '+images+' 张 · 剩菜 '+state.leftovers.length+' 条。媒体文件保存在本机图片目录；完整备份会打包本地照片原图，立即备份/自动快照不含原图。';
@@ -1075,6 +1079,7 @@
     });
     (state.diary || []).forEach(d=>(d.photos || []).forEach((u, i)=>push({ id:d.id, url:u, name:(d.title || d.dishName || '烹饪') + ' 成品 ' + (i + 1), type:'diary', caption:d.content || '', date:d.date || '', dishId:d.dishId || '', dishName:d.dishName || '' })));
     (state.dishes || []).forEach(d=>(d.images || []).forEach((u, i)=>push({ id:d.id, url:u, name:(d.name || '菜品') + ' 图片 ' + (i + 1), type:'dish', caption:'', date:'', dishId:d.id, dishName:d.name || '' })));
+    (state.dishes || []).forEach(d=>(d.stepImages || []).forEach((u, i)=>{ if(u) push({ id:d.id, url:u, name:(d.name || '菜品') + ' 步骤 ' + (i + 1) + ' 配图', type:'dish', caption:'', date:'', dishId:d.id, dishName:d.name || '' }); }));
     return out;
   }
   function updateWallDirInfo(){

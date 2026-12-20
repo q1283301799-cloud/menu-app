@@ -1,5 +1,16 @@
 # 更新记录
 
+## v3.128 — 2026-12-20
+
+### 菜品步骤配图（图文教程逐步配图）
+- **编辑/新增菜品**：填写「图文教程 / 步骤」后，下方按步骤列出每一行（序号 + 步骤文本 + 当前配图缩略图），每步可单独「添加图片 / 更换图片 / 移除」，最多 30 步。原生端（Android / Windows 桌面）走现有 `AndroidBridge.pickImage()`，选图回调通过 `pendingStepImageIndex` 写入对应步骤；浏览器端用独立隐藏文件输入并压缩。顶部的「菜品图片 / 图文教程」上传器保持不变：第一张封面、其余作为教程图，步骤未单独配图或移除专属图后自动按原顺序回退展示（完全兼容旧菜谱）。
+- **数据模型**：新增 `dish.stepImages` 字符串数组，与解析后的步骤序号对齐（空字符串表示该步未单独配图）；保存时按当前步骤数对齐并去除尾部空值；`validateDish` 只保留 `data:image/` 与 `http(s)` 地址、截断到 30 项并去掉尾部空值。
+- **展示**：菜品详情页把做法步骤逐条渲染（序号、文本、可选配图，点击看原图），不再用整段 `<pre>`；未用于步骤的顶部教程图单独列在「更多图文教程」；做饭模式原本已有 `#cookStepImage`，通过 `parseCookSteps` 优先取该步专属图、缺省回退教程图；空步骤判断兼容仅有 `stepImages` 的情况。
+- **数据安全与清理**：编辑保存时对比旧菜品的 `images / stepImages / video`，由 `cleanupDishMedia` 统一删除不再被任何菜品（含步骤图）引用的旧文件；替换/移除刚选但未保存的步骤图会立即回收；取消编辑会回收本次新选且未被引用的步骤图；顶部删图/改名/移动会同步更新步骤区预览，`replaceImageUrl` 同步映射 `stepImages`。
+- **备份/恢复/同步/统计**：`backupMediaRefs` 增加 `module: 'dish-step'`（原图纳入完整备份）；`normalizeMediaStateUrls` 归一化 `stepImages` 本机地址；`summarizeStateStorageCounts` 与 `menu-modules.js` 的图片计数、图片库候选、`applyDishBundle` 合并、文本导入创建均兼容步骤图；旧 dataURL 步骤图复用 `AndroidBridge.importImageData(dishId, 1000 + index, data)` 与原回调 `onNativeImageMigrated`（index ≥ 1000 视为步骤图）迁移到本机文件。
+- **测试**：新增 `tests/sim-device/dish-step-images-3128.mjs`（32 项）：解析与回退、`validateDish` 清洗、逐步添加/替换/移除、顶部教程图回退、保存持久化、编辑回收、取消回收、详情页、做饭模式、旧菜谱兼容、备份引用、删除清理、存储统计、URL 归一化、旧 dataURL 迁移回调与重载持久化。`tests/run-headless-tests.mjs` 已纳入。
+- 版本：Android v3.128（versionCode 145）；桌面版 3.128.0。数据格式与签名证书兼容，可直接覆盖升级。
+
 ## v3.127 — 2026-12-20
 
 ### 存储容量统计：正确性、异步与去重

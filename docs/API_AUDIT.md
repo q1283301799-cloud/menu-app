@@ -223,3 +223,13 @@
 - 桌面端新增 `atomicWriteFileSync(filePath, data, encoding)`：同目录临时文件 + `fsync` + `rename` 原子替换；用于桌面状态、备忘、导入媒体/照片、备份导出与迁移恢复。
 - 扫描去重口径：桌面端 `desktopStorageScanPlan()`（媒体 → 默认备忘 → 自定义文件夹按 `DESKTOP_STORAGE_FOLDER_KINDS` 顺序；已被包含的目录跳过，父目录排除已接受子目录）；Android 端跨 SAF 文件夹共享 `scannedDirs` / `countedDocs`（键为 `authority|documentId`）。
 
+## v3.128 新增/变更接口（菜品步骤配图）
+
+- 数据字段：`dish.stepImages: string[]`，与 `parseTutorialStepTexts(d.steps)` 解析出的步骤序号对齐；空字符串表示该步未单独配图。`validateDish()` 允许 `data:image/` 与 `http(s)://`，最多 30 项，去除尾部空值；旧菜谱无此字段时按 `images.slice(1)` 顺序回退。
+- 解析：新增 `parseTutorialStepTexts(raw)`（按换行与 `1.` / `1、` / `1)` 编号拆分步骤文本）；`parseCookSteps(d)` 改为每步 `image = stepImages[i] || images.slice(1)[i] || ''`，供详情、做饭/专注模式与厨房模块共用。
+- 原生桥复用（无新增原生方法）：
+  - 步骤选图仍调用 `AndroidBridge.pickImage()`，回调 `window.onNativeImagePicked(name, url, size)` 在 `pendingStepImageIndex >= 0` 且编辑弹窗存在时写入 `tempStepImages[idx]`，否则维持原顶部图片上传逻辑。
+  - 旧 dataURL 步骤图迁移复用 `AndroidBridge.importImageData(dishId, 1000 + index, dataUrl)`；`window.onNativeImageMigrated(dishId, index, url, name, size)` 收到 `index >= 1000` 时更新 `dish.stepImages[index - 1000]`。
+- 备份/恢复：`backupMediaRefs()` 新增 `module: 'dish-step'`、`originalFolder: '图片/菜品步骤'`；`normalizeMediaStateUrls()` 同时修正 `dish.stepImages` 本机媒体地址；`applyDishBundle` 合并时补齐缺失的 `stepImages`；`summarizeStateStorageCounts()` 与 `menu-modules.js` 的图片计数/图片库候选纳入步骤配图（同菜品内已出现在 `images` 的不重复计数）。
+- 清理：`cleanupDishMedia(dish, remainingDishes)` 的引用集合与删除遍历同时包含 `images` 与 `stepImages`（跨菜品引用保护）；顶部上传器删图检查步骤图引用；`replaceImageUrl()` 同步映射 `stepImages`、`tempStepImages` 与 `originalStepImages`。
+

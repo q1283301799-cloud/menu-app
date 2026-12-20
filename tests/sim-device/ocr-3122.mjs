@@ -65,7 +65,7 @@ await ev(`(()=>{
 
 /* ---------- 0. boot ---------- */
 const boot = await ev(`({ ocr: !!window.MenuOcr, ver: window.MenuOcr && window.MenuOcr.version, card: !!document.querySelector('#ocrImportCard'), pick: !!document.querySelector('#ocrPickBtn'), pasteBtn: !!document.querySelector('#ocrPasteFallbackBtn'), tag: (document.querySelector('#ocrEngineTag')||{}).textContent || '', engine: MenuOcr.detectEngine() })`);
-ok('OCR module + card injected, local bridge detected', boot.ocr && boot.ver === '3.127' && boot.card && boot.pick && boot.pasteBtn && boot.engine === 'local_bridge' && /本地/.test(boot.tag), JSON.stringify(boot));
+ok('OCR module + card injected, local bridge detected', boot.ocr && boot.ver === '3.128' && boot.card && boot.pick && boot.pasteBtn && boot.engine === 'local_bridge' && /本地/.test(boot.tag), JSON.stringify(boot));
 
 /* ---------- 1. OCR-02: draft only, cancel clears ---------- */
 const r1 = await ev(`(async()=>{ window.__v3123.ocrImpl = window.__ocrTest.sample; state.dishes=[]; MenuOcr.clearDraft();

@@ -807,7 +807,7 @@
     const url = /^https?:\/\//i.test(String(item.url || item.sourceUrl || '')) ? String(item.url || item.sourceUrl).slice(0,2000) : '';
     return {
       id: uidLocal(), name, cat: String(item.cat || item['分类'] || '未分类').trim().slice(0,20) || '未分类',
-      tags: tags.length ? tags : ['导入'], images: [], url, steps,
+      tags: tags.length ? tags : ['导入'], images: [], stepImages: [], url, steps,
       ingredients, video:null, favorite:!!item.favorite,
       cookMinutes: Math.max(0, Number(item.cookMinutes || item.time || 0) || 0),
       difficulty: ['easy','medium','hard'].includes(item.difficulty) ? item.difficulty : 'easy',
