@@ -6425,6 +6425,13 @@ $('#imgFieldSave').onclick = ()=>{
   log.info((isRename ? '图片重命名: ' : '图片移动: ') + result.path);
 };
 window.onNativeImagePicked = function(name, url, size){
+  // v3.131: 成果墙/日记在 Android 上复用原生 SAF 选图（不经过 WebView 文件选择器），
+  // 由 menu-modules 注册专用接收器；这里必须优先分流，不能因没有 #upBox 就把刚保存的图片删掉。
+  if(typeof window.__nativeImagePickSink === 'function'){
+    try{ window.__nativeImagePickSink(name || '', url || '', size); }
+    catch(e){ try{ log.warn('原生图片回调处理失败: ' + (e && e.message || e)); }catch(_){} }
+    return;
+  }
   if(!$('#upBox')){
     safeDeleteImage(url);
     return;
@@ -13793,7 +13800,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.130';
+const APP_VERSION_FALLBACK = '3.131';
 
 function getAppVersionKey(){
   let version = '';
@@ -13804,6 +13811,12 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.131', date:'2026-12-20', requireReConsent:false, summary:[
+    '修复 Android 手机端「菜品成果墙」上传入口无法正常启用的问题：成果墙上传按钮此前仍依赖 WebView 隐藏 file input，现在在 Android 上改走原生 AndroidBridge.pickImage()（SAF ACTION_OPEN_DOCUMENT 系统图片选择器，支持单选/多选），桌面版与浏览器保持原上传路径不变',
+    '原生选图补齐结果回调：取消选图、未返回图片、启动选择器失败或个别图片保存失败都会回调前端恢复按钮并给出明确提示；图片复制改为先写 .part 临时文件再原子改名，中断不会留下半截文件',
+    '选图完成后图片立即逐张进入成果墙并保存状态，重启应用仍保留；做菜日记「添加照片」在 Android 上同步接入原生选图，最多 9 张限制、取消与失败提示一致',
+    '新增 Android 成果墙/日记原生选图前端链路回归测试（9 项：原生桥调用、多选逐张渲染、完成复位、取消、失败提示、启动抛错、连续 10 次上传、日记选图）；版本号 3.131（Android versionCode 148 / 桌面 3.131.0）'
+  ]},
   { version:'3.130', date:'2026-12-20', requireReConsent:false, summary:[
     '桌面端存储容量扫描优化：异步扫描不再对每个文件调用同步 fs.statSync，改为每 64 个一批异步 fs.promises.stat 并发读取，扫描大量媒体文件时不阻塞主进程/界面；扩展名分类改为预计算 Map，减少 20 万文件扫描的重复查找',
     '成果墙/日记照片保存失败立即返回：桌面桥或磁盘写入返回失败对象/抛错时立刻结束并提示重试，不再白等 15 秒超时，也不会让下一次上传被误忽略',
@@ -15715,12 +15728,12 @@ function ensureTermsConsent(){
 })();
 
 </script>
-<script src="/js/menu-modules.js?v=3.130"></script>
-<script src="/js/menu-v3114.js?v=3.130"></script>
-<script src="/js/api-center.js?v=3.130"></script>
-<script src="/js/kitchen-v4.js?v=3.130"></script>
-<script src="/js/focus-v4.js?v=3.130"></script>
-<script src="/js/ocr-import.js?v=3.130"></script>
+<script src="/js/menu-modules.js?v=3.131"></script>
+<script src="/js/menu-v3114.js?v=3.131"></script>
+<script src="/js/api-center.js?v=3.131"></script>
+<script src="/js/kitchen-v4.js?v=3.131"></script>
+<script src="/js/focus-v4.js?v=3.131"></script>
+<script src="/js/ocr-import.js?v=3.131"></script>
 <script>
 (function(){
   window.__openMovedTool=function(id){

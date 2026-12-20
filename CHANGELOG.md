@@ -1,5 +1,15 @@
 # 更新记录
 
+## v3.131 — 2026-12-20
+
+### 修复：Android 端菜品成果墙上传入口无法启用
+- **根因**：Android 成果墙的「＋ 上传菜品成果」按钮此前只会触发隐藏的 `<input type="file">.click()`，依赖 WebView 的 `onShowFileChooser` 回调；项目里已经为菜品编辑/步骤配图实现了原生 `AndroidBridge.pickImage()`（SAF `ACTION_OPEN_DOCUMENT` + 复制到应用私有目录 + 回调前端），但成果墙和日记没有接入，导致部分机型点击后无法正常拉起系统图片选择器，看起来“上传入口没反应”。
+- **Android 前端**：`menu-modules.js` 在 `window.AndroidBridge && AndroidBridge.isDesktop !== true && typeof AndroidBridge.pickImage === 'function'` 时，让 `#wallUploadBtn` 与日记 `#diaryAddPhoto` 调用原生选图；桌面版、浏览器继续使用原有隐藏文件输入/桌面桥，不影响 v3.129/v3.130 已有上传路径。`index.html` 的 `window.onNativeImagePicked` 增加全局接收器分流，避免成果墙没有 `#upBox` 时把刚导入的图片误删。
+- **多选与状态**：原生回调逐张触发时立即写入 `state.wallImages`、保存状态并渲染成果墙（筛选自动切到“我上传的”），日记逐张加入草稿并限制最多 9 张；新增 `window.onNativeImagePickDone(ok, fail, errorMsg)` 统一恢复按钮文字/可用状态并提示“已加入成果墙 N 张”或明确失败原因，取消选择不报错、不新增图片。
+- **Android 原生（MainActivity.java）**：`pickImageInternal()` 在没有 `ACTION_OPEN_DOCUMENT` 处理器的设备上回退 `ACTION_GET_CONTENT + image/* + EXTRA_ALLOW_MULTIPLE`，全部失败时提示并回传 `onNativeImagePickDone(0,1,原因)`；`REQ_IMAGE` 取消/空结果回调 `cancelled`；`importPickedImages()` 先写 `.part` 临时文件再原子改名，逐张统计成功/失败数量并把最后错误信息回传前端，同时保留每张成功的 `onNativeImagePicked(name,url,size)` 兼容既有菜品/步骤配图流程。
+- **测试**：新增 `tests/sim-device/android-wall-upload-3131.mjs`（9 项：Android 点击调 `AndroidBridge.pickImage` 且不触发隐藏 file input、多图逐张入库并立即渲染、完成回调恢复按钮与数量提示、取消不报错、保存失败显示明确原因、启动抛错恢复、连续 10 次上传不失效、日记原生添加照片、无运行时异常）。**以上为无头模拟 AndroidBridge 的前端链路测试，不是 Android 真机验收**；真机 8 项（相机/相册打开、单张、多选、取消、大图、重启保留、连续 10 次、Android 7/10/13+）仍需在真机执行。
+- 版本：Android v3.131（versionCode 148）；桌面版 3.131.0。数据格式与签名证书兼容，可直接覆盖升级。
+
 ## v3.130 — 2026-12-20
 
 ### 大容量扫描与交互稳定性优化

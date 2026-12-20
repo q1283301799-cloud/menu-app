@@ -243,3 +243,9 @@
 - `scanDesktopStorageDirAsync` 改用 64 文件一批的 `fs.promises.stat` 异步读取大小，并预计算扩展名分类 Map；不再每文件 `fs.statSync`。
 - 前端 `saveWallPhotoData/saveDiaryPhotoData` 检查异步桥返回值并在失败时立即结束；成果墙/日记搜索输入 80ms 防抖。
 - 回归：`desktop-storage-overview-test.mjs` 25 项、新增 `wall-optimize-3130.mjs`。
+
+## v3.131 (2026-12-20)
+- Android 成果墙 `#wallUploadBtn` 与日记 `#diaryAddPhoto` 在原生 Android 环境改走 `AndroidBridge.pickImage()`（SAF `ACTION_OPEN_DOCUMENT`，支持多选），不再依赖 WebView 隐藏 `<input type="file">.click()`；桌面/浏览器保持原路径。
+- `window.onNativeImagePicked` 优先分流到 `window.__nativeImagePickSink`，避免成果墙无 `#upBox` 时误删刚导入图片；新增 `window.onNativeImagePickDone(ok, fail, errorMsg)` 统一复位按钮并提示结果/失败原因。
+- 原生 `pickImageInternal()` 增加 `ACTION_GET_CONTENT` 回退与启动失败回调；`REQ_IMAGE` 取消/空结果回调 `cancelled`；`importPickedImages()` 改为 `.part` 临时文件原子改名，并逐张统计成功/失败、回传错误信息。
+- 回归：新增 `tests/sim-device/android-wall-upload-3131.mjs`（9 项，无头模拟桥接测试，非真机验收）。

@@ -8,20 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前源码版本：**3.113**（Android versionCode 134；Windows 桌面版 3.113.0）
+> 当前源码版本：**3.131**（Android versionCode 148；Windows 桌面版 3.131.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.113：Android APK + Windows 便携 EXE + 源码包）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.131：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256）
 >
-> v3.113 变更：修复手机端二级面板跳转与调控台无响应；重新加入烹饪日记（照片、评分、搜索筛选、调度草稿）与菜品成果展示墙（上传、自定义文件夹保存、编辑/删除/搜索、聚合日记与菜品图）；数据迁移/备份/WebDAV 同步纳入日记与成果墙；手机导航仍为 10 项 5×2，桌面单行 10 项。
+> v3.131 变更：修复 Android 手机端菜品成果墙「上传入口无法启用」——成果墙与烹饪日记在 Android 上接入原生 `AndroidBridge.pickImage()`（SAF 系统图片选择器，支持单张/多张），补齐取消/失败/完成回调、`.part` 原子写入与明确错误提示；桌面版和浏览器保持原上传路径不变。详见 [CHANGELOG.md](CHANGELOG.md) 与 `docs/PERF-v3.131.md`。
 >
-> v3.113 安装包（GitHub Releases 资产）：
-> - `menu-v3.113-arm64.apk`：8,906,973 字节，SHA-256 `fae0753f9453299b585c923278e959b091e2981b741efcfb4550b6f502b2bd15`
-> - `menu-v3.113-armv7.apk`：8,120,543 字节，SHA-256 `5dfc784ea6538f409c29253df595ebb1abb5b3cf649f0a4d54cbb246eec44158`
-> - `menu-v3.113-universal.apk`：14,330,154 字节，SHA-256 `c1c010e1933606b4cbe78516adc8f3d9b4fbf2f7a3c308d49f022df6fb2c68bf`
-> - `MenuApp-3.113.0-portable-x64.exe`：112,840,108 字节，SHA-256 `f917b76220a0a79b72dd12c354f91f6eec4a801845d4a6741e117b82bd8f93e9`
->
-> 最新安装包与 SHA-256 见 `release/README.md` 与 GitHub Release v3.113。
-> 旧版安装包哈希见 `release/README.md` 与历史 Release。
+> 最新安装包与 SHA-256 见 GitHub Release v3.131；历史版本哈希见历史 Release 与 `release/README.md`。
 >
 > v3.105 arm64 SHA-256：`384c4d9f3ba2a2b37b8c7dc1f3537185e807704d46f4bd4598d868cee13d49d8`
 > v3.104 arm64 SHA-256：`46b2fa3932afebf069726a5ee1f49430d9f2ca020eb526fab974bd645e6ac1e0`

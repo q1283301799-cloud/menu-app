@@ -118,7 +118,8 @@ const scripts = [
   ['storage-overview-3126.mjs', 'v3.126 存储容量总览（分类总量/设备容量/刷新/原生桥/回退）'],
   ['storage-overview-3127.mjs', 'v3.127 存储总览优化（异步扫描/跨文件夹去重/60 秒缓存/UTF-8 字节统计/乱序丢弃）'],
   ['dish-step-images-3128.mjs', 'v3.128 菜品步骤配图（逐步配图/回退教程图/编辑清理/详情与做饭模式/备份统计）'],
-  ['wall-optimize-3130.mjs', 'v3.130 成果墙/日记优化（异步桥失败快返/搜索防抖/筛选即时）']
+  ['wall-optimize-3130.mjs', 'v3.130 成果墙/日记优化（异步桥失败快返/搜索防抖/筛选即时）'],
+  ['android-wall-upload-3131.mjs', 'v3.131 Android 成果墙/日记原生 SAF 选图（多选回调/取消/失败提示/连续上传）']
 ].filter(([script]) => !onlySuites.length || onlySuites.includes(script));
 let failed = null;
 try {

@@ -854,6 +854,35 @@
   }
   let diaryDraftPhotos = [];
   let diaryPhotoWaiter = null, diaryPhotoQueue = Promise.resolve(), diaryPhotoIgnoreUntil = 0;
+  // v3.131: Android 原生 SAF 选图统一调度（成果墙/烹饪日记共用；桌面端仍走既有文件输入/桌面桥）
+  let nativeImagePickJob = null;
+  function nativeImagePickAvailable(){
+    return !!(window.AndroidBridge && AndroidBridge.isDesktop !== true && typeof AndroidBridge.pickImage === 'function');
+  }
+  function beginNativeImagePick(job){
+    if(nativeImagePickJob) return false;
+    nativeImagePickJob = job || {};
+    window.__nativeImagePickSink = function(name, url, size){
+      const cur = nativeImagePickJob;
+      if(!cur) return;
+      if(typeof cur.onPicked === 'function') cur.onPicked(name || '', url || '', size || 0);
+    };
+    try{
+      AndroidBridge.pickImage();
+      return true;
+    }catch(e){
+      nativeImagePickJob = null;
+      window.__nativeImagePickSink = null;
+      if(job && typeof job.onError === 'function') job.onError(e);
+      return false;
+    }
+  }
+  window.onNativeImagePickDone = function(okCount, failCount, errorMsg){
+    const job = nativeImagePickJob;
+    nativeImagePickJob = null;
+    window.__nativeImagePickSink = null;
+    if(job && typeof job.onDone === 'function') job.onDone(Number(okCount) || 0, Number(failCount) || 0, String(errorMsg || ''));
+  };
   window.onNativeDiaryPhoto = function(url){
     if(Date.now() < diaryPhotoIgnoreUntil) return;
     const w = diaryPhotoWaiter; diaryPhotoWaiter = null; if(w) w(url || '');
@@ -926,7 +955,39 @@
       <div class="actions"><button class="btn" id="diaryCancelBtn" type="button">取消</button><button class="btn primary" id="diarySaveBtn" type="button">保存日记</button></div>`);
     renderDiaryEditorPhotos();
     $('#diaryCancelBtn').onclick = closeModal;
-    $('#diaryAddPhoto').onclick = ()=>$('#diaryPhotoFile').click();
+    $('#diaryAddPhoto').onclick = ()=>{
+      // v3.131: Android 端改走原生 SAF 选图（pickImage 支持多选，取消/失败有明确回调），不再依赖 WebView 文件输入
+      if(nativeImagePickAvailable()){
+        if(nativeImagePickJob) return;
+        const btn = $('#diaryAddPhoto'); if(btn){ btn.disabled = true; btn.textContent = '选择图片中…'; }
+        beginNativeImagePick({
+          type: 'diary',
+          onPicked: (name, url)=>{
+            if(!url) return;
+            if(!$('#diaryEditorPhotos')){ if(typeof safeDeleteImage === 'function') safeDeleteImage(url); return; }
+            if(diaryDraftPhotos.length >= 9){
+              toast('每篇日记最多 9 张照片');
+              if(typeof safeDeleteImage === 'function') safeDeleteImage(url);
+              return;
+            }
+            diaryDraftPhotos.push(url);
+            renderDiaryEditorPhotos();
+          },
+          onDone: (ok, fail, err)=>{
+            const b = $('#diaryAddPhoto'); if(b){ b.disabled = false; b.textContent = '＋ 添加照片'; }
+            if($('#diaryEditorPhotos')) renderDiaryEditorPhotos();
+            if(ok > 0) toast('已添加照片 ' + ok + ' 张' + (fail ? '，失败 ' + fail + ' 张' : ''));
+            else if(fail > 0 || (err && err !== 'cancelled' && err !== 'empty')) toast('照片保存失败：' + (err || '请重试'));
+          },
+          onError: (e)=>{
+            const b = $('#diaryAddPhoto'); if(b){ b.disabled = false; b.textContent = '＋ 添加照片'; }
+            toast('无法打开图片选择器：' + ((e && e.message) || e || '未知错误'));
+          }
+        });
+        return;
+      }
+      $('#diaryPhotoFile').click();
+    };
     $('#diaryPhotoFile').onchange = async e=>{
       const files = Array.from(e.target.files || []); e.target.value = '';
       if(!files.length) return;
@@ -1183,7 +1244,58 @@
       save(); renderAchievementWall(); renderDiaryPage(); if(typeof renderImageWall === 'function') renderImageWall(); toast('已删除');
     });
   }
-  $('#wallUploadBtn') && ($('#wallUploadBtn').onclick = ()=>{ const f = $('#wallFile'); if(f) f.click(); });
+  // v3.131: Android 成果墙上传改走原生 SAF 选图（支持单选/多选、取消与失败明确提示），
+  // 修复 WebView 隐藏 file input 点击在部分机型不弹相册、上传入口看起来无反应的问题；桌面/浏览器保持原路径。
+  $('#wallUploadBtn') && ($('#wallUploadBtn').onclick = ()=>{
+    if(nativeImagePickAvailable()){
+      if(nativeImagePickJob) return;
+      const btn = $('#wallUploadBtn'); if(btn){ btn.disabled = true; btn.textContent = '选择图片中…'; }
+      let added = 0, failed = 0;
+      const resetBtn = ()=>{ const b = $('#wallUploadBtn'); if(b){ b.disabled = false; b.textContent = '＋ 上传菜品成果'; } };
+      beginNativeImagePick({
+        type: 'wall',
+        onPicked: (name, url)=>{
+          if(!url) return;
+          try{
+            ensureDiaryState();
+            const item = {
+              id: uidSafe(), url,
+              name: String(name || '菜品成果').replace(/\.[a-z0-9]{2,6}$/i, '').slice(0, 80) || '菜品成果',
+              caption: '', date: today(), dishId: '', dishName: '', createdAt: Date.now()
+            };
+            state.wallImages.push(item);
+            if(state.wallImages.length > 500) state.wallImages = state.wallImages.slice(-500);
+            added++;
+            const filterSel = $('#wallFilter'); if(filterSel) filterSel.value = 'upload';
+            save(); renderAchievementWall(); renderDiaryPage(); if(typeof renderImageWall === 'function') renderImageWall();
+            if(nativeFolders && nativeFolders.image){
+              try{ const p = archiveWallItem(item, true); if(p && typeof p.catch === 'function') p.catch(()=>{}); }catch(e){}
+            }
+          }catch(e){
+            failed++;
+            try{ log.warn('成果墙原生选图入库失败: ' + ((e && e.message) || e)); }catch(_){}
+            if(typeof safeDeleteImage === 'function' && url) safeDeleteImage(url);
+          }
+        },
+        onDone: (ok, fail, err)=>{
+          resetBtn();
+          const total = added || ok;
+          if(total > 0){
+            save(); renderAchievementWall(); renderDiaryPage(); if(typeof renderImageWall === 'function') renderImageWall();
+            toast('已加入成果墙 ' + total + ' 张' + ((fail || failed) ? '，失败 ' + (fail || failed) + ' 张' : (nativeFolders && nativeFolders.image ? '，已另存到自定义文件夹' : '')));
+          }else if(fail > 0 || failed > 0 || (err && err !== 'cancelled' && err !== 'empty')){
+            toast('图片保存失败：' + (err || '请重试'));
+          }
+        },
+        onError: (e)=>{
+          resetBtn();
+          toast('无法打开图片选择器：' + ((e && e.message) || e || '未知错误'));
+        }
+      });
+      return;
+    }
+    const f = $('#wallFile'); if(f) f.click();
+  });
   $('#wallFile') && ($('#wallFile').onchange = async e=>{
     const files = Array.from(e.target.files || []); e.target.value = '';
     if(!files.length) return;

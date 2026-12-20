@@ -597,6 +597,9 @@ public class MainActivity extends Activity {
         if (requestCode == REQ_IMAGE) {
             if (resultCode == RESULT_OK && data != null) {
                 importPickedImages(data);
+            } else {
+                // v3.131: 取消选图也要回调前端结束“选择图片中…”状态
+                notifyJs("onNativeImagePickDone", "0", "0", "cancelled");
             }
             return;
         }
@@ -3972,6 +3975,8 @@ public class MainActivity extends Activity {
        --------------------------------------------------------------- */
 
     private void pickImageInternal() {
+        // v3.131: 优先 SAF ACTION_OPEN_DOCUMENT（支持单选/多选、无需存储权限）；
+        // 个别设备没有 DocumentsUI 时回退 ACTION_GET_CONTENT；都失败则回传明确错误，避免前端停在“选择图片中…”。
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("image/*");
@@ -3979,8 +3984,20 @@ public class MainActivity extends Activity {
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
             startActivityForResult(intent, REQ_IMAGE);
+            return;
         } catch (Exception e) {
-            toast("无法打开图片选择器：" + e.getMessage());
+            try {
+                Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
+                fallback.addCategory(Intent.CATEGORY_OPENABLE);
+                fallback.setType("image/*");
+                fallback.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                fallback.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivityForResult(Intent.createChooser(fallback, "选择图片"), REQ_IMAGE);
+            } catch (Exception e2) {
+                String msg = e2.getMessage() == null ? "未找到可用的相册/文件管理器" : e2.getMessage();
+                toast("无法打开图片选择器：" + msg);
+                notifyJs("onNativeImagePickDone", "0", "1", msg);
+            }
         }
     }
 
@@ -3995,22 +4012,34 @@ public class MainActivity extends Activity {
         } else if (data.getData() != null) {
             uris.add(data.getData());
         }
-        if (uris.isEmpty()) return;
+        if (uris.isEmpty()) {
+            notifyJs("onNativeImagePickDone", "0", "0", "empty");
+            return;
+        }
         new Thread(new Runnable() {
             public void run() {
+                int okCount = 0, failCount = 0;
+                String lastError = "";
+                try {
+                    if (imagesDir != null && !imagesDir.exists()) imagesDir.mkdirs();
+                } catch (Exception ignored) { }
                 for (Uri uri : uris) {
                     InputStream in = null;
                     FileOutputStream out = null;
+                    File part = null;
                     try {
+                        if (imagesDir == null) throw new java.io.IOException("应用图片目录不可用");
                         String display = queryDisplayName(uri);
                         String mime = getContentResolver().getType(uri);
                         String ext = imageExtension(display, mime);
                         String stored = "img_" + System.currentTimeMillis() + "_" +
                                 UUID.randomUUID().toString().substring(0, 6) + ext;
                         File file = new File(imagesDir, stored);
+                        // v3.131: 先写 .part 临时文件再原子改名，复制中断不会留下半张损坏图片
+                        part = new File(imagesDir, stored + ".part");
                         in = getContentResolver().openInputStream(uri);
-                        if (in == null) continue;
-                        out = new FileOutputStream(file);
+                        if (in == null) throw new java.io.IOException("无法读取所选图片");
+                        out = new FileOutputStream(part);
                         byte[] buf = new byte[64 * 1024];
                         int n;
                         long total = 0;
@@ -4018,10 +4047,14 @@ public class MainActivity extends Activity {
                             out.write(buf, 0, n);
                             total += n;
                         }
+                        out.flush();
                         out.close();
                         out = null;
                         in.close();
                         in = null;
+                        if (!part.renameTo(file)) throw new java.io.IOException("图片写入存储失败");
+                        part = null;
+                        okCount++;
                         final String vName = display == null || display.isEmpty() ? stored : display;
                         final String vUrl = mediaUrl("images/" + stored);
                         final String vSize = String.valueOf(total);
@@ -4030,14 +4063,20 @@ public class MainActivity extends Activity {
                                 notifyJs("onNativeImagePicked", vName, vUrl, vSize);
                             }
                         });
-                    } catch (Exception ignored) {
+                    } catch (Throwable e) {
+                        failCount++;
+                        String em = e.getMessage();
+                        lastError = (em == null || em.trim().isEmpty()) ? "图片保存失败" : em;
                     } finally {
-                        try { if (in != null) in.close(); } catch (Exception ignored) { }
                         try { if (out != null) out.close(); } catch (Exception ignored) { }
+                        try { if (in != null) in.close(); } catch (Exception ignored) { }
+                        if (part != null) { try { if (part.exists()) part.delete(); } catch (Exception ignored) { } }
                     }
                 }
+                notifyJsOnUi("onNativeImagePickDone", String.valueOf(okCount), String.valueOf(failCount),
+                        failCount > 0 ? lastError : "");
             }
-        }).start();
+        }, "import-images").start();
     }
 
     private String imageExtension(String name, String mime) {
