@@ -1,5 +1,14 @@
 # 更新记录
 
+## v3.130 — 2026-12-20
+
+### 大容量扫描与交互稳定性优化
+- **桌面端存储容量扫描不再逐文件同步 stat**：`desktop/main.js` 的 `scanDesktopStorageDirAsync()` 此前在每个文件上调用 `fs.statSync()`（同步阻塞主进程），现在改为每 64 个文件一批 `fs.promises.stat()` 并发读取、异步统计大小；文件分类与目录预算/排除/取消逻辑不变，取消时立即停止且不返回部分结果。扩展名分类由逐个遍历 6 个 Set 改为预计算 `DESKTOP_STORAGE_EXT_MAP`（O(1) 查表）。
+- **成果墙/日记照片保存失败快返**：`menu-modules.js` 的 `saveWallPhotoData()` / `saveDiaryPhotoData()` 会检查异步桥返回值（Promise 解析为失败对象 `{ok:false}`、`false`、`null` 或 Promise 拒绝）并立即以空串结束，不再让用户等满 15 秒超时；失败不设置 `wallPhotoIgnoreUntil`，不会误伤紧接着的下一次上传。成功回调路径与 Android 同步桥保持不变。
+- **搜索输入防抖**：成果墙 `#wallSearch` 与日记 `#diarySearch` 输入后 80ms 再整表渲染，连续按键只执行最后一次；筛选下拉、清空/筛选变更仍即时渲染。
+- **测试**：`tests/desktop-storage-overview-test.mjs` 扩至 25 项（新增异步 `fs.promises.stat` 调用断言、同步 `statSync` 调用上限、180 文件分批并发统计精确字节数）；新增 `tests/sim-device/wall-optimize-3130.mjs`（11 项：失败对象/null/Promise 拒绝/同步抛错均在 300ms 内返回空串、成功回调、失败不污染下次上传、成果墙/日记搜索防抖与筛选即时、无运行时异常）。
+- 版本：Android v3.130（versionCode 147）；桌面版 3.130.0。数据格式与签名证书兼容，可直接覆盖升级。
+
 ## v3.129 — 2026-12-20
 
 ### 修复：Windows 桌面端菜品成果墙上传无反应

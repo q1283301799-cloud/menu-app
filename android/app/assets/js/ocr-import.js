@@ -487,7 +487,7 @@
   }
 
   window.MenuOcr = {
-    version: '3.129',
+    version: '3.130',
     handleFile, recognizeDataUrl, doOnlineRequest,
     handleText: (text, lines, engine) => finishRecognition(text, lines || [], engine || 'manual', performance.now()),
     saveDraftToLibrary, clearDraft: clearDraftOnly, getDraft: () => draft,

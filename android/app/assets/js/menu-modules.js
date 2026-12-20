@@ -864,15 +864,21 @@
       const wait = diaryPhotoIgnoreUntil - Date.now();
       if(wait > 0) await new Promise(r=>setTimeout(r, wait + 20));
       return await new Promise(resolve=>{
-        let settled = false;
+        let settled = false, timer = null;
         const finish = (url, timedOut)=>{
-          if(settled) return; settled = true; clearTimeout(timer); diaryPhotoWaiter = null;
+          if(settled) return; settled = true; if(timer) clearTimeout(timer); diaryPhotoWaiter = null;
           if(timedOut){ diaryPhotoIgnoreUntil = Date.now() + 5000; try{ log.warn('日记照片保存超时'); }catch(e){} }
           resolve(url || '');
         };
         diaryPhotoWaiter = (url)=>finish(url, false);
-        try{ AndroidBridge.saveDiaryPhoto(dataUrl); }catch(e){ finish('', false); }
-        const timer = setTimeout(()=>finish('', true), 15000);
+        try{
+          const ret = AndroidBridge.saveDiaryPhoto(dataUrl);
+          // v3.130: 异步桥返回失败对象/抛错时立即结束，不再白等 15 秒超时
+          if(ret && typeof ret.then === 'function') ret.then(res=>{
+            if(res === false || res === null || (res && typeof res === 'object' && res.ok === false)) finish('', false);
+          }, ()=>finish('', false));
+        }catch(e){ finish('', false); }
+        if(!settled) timer = setTimeout(()=>finish('', true), 15000);
       });
     };
     const p = diaryPhotoQueue.then(run, run);
@@ -1039,7 +1045,9 @@
     });
   }
   $('#diaryNew') && ($('#diaryNew').onclick = ()=>openDiaryEditor(null));
-  $('#diarySearch') && ($('#diarySearch').oninput = ()=>renderDiaryPage());
+  // v3.130: 搜索输入防抖 80ms，连续输入不再每次按键都整表重排（筛选下拉立即生效）
+  let diarySearchTimer = null;
+  $('#diarySearch') && ($('#diarySearch').oninput = ()=>{ if(diarySearchTimer) clearTimeout(diarySearchTimer); diarySearchTimer = setTimeout(()=>{ diarySearchTimer = null; renderDiaryPage(); }, 80); });
   $('#diaryFilter') && ($('#diaryFilter').onchange = ()=>renderDiaryPage());
 
   /* ---------------- v3.113 菜品成果展示墙 ---------------- */
@@ -1054,15 +1062,21 @@
       const wait = wallPhotoIgnoreUntil - Date.now();
       if(wait > 0) await new Promise(r=>setTimeout(r, wait + 20));
       return await new Promise(resolve=>{
-        let settled = false;
+        let settled = false, timer = null;
         const finish = (url, timedOut)=>{
-          if(settled) return; settled = true; clearTimeout(timer); wallPhotoWaiter = null;
+          if(settled) return; settled = true; if(timer) clearTimeout(timer); wallPhotoWaiter = null;
           if(timedOut){ wallPhotoIgnoreUntil = Date.now() + 5000; try{ log.warn('成果墙照片保存超时'); }catch(e){} }
           resolve(url || '');
         };
         wallPhotoWaiter = (url)=>finish(url, false);
-        try{ AndroidBridge.saveWallPhoto(dataUrl); }catch(e){ finish('', false); }
-        const timer = setTimeout(()=>finish('', true), 15000);
+        try{
+          const ret = AndroidBridge.saveWallPhoto(dataUrl);
+          // v3.130: 异步桥返回失败对象/抛错时立即结束，不再白等 15 秒超时（桌面桥未知操作、磁盘写入失败等）
+          if(ret && typeof ret.then === 'function') ret.then(res=>{
+            if(res === false || res === null || (res && typeof res === 'object' && res.ok === false)) finish('', false);
+          }, ()=>finish('', false));
+        }catch(e){ finish('', false); }
+        if(!settled) timer = setTimeout(()=>finish('', true), 15000);
       });
     };
     const p = wallPhotoQueue.then(run, run);
@@ -1229,7 +1243,9 @@
     toast('已保存 ' + ok + ' / ' + list.length + ' 张' + (nativeFolders && nativeFolders.image ? '到 ' + nativeFolders.image : ''));
     if(typeof renderAchievementWall === 'function') renderAchievementWall();
   });
-  $('#wallSearch') && ($('#wallSearch').oninput = ()=>renderAchievementWall());
+  // v3.130: 搜索输入防抖 80ms，成果墙/日记大量图片时连续输入不再频繁整块重建 DOM
+  let wallSearchTimer = null;
+  $('#wallSearch') && ($('#wallSearch').oninput = ()=>{ if(wallSearchTimer) clearTimeout(wallSearchTimer); wallSearchTimer = setTimeout(()=>{ wallSearchTimer = null; renderAchievementWall(); }, 80); });
   $('#wallFilter') && ($('#wallFilter').onchange = ()=>renderAchievementWall());
   window.mmRenderDiary = renderDiaryPage;
   window.mmRenderWall = renderAchievementWall;

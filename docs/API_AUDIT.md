@@ -238,3 +238,8 @@
 ## v3.129 (2026-12-20)
 - desktop preload 中 `saveWallPhoto` / `saveDiaryPhoto` 走异步 IPC `bridge-async`，此前 `desktop/main.js handleAsync()` 缺少 `save-wall-photo` / `save-diary-photo` 分支，导致桌面端成果墙与日记照片保存 15 秒超时失败；已在 `handleAsync()` 补齐并复用 `saveNativePhotoDataUrl()`。
 - 已用脚本比对 preload 全部 `invoke(...)` 操作与 `handleAsync` 的 case 列表，无其他缺失；`desktop-smoke.mjs` 增加对应回归项。
+
+## v3.130 (2026-12-20)
+- `scanDesktopStorageDirAsync` 改用 64 文件一批的 `fs.promises.stat` 异步读取大小，并预计算扩展名分类 Map；不再每文件 `fs.statSync`。
+- 前端 `saveWallPhotoData/saveDiaryPhotoData` 检查异步桥返回值并在失败时立即结束；成果墙/日记搜索输入 80ms 防抖。
+- 回归：`desktop-storage-overview-test.mjs` 25 项、新增 `wall-optimize-3130.mjs`。

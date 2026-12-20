@@ -13793,7 +13793,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.129';
+const APP_VERSION_FALLBACK = '3.130';
 
 function getAppVersionKey(){
   let version = '';
@@ -13804,6 +13804,12 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.130', date:'2026-12-20', requireReConsent:false, summary:[
+    '桌面端存储容量扫描优化：异步扫描不再对每个文件调用同步 fs.statSync，改为每 64 个一批异步 fs.promises.stat 并发读取，扫描大量媒体文件时不阻塞主进程/界面；扩展名分类改为预计算 Map，减少 20 万文件扫描的重复查找',
+    '成果墙/日记照片保存失败立即返回：桌面桥或磁盘写入返回失败对象/抛错时立刻结束并提示重试，不再白等 15 秒超时，也不会让下一次上传被误忽略',
+    '成果墙与烹饪日记搜索输入增加 80ms 防抖，连续输入不再每次按键重建整块图片 DOM；分类筛选下拉仍即时生效',
+    '新增 v3.130 回归测试：桌面扫描异步 stat 与 180 文件分批统计（25 项）；成果墙/日记桥接失败快返、成功回调、搜索防抖与筛选即时（11 项）；版本号 3.130（Android versionCode 147 / 桌面 3.130.0）'
+  ]},
   { version:'3.129', date:'2026-12-20', requireReConsent:false, summary:[
     '修复 Windows 桌面端「菜品成果墙」点击上传成品图后长时间停在“上传处理中…”、最终无反应/保存失败的问题：桌面桥接异步通道补齐成果墙与烹饪日记照片保存操作（此前只在同步通道注册，异步调用直接返回“未知桌面桥接操作”）',
     '修复后成果墙选图会正常压缩、写入图片目录并回调前端，自动加入成果墙、生成缩略图并可点击预览；烹饪日记照片保存同步恢复',
@@ -15709,12 +15715,12 @@ function ensureTermsConsent(){
 })();
 
 </script>
-<script src="/js/menu-modules.js?v=3.129"></script>
-<script src="/js/menu-v3114.js?v=3.129"></script>
-<script src="/js/api-center.js?v=3.129"></script>
-<script src="/js/kitchen-v4.js?v=3.129"></script>
-<script src="/js/focus-v4.js?v=3.129"></script>
-<script src="/js/ocr-import.js?v=3.129"></script>
+<script src="/js/menu-modules.js?v=3.130"></script>
+<script src="/js/menu-v3114.js?v=3.130"></script>
+<script src="/js/api-center.js?v=3.130"></script>
+<script src="/js/kitchen-v4.js?v=3.130"></script>
+<script src="/js/focus-v4.js?v=3.130"></script>
+<script src="/js/ocr-import.js?v=3.130"></script>
 <script>
 (function(){
   window.__openMovedTool=function(id){

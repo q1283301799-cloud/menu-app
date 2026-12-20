@@ -95,17 +95,46 @@ const sumBytes = (info.categories || []).reduce((s, c) => s + c.bytes, 0);
 add('sum of all category bytes matches fixture exactly', sumBytes === expectedTotalBytes, `sum=${sumBytes} expected=${expectedTotalBytes}`);
 
 // v3.127: async scan path (used by desktop preload requestStorageBreakdown) must match sync result
+// v3.130: async scan must use batched fs.promises.stat instead of per-file fs.statSync (no event-loop blocking)
 let asyncInfo = null, asyncCancelled = 'not-run', asyncError = '';
+let asyncStatCalls = 0, syncStatCalls = 0;
+const origPromisesStat = fs.promises.stat;
+const origStatSync = fs.statSync;
+fs.promises.stat = function (...args) { asyncStatCalls++; return origPromisesStat.apply(fs.promises, args); };
+fs.statSync = function (...args) { syncStatCalls++; return origStatSync.apply(fs, args); };
 try {
   asyncInfo = await vm.runInContext('storageBreakdownInfoAsync()', ctx);
   asyncCancelled = await vm.runInContext('storageBreakdownInfoAsync(function(){ return true; })', ctx);
 } catch (e) { asyncError = String(e && e.stack || e); }
+fs.promises.stat = origPromisesStat;
+fs.statSync = origStatSync;
 const asyncSum = asyncInfo ? (asyncInfo.categories || []).reduce((s, c) => s + c.bytes, 0) : -1;
 const syncSorted = JSON.stringify((info.categories || []).slice().sort((a, b) => a.key.localeCompare(b.key)));
 const asyncSorted = asyncInfo ? JSON.stringify(asyncInfo.categories.slice().sort((a, b) => a.key.localeCompare(b.key))) : '';
 add('v3.127 async scan completes without error', !asyncError && asyncInfo && asyncInfo.ok === true, asyncError);
 add('v3.127 async scan categories and bytes match sync scan exactly', syncSorted === asyncSorted && asyncSum === expectedTotalBytes, `asyncSum=${asyncSum} expected=${expectedTotalBytes} sync=${syncSorted} async=${asyncSorted}`);
 add('v3.127 async scan can be cancelled (returns null)', asyncCancelled === null, String(asyncCancelled));
+add('v3.130 async scan uses fs.promises.stat for files instead of per-file fs.statSync', asyncStatCalls >= 18 && syncStatCalls <= 20, `promisesStat=${asyncStatCalls} syncStat=${syncStatCalls}`);
+
+// v3.130: 180-file directory exercises batched concurrent stat flush (>= 2 full batches + remainder)
+const manyDir = path.join(root, 'many-files');
+for (let i = 0; i < 180; i++) put(path.join(manyDir, 'img_' + i + '.jpg'), i + 1);
+let manyAsyncCallsBefore = asyncStatCalls;
+fs.promises.stat = function (...args) { asyncStatCalls++; return origPromisesStat.apply(fs.promises, args); };
+let manyRes = null, manyErr = '';
+try {
+  manyRes = await vm.runInContext(`(async()=>{
+    const b = new Map();
+    const budget = { left: 200000, entries: 400000, truncated: false };
+    const done = await scanDesktopStorageDirAsync(${JSON.stringify(manyDir)}, b, budget, null, null, null);
+    const c = b.get('images') || { files: 0, bytes: 0 };
+    return { done, files: c.files, bytes: c.bytes, truncated: budget.truncated };
+  })()`, ctx);
+} catch (e) { manyErr = String(e && e.stack || e); }
+fs.promises.stat = origPromisesStat;
+const expectedManyBytes = 180 * 181 / 2;
+add('v3.130 batched async scan counts 180 files and exact bytes', !manyErr && manyRes && manyRes.done === true && manyRes.files === 180 && manyRes.bytes === expectedManyBytes && manyRes.truncated === false, `${manyErr} ${JSON.stringify(manyRes)} expected=${expectedManyBytes}`);
+add('v3.130 batched async scan used async stat for every file', asyncStatCalls - manyAsyncCallsBefore === 180, `calls=${asyncStatCalls - manyAsyncCallsBefore}`);
 
 fs.mkdirSync(path.join(__dirname, 'sim-device', 'artifacts'), { recursive: true });
 const passed = results.filter(r => r.pass).length;

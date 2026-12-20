@@ -12,8 +12,8 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { spawnSync } = require('child_process');
 
-const APP_VERSION = '3.129';
-const VERSION_CODE = '146';
+const APP_VERSION = '3.130';
+const VERSION_CODE = '147';
 const APP_ID = 'com.dsh.menu.desktop';
 
 let localOrigin = '';
@@ -276,6 +276,14 @@ const DESKTOP_STORAGE_EXT_GROUPS = {
   books: new Set(['.pdf','.epub','.mobi','.azw3']),
   documents: new Set(['.doc','.docx','.xls','.xlsx','.ppt','.pptx','.txt','.md','.csv','.json','.rtf','.odt'])
 };
+/* v3.130: 扩展名 → 分类预计算为 Map，扫描 20 万文件时不再每个文件遍历 6 个 Set。 */
+const DESKTOP_STORAGE_EXT_MAP = (function () {
+  const m = new Map();
+  for (const key of Object.keys(DESKTOP_STORAGE_EXT_GROUPS)) {
+    for (const ext of DESKTOP_STORAGE_EXT_GROUPS[key]) m.set(ext, key);
+  }
+  return m;
+})();
 function classifyDesktopStorageRel(rel) {
   const r = String(rel || '').replace(/\\/g, '/').toLowerCase();
   if (r.startsWith('images/')) return 'images';
@@ -285,10 +293,7 @@ function classifyDesktopStorageRel(rel) {
   if (r.startsWith('imported-music/')) return 'audio';
   if (r.startsWith('migrated-folders/')) return 'migrated';
   const ext = path.extname(r);
-  for (const key of ['images', 'videos', 'audio', 'fonts', 'books', 'documents']) {
-    if (DESKTOP_STORAGE_EXT_GROUPS[key].has(ext)) return key;
-  }
-  return 'other';
+  return (ext && DESKTOP_STORAGE_EXT_MAP.get(ext)) || 'other';
 }
 /* v3.127: 统一路径归一化（Windows 不区分大小写；已存在路径解析符号链接/实际大小写），
    用于自定义文件夹与媒体/备忘/其他自定义文件夹的重叠判定，避免同一文件被重复统计。 */
@@ -399,24 +404,47 @@ function storageBreakdownInfo() {
 }
 /* v3.127: 异步扫描（opendir 流式读取 + 每 256 项让出事件循环），不阻塞主进程/界面；
    支持取消（新请求或前端刷新会递增序号，旧扫描尽快停止）。 */
+/* v3.130: 文件大小改用异步 fs.promises.stat 并每 64 个一批并发（此前每个文件 fs.statSync 同步阻塞主进程）；
+   取消时立即返回 false；目录项/文件预算与排除规则与同步版保持一致。 */
 async function scanDesktopStorageDirAsync(rootDir, buckets, budget, fixedKey, excludeKeys, isCancelled) {
+  const STAT_BATCH = 64;
   const stack = [{ dir: rootDir, relPrefix: '', depth: 0 }];
   let ops = 0;
+  const pending = [];
   const yieldNow = () => new Promise(resolve => {
     if (typeof setImmediate === 'function') setImmediate(resolve);
     else if (typeof setTimeout === 'function') setTimeout(resolve, 0);
     else Promise.resolve().then(resolve);
   });
-  while (stack.length) {
+  const flushPending = async () => {
+    if (!pending.length) return true;
+    const batch = pending.splice(0, pending.length);
+    for (let i = 0; i < batch.length; i += STAT_BATCH) {
+      if (isCancelled && isCancelled()) return false;
+      const chunk = batch.slice(i, i + STAT_BATCH);
+      const sizes = await Promise.all(chunk.map(it => fs.promises.stat(it.full).then(st => Number(st.size) || 0, () => 0)));
+      if (isCancelled && isCancelled()) return false;
+      for (let j = 0; j < chunk.length; j++) {
+        const it = chunk[j];
+        let b = buckets.get(it.key);
+        if (!b) { b = { key: it.key, files: 0, bytes: 0 }; buckets.set(it.key, b); }
+        b.files++;
+        b.bytes += Math.max(0, sizes[j]);
+      }
+    }
+    return true;
+  };
+  let stopScan = false;
+  while (stack.length && !stopScan) {
     if (isCancelled && isCancelled()) return false;
-    if (budget.left <= 0 || budget.entries <= 0) { budget.truncated = true; return true; }
+    if (budget.left <= 0 || budget.entries <= 0) { budget.truncated = true; break; }
     const cur = stack.pop();
     let handle = null;
     try { handle = await fs.promises.opendir(cur.dir); } catch (_) { continue; }
     try {
       for await (const ent of handle) {
         if (isCancelled && isCancelled()) return false;
-        if (budget.entries <= 0) { budget.truncated = true; return true; }
+        if (budget.entries <= 0) { budget.truncated = true; stopScan = true; break; }
         budget.entries--;
         const full = path.join(cur.dir, ent.name);
         const rel = cur.relPrefix ? cur.relPrefix + '/' + ent.name : ent.name;
@@ -428,15 +456,13 @@ async function scanDesktopStorageDirAsync(rootDir, buckets, budget, fixedKey, ex
           }
           stack.push({ dir: full, relPrefix: rel, depth: cur.depth + 1 });
         } else if (ent.isFile()) {
-          if (budget.left <= 0) { budget.truncated = true; return true; }
-          let size = 0;
-          try { size = Number(fs.statSync(full).size) || 0; } catch (_) { size = 0; }
+          if (budget.left <= 0) { budget.truncated = true; stopScan = true; break; }
           budget.left--;
-          const key = fixedKey || classifyDesktopStorageRel(rel);
-          let b = buckets.get(key);
-          if (!b) { b = { key, files: 0, bytes: 0 }; buckets.set(key, b); }
-          b.files++;
-          b.bytes += Math.max(0, size);
+          pending.push({ full, key: fixedKey || classifyDesktopStorageRel(rel) });
+          if (pending.length >= STAT_BATCH) {
+            if (!(await flushPending())) return false;
+            ops = 0;
+          }
         }
         if ((++ops & 255) === 0) await yieldNow();
       }
@@ -444,6 +470,8 @@ async function scanDesktopStorageDirAsync(rootDir, buckets, budget, fixedKey, ex
       try { if (handle) await handle.close(); } catch (_) { }
     }
   }
+  if (isCancelled && isCancelled()) return false;
+  if (!(await flushPending())) return false;
   return true;
 }
 async function storageBreakdownInfoAsync(isCancelled) {

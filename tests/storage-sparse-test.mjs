@@ -62,8 +62,15 @@ try {
     add('sparse files consume under 1GiB physical disk', false, 'statfs unavailable');
   }
   if (process.platform === 'win32') {
-    const q = spawnSync('fsutil', ['sparse', 'queryflag', video], { encoding: 'utf8' });
-    add('Windows marks video file as sparse', q.status === 0 && /set as sparse/i.test(q.stdout || ''), String(q.stdout || '').trim());
+    // v3.130: 不同控制台代码页下 fsutil 可能输出英文或 GBK 中文，按 UTF-8 + GBK 双解码后判断，
+    // 并显式排除 “NOT set as sparse / 未设置 / 不能设置为稀疏” 等否定结果。
+    const q = spawnSync('fsutil', ['sparse', 'queryflag', video], { encoding: 'buffer' });
+    const raw = Buffer.concat([q.stdout || Buffer.alloc(0), Buffer.alloc(1), q.stderr || Buffer.alloc(0)]);
+    let out = raw.toString('utf8');
+    try { out += ' ' + new TextDecoder('gbk').decode(raw); } catch (_) { }
+    out = out.replace(/\u0000/g, ' ').replace(/\uFFFD/g, '').trim();
+    const markedSparse = /set as sparse|已?设置为稀疏|为稀疏/i.test(out) && !/not set as sparse|未设置|不能设置|不能设为|not sparse/i.test(out);
+    add('Windows marks video file as sparse', q.status === 0 && markedSparse, out.slice(0, 120));
   } else {
     add('POSIX sparse file allocated blocks below 1GiB', fs.statSync(video).blocks * 512 < GiB, `blocks=${fs.statSync(video).blocks}`);
   }
