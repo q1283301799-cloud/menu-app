@@ -1,5 +1,56 @@
 # 更新记录
 
+## v3.132 — 2026-12-20
+
+### Android 成果墙专用原生选图（独立入口 / 独立回调 / 原生压缩）
+- **背景**：v3.131 让成果墙复用了通用的 `AndroidBridge.pickImage()` 与 `onNativeImagePicked/onNativeImagePickDone`，虽已避开隐藏 file input，但与菜品编辑、步骤配图、日记共用同一套回调，存在未来互相覆盖回调的风险，也没有在原生层压缩大图。本版按专项方案为成果墙建立独立原生选图链路。
+- **请求码修正**：方案建议 `REQ_WALL_IMAGE = 1007`，但 `MainActivity.java` 中 `REQ_TORRENT = 1007` 已占用，直接使用会与种子导入结果混淆；本版改用未使用的 **`REQ_WALL_IMAGE = 1021`**。
+- **修改前（v3.131 关键代码）**：
+  ```javascript
+  // menu-modules.js
+  if (nativeImagePickAvailable()) { // 与菜品/日记共用 pickImage + onNativeImagePickDone
+    beginNativeImagePick({ type: 'wall', onPicked: ..., onDone: ... });
+    return;
+  }
+  ```
+  ```java
+  // MainActivity.java
+  private static final int REQ_IMAGE = 1006; // 菜品、步骤、日记、成果墙共用
+  ```
+- **修改后（v3.132 关键代码）**：
+  ```javascript
+  // menu-modules.js
+  if (window.AndroidBridge && typeof AndroidBridge.pickWallImages === 'function') {
+    if (wallNativePickActive) return;
+    wallNativePickActive = true; wallNativePickAdded = 0; wallNativePickFailed = 0;
+    AndroidBridge.pickWallImages();
+    return;
+  }
+  window.onNativeWallImagePicked = function(name, url, size) { ... };
+  window.onNativeWallImagePickDone = function(status, okCount, failCount, errorMsg) { ... };
+  ```
+  ```java
+  // MainActivity.java
+  private static final int REQ_WALL_IMAGE = 1021;
+  @JavascriptInterface public void pickWallImages() { runOnUiThread(... pickWallImagesInternal()); }
+  ```
+- **Android 原生（MainActivity.java）**：
+  - 新增 `Bridge.pickWallImages()`、`pickWallImagesInternal()`、`importWallImages()`、`importSingleWallImage()`、`saveCompressedWallImage()`。
+  - `pickWallImagesInternal()` 优先 SAF `ACTION_OPEN_DOCUMENT`（`image/*`、`EXTRA_ALLOW_MULTIPLE=true`、`FLAG_GRANT_READ_URI_PERMISSION`），失败回退 `ACTION_GET_CONTENT`；启动异常写入 `Log.e` 并回调 `onNativeWallImagePickDone("error","0","1",原因)`。
+  - `onActivityResult` 的 `REQ_WALL_IMAGE`：成功调用 `importWallImages(data)`；取消/空结果回调 `onNativeWallImagePickDone("cancel","0","0","")`。
+  - `importWallImages()`：支持 `ClipData` 多选与单张 `data`；逐张导入并回调 `onNativeWallImagePicked(name,url,size)`；单张失败不影响其他图片，结束后回调 `onNativeWallImagePickDone("done",ok,fail,lastError)`；真实异常写入 `Log.e("MenuApp", "成果墙图片导入失败 uri=...", e)`。
+  - `saveCompressedWallImage()`：`BitmapFactory` 先读尺寸再按 `inSampleSize` 采样解码，最长边限制 1200，缩放后写 JPEG（质量 82）；内存不足/解码失败时记录 `Log.w` 并回退原图原子复制。
+  - 所有写入先写 `*.part` 临时文件，成功后 `renameTo` 目标文件；失败/异常删除不完整临时文件。
+- **前端（menu-modules.js / index.html）**：
+  - 新增独立状态 `wallNativePickActive / wallNativePickAdded / wallNativePickFailed`，点击上传时防止重复启动选择器；按钮文字显示“选择图片中…”。
+  - 新增 `window.onNativeWallImagePicked` 与 `window.onNativeWallImagePickDone`：逐张写入 `state.wallImages` 并立即保存/渲染，最多 500 张，筛选切到“我上传的”，自定义文件夹存在时异步另存；完成时恢复按钮并提示“已加入成果墙 N 张”，部分失败附带失败数量与原因；取消/空结果静默恢复；启动错误显示“无法打开图片选择器：原因”；保存失败显示“图片保存失败：原因”。
+  - 保留 `window.onNativeImagePicked`（`index.html` 菜品编辑/步骤配图接收器与 v3.131 日记接收器分流）不改动；保留 `#wallFile` 回退给 Windows 桌面/浏览器，以及仅有 `pickImage` 的旧桥兼容分支。
+- **测试**：
+  - 新增 `tests/sim-device/android-wall-picker-3132.mjs`（10 项：专用入口调用与防重入、多选逐张渲染、完成复位与数量提示、取消、启动错误、部分失败、启动抛错恢复、连续 10 次、日记 `pickImage` 隔离、无运行时异常）。
+  - 新增 `tests/wall-native-3132-test.mjs`（11 项静态契约：请求码 1021 且不与 REQ_TORRENT 1007 冲突、Bridge/内部方法/onActivityResult、JPEG 1200 压缩、`.part` 原子写入、异常日志、JS 专用回调与回退、Manifest 不新增存储权限）。
+  - 既有 v3.131 9 项模拟回归保持通过；以上均为无头模拟桥接/静态测试，**不是 Android 真机验收**。
+- 版本：Android v3.132（versionCode 149）；桌面版 3.132.0。数据格式与签名证书兼容，可直接覆盖升级。
+
 ## v3.131 — 2026-12-20
 
 ### 修复：Android 端菜品成果墙上传入口无法启用

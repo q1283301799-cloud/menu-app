@@ -20,6 +20,7 @@ import android.content.pm.PackageInfo;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.pdf.PdfRenderer;
@@ -132,6 +133,8 @@ public class MainActivity extends Activity {
     private static final int REQ_FONT_FOLDER = 1011;
     private static final int REQ_PDF_BOOK = 1012;
     private static final int REQ_MIGRATION_IMPORT = 1020;
+    // v3.132: 成果墙专用原生选图请求码（1007 已被 REQ_TORRENT 占用，不能复用）
+    private static final int REQ_WALL_IMAGE = 1021;
     private final Map<String, File> migrationStaging = Collections.synchronizedMap(new HashMap<String, File>());
     private final Map<String, MigrationSession> migrationSessions = Collections.synchronizedMap(new HashMap<String, MigrationSession>());
     private volatile boolean musicImportCancelled = false;
@@ -600,6 +603,15 @@ public class MainActivity extends Activity {
             } else {
                 // v3.131: 取消选图也要回调前端结束“选择图片中…”状态
                 notifyJs("onNativeImagePickDone", "0", "0", "cancelled");
+            }
+            return;
+        }
+        if (requestCode == REQ_WALL_IMAGE) {
+            // v3.132: 成果墙独立入口与回调，避免混用菜品编辑的 onNativeImagePicked / onNativeImagePickDone
+            if (resultCode == RESULT_OK && data != null) {
+                importWallImages(data);
+            } else {
+                notifyJs("onNativeWallImagePickDone", "cancel", "0", "0", "");
             }
             return;
         }
@@ -1998,6 +2010,15 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 public void run() {
                     pickImageInternal();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void pickWallImages() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    pickWallImagesInternal();
                 }
             });
         }
@@ -4077,6 +4098,199 @@ public class MainActivity extends Activity {
                         failCount > 0 ? lastError : "");
             }
         }, "import-images").start();
+    }
+
+    /* v3.132: 菜品成果墙专用原生选图/导入链路（独立请求码、独立回调、压缩+原子写入） */
+
+    private void pickWallImagesInternal() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivityForResult(intent, REQ_WALL_IMAGE);
+            return;
+        } catch (Exception e) {
+            Log.e("MenuApp", "成果墙图片选择器启动失败 (ACTION_OPEN_DOCUMENT)", e);
+            try {
+                Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
+                fallback.addCategory(Intent.CATEGORY_OPENABLE);
+                fallback.setType("image/*");
+                fallback.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                fallback.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivityForResult(Intent.createChooser(fallback, "选择菜品成果图片"), REQ_WALL_IMAGE);
+            } catch (Exception e2) {
+                Log.e("MenuApp", "成果墙图片选择器回退失败 (ACTION_GET_CONTENT)", e2);
+                String msg = e2.getMessage() == null || e2.getMessage().trim().isEmpty()
+                        ? "未找到可用的相册/文件管理器" : e2.getMessage();
+                toast("无法打开图片选择器：" + msg);
+                notifyJs("onNativeWallImagePickDone", "error", "0", "1", msg);
+            }
+        }
+    }
+
+    private void importWallImages(Intent data) {
+        final List<Uri> uris = new ArrayList<>();
+        if (data.getClipData() != null) {
+            ClipData clip = data.getClipData();
+            for (int i = 0; i < clip.getItemCount(); i++) {
+                Uri uri = clip.getItemAt(i).getUri();
+                if (uri != null) uris.add(uri);
+            }
+        } else if (data.getData() != null) {
+            uris.add(data.getData());
+        }
+        if (uris.isEmpty()) {
+            notifyJs("onNativeWallImagePickDone", "empty", "0", "0", "未返回图片");
+            return;
+        }
+        new Thread(new Runnable() {
+            public void run() {
+                int okCount = 0, failCount = 0;
+                String lastError = "";
+                try {
+                    if (imagesDir != null && !imagesDir.exists()) imagesDir.mkdirs();
+                } catch (Exception ignored) { }
+                for (Uri uri : uris) {
+                    try {
+                        if (imagesDir == null || (!imagesDir.exists() && !imagesDir.mkdirs()))
+                            throw new IOException("应用图片目录不可用");
+                        String display = queryDisplayName(uri);
+                        String[] saved = importSingleWallImage(uri, display);
+                        okCount++;
+                        final String vName = display == null || display.isEmpty() ? saved[0] : display;
+                        final String vUrl = mediaUrl("images/" + saved[0]);
+                        final String vSize = saved[1];
+                        runOnUiThread(new Runnable() {
+                            public void run() {
+                                notifyJs("onNativeWallImagePicked", vName, vUrl, vSize);
+                            }
+                        });
+                    } catch (Throwable e) {
+                        failCount++;
+                        String em = e.getMessage();
+                        lastError = (em == null || em.trim().isEmpty()) ? "图片保存失败" : em;
+                        Log.e("MenuApp", "成果墙图片导入失败 uri=" + uri, e);
+                    }
+                }
+                notifyJsOnUi("onNativeWallImagePickDone", "done", String.valueOf(okCount),
+                        String.valueOf(failCount), failCount > 0 ? lastError : "");
+            }
+        }, "import-wall-images").start();
+    }
+
+    /**
+     * 导入单张成果墙图片：优先缩放/压缩为最长边 ≤1200 的 JPEG（质量 82），
+     * 解码或压缩失败则回退原图原子复制；两种路径都先写 .part 再 renameTo，避免半截文件。
+     * @return [保存后的文件名, 字节数]
+     */
+    private String[] importSingleWallImage(Uri uri, String display) throws IOException {
+        String mime = getContentResolver().getType(uri);
+        String ext = imageExtension(display, mime);
+        String base = "wall_" + System.currentTimeMillis() + "_" +
+                UUID.randomUUID().toString().substring(0, 6);
+        try {
+            String stored = saveCompressedWallImage(uri, base);
+            File f = new File(imagesDir, stored);
+            if (!f.exists() || f.length() <= 0) throw new IOException("图片文件未写入");
+            Log.i("MenuApp", "成果墙图片已压缩保存: " + stored + " (" + f.length() + " bytes)");
+            return new String[]{stored, String.valueOf(f.length())};
+        } catch (Throwable e) {
+            Log.w("MenuApp", "成果墙图片压缩失败，回退原图保存: " +
+                    (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
+        }
+
+        String storedRaw = base + "_raw" + ext;
+        File dest = new File(imagesDir, storedRaw);
+        File part = new File(imagesDir, storedRaw + ".part");
+        InputStream in = null;
+        FileOutputStream out = null;
+        try {
+            in = getContentResolver().openInputStream(uri);
+            if (in == null) throw new IOException("无法读取所选图片");
+            out = new FileOutputStream(part);
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            long total = 0;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+                total += n;
+            }
+            out.flush();
+            out.close();
+            out = null;
+            in.close();
+            in = null;
+            if (total <= 0) throw new IOException("所选图片为空文件");
+            if (!part.renameTo(dest)) throw new IOException("图片写入存储失败");
+            part = null;
+            Log.i("MenuApp", "成果墙图片按原图保存: " + storedRaw + " (" + total + " bytes)");
+            return new String[]{storedRaw, String.valueOf(total)};
+        } catch (Throwable e) {
+            if (e instanceof IOException) throw (IOException) e;
+            throw new IOException(e.getMessage() == null ? "图片读取失败" : e.getMessage());
+        } finally {
+            try { if (out != null) out.close(); } catch (Exception ignored) { }
+            try { if (in != null) in.close(); } catch (Exception ignored) { }
+            if (part != null) { try { if (part.exists()) part.delete(); } catch (Exception ignored) { } }
+        }
+    }
+
+    private String saveCompressedWallImage(Uri uri, String base) throws IOException {
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        InputStream in = getContentResolver().openInputStream(uri);
+        if (in == null) throw new IOException("无法读取所选图片");
+        try { BitmapFactory.decodeStream(in, null, bounds); }
+        finally { try { in.close(); } catch (Exception ignored) { } }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw new IOException("图片解码失败");
+
+        int maxDim = Math.max(bounds.outWidth, bounds.outHeight);
+        int sample = 1;
+        while (maxDim / sample > 1200) sample *= 2;
+        BitmapFactory.Options opts = new BitmapFactory.Options();
+        opts.inSampleSize = sample;
+        opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+
+        InputStream in2 = getContentResolver().openInputStream(uri);
+        if (in2 == null) throw new IOException("无法读取所选图片");
+        Bitmap bmp;
+        try { bmp = BitmapFactory.decodeStream(in2, null, opts); }
+        finally { try { in2.close(); } catch (Exception ignored) { } }
+        if (bmp == null) throw new IOException("图片解码失败");
+
+        Bitmap outBmp = bmp;
+        File part = new File(imagesDir, base + ".jpg.part");
+        File dest = new File(imagesDir, base + ".jpg");
+        try {
+            int w = bmp.getWidth(), h = bmp.getHeight();
+            int m = Math.max(w, h);
+            if (m > 1200) {
+                float scale = 1200f / m;
+                outBmp = Bitmap.createScaledBitmap(bmp,
+                        Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)), true);
+            }
+            FileOutputStream out = null;
+            boolean wrote;
+            try {
+                out = new FileOutputStream(part);
+                wrote = outBmp.compress(Bitmap.CompressFormat.JPEG, 82, out);
+                out.flush();
+            } finally {
+                try { if (out != null) out.close(); } catch (Exception ignored) { }
+            }
+            if (!wrote || !part.exists() || part.length() <= 0) throw new IOException("图片压缩失败");
+            if (!part.renameTo(dest)) throw new IOException("图片写入存储失败");
+            return dest.getName();
+        } catch (Throwable e) {
+            try { if (part.exists()) part.delete(); } catch (Exception ignored) { }
+            if (e instanceof IOException) throw (IOException) e;
+            throw new IOException(e.getMessage() == null ? "图片压缩失败" : e.getMessage());
+        } finally {
+            if (outBmp != bmp) { try { outBmp.recycle(); } catch (Exception ignored) { } }
+            try { bmp.recycle(); } catch (Exception ignored) { }
+        }
     }
 
     private String imageExtension(String name, String mime) {

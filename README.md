@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前源码版本：**3.131**（Android versionCode 148；Windows 桌面版 3.131.0）
+> 当前源码版本：**3.132**（Android versionCode 149；Windows 桌面版 3.132.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.131：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.132：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256）
 >
-> v3.131 变更：修复 Android 手机端菜品成果墙「上传入口无法启用」——成果墙与烹饪日记在 Android 上接入原生 `AndroidBridge.pickImage()`（SAF 系统图片选择器，支持单张/多张），补齐取消/失败/完成回调、`.part` 原子写入与明确错误提示；桌面版和浏览器保持原上传路径不变。详见 [CHANGELOG.md](CHANGELOG.md) 与 `docs/PERF-v3.131.md`。
+> v3.132 变更：Android 菜品成果墙改用专用原生选图链路 `AndroidBridge.pickWallImages()`（独立请求码 `REQ_WALL_IMAGE=1021`、独立回调 `onNativeWallImagePicked/onNativeWallImagePickDone`），支持多选、取消、启动/保存失败明确提示、最长边 1200 JPEG 压缩与 `.part` 原子写入；与菜品编辑/步骤配图/日记的 `pickImage` 回调隔离，桌面与浏览器保留原 `#wallFile` 上传方式。详见 [CHANGELOG.md](CHANGELOG.md) 与 `docs/PERF-v3.132.md`。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.131；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.132；历史版本哈希见历史 Release 与 `release/README.md`。
 >
 > v3.105 arm64 SHA-256：`384c4d9f3ba2a2b37b8c7dc1f3537185e807704d46f4bd4598d868cee13d49d8`
 > v3.104 arm64 SHA-256：`46b2fa3932afebf069726a5ee1f49430d9f2ca020eb526fab974bd645e6ac1e0`

@@ -249,3 +249,9 @@
 - `window.onNativeImagePicked` 优先分流到 `window.__nativeImagePickSink`，避免成果墙无 `#upBox` 时误删刚导入图片；新增 `window.onNativeImagePickDone(ok, fail, errorMsg)` 统一复位按钮并提示结果/失败原因。
 - 原生 `pickImageInternal()` 增加 `ACTION_GET_CONTENT` 回退与启动失败回调；`REQ_IMAGE` 取消/空结果回调 `cancelled`；`importPickedImages()` 改为 `.part` 临时文件原子改名，并逐张统计成功/失败、回传错误信息。
 - 回归：新增 `tests/sim-device/android-wall-upload-3131.mjs`（9 项，无头模拟桥接测试，非真机验收）。
+
+## v3.132 (2026-12-20)
+- `Bridge` 新增 `@JavascriptInterface pickWallImages()`；新增独立请求码 `REQ_WALL_IMAGE = 1021`（`1007` 已被 `REQ_TORRENT` 占用），`onActivityResult` 独立处理 `REQ_WALL_IMAGE`。
+- 新增 `pickWallImagesInternal()`、`importWallImages()`、`importSingleWallImage()`、`saveCompressedWallImage()`：SAF 多选、`ACTION_GET_CONTENT` 回退、JPEG 最长边 1200（质量 82）压缩、失败回退原图、`.part` 原子重命名、`Log.e/Log.w` 记录异常。
+- 新增专用回调 `onNativeWallImagePicked(name,url,size)` 与 `onNativeWallImagePickDone(status,okCount,failCount,errorMsg)`；成果墙按钮优先 `pickWallImages`，保留 `#wallFile` 与旧 `pickImage` 兼容分支；菜品编辑/步骤配图/日记回调不变。
+- 回归：新增 `tests/sim-device/android-wall-picker-3132.mjs`（10 项）与 `tests/wall-native-3132-test.mjs`（11 项静态契约）；无头测试，非真机验收。

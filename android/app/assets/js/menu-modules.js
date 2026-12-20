@@ -1244,41 +1244,89 @@
       save(); renderAchievementWall(); renderDiaryPage(); if(typeof renderImageWall === 'function') renderImageWall(); toast('已删除');
     });
   }
-  // v3.131: Android 成果墙上传改走原生 SAF 选图（支持单选/多选、取消与失败明确提示），
-  // 修复 WebView 隐藏 file input 点击在部分机型不弹相册、上传入口看起来无反应的问题；桌面/浏览器保持原路径。
+  // v3.132: 成果墙专用的原生选图链路（独立 pickWallImages / onNativeWallImagePicked / onNativeWallImagePickDone），
+  // 与菜品编辑、步骤配图、日记使用的 pickImage / onNativeImagePicked 完全分离，互不覆盖回调。
+  function addNativeWallItem(name, url){
+    if(!url) return false;
+    try{
+      ensureDiaryState();
+      const item = {
+        id: uidSafe(), url,
+        name: String(name || '菜品成果').replace(/\.[a-z0-9]{2,6}$/i, '').slice(0, 80) || '菜品成果',
+        caption: '', date: today(), dishId: '', dishName: '', createdAt: Date.now()
+      };
+      state.wallImages.push(item);
+      if(state.wallImages.length > 500) state.wallImages = state.wallImages.slice(-500);
+      const filterSel = $('#wallFilter'); if(filterSel) filterSel.value = 'upload';
+      save(); renderAchievementWall(); renderDiaryPage(); if(typeof renderImageWall === 'function') renderImageWall();
+      if(nativeFolders && nativeFolders.image){
+        try{ const p = archiveWallItem(item, true); if(p && typeof p.catch === 'function') p.catch(()=>{}); }catch(e){}
+      }
+      return true;
+    }catch(e){
+      try{ log.warn('成果墙原生选图入库失败: ' + ((e && e.message) || e)); }catch(_){}
+      if(typeof safeDeleteImage === 'function' && url) safeDeleteImage(url);
+      return false;
+    }
+  }
+  let wallNativePickActive = false, wallNativePickAdded = 0, wallNativePickFailed = 0;
+  function resetWallNativePickBtn(){
+    const b = $('#wallUploadBtn'); if(b){ b.disabled = false; b.textContent = '＋ 上传菜品成果'; }
+  }
+  window.onNativeWallImagePicked = function(name, url, size){
+    if(!url){
+      wallNativePickFailed++;
+      try{ log.warn('成果墙图片导入失败：原生回调地址为空'); }catch(_){}
+      return;
+    }
+    if(addNativeWallItem(name, url)) wallNativePickAdded++;
+    else wallNativePickFailed++;
+  };
+  window.onNativeWallImagePickDone = function(status, okCount, failCount, errorMsg){
+    const st = String(status || 'done');
+    const ok = Math.max(Number(okCount) || 0, wallNativePickAdded);
+    const fail = Math.max(Number(failCount) || 0, wallNativePickFailed);
+    wallNativePickActive = false;
+    resetWallNativePickBtn();
+    if(st === 'cancel' || st === 'empty'){
+      wallNativePickAdded = 0; wallNativePickFailed = 0;
+      try{ log.info('用户取消成果墙图片选择'); }catch(_){}
+      return;
+    }
+    if(ok > 0){
+      save(); renderAchievementWall(); renderDiaryPage(); if(typeof renderImageWall === 'function') renderImageWall();
+      toast('已加入成果墙 ' + ok + ' 张' + (fail ? '，失败 ' + fail + ' 张' + (errorMsg ? '（' + errorMsg + '）' : '') : (nativeFolders && nativeFolders.image ? '，已另存到自定义文件夹' : '')));
+    }else if(st === 'error'){
+      toast('无法打开图片选择器：' + (errorMsg || '未知错误'));
+    }else if(fail > 0 || errorMsg){
+      toast('图片保存失败：' + (errorMsg || '请重试'));
+    }
+    wallNativePickAdded = 0; wallNativePickFailed = 0;
+  };
   $('#wallUploadBtn') && ($('#wallUploadBtn').onclick = ()=>{
+    const btn = $('#wallUploadBtn');
+    if(window.AndroidBridge && typeof AndroidBridge.pickWallImages === 'function'){
+      if(wallNativePickActive) return;
+      wallNativePickActive = true; wallNativePickAdded = 0; wallNativePickFailed = 0;
+      if(btn){ btn.disabled = true; btn.textContent = '选择图片中…'; }
+      try{
+        AndroidBridge.pickWallImages();
+      }catch(e){
+        wallNativePickActive = false; resetWallNativePickBtn();
+        toast('无法打开图片选择器：' + ((e && e.message) || e || '未知错误'));
+      }
+      return;
+    }
+    // 兼容 v3.131 及更早的原生桥（只有 pickImage、没有 pickWallImages）
     if(nativeImagePickAvailable()){
       if(nativeImagePickJob) return;
-      const btn = $('#wallUploadBtn'); if(btn){ btn.disabled = true; btn.textContent = '选择图片中…'; }
+      if(btn){ btn.disabled = true; btn.textContent = '选择图片中…'; }
       let added = 0, failed = 0;
-      const resetBtn = ()=>{ const b = $('#wallUploadBtn'); if(b){ b.disabled = false; b.textContent = '＋ 上传菜品成果'; } };
       beginNativeImagePick({
         type: 'wall',
-        onPicked: (name, url)=>{
-          if(!url) return;
-          try{
-            ensureDiaryState();
-            const item = {
-              id: uidSafe(), url,
-              name: String(name || '菜品成果').replace(/\.[a-z0-9]{2,6}$/i, '').slice(0, 80) || '菜品成果',
-              caption: '', date: today(), dishId: '', dishName: '', createdAt: Date.now()
-            };
-            state.wallImages.push(item);
-            if(state.wallImages.length > 500) state.wallImages = state.wallImages.slice(-500);
-            added++;
-            const filterSel = $('#wallFilter'); if(filterSel) filterSel.value = 'upload';
-            save(); renderAchievementWall(); renderDiaryPage(); if(typeof renderImageWall === 'function') renderImageWall();
-            if(nativeFolders && nativeFolders.image){
-              try{ const p = archiveWallItem(item, true); if(p && typeof p.catch === 'function') p.catch(()=>{}); }catch(e){}
-            }
-          }catch(e){
-            failed++;
-            try{ log.warn('成果墙原生选图入库失败: ' + ((e && e.message) || e)); }catch(_){}
-            if(typeof safeDeleteImage === 'function' && url) safeDeleteImage(url);
-          }
-        },
+        onPicked: (name, url)=>{ if(addNativeWallItem(name, url)) added++; else failed++; },
         onDone: (ok, fail, err)=>{
-          resetBtn();
+          resetWallNativePickBtn();
           const total = added || ok;
           if(total > 0){
             save(); renderAchievementWall(); renderDiaryPage(); if(typeof renderImageWall === 'function') renderImageWall();
@@ -1288,7 +1336,7 @@
           }
         },
         onError: (e)=>{
-          resetBtn();
+          resetWallNativePickBtn();
           toast('无法打开图片选择器：' + ((e && e.message) || e || '未知错误'));
         }
       });

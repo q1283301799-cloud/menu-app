@@ -602,7 +602,7 @@ body.cook-focus-on .cook-step-meta{font-size:13px}
   }
 
   window.MenuFocus = {
-    version: '3.131',
+    version: '3.132',
     enterFocus, exitFocus, toggleFocus, isFocus: isFocusOn,
     tickTimers, renderTimerList, handleVoiceText, matchVoice,
     startVoice, stopVoice, voiceAvailable, ttsAvailable, refreshChrome: syncVoiceChrome,

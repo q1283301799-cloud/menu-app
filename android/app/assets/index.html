@@ -13800,7 +13800,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.131';
+const APP_VERSION_FALLBACK = '3.132';
 
 function getAppVersionKey(){
   let version = '';
@@ -13811,6 +13811,12 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.132', date:'2026-12-20', requireReConsent:false, summary:[
+    'Android 菜品成果墙新增专用原生选图入口：AndroidBridge.pickWallImages() + 独立请求码 REQ_WALL_IMAGE=1021（文档建议的 1007 已被原生日志/种子请求 REQ_TORRENT 占用，改用未使用值避免冲突），成果墙与菜品编辑、步骤配图、日记的 pickImage 链路完全隔离',
+    '新增专用回调 onNativeWallImagePicked(name,url,size) 与 onNativeWallImagePickDone(status,okCount,failCount,errorMsg)，覆盖多选逐张回调、取消/空结果、启动失败、部分失败与明确错误原因；前端防重复点击并在完成/取消后恢复按钮',
+    '原生导入自动缩放压缩为最长边 1200 的 JPEG（质量 82），解码失败回退原图；先写 .part 临时文件再原子重命名，失败清理不完整文件；异常写入 Log.e/Log.w 并回传前端，不再静默忽略',
+    '保留 Windows 桌面与普通浏览器原有 #wallFile 上传方式、v3.131 旧原生桥兼容、菜品编辑与日记上传；新增 Android 成果墙专用选图模拟回归（10 项）与原生静态契约测试（11 项）；版本 3.132（Android versionCode 149 / 桌面 3.132.0），真机验收待执行'
+  ]},
   { version:'3.131', date:'2026-12-20', requireReConsent:false, summary:[
     '修复 Android 手机端「菜品成果墙」上传入口无法正常启用的问题：成果墙上传按钮此前仍依赖 WebView 隐藏 file input，现在在 Android 上改走原生 AndroidBridge.pickImage()（SAF ACTION_OPEN_DOCUMENT 系统图片选择器，支持单选/多选），桌面版与浏览器保持原上传路径不变',
     '原生选图补齐结果回调：取消选图、未返回图片、启动选择器失败或个别图片保存失败都会回调前端恢复按钮并给出明确提示；图片复制改为先写 .part 临时文件再原子改名，中断不会留下半截文件',
@@ -15728,12 +15734,12 @@ function ensureTermsConsent(){
 })();
 
 </script>
-<script src="/js/menu-modules.js?v=3.131"></script>
-<script src="/js/menu-v3114.js?v=3.131"></script>
-<script src="/js/api-center.js?v=3.131"></script>
-<script src="/js/kitchen-v4.js?v=3.131"></script>
-<script src="/js/focus-v4.js?v=3.131"></script>
-<script src="/js/ocr-import.js?v=3.131"></script>
+<script src="/js/menu-modules.js?v=3.132"></script>
+<script src="/js/menu-v3114.js?v=3.132"></script>
+<script src="/js/api-center.js?v=3.132"></script>
+<script src="/js/kitchen-v4.js?v=3.132"></script>
+<script src="/js/focus-v4.js?v=3.132"></script>
+<script src="/js/ocr-import.js?v=3.132"></script>
 <script>
 (function(){
   window.__openMovedTool=function(id){
