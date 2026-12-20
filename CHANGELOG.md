@@ -1,5 +1,15 @@
 # 更新记录
 
+## v3.134 — 2026-12-20
+
+### 工程治理 Stage 2：统一 PlatformBridge / MediaService（不新增用户功能）
+- 新增 `android/app/assets/js/platform-bridge.js`：统一封装 `window.AndroidBridge` 能力检测与语义调用（`canNativePickImage` / `canPickWallImages` / `canSaveFileEx` / `hasFolderApi` / `pickImage` / `pickWallImages` / `saveWallPhoto` / `saveDiaryPhoto` / `saveFileEx` / `deleteImage` / `pickFolder`），业务模块不再自行判断 `isDesktop` 或 `typeof AndroidBridge.xxx`。
+- 新增 `android/app/assets/js/media-service.js`：从 `menu-modules.js` 抽出成果墙与烹饪日记照片保存逻辑，保留 `onNativeWallPhoto` / `onNativeDiaryPhoto` 回调名、各自独立的串行队列、15 秒超时、超时后 5 秒忽略迟到回调、异步桥失败/抛错立即结束等待等既有行为。`index.html` 在 `menu-modules.js` 之前加载这两个模块，并用 `?v=3.134` 刷新缓存。
+- `menu-modules.js` 的成果墙/日记原生选图、照片保存、成果墙图片归档另存、CSV/文本导出改为调用 `PlatformBridge` / `MenuMedia`；保留 `window.mmWallPhoto` / `window.mmDiaryPhoto` 对外接口；`menu-modules.js` 行数由约 1540 行降到约 1485 行。
+- 本版不修改 `MainActivity.java`、`desktop/main.js` 桥实现与数据结构；`index.html` 内联脚本中的媒体桥调用保留现有行为，留待 Stage 3 随模块拆分迁移。
+- 测试：新增 `tests/services-3134-test.mjs`（PlatformBridge / MediaService 单测，覆盖能力检测、回调隔离、并发队列、超时与迟到回调忽略、失败快返、无桥降级）与 `tests/sim-device/android-services-3134.mjs`（无头 Android 模拟链路回归）；更新 `scripts/ci_check.py` 校验全部 `assets/js/*.js` 语法与脚本加载顺序；更新治理审计预算和 `tests/governance-3133-test.mjs` 兼容的静态契约（`tests/wall-native-3132-test.mjs` 改为验证 PlatformBridge 语义）。
+- 版本：Android 3.134 / versionCode 151；Windows 桌面 3.134.0。**Android 真机仍未验收**（无真机/模拟器，不能把模拟桥/桌面冒烟当成真机验收）。
+
 ## v3.133 — 2026-12-20
 
 ### 工程治理基线（不改用户功能，不加新功能）

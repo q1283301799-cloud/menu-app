@@ -13800,7 +13800,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.133';
+const APP_VERSION_FALLBACK = '3.134';
 
 function getAppVersionKey(){
   let version = '';
@@ -13811,6 +13811,11 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.134', date:'2026-12-20', requireReConsent:false, summary:[
+    '工程治理 Stage 2：新增统一平台桥 platform-bridge.js 与媒体服务 media-service.js，在 menu-modules.js 之前加载；业务模块不再直接判断 AndroidBridge 方法，统一走语义接口',
+    'menu-modules.js 的成果墙/日记原生选图、照片保存队列、图片归档保存与 CSV/文本导出迁移到 PlatformBridge / MenuMedia；保留 onNativeWallPhoto/onNativeDiaryPhoto 回调名、15 秒超时、超时后忽略迟到回调、失败快返与各自串行队列',
+    '本版不修改 Android 原生 Java、不改变数据结构与用户功能；index.html 内联脚本里的媒体桥调用留待 Stage 3 随模块拆分迁移；新增服务层单测与 Android 模拟回归，真机仍未验收'
+  ]},
   { version:'3.133', date:'2026-12-20', requireReConsent:false, summary:[
     '工程治理基线：新增 AI_DEVELOPMENT_RULES.md 与架构/接口契约/数据结构/永久回归清单文档，明确模块边界、数据安全、异常处理、分支与发布流程',
     '新增 scripts/code_audit.py 代码体检与 CI 守卫：核心文件行数预算、空 catch 基线只减不增、禁止回收站/菜谱版本历史/两级标签/菜谱探索重新出现、治理文档与关键测试检查',
@@ -15739,12 +15744,14 @@ function ensureTermsConsent(){
 })();
 
 </script>
-<script src="/js/menu-modules.js?v=3.133"></script>
-<script src="/js/menu-v3114.js?v=3.133"></script>
-<script src="/js/api-center.js?v=3.133"></script>
-<script src="/js/kitchen-v4.js?v=3.133"></script>
-<script src="/js/focus-v4.js?v=3.133"></script>
-<script src="/js/ocr-import.js?v=3.133"></script>
+<script src="/js/platform-bridge.js?v=3.134"></script>
+<script src="/js/media-service.js?v=3.134"></script>
+<script src="/js/menu-modules.js?v=3.134"></script>
+<script src="/js/menu-v3114.js?v=3.134"></script>
+<script src="/js/api-center.js?v=3.134"></script>
+<script src="/js/kitchen-v4.js?v=3.134"></script>
+<script src="/js/focus-v4.js?v=3.134"></script>
+<script src="/js/ocr-import.js?v=3.134"></script>
 <script>
 (function(){
   window.__openMovedTool=function(id){

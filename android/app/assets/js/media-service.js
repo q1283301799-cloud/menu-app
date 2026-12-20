@@ -1,0 +1,97 @@
+/* Menu App v3.134 — MediaService
+   统一媒体保存/回调等待队列。v3.134 从 menu-modules.js 抽出成果墙/日记照片保存逻辑，
+   保持 onNativeWallPhoto / onNativeDiaryPhoto 回调名、串行队列、15 秒超时与失败快返行为不变。 */
+(function(){
+  'use strict';
+  const VERSION = '3.134';
+
+  function pb(){
+    try{ return (typeof window !== 'undefined' && window.PlatformBridge) ? window.PlatformBridge : null; }
+    catch(_){ return null; }
+  }
+  function hasBridgeMethod(name){
+    const p = pb();
+    try{ return !!(p && typeof p.hasMethod === 'function' && p.hasMethod(name)); }
+    catch(_){ return false; }
+  }
+  function invokeBridge(name, args){
+    const p = pb();
+    if(!p || typeof p.invoke !== 'function') throw new Error('PlatformBridge 未加载');
+    return p.invoke(name, args);
+  }
+  function warn(msg){
+    try{
+      if(typeof log !== 'undefined' && log && typeof log.warn === 'function') log.warn(msg);
+      else if(typeof console !== 'undefined' && console.warn) console.warn(msg);
+    }catch(_){ /* 日志失败不影响媒体保存 */ }
+  }
+
+  /* 每个业务域独立的保存队列与回调等待者，互不覆盖：
+     - waiter 只接收下一条 onNative*Photo(url) 回调
+     - 队列串行避免并发请求互相抢占回调
+     - 异步桥返回失败对象 / false / null 时立即结束，不白等 15 秒
+     - 超时后 5 秒内忽略迟到的旧回调，避免污染下一次保存 */
+  function createPhotoChannel(callbackName, label){
+    let waiter = null;
+    let queue = Promise.resolve();
+    let ignoreUntil = 0;
+    function onNative(url){
+      if(Date.now() < ignoreUntil) return;
+      const w = waiter; waiter = null;
+      if(w) w(url || '');
+    }
+    window[callbackName] = onNative;
+    async function save(dataUrl, bridgeMethod){
+      if(!hasBridgeMethod(bridgeMethod)) return dataUrl;
+      const run = async ()=>{
+        const wait = ignoreUntil - Date.now();
+        if(wait > 0) await new Promise(r=>setTimeout(r, wait + 20));
+        return await new Promise(resolve=>{
+          let settled = false, timer = null;
+          const finish = (url, timedOut)=>{
+            if(settled) return;
+            settled = true;
+            if(timer) clearTimeout(timer);
+            waiter = null;
+            if(timedOut){ ignoreUntil = Date.now() + 5000; warn(label + '保存超时'); }
+            resolve(url || '');
+          };
+          waiter = (url)=>finish(url, false);
+          try{
+            const ret = invokeBridge(bridgeMethod, [dataUrl]);
+            if(ret && typeof ret.then === 'function') ret.then(res=>{
+              if(res === false || res === null || (res && typeof res === 'object' && res.ok === false)) finish('', false);
+            }, ()=>finish('', false));
+          }catch(e){ finish('', false); }
+          if(!settled) timer = setTimeout(()=>finish('', true), 15000);
+        });
+      };
+      const p = queue.then(run, run);
+      queue = p.catch(()=>{});
+      return p;
+    }
+    return { save: save, onNative: onNative };
+  }
+
+  const wallChannel = createPhotoChannel('onNativeWallPhoto', '成果墙照片');
+  const diaryChannel = createPhotoChannel('onNativeDiaryPhoto', '日记照片');
+
+  function saveWallPhotoData(dataUrl){
+    return wallChannel.save(dataUrl, 'saveWallPhoto');
+  }
+  function saveDiaryPhotoData(dataUrl){
+    return diaryChannel.save(dataUrl, 'saveDiaryPhoto');
+  }
+  function savePhotoData(kind, dataUrl){
+    if(kind === 'wall') return saveWallPhotoData(dataUrl);
+    if(kind === 'diary') return saveDiaryPhotoData(dataUrl);
+    return Promise.resolve(dataUrl);
+  }
+
+  window.MenuMedia = {
+    version: VERSION,
+    saveWallPhotoData: saveWallPhotoData,
+    saveDiaryPhotoData: saveDiaryPhotoData,
+    savePhotoData: savePhotoData
+  };
+})();

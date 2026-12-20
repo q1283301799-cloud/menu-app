@@ -1,6 +1,6 @@
 # menu-app AI 开发与代码质量管理规范
 
-> 版本：v3.133（2026-12-20）  
+> 版本：v3.134（2026-12-20）  
 > 适用范围：本仓库全部 Android、Windows 桌面、Web 前端、测试与发布脚本。  
 > 任何 AI/开发者开始修改前必须先阅读本文件，以及 `docs/ARCHITECTURE.md`、`docs/API-CONTRACTS.md`、`docs/DATABASE-SCHEMA.md`、`docs/REGRESSION-CHECKLIST.md`。
 

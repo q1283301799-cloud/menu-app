@@ -1,4 +1,4 @@
-# 平台接口与模块契约（v3.133）
+# 平台接口与模块契约（v3.134）
 
 > 本文件记录跨模块/跨平台必须保持稳定的接口。修改任何公共接口前先搜索全部调用方，并同步更新本文件与回归测试。
 
@@ -8,6 +8,14 @@
 - 普通浏览器没有 `AndroidBridge`，必须保留 `input[type=file]`、`FileReader`、下载等 Web 路径。
 - 原生回调统一挂在 `window.onNative*`；不同流程必须使用不同回调名或先注册分流器，禁止多个流程共用同一回调而互相覆盖。
 - 异步桥返回 Promise 时，失败/空结果必须尽快结束等待，不得让前端空等超时。
+
+## 1.1 前端平台桥与媒体服务（v3.134 Stage 2）
+
+- `js/platform-bridge.js` 在 `menu-modules.js` 之前加载，暴露 `window.PlatformBridge`：`isDesktop()`、`hasMethod(name)`、`invoke(name,args)`、`canNativePickImage()`、`canPickWallImages()`、`hasFolderApi()`、`canSaveFileEx()`，以及语义方法 `pickImage()`、`pickWallImages()`、`saveWallPhoto(dataUrl)`、`saveDiaryPhoto(dataUrl)`、`saveFileEx(name,base64,kind)`、`deleteImage(url)`、`pickFolder(kind)`。动态读取 `window.AndroidBridge`，测试或桌面注入桥后可立即生效；原生方法不存在时 `invoke` 抛错，由调用方按原逻辑降级/提示。
+- `js/media-service.js` 紧随 `PlatformBridge` 加载，暴露 `window.MenuMedia`：`saveWallPhotoData(dataUrl)`、`saveDiaryPhotoData(dataUrl)`、`savePhotoData(kind,dataUrl)`；并安装 `window.onNativeWallPhoto` 与 `window.onNativeDiaryPhoto`（回调名与旧版一致，禁止再在业务模块覆盖）。
+- `MenuMedia` 为成果墙与日记分别维护独立串行队列和等待者：无对应桥方法时直接返回原 `dataUrl`；异步桥返回 `false` / `null` / `{ok:false}` 或 Promise reject/同步抛错时立即返回空串；15 秒未回调按超时返回空串并记录 warn，随后 5 秒内忽略迟到回调；队列内下一项会等待忽略窗口结束再发起，避免旧回调污染新请求。
+- `menu-modules.js` 只通过 `PlatformBridge` / `MenuMedia` 调用媒体与 `saveFileEx`；`index.html` 内联脚本的媒体桥调用本版暂未迁移（Stage 3 随模块拆分处理），本文件记录的两套路径必须保持行为一致。
+- `window.mmWallPhoto` / `window.mmDiaryPhoto` 继续保留，分别委托给 `MenuMedia.saveWallPhotoData` / `saveDiaryPhotoData`。
 
 ## 2. AndroidBridge 主要接口分组
 
@@ -54,7 +62,9 @@ Android 端方法定义在 `MainActivity.java` 的 `Bridge` 类（`@JavascriptIn
 | 模块 | 公开对象/函数 | 主要职责 | 依赖/约束 |
 | --- | --- | --- | --- |
 | `index.html` 主脚本 | `state`、`save()`、`renderDishes()`、`openModal()`、`toast()`、`safeDeleteImage()`、`compressImage()`、`imageUrlToPayload()` | 主状态、基础 UI、持久化与迁移 | 其他模块依赖这些全局函数；修改签名需全量回归 |
-| `js/menu-modules.js` | `window.MenuInventory` 之外的菜单扩展、`renderDiaryPage`、`renderAchievementWall`、`onNative*` 回调、同步扩展 | 周菜单/日记/成果墙/同步/分析 | 依赖 `state`、`save()`、`esc()`、`toast()` 等主脚本全局 |
+| `js/platform-bridge.js` | `window.PlatformBridge` | Android/Windows/Web 能力检测与桥调用统一封装 | 不保存业务状态；不直接读写 `state`；新增桥方法先在此登记契约 |
+| `js/media-service.js` | `window.MenuMedia`、`window.onNativeWallPhoto`、`window.onNativeDiaryPhoto` | 成果墙/日记照片保存队列、超时与迟到回调隔离 | 回调名与队列语义必须与 v3.132 兼容；不得在业务模块重复定义同名回调 |
+| `js/menu-modules.js` | `window.MenuInventory` 之外的菜单扩展、`renderDiaryPage`、`renderAchievementWall`、`onNativeImagePicked/Done`、`onNativeWallImagePicked/Done`、同步扩展 | 周菜单/日记/成果墙/同步/分析 | 依赖 `state`、`save()`、`esc()`、`toast()` 等主脚本全局；媒体桥只经 `PlatformBridge` / `MenuMedia` |
 | `js/kitchen-v4.js` | `window.MenuInventory`、`window.KitchenV4`（`_version`） | 库存批次、FIFO、剩菜、看板、成本营养、过敏原 | 不直接操作原生界面（除保存/迁移桥按既有实现） |
 | `js/menu-v3114.js` | `window.mm3114Api` 等 | 智能周菜单、账本、提醒、宴客、导入导出 | 依赖主脚本全局 |
 | `js/focus-v4.js` | `window.MenuFocus`（`version`） | 专注模式、多步计时、语音指令（能力检测） | 语音能力不可用时隐藏入口 |

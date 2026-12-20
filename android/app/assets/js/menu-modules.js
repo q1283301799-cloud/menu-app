@@ -319,7 +319,7 @@
     const csv = '\ufeff' + rows.map(r=>r.map(v=>'"' + String(v == null ? '' : v).replace(/"/g,'""') + '"').join(',')).join('\r\n');
     const name = '饮食统计_' + today() + '.csv';
     try{
-      if(window.AndroidBridge && AndroidBridge.saveFileEx){ AndroidBridge.saveFileEx(name, utf8ToBase64(csv), 'download'); toast('已提交保存 CSV'); }
+      if(window.PlatformBridge && PlatformBridge.canSaveFileEx()){ PlatformBridge.saveFileEx(name, utf8ToBase64(csv), 'download'); toast('已提交保存 CSV'); }
       else{
         const blob = new Blob([csv], { type:'text/csv;charset=utf-8' });
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
@@ -796,7 +796,7 @@
   }
   function exportText(name,text,kind){
     try{
-      if(window.AndroidBridge && AndroidBridge.saveFileEx){ AndroidBridge.saveFileEx(name, utf8ToBase64(text), kind||'download'); }
+      if(window.PlatformBridge && PlatformBridge.canSaveFileEx()){ PlatformBridge.saveFileEx(name, utf8ToBase64(text), kind||'download'); }
       else{ const blob=new Blob([text],{type:'text/plain;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
       toast('已提交导出：'+name);
     }catch(e){ toast('导出失败：'+(e.message||e)); }
@@ -853,11 +853,10 @@
     if(!state.diary.every(d=>d && typeof d === 'object' && d.id)) state.diary = state.diary.map(d=>d && typeof d === 'object' && d.id ? d : { id:uidSafe(), date:today(), title:'烹饪日记', dishName:'', cookTime:0, rating:0, content:'', photos:[], createdAt:Date.now(), updatedAt:Date.now() });
   }
   let diaryDraftPhotos = [];
-  let diaryPhotoWaiter = null, diaryPhotoQueue = Promise.resolve(), diaryPhotoIgnoreUntil = 0;
-  // v3.131: Android 原生 SAF 选图统一调度（成果墙/烹饪日记共用；桌面端仍走既有文件输入/桌面桥）
+  // v3.134: 原生平台能力统一走 PlatformBridge / MediaService；原有回调名与队列语义保持不变
   let nativeImagePickJob = null;
   function nativeImagePickAvailable(){
-    return !!(window.AndroidBridge && AndroidBridge.isDesktop !== true && typeof AndroidBridge.pickImage === 'function');
+    try{ return !!(window.PlatformBridge && PlatformBridge.canNativePickImage()); }catch(_){ return false; }
   }
   function beginNativeImagePick(job){
     if(nativeImagePickJob) return false;
@@ -868,7 +867,7 @@
       if(typeof cur.onPicked === 'function') cur.onPicked(name || '', url || '', size || 0);
     };
     try{
-      AndroidBridge.pickImage();
+      PlatformBridge.pickImage();
       return true;
     }catch(e){
       nativeImagePickJob = null;
@@ -883,36 +882,8 @@
     window.__nativeImagePickSink = null;
     if(job && typeof job.onDone === 'function') job.onDone(Number(okCount) || 0, Number(failCount) || 0, String(errorMsg || ''));
   };
-  window.onNativeDiaryPhoto = function(url){
-    if(Date.now() < diaryPhotoIgnoreUntil) return;
-    const w = diaryPhotoWaiter; diaryPhotoWaiter = null; if(w) w(url || '');
-  };
   function saveDiaryPhotoData(dataUrl){
-    if(!(window.AndroidBridge && AndroidBridge.saveDiaryPhoto)) return Promise.resolve(dataUrl);
-    const run = async ()=>{
-      const wait = diaryPhotoIgnoreUntil - Date.now();
-      if(wait > 0) await new Promise(r=>setTimeout(r, wait + 20));
-      return await new Promise(resolve=>{
-        let settled = false, timer = null;
-        const finish = (url, timedOut)=>{
-          if(settled) return; settled = true; if(timer) clearTimeout(timer); diaryPhotoWaiter = null;
-          if(timedOut){ diaryPhotoIgnoreUntil = Date.now() + 5000; try{ log.warn('日记照片保存超时'); }catch(e){} }
-          resolve(url || '');
-        };
-        diaryPhotoWaiter = (url)=>finish(url, false);
-        try{
-          const ret = AndroidBridge.saveDiaryPhoto(dataUrl);
-          // v3.130: 异步桥返回失败对象/抛错时立即结束，不再白等 15 秒超时
-          if(ret && typeof ret.then === 'function') ret.then(res=>{
-            if(res === false || res === null || (res && typeof res === 'object' && res.ok === false)) finish('', false);
-          }, ()=>finish('', false));
-        }catch(e){ finish('', false); }
-        if(!settled) timer = setTimeout(()=>finish('', true), 15000);
-      });
-    };
-    const p = diaryPhotoQueue.then(run, run);
-    diaryPhotoQueue = p.catch(()=>{});
-    return p;
+    return window.MenuMedia.saveDiaryPhotoData(dataUrl);
   }
   function diaryListSorted(){
     ensureDiaryState();
@@ -1112,37 +1083,8 @@
   $('#diaryFilter') && ($('#diaryFilter').onchange = ()=>renderDiaryPage());
 
   /* ---------------- v3.113 菜品成果展示墙 ---------------- */
-  let wallPhotoWaiter = null, wallPhotoQueue = Promise.resolve(), wallPhotoIgnoreUntil = 0;
-  window.onNativeWallPhoto = function(url){
-    if(Date.now() < wallPhotoIgnoreUntil) return;
-    const w = wallPhotoWaiter; wallPhotoWaiter = null; if(w) w(url || '');
-  };
   function saveWallPhotoData(dataUrl){
-    if(!(window.AndroidBridge && AndroidBridge.saveWallPhoto)) return Promise.resolve(dataUrl);
-    const run = async ()=>{
-      const wait = wallPhotoIgnoreUntil - Date.now();
-      if(wait > 0) await new Promise(r=>setTimeout(r, wait + 20));
-      return await new Promise(resolve=>{
-        let settled = false, timer = null;
-        const finish = (url, timedOut)=>{
-          if(settled) return; settled = true; if(timer) clearTimeout(timer); wallPhotoWaiter = null;
-          if(timedOut){ wallPhotoIgnoreUntil = Date.now() + 5000; try{ log.warn('成果墙照片保存超时'); }catch(e){} }
-          resolve(url || '');
-        };
-        wallPhotoWaiter = (url)=>finish(url, false);
-        try{
-          const ret = AndroidBridge.saveWallPhoto(dataUrl);
-          // v3.130: 异步桥返回失败对象/抛错时立即结束，不再白等 15 秒超时（桌面桥未知操作、磁盘写入失败等）
-          if(ret && typeof ret.then === 'function') ret.then(res=>{
-            if(res === false || res === null || (res && typeof res === 'object' && res.ok === false)) finish('', false);
-          }, ()=>finish('', false));
-        }catch(e){ finish('', false); }
-        if(!settled) timer = setTimeout(()=>finish('', true), 15000);
-      });
-    };
-    const p = wallPhotoQueue.then(run, run);
-    wallPhotoQueue = p.catch(()=>{});
-    return p;
+    return window.MenuMedia.saveWallPhotoData(dataUrl);
   }
   function collectAchievementItems(){
     ensureDiaryState();
@@ -1166,14 +1108,14 @@
   }
   async function archiveWallItem(item, quiet){
     if(!item || !item.url) return false;
-    if(!(window.AndroidBridge && AndroidBridge.saveFileEx)) return false;
+    if(!(window.PlatformBridge && PlatformBridge.hasMethod('saveFileEx'))) return false;
     if(!(nativeFolders && nativeFolders.image)) return false;
     try{
       if(typeof imageUrlToPayload !== 'function' || typeof safeImageName !== 'function') return false;
       const payload = await imageUrlToPayload(item.url, item.name);
       const seq = (window.__wallSaveSeq = (window.__wallSaveSeq || 0) + 1);
       const fileName = safeImageName(item.name) + '_' + TimeUtil.nowFull() + '_' + seq + '.' + payload.ext;
-      await AndroidBridge.saveFileEx(fileName, payload.base64, 'image');
+      await PlatformBridge.saveFileEx(fileName, payload.base64, 'image');
       if(!quiet) toast('已保存到文件夹：' + fileName);
       return true;
     }catch(e){ if(!quiet) toast('保存失败：' + (e.message || e)); return false; }
@@ -1232,7 +1174,7 @@
     });
     grid.querySelectorAll('[data-wall-save]').forEach(b=>b.onclick=async()=>{
       const item = list[Number(b.dataset.wallSave)]; if(!item) return;
-      if(nativeFolders && nativeFolders.image && window.AndroidBridge && AndroidBridge.saveFileEx) await archiveWallItem(item);
+      if(nativeFolders && nativeFolders.image && window.PlatformBridge && PlatformBridge.hasMethod('saveFileEx')) await archiveWallItem(item);
       else if(typeof saveWallImage === 'function') await saveWallImage(item);
     });
     grid.querySelectorAll('[data-wall-edit]').forEach(b=>b.onclick=()=>openWallEdit(b.dataset.wallEdit));
@@ -1305,12 +1247,12 @@
   };
   $('#wallUploadBtn') && ($('#wallUploadBtn').onclick = ()=>{
     const btn = $('#wallUploadBtn');
-    if(window.AndroidBridge && typeof AndroidBridge.pickWallImages === 'function'){
+    if(window.PlatformBridge && PlatformBridge.canPickWallImages()){
       if(wallNativePickActive) return;
       wallNativePickActive = true; wallNativePickAdded = 0; wallNativePickFailed = 0;
       if(btn){ btn.disabled = true; btn.textContent = '选择图片中…'; }
       try{
-        AndroidBridge.pickWallImages();
+        PlatformBridge.pickWallImages();
       }catch(e){
         wallNativePickActive = false; resetWallNativePickBtn();
         toast('无法打开图片选择器：' + ((e && e.message) || e || '未知错误'));
@@ -1373,7 +1315,7 @@
   $('#wallPickDir') && ($('#wallPickDir').onclick = ()=>{
     if(typeof hasNativeFolderApi === 'function' && hasNativeFolderApi()){
       try{
-        if(window.AndroidBridge.pickFolder) AndroidBridge.pickFolder('image');
+        if(window.PlatformBridge && PlatformBridge.hasMethod('pickFolder')) PlatformBridge.pickFolder('image');
         return;
       }catch(e){}
     }
@@ -1394,7 +1336,7 @@
       for(let i=0; i<list.length; i++){
         if(btn) btn.textContent = '保存中 ' + (i + 1) + '/' + list.length;
         try{
-          if(nativeFolders && nativeFolders.image && window.AndroidBridge && AndroidBridge.saveFileEx) await archiveWallItem(list[i], true);
+          if(nativeFolders && nativeFolders.image && window.PlatformBridge && PlatformBridge.hasMethod('saveFileEx')) await archiveWallItem(list[i], true);
           else if(typeof saveWallImage === 'function') await saveWallImage(list[i], true);
           ok++;
         }catch(e){}

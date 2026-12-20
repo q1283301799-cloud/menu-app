@@ -120,7 +120,8 @@ const scripts = [
   ['dish-step-images-3128.mjs', 'v3.128 菜品步骤配图（逐步配图/回退教程图/编辑清理/详情与做饭模式/备份统计）'],
   ['wall-optimize-3130.mjs', 'v3.130 成果墙/日记优化（异步桥失败快返/搜索防抖/筛选即时）'],
   ['android-wall-upload-3131.mjs', 'v3.131 Android 成果墙/日记原生 SAF 选图（多选回调/取消/失败提示/连续上传）'],
-  ['android-wall-picker-3132.mjs', 'v3.132 Android 成果墙专用原生选图（独立回调/防重入/部分失败/日记隔离）']
+  ['android-wall-picker-3132.mjs', 'v3.132 Android 成果墙专用原生选图（独立回调/防重入/部分失败/日记隔离）'],
+  ['android-services-3134.mjs', 'v3.134 Android PlatformBridge / MediaService 统一平台桥回归（模拟桥，非真机）']
 ].filter(([script]) => !onlySuites.length || onlySuites.includes(script));
 let failed = null;
 try {
@@ -165,6 +166,11 @@ try {
     console.log('\n[headless] >>> 成果墙原生选图静态契约测试 (wall-native-3132-test.mjs)');
     const r = spawnSync(process.execPath, [path.join(__dirname, 'wall-native-3132-test.mjs')], { stdio: 'inherit', env: process.env });
     if (r.status !== 0) failed = 'wall-native-3132-test.mjs';
+  }
+  if (!failed) {
+    console.log('\n[headless] >>> v3.134 平台桥/媒体服务单测（能力检测/队列/超时/失败快返） (services-3134-test.mjs)');
+    const r = spawnSync(process.execPath, [path.join(__dirname, 'services-3134-test.mjs')], { stdio: 'inherit', env: process.env });
+    if (r.status !== 0) failed = 'services-3134-test.mjs';
   }
   if (!failed) {
     console.log('\n[headless] >>> v3.133 工程治理基线（规范/文档/审计脚本/回归清单） (governance-3133-test.mjs)');
