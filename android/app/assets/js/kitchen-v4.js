@@ -1540,10 +1540,10 @@
     autoAllergens, dishAllergens, profileHits: profileHitsV2, dishDietHits: dishDietHitsV2, familyHits: familyHitsV2,
     dishCost, dishNutrition, boardStats, wasteStats, stockBonusForDish, weekShortage,
     smartGenerateWeek: smartGenerateWeekWithStock,
-    renderPantry, renderCookInv, renderBoard, widgetPayloadExtra, buildWidgetPayload, _version: '3.128'
+    renderPantry, renderCookInv, renderBoard, widgetPayloadExtra, buildWidgetPayload, _version: '3.129'
   };
   window.KitchenV4 = {
-    version: '3.128',
+    version: '3.129',
     weeks: 0
   };
 

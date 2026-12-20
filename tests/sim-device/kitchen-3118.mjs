@@ -63,7 +63,7 @@ if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#
 
 /* ---------- 0. module loaded ---------- */
 const boot = await ev(`({ inv: !!window.MenuInventory, ver: window.MenuInventory && window.MenuInventory._version, sync: !!(window.__menuSync && window.__menuSync.entities), entities: window.__menuSync ? window.__menuSync.entities : [] })`);
-ok('v3.118 kitchen module loaded + sync entities extended', boot.inv && boot.ver === '3.128' && boot.sync && boot.entities.includes('pantryLog') && boot.entities.includes('leftovers'), JSON.stringify(boot));
+ok('v3.118 kitchen module loaded + sync entities extended', boot.inv && boot.ver === '3.129' && boot.sync && boot.entities.includes('pantryLog') && boot.entities.includes('leftovers'), JSON.stringify(boot));
 
 /* ---------- 1. units ---------- */
 const units = await ev(`(()=>{ const M=MenuInventory; return {

@@ -1,5 +1,14 @@
 # 更新记录
 
+## v3.129 — 2026-12-20
+
+### 修复：Windows 桌面端菜品成果墙上传无反应
+- **根因**：`desktop/preload.js` 中 `saveWallPhoto / saveDiaryPhoto` 通过 `ipcRenderer.invoke('bridge-async')` 调用异步桥，但 `desktop/main.js` 的 `handleAsync()` 未注册 `save-wall-photo`、`save-diary-photo` 两个操作（仅存在于同步 `handleBridge()`），异步调用直接抛出“未知桌面桥接操作”，Promise 返回 `{ok:false}` 且不再触发 `onNativeWallPhoto` 回调；前端 `saveWallPhotoData` 等待 15 秒超时并 resolve 空串，成果墙停在“上传处理中…”后失败，表现为没有反应。
+- **修复**：在 `handleAsync()` 补齐 `save-wall-photo` 与 `save-diary-photo`，复用既有 `saveNativePhotoDataUrl()`（原子写入图片目录并通过 `onNativeWallPhoto / onNativeDiaryPhoto` 回调本机地址）；同时审计 preload 中全部异步桥接操作，确认无其他缺失项。
+- **影响**：成果墙添加成品图（压缩 → 桌面保存 → 写入 `state.wallImages` → 渲染图块 → 提示）恢复正常；烹饪日记保存照片同步恢复。Android 端原有 `MainActivity.saveWallPhoto / saveDiaryPhoto` 未改动。
+- **测试**：`tests/desktop-smoke.mjs` 新增回归项：在打包 EXE 内验证 `AndroidBridge.saveWallPhoto` 与 `saveDiaryPhoto` 回调返回 `/media/images/wall_*`、`diary_*` 地址，并通过成果墙隐藏文件输入投递真实图片，确认 `state.wallImages` 增加且 `#wallGrid` 渲染出图块；冒烟项由 15 项增至 16 项。
+- 版本：Android v3.129（versionCode 146）；桌面版 3.129.0。数据格式与签名证书兼容，可直接覆盖升级。
+
 ## v3.128 — 2026-12-20
 
 ### 菜品步骤配图（图文教程逐步配图）

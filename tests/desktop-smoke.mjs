@@ -67,7 +67,7 @@ const res = await ev(`(()=>{
     layout: { wrapW:Math.round(wrap.width), wrapMax:getComputedStyle(document.querySelector('.wrap')).maxWidth, overflow:document.documentElement.scrollWidth-window.innerWidth }
   };
 })()`);
-check('desktop bridge injected with version 3.128 (145)', res.bridge && res.bridge.isDesktop === true && res.bridge.version === '3.128 (145) Desktop' && res.bridge.abi === 'win32-x64' && res.bridge.hasPickImage === 'function' && res.bridge.hasSaveFileEx === 'function' && res.bridge.hasSaveWallPhoto === 'function' && res.bridge.hasSaveDiaryPhoto === 'function' && res.bridge.hasPickFolder === 'function' && res.bridge.hasExportMigration === 'function' && res.bridge.hasPickMigration === 'function' && res.bridge.hasCommitMigration === 'function' && res.bridge.hasCancelMigration === 'function', res.bridge);
+check('desktop bridge injected with version 3.129 (146)', res.bridge && res.bridge.isDesktop === true && res.bridge.version === '3.129 (146) Desktop' && res.bridge.abi === 'win32-x64' && res.bridge.hasPickImage === 'function' && res.bridge.hasSaveFileEx === 'function' && res.bridge.hasSaveWallPhoto === 'function' && res.bridge.hasSaveDiaryPhoto === 'function' && res.bridge.hasPickFolder === 'function' && res.bridge.hasExportMigration === 'function' && res.bridge.hasPickMigration === 'function' && res.bridge.hasCommitMigration === 'function' && res.bridge.hasCancelMigration === 'function', res.bridge);
 check('hardware info reports Windows desktop', res.hardware && res.hardware.ok && /Windows/.test(res.hardware.system || '') && /Desktop/.test(res.hardware.appVersion || ''), res.hardware);
 check('locale state readable', res.locale && Array.isArray(res.locale.system) && !res.locale.err, res.locale);
 check('10 nav tabs with diary and achievement wall', res.nav && res.nav.count === 10 && res.nav.hasDiary && res.nav.hasWall && res.nav.views.includes('diary') && res.nav.views.includes('wall') && res.nav.views.includes('tools'), res.nav);
@@ -118,6 +118,40 @@ check('rapid UI switching in packaged app completes', storm && storm.n === 64 &&
 // memo bridge permanent delete
 const memo = await ev(`(()=>{ try{ const r=JSON.parse(AndroidBridge.saveMemo('desktop-smoke-3113','desktop smoke 3113')); if(r.ok && AndroidBridge.deleteMemo) AndroidBridge.deleteMemo(r.uri||'', r.path||'', r.name||''); return r; }catch(e){ return { err:String(e) }; } })()`);
 check('memo save/delete bridge works in packaged app', memo && memo.ok === true && /备忘录目录/.test(memo.location || ''), memo);
+
+// v3.129: 成果墙/日记照片保存走异步 bridge-async，回归桌面端选图后无反应（15 秒超时）问题
+const wallBridge = await ev(`(async()=>{
+  try{
+    const c = document.createElement('canvas'); c.width = 16; c.height = 12;
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#c33'; ctx.fillRect(0, 0, 16, 12);
+    const dataUrl = c.toDataURL('image/jpeg', 0.85);
+    const callNative = (cbName, api) => new Promise(resolve=>{
+      let done = false;
+      const timer = setTimeout(()=>{ if(!done){ done = true; resolve({ timeout:true }); } }, 4000);
+      window[cbName] = (url)=>{ if(done) return; done = true; clearTimeout(timer); resolve({ url:String(url || '') }); };
+      try{
+        const ret = AndroidBridge[api](dataUrl);
+        if(ret && typeof ret.then === 'function') ret.then(r=>{ if(r === false && !done){ done = true; clearTimeout(timer); resolve({ returned:r }); } });
+      }catch(e){ if(!done){ done = true; clearTimeout(timer); resolve({ threw:String(e && e.message || e) }); } }
+    });
+    const origWall = window.onNativeWallPhoto, origDiary = window.onNativeDiaryPhoto;
+    const wallSave = await callNative('onNativeWallPhoto', 'saveWallPhoto');
+    const diarySave = await callNative('onNativeDiaryPhoto', 'saveDiaryPhoto');
+    window.onNativeWallPhoto = origWall; window.onNativeDiaryPhoto = origDiary;
+    document.querySelector('[data-view="wall"]').click();
+    await new Promise(r=>setTimeout(r,250));
+    const before = state.wallImages.length;
+    const blob = await (await fetch(dataUrl)).blob();
+    const f = new File([blob], '冒烟成果.png', { type:'image/png' });
+    const dt = new DataTransfer(); dt.items.add(f);
+    const inp = document.querySelector('#wallFile'); inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles:true }));
+    let added = false;
+    for(let i=0; i<60; i++){ await new Promise(r=>setTimeout(r,100)); if(state.wallImages.length > before){ added = true; break; } }
+    return { wallSave, diarySave, before, after:state.wallImages.length, added, tiles:document.querySelectorAll('#wallGrid .wall-tile').length, btn:(document.querySelector('#wallUploadBtn') || {}).textContent || '', toast:(document.querySelector('.toast') || {}).textContent || '' };
+  }catch(e){ return { err:String(e && e.stack || e) }; }
+})()`);
+check('achievement wall & diary photo async bridges save and wall upload renders tile', wallBridge && /\/media\/images\/wall_/.test(wallBridge.wallSave && wallBridge.wallSave.url || '') && /\/media\/images\/diary_/.test(wallBridge.diarySave && wallBridge.diarySave.url || '') && wallBridge.added === true && wallBridge.after === wallBridge.before + 1 && wallBridge.tiles >= 1 && /上传菜品成果/.test(wallBridge.btn || ''), wallBridge);
+await shot('desktop-exe-wall-upload');
 
 const fatal = errors.filter(e => !/mojo|net::ERR|ERR_/i.test(e));
 check('no runtime exceptions', fatal.length === 0, fatal);

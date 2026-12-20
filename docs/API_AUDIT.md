@@ -233,3 +233,8 @@
 - 备份/恢复：`backupMediaRefs()` 新增 `module: 'dish-step'`、`originalFolder: '图片/菜品步骤'`；`normalizeMediaStateUrls()` 同时修正 `dish.stepImages` 本机媒体地址；`applyDishBundle` 合并时补齐缺失的 `stepImages`；`summarizeStateStorageCounts()` 与 `menu-modules.js` 的图片计数/图片库候选纳入步骤配图（同菜品内已出现在 `images` 的不重复计数）。
 - 清理：`cleanupDishMedia(dish, remainingDishes)` 的引用集合与删除遍历同时包含 `images` 与 `stepImages`（跨菜品引用保护）；顶部上传器删图检查步骤图引用；`replaceImageUrl()` 同步映射 `stepImages`、`tempStepImages` 与 `originalStepImages`。
 
+
+
+## v3.129 (2026-12-20)
+- desktop preload 中 `saveWallPhoto` / `saveDiaryPhoto` 走异步 IPC `bridge-async`，此前 `desktop/main.js handleAsync()` 缺少 `save-wall-photo` / `save-diary-photo` 分支，导致桌面端成果墙与日记照片保存 15 秒超时失败；已在 `handleAsync()` 补齐并复用 `saveNativePhotoDataUrl()`。
+- 已用脚本比对 preload 全部 `invoke(...)` 操作与 `handleAsync` 的 case 列表，无其他缺失；`desktop-smoke.mjs` 增加对应回归项。

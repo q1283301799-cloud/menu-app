@@ -12,8 +12,8 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { spawnSync } = require('child_process');
 
-const APP_VERSION = '3.128';
-const VERSION_CODE = '145';
+const APP_VERSION = '3.129';
+const VERSION_CODE = '146';
 const APP_ID = 'com.dsh.menu.desktop';
 
 let localOrigin = '';
@@ -1759,6 +1759,14 @@ async function handleAsync(action, args) {
     case 'storage-breakdown': {
       startDesktopStorageBreakdown(args && args[0] ? String(args[0]) : '');
       return true;
+    }
+    /* v3.129: preload 通过 invoke('bridge-async') 调用日记/成果墙照片保存；此前只在同步 handleBridge
+       中注册，导致桌面端选择成品图后等待 15 秒超时并提示保存失败（成果墙看起来没反应）。 */
+    case 'save-wall-photo': {
+      return saveNativePhotoDataUrl(args[0], 'wall', 'onNativeWallPhoto');
+    }
+    case 'save-diary-photo': {
+      return saveNativePhotoDataUrl(args[0], 'diary', 'onNativeDiaryPhoto');
     }
     case 'pick-image': {
       const res = await dialog.showOpenDialog(mainWindow, {
