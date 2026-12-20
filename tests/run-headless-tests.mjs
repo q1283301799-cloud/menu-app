@@ -184,6 +184,11 @@ try {
     if (r.status !== 0) failed = 'android-cache-3136-test.mjs';
   }
   if (!failed) {
+    console.log('\n[headless] >>> v3.137 Android APK 资源路径守卫（反斜杠规范/未压缩 resources.arsc/全量 assets 校验） (android-assets-3137-test.mjs)');
+    const r = spawnSync(process.execPath, [path.join(__dirname, 'android-assets-3137-test.mjs')], { stdio: 'inherit' });
+    if (r.status !== 0) failed = 'android-assets-3137-test.mjs';
+  }
+  if (!failed) {
     console.log('\n[headless] >>> v3.133 工程治理基线（规范/文档/审计脚本/回归清单） (governance-3133-test.mjs)');
     const r = spawnSync(process.execPath, [path.join(__dirname, 'governance-3133-test.mjs')], { stdio: 'inherit', env: process.env });
     if (r.status !== 0) failed = 'governance-3133-test.mjs';

@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前源码版本：**3.136**（Android versionCode 153；Windows 桌面版 3.136.0）
+> 当前源码版本：**3.137**（Android versionCode 154；Windows 桌面版 3.137.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.136：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.137：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256）
 >
-> v3.136 修复：Android 覆盖安装升级后，写日记添加照片 / 菜品成果墙上传按钮点击无响应。根因是 v3.135 拆分模块后 WebView 仍可能复用旧 `index.html`，旧页面没有加载 `diary-module.js` / `wall-module.js`。现在入口 URL 带版本号与启动时间戳，`LocalServer` 对 HTML/JS/CSS 返回 `no-store`；`build.ps1` 统一刷新并校验全部前端脚本版本参数。Android 真机仍需覆盖安装验收。详见 [CHANGELOG.md](CHANGELOG.md)、`docs/API-CONTRACTS.md` 与 `docs/REGRESSION-CHECKLIST.md`。
+> v3.137 修复：Android 写日记添加照片、菜品成果墙上传按钮点击无响应的真正根因是 Windows `aapt2` 打出的 APK 把嵌套资源名写成了反斜杠（`assets/js\xxx.js`），导致 WebView 中全部外部 JS 模块 404。`build.ps1` 现于签名前统一规范全部 APK 资源路径为正斜杠、保留 `resources.arsc` 未压缩存储，并在签名后逐项校验；模拟器已验证日记与成果墙均可拉起系统图片选择器，真机仍需覆盖安装验收。详见 [CHANGELOG.md](CHANGELOG.md)、`docs/API-CONTRACTS.md` 与 `docs/REGRESSION-CHECKLIST.md`。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.136；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.137；历史版本哈希见历史 Release 与 `release/README.md`。
 
 ## 截图
 

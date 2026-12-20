@@ -1,5 +1,15 @@
 # 更新记录
 
+## v3.137 — 2026-12-20
+
+### 修复 Android 真机/模拟器外部脚本全部 404，导致写日记添加照片 / 成果墙上传点击无响应
+- **真正根因**（模拟器 + ADB + logcat + CDP 实测）：v3.136 的缓存假设不是实际原因。Windows 上 `aapt2 link -A` 把 APK 内嵌套资源条目的目录与文件名分隔符写成了反斜杠（如 `assets/js\platform-bridge.js`）；Python `zipfile` 会把它显示成正常路径，但 Android `AssetManager.open("js/...")` 与 Java `ZipFile` 按正斜杠查找全部失败，`LocalServer` 返回 404，`PlatformBridge / MenuMedia / MenuDiary / MenuWall` 均为 `undefined`，所以日记与成果墙等按钮的事件从未绑定。
+- **修复**：`android/build.ps1` 在 `aapt2 link` 之后、追加 dex 与签名之前，把未签名 APK 的全部条目名重写为正斜杠路径；对原本未压缩的条目（尤其 `resources.arsc`）保持 `NoCompression` 存储，避免 Android R+ 安装校验失败；然后才追加 dex / native 库、zipalign、apksigner。
+- **构建门禁**：新增 `Assert-ApkAssets`，对未签名 APK、主 APK、arm64/armv7 签名分包逐一检查：无任何反斜杠资源条目、磁盘上每个 `assets/**` 文件都能按正斜杠精确找到、`resources.arsc` 存在且未压缩；任一失败立即中止构建。
+- **兜底**：`LocalServer` 在 `AssetManager.open` 失败时按正斜杠路径直接从已安装 APK 的 `assets/` 条目读取；`MainActivity` 仍保留版本号与启动时间戳入口、HTML/JS/CSS `no-store` 响应。
+- **验证**（Android 模拟器 API 34，`menu_api34`，WebView 113，非真机验收）：10 个 `/js/*.js` 响应全部 200；`PlatformBridge/MenuMedia/MenuDiary/MenuWall` 均为 object；点击「＋ 写日记」弹出日记编辑框；点击「＋ 添加照片」拉起系统 DocumentsUI 选择器；成果墙点击「＋ 上传菜品成果」同样拉起选择器。另新增 `tests/android-assets-3137-test.mjs` 静态回归与原始 ZIP 路径校验脚本。
+- 版本升级为 Android 3.137 / versionCode 154、Windows 桌面 3.137.0；数据结构不变，APK 继续沿用 v3.113 原始签名，可直接覆盖安装。**Android 真机仍未验收**，需用户在手机上覆盖安装确认日记添加照片、成果墙上传以及旧数据保留。
+
 ## v3.136 — 2026-12-20
 
 ### 修复 Android 升级后写日记添加照片 / 菜品成果墙上传点击无响应

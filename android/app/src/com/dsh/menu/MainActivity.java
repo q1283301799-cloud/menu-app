@@ -433,8 +433,11 @@ public class MainActivity extends Activity {
             if (memoBase == null) memoBase = getFilesDir();
             memoDir = new File(memoBase, "menu-memos");
             if (!memoDir.exists()) memoDir.mkdirs();
-            server = new LocalServer(getAssets(), "index.html", mediaDir);
+            server = new LocalServer(getAssets(), "index.html", mediaDir, getApplicationInfo().sourceDir);
             server.start();
+            if (getIntent() != null && getIntent().getBooleanExtra("debug_webview", false)) {
+                WebView.setWebContentsDebuggingEnabled(true);
+            }
             web.loadUrl("http://127.0.0.1:" + server.getPort() + "/index.html?v=" + Uri.encode(getAppVersionName()) + "&launch=" + System.currentTimeMillis());
         } catch (Exception e) {
             web.loadUrl("file:///android_asset/index.html");

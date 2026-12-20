@@ -1,4 +1,4 @@
-# 平台接口与模块契约（v3.136）
+# 平台接口与模块契约（v3.137）
 
 > 本文件记录跨模块/跨平台必须保持稳定的接口。修改任何公共接口前先搜索全部调用方，并同步更新本文件与回归测试。
 
@@ -25,6 +25,13 @@
 - `LocalServer` 对 `.html` / `.js` / `.css` 返回 `Cache-Control: no-store, no-cache, must-revalidate, max-age=0`、`Pragma: no-cache`、`Expires: 0`；媒体文件继续保留 1 小时缓存。
 - `android/build.ps1` 负责把 `index.html` 中全部 `/js/*.js?v=` 统一改写为当前 `versionName`，并校验匹配数不少于 10、版本一致且磁盘文件存在；任何一项失败必须中止构建。
 - 回归守卫：`tests/android-cache-3136-test.mjs`；升级路径真机验收见 `docs/REGRESSION-CHECKLIST.md` 第 3 节第 11 项。
+
+## 1.3 Android APK 资源路径契约（v3.137）
+
+- Windows 上 `aapt2 link -A` 会把嵌套资源条目名写成 `assets/js\xxx.js`（反斜杠）；Android `AssetManager` 与 Java `ZipFile` 只按正斜杠查找，必须由打包脚本规范化，禁止信任 Python `zipfile.namelist()` 的路径归一化结果。
+- `android/build.ps1` 在 `aapt2 link` 后、追加 dex/签名前，把未签名 APK 的全部 ZIP 条目名统一重写为正斜杠；原本未压缩的条目（`resources.arsc`）必须使用 `NoCompression` 存储，满足 Android R+ 安装要求。
+- `Assert-ApkAssets` 必须在未签名 APK、主 APK 与 arm64/armv7 签名分包上逐一运行：不得存在反斜杠资源条目，所有磁盘 `assets/**` 文件必须存在，`resources.arsc` 必须未压缩；失败即中止构建。
+- `LocalServer` 保留按 `assets/<path>` 正斜杠条目直接读取已安装 APK 的兜底；回归守卫为 `tests/android-assets-3137-test.mjs` 与 `tests/verify-apk-raw-assets.mjs`。
 
 ## 2. AndroidBridge 主要接口分组
 

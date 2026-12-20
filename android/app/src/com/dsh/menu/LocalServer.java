@@ -36,15 +36,17 @@ final class LocalServer implements Runnable {
     private final AssetManager assets;
     private final String entry;
     private final File mediaDir;
+    private final String apkPath;
     private ServerSocket socket;
     private Thread thread;
     private volatile boolean running = true;
     private final ExecutorService workers = Executors.newFixedThreadPool(6);
 
-    LocalServer(AssetManager assets, String entry, File mediaDir) {
+    LocalServer(AssetManager assets, String entry, File mediaDir, String apkPath) {
         this.assets = assets;
         this.entry = entry;
         this.mediaDir = mediaDir;
+        this.apkPath = apkPath;
     }
 
     void start() throws IOException {
@@ -314,11 +316,37 @@ final class LocalServer implements Runnable {
             }
             return bos.toByteArray();
         } catch (IOException e) {
+            // v3.137: 兜底：若 APK 内 assets 条目路径或目录项异常，AssetManager.open 会抛 FileNotFoundException。
+            // 此时按正斜杠路径直接从已安装 APK 的 assets/ 条目读取。
+            byte[] fromApk = readApkAsset(path);
+            if (fromApk != null) return fromApk;
+            android.util.Log.w("MenuAppAsset", "open failed: " + path + " -> " + e);
             return null;
         } finally {
             if (is != null) {
                 try { is.close(); } catch (IOException ignored) { }
             }
+        }
+    }
+
+    private byte[] readApkAsset(String path) {
+        if (apkPath == null || apkPath.isEmpty()) return null;
+        try (java.util.zip.ZipFile zf = new java.util.zip.ZipFile(apkPath)) {
+            java.util.zip.ZipEntry ze = zf.getEntry("assets/" + path);
+            if (ze == null) {
+                android.util.Log.w("MenuAppAsset", "zip entry missing: assets/" + path + " apk=" + apkPath);
+                return null;
+            }
+            try (InputStream is = zf.getInputStream(ze)) {
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
+                return bos.toByteArray();
+            }
+        } catch (IOException e) {
+            android.util.Log.w("MenuAppAsset", "zip fallback failed: " + apkPath + " -> " + e);
+            return null;
         }
     }
 

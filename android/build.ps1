@@ -40,6 +40,29 @@ $env:PATH = "$jdk\bin;$bt;$env:PATH"
 function Step($name) { Write-Host "" ; Write-Host "== $name" -ForegroundColor Cyan }
 function Check($code, $what) { if ($code -ne 0) { throw "$what failed (exit $code)" } }
 
+function Assert-ApkAssets($path) {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $assetRoot = (Resolve-Path "$app\assets").Path
+    $z = [System.IO.Compression.ZipFile]::OpenRead($path)
+    try {
+        $bad = @($z.Entries | Where-Object { $_.FullName -like 'assets/*' -and $_.FullName.Contains('\') })
+        $missing = @()
+        foreach ($f in (Get-ChildItem "$app\assets" -Recurse -File)) {
+            $rel = "assets/" + ($f.FullName.Substring($assetRoot.Length + 1).Replace('\', '/'))
+            if (-not $z.GetEntry($rel)) { $missing += $rel }
+        }
+        if ($bad.Count -gt 0 -or $missing.Count -gt 0) {
+            throw "APK 静态资源路径校验失败：反斜杠条目 $($bad.Count) 个，缺失条目 $($missing.Count) 个（$($missing | Select-Object -First 3 -Join ', ')）"
+        }
+        $arsc = $z.GetEntry('resources.arsc')
+        if (-not $arsc -or $arsc.CompressedLength -ne $arsc.Length) {
+            throw "APK resources.arsc 必须未压缩存储（Android R+ 安装要求），当前被压缩或缺失"
+        }
+    } finally {
+        $z.Dispose()
+    }
+}
+
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 New-Item -ItemType Directory -Path $out | Out-Null
 
@@ -67,8 +90,8 @@ Step '2/8 aapt2 link'
     -A "$app\assets" `
     --min-sdk-version 24 `
     --target-sdk-version 34 `
-    --version-code 153 `
-    --version-name 3.136 `
+    --version-code 154 `
+    --version-name 3.137 `
     "$out\res.zip"
 Check $LASTEXITCODE 'aapt2 link'
 
@@ -90,8 +113,32 @@ $d8inputs | Set-Content -Path $d8args -Encoding ASCII
 Check $LASTEXITCODE 'd8'
 if (-not (Test-Path "$out\dex\classes.dex")) { throw 'classes.dex not produced' }
 
-Step '5/9 add dex + native libs to apk'
+Step '5/9 normalize asset paths + add dex + native libs to apk'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
+# v3.137: Windows 上 aapt2 link -A 会把嵌套资源条目写成 assets/js\xxx.js（目录/文件间为反斜杠）。
+# Python zipfile 会把它伪装成正常路径，但 Android AssetManager / Java ZipFile 按原始名查找会 404/FileNotFoundException，
+# 导致所有 /js/*.js 在真机/模拟器加载失败（日记、成果墙按钮无响应，字体等嵌套资源也失效）。
+# 这里先把 aapt2 输出的 unsigned.apk 重打包为统一正斜杠路径，再追加 dex 与 native 库。
+$normApk = "$out\unsigned-normalized.apk"
+if (Test-Path $normApk) { Remove-Item $normApk -Force }
+$zin = [System.IO.Compression.ZipFile]::OpenRead("$out\unsigned.apk")
+$zout = [System.IO.Compression.ZipFile]::Open($normApk, 'Create')
+try {
+    foreach ($e in $zin.Entries) {
+        $name = $e.FullName.Replace('\', '/')
+        if (-not $name -or $name.EndsWith('/')) { continue }
+        $level = if ($e.CompressedLength -eq $e.Length) { [System.IO.Compression.CompressionLevel]::NoCompression } else { [System.IO.Compression.CompressionLevel]::Optimal }
+        $ne = $zout.CreateEntry($name, $level)
+        $si = $e.Open(); $so = $ne.Open()
+        try { $si.CopyTo($so) } finally { $so.Dispose(); $si.Dispose() }
+    }
+} finally {
+    $zout.Dispose(); $zin.Dispose()
+}
+Remove-Item "$out\unsigned.apk" -Force
+Move-Item $normApk "$out\unsigned.apk"
+Assert-ApkAssets "$out\unsigned.apk"
+
 $zip = [System.IO.Compression.ZipFile]::Open("$out\unsigned.apk", 'Update')
 try {
     Get-ChildItem "$out\dex" -Filter *.dex | ForEach-Object {
@@ -163,6 +210,7 @@ if (Test-Path $apk) { Remove-Item $apk -Force }
     --ks-key-alias $ksAlias `
     --out $apk "$out\aligned.apk"
 Check $LASTEXITCODE 'apksigner sign'
+Assert-ApkAssets $apk
 
 Write-Host ""
 Write-Host "APK: $apk" -ForegroundColor Green
@@ -185,6 +233,7 @@ function BuildAbiApk($abi, $otherAbi, $fileName) {
         --ks-key-alias $ksAlias `
         --out "$root\$fileName" "$out\abi-$abi-aligned.apk"
     Check $LASTEXITCODE 'apksigner abi'
+    Assert-ApkAssets "$root\$fileName"
     Get-Item "$root\$fileName" | Select-Object Name, Length | Format-Table -AutoSize
 }
 BuildAbiApk 'arm64-v8a' 'armeabi-v7a' 'menu-arm64.apk'
