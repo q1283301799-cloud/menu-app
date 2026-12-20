@@ -101,14 +101,16 @@ def check_versions():
         problems.append('APP_VERSION_FALLBACK != ' + ver)
     if f"version:'{ver}'" not in idx:
         problems.append('APP_CHANGELOG missing ' + ver)
-    for script_name in ('platform-bridge.js', 'media-service.js', 'menu-modules.js', 'menu-v3114.js', 'api-center.js', 'kitchen-v4.js', 'focus-v4.js', 'ocr-import.js'):
+    for script_name in ('platform-bridge.js', 'media-service.js', 'diary-module.js', 'wall-module.js', 'menu-modules.js', 'menu-v3114.js', 'api-center.js', 'kitchen-v4.js', 'focus-v4.js', 'ocr-import.js'):
         if f'{script_name}?v={ver}' not in idx:
             problems.append(f'{script_name} cache-buster != {ver}')
     p_pos = idx.find('platform-bridge.js?v=')
     m_pos = idx.find('media-service.js?v=')
+    d_pos = idx.find('diary-module.js?v=')
+    w_pos = idx.find('wall-module.js?v=')
     mm_pos = idx.find('menu-modules.js?v=')
-    if not (0 <= p_pos < m_pos < mm_pos):
-        problems.append('script order must be platform-bridge -> media-service -> menu-modules')
+    if not (0 <= p_pos < m_pos < d_pos < w_pos < mm_pos):
+        problems.append('script order must be platform-bridge -> media-service -> diary-module -> wall-module -> menu-modules')
     if not re.search(r'(?m)^##\s*v' + re.escape(ver) + r'\b', chg):
         problems.append('CHANGELOG.md missing v' + ver)
     main_js_path = os.path.join(ROOT, 'desktop', 'main.js')
@@ -140,8 +142,8 @@ def check_desktop():
     else:
         try:
             pkg = json.load(open(pkg_path, encoding='utf-8'))
-            if pkg.get('version') != '3.134.0':
-                problems.append('desktop version != 3.133.0')
+            if pkg.get('version') != '3.135.0':
+                problems.append('desktop version != 3.135.0')
             bld = pkg.get('build') or {}
             if bld.get('appId') != 'com.dsh.menu.desktop':
                 problems.append('appId mismatch')
@@ -178,7 +180,7 @@ def check_desktop():
     index_src = open(index_path, encoding='utf-8').read() if os.path.exists(index_path) else ''
     if 'id="migrationCard"' not in index_src or 'MENU_MIGRATION_ARCHIVE' not in index_src:
         problems.append('frontend migration UI/format missing')
-    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.134.0')
+    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.135.0')
 
 
 def check_test_pipeline():

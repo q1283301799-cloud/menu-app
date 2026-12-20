@@ -57,7 +57,7 @@ if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#
 /* ---------- 0. loaded & duration parsing ---------- */
 const boot = await ev(`({ focus: !!window.MenuFocus, ver: window.MenuFocus && window.MenuFocus.version,
   d1: MenuFocus.parseStepDurations('煮 5 分钟再焖 2 分钟'), d2: MenuFocus.parseStepDurations('焯水 30 秒'), d3: MenuFocus.parseStepDurations('翻面一次') })`);
-ok('v3.122 MenuFocus loaded and parses multiple durations per step', boot.focus && boot.ver === '3.134' && boot.d1.length === 2 && boot.d1[0].totalSec === 300 && boot.d1[1].totalSec === 120 && boot.d2.length === 1 && boot.d2[0].totalSec === 30 && boot.d3.length === 0, JSON.stringify(boot));
+ok('v3.122 MenuFocus loaded and parses multiple durations per step', boot.focus && boot.ver === '3.135' && boot.d1.length === 2 && boot.d1[0].totalSec === 300 && boot.d1[1].totalSec === 120 && boot.d2.length === 1 && boot.d2[0].totalSec === 30 && boot.d3.length === 0, JSON.stringify(boot));
 
 /* ---------- 1. FOCUS-02: multi-step timers ---------- */
 const open1 = await ev(`(async()=>{ state.dishes=[{id:'focus1',name:'计时菜',cat:'家常',ingredients:[],steps:'1. 煮 5 分钟\\n2. 炒 2 分钟\\n3. 焖 1 分钟',tags:[],defaultServings:2,servings:2}];

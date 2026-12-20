@@ -1,4 +1,4 @@
-﻿# 架构说明
+# 架构说明
 
 ## 总览
 
@@ -251,7 +251,7 @@
 
 ---
 
-# v3.134 当前结构、模块边界与治理进度
+# v3.135 当前结构、模块边界与治理进度
 
 > 本节记录实际现状与渐进改造边界；目标结构是方向，不是一次性搬迁指令。
 
@@ -260,9 +260,11 @@
 | 路径 | 行数量级 | 职责 | 边界要求 |
 | --- | ---: | --- | --- |
 | `android/app/assets/index.html` | ~1.58 万行 | 主界面、`state` 状态机、保存/校验/迁移、菜品/计划/购物/设置/工具页 | 不再新增大型功能块；公共全局函数签名变更必须全量回归 |
-| `android/app/assets/js/platform-bridge.js` | ~55 行 | `window.PlatformBridge`：Android/桌面/浏览器能力检测与桥调用统一封装 | 新代码不得绕过它直接判断 `AndroidBridge` 方法；本文件不承载业务状态 |
-| `android/app/assets/js/media-service.js` | ~100 行 | `window.MenuMedia`：成果墙/日记照片保存队列与回调等待 | 保持 `onNativeWallPhoto` / `onNativeDiaryPhoto` 回调名和超时/失败快返语义 |
-| `android/app/assets/js/menu-modules.js` | ~1.5 千行 | 周菜单/分析/手动同步扩展、烹饪日记、成果墙、备份/数据安全 UI | 媒体选图/保存/归档与 `saveFileEx` 已迁移到平台桥；可继续拆出 `wall`、`diary`、`memo` |
+| `android/app/assets/js/platform-bridge.js` | ~70 行 | `window.PlatformBridge`：Android/桌面/浏览器能力检测与桥调用统一封装 | 放在 `head` 提前加载，保证内联 `init()` 可用；新代码不得绕过它直接判断 `AndroidBridge` 方法；不承载业务状态 |
+| `android/app/assets/js/media-service.js` | ~140 行 | `window.MenuMedia`：成果墙/日记照片保存队列、回调等待、共用 `pickImage` 调度（onNativeImagePickDone / __nativeImagePickSink） | 保持 `onNativeWallPhoto` / `onNativeDiaryPhoto` 回调名和超时/失败快返语义；选图防重入与失败清理不可回退 |
+| `android/app/assets/js/diary-module.js` | ~250 行 | `window.MenuDiary`：烹饪日记状态补齐、统计、编辑器、照片草稿与原生选图接入 | 只通过 `MenuMedia` 保存照片/调度选图；保留 `mmRenderDiary` 等旧别名 |
+| `android/app/assets/js/wall-module.js` | ~310 行 | `window.MenuWall`：成果墙收集、渲染、上传/编辑/归档另存与专用选图回调 | 只通过 `PlatformBridge` / `MenuMedia` 调媒体；保留旧回调名与 `mmRenderWall` 等旧别名 |
+| `android/app/assets/js/menu-modules.js` | ~1.0 千行 | 周菜单/分析/手动同步扩展、备份/数据安全 UI（日记、成果墙已拆出） | 通过 `MenuDiary` / `MenuWall` 调用已拆模块；媒体桥仅走 `PlatformBridge` / `MenuMedia` |
 | `android/app/assets/js/kitchen-v4.js` | ~1.5 千行 | 库存批次、FIFO、流水、剩菜、看板、成本/营养、过敏原、库存感知周菜单 | 通过 `window.MenuInventory` / `window.KitchenV4` 暴露；业务不直接操作界面 |
 | `android/app/assets/js/menu-v3114.js` | ~1 千行 | 智能周菜单、账本、提醒、家庭共享、宴客、月度报告、导入导出 | 依赖主脚本全局，不改原生桥协议 |
 | `android/app/assets/js/focus-v4.js` | ~600 行 | 烹饪专注模式、多步计时、语音指令（能力检测、可降级） | 语音不可用时不显示入口，不影响普通计时 |
@@ -283,8 +285,9 @@ Android WebView / Windows Electron / 浏览器
    ▼
 index.html（state + save + 校验/迁移 + 基础 UI）
    │ 全局函数 / CustomEvent / window 回调
-   ├── js/platform-bridge.js → js/media-service.js（统一平台桥与媒体保存队列）
-   ├── js/menu-modules.js（日记、成果墙、同步扩展；媒体桥经 PlatformBridge / MenuMedia）
+   ├── js/platform-bridge.js（head 提前加载）→ js/media-service.js（统一平台桥、媒体保存队列与选图调度）
+   ├── js/diary-module.js（MenuDiary 烹饪日记）→ js/wall-module.js（MenuWall 菜品成果墙）
+   ├── js/menu-modules.js（周菜单、分析、同步、备份扩展；调用 MenuDiary / MenuWall）
    ├── js/kitchen-v4.js（库存/厨房闭环）
    ├── js/menu-v3114.js（周菜单/账本/提醒/导入导出）
    ├── js/focus-v4.js / ocr-import.js / api-center.js
@@ -307,7 +310,7 @@ window.AndroidBridge ── Android: MainActivity + 独立 Java 类
 | 备份/迁移 | 清单、校验、恢复、版本兼容 | 修改业务规则；无校验覆盖现有数据 |
 | 平台桥 | Android/Windows/Web 能力差异封装 | 承载业务状态机与 UI 逻辑 |
 
-**核心原则**：业务模块通过公开接口交互，不读取/改写其他模块内部变量；同一个能力不得在多个模块各自实现一套。v3.134 已完成 `PlatformBridge` 与 `MediaService`，并迁移 `menu-modules.js` 的媒体/导出调用；`index.html` 内联脚本的媒体桥调用、`StorageService / BackupService / ErrorService` 尚未统一，迁移清单与调用点见 `docs/CODE_AUDIT-v3.134.md` 与 `docs/API-CONTRACTS.md`；在完成前，任何新代码优先复用现有服务并遵守边界，不得另起炉灶。
+**核心原则**：业务模块通过公开接口交互，不读取/改写其他模块内部变量；同一个能力不得在多个模块各自实现一套。v3.135 已完成 Stage 3：`diary-module.js` / `wall-module.js` 从 `menu-modules.js` 拆出，共用选图调度迁入 `MediaService`，`index.html` 内联脚本的媒体/文件桥调用已迁到 `PlatformBridge`；`StorageService / BackupService / ErrorService` 与菜品编辑等剩余模块尚未拆分，迁移清单见 `docs/CODE_AUDIT-v3.135.md` 与 `docs/API-CONTRACTS.md`；任何新代码优先复用现有服务并遵守边界，不得另起炉灶。
 
 ## 渐进目标结构（不一次性搬迁）
 
@@ -326,7 +329,7 @@ docs/{ARCHITECTURE,API-CONTRACTS,DATABASE-SCHEMA,DEVELOPMENT-RULES,REGRESSION-CH
 ## 构建、审计与治理
 
 - 规范入口：`AI_DEVELOPMENT_RULES.md`
-- 体检工具：`python scripts/code_audit.py --report docs/CODE_AUDIT-v3.134.md`（v3.133 基线报告保留为历史快照）；CI 执行 `python scripts/code_audit.py --check`
+- 体检工具：`python scripts/code_audit.py --report docs/CODE_AUDIT-v3.135.md`（v3.133 基线报告保留为历史快照）；CI 执行 `python scripts/code_audit.py --check`
 - CI 自检：`python scripts/ci_check.py`；全量回归：`node tests/run-headless-tests.mjs`
 - 版本基线备份：`D:\菜单\_backup\menu-app-v3.132-stable-source.zip`（SHA-256 `BF0F747C3823C78170A09DE744BCAA6233209EFE3EFD87DC5AA700515F009C1D`）与 `menu-app-v3.132.bundle`（`0005FF02EBC5F889302850447AFB0BB2071B2763FB82D630246F09937A9934E2`），另有 git tag `v3.132` / GitHub Release。
 

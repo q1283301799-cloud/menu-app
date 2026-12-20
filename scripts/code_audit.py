@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MenuApp 代码治理审计（v3.134）。
+"""MenuApp 代码治理审计（v3.135）。
 
 只读扫描源码，输出结构化体检结果；--check 模式用于 CI 守卫：
   - 超大核心文件行数预算
@@ -27,9 +27,11 @@ JS_DIR = os.path.join(ASSETS, 'js')
 LINE_BUDGETS = {
     'android/app/assets/index.html': 15900,
     'android/app/src/com/dsh/menu/MainActivity.java': 6400,
-    'android/app/assets/js/menu-modules.js': 1550,
+    'android/app/assets/js/menu-modules.js': 1100,
     'android/app/assets/js/platform-bridge.js': 80,
-    'android/app/assets/js/media-service.js': 120,
+    'android/app/assets/js/media-service.js': 160,
+    'android/app/assets/js/diary-module.js': 300,
+    'android/app/assets/js/wall-module.js': 380,
     'android/app/assets/js/kitchen-v4.js': 1700,
     'desktop/main.js': 2300,
 }
@@ -63,6 +65,7 @@ REQUIRED_DOCS = [
     'docs/REGRESSION-CHECKLIST.md',
     'docs/CODE_AUDIT-v3.133.md',
     'docs/CODE_AUDIT-v3.134.md',
+    'docs/CODE_AUDIT-v3.135.md',
 ]
 
 REQUIRED_TESTS = [
@@ -77,6 +80,8 @@ REQUIRED_TESTS = [
     'tests/storage-sparse-test.mjs',
     'tests/services-3134-test.mjs',
     'tests/sim-device/android-services-3134.mjs',
+    'tests/modules-3135-test.mjs',
+    'tests/sim-device/android-modules-3135.mjs',
 ]
 
 BRIDGE_METHODS = [
@@ -297,7 +302,7 @@ def analyze():
 
 def render_markdown(result):
     out = []
-    out.append('# MenuApp 代码体检报告（v3.134）')
+    out.append('# MenuApp 代码体检报告（v3.135）')
     out.append('')
     out.append(f'> 生成日期：{date.today().isoformat()}  ')
     out.append('> 工具：`python scripts/code_audit.py`（可重复生成）  ')
@@ -409,8 +414,8 @@ def render_markdown(result):
     out.append('## 8. 后续改造顺序（不一次性重写）')
     out.append('')
     out.append('1. **已完成（v3.133）**：稳定分支/tag、完整源码与 Git 备份、AI 开发规范、架构/契约/数据/回归文档、代码审计脚本与 CI 守卫。')
-    out.append('2. **进行中（v3.134 / Stage 2）**：抽出 `PlatformBridge` / `MediaService`，迁移 `menu-modules.js` 的成果墙/日记选图与照片保存、目录归档及 CSV/文本导出；`index.html` 内联脚本的媒体桥调用留待 Stage 3 随模块拆分迁移，Android 原生行为不变。')
-    out.append('3. **Stage 3**：拆分成果墙、日记、菜品编辑等模块，优先把 `menu-modules.js` 中的成果墙/日记代码移出单文件，并迁移 `index.html` 剩余桥调用。')
+    out.append('2. **已完成（v3.134 / Stage 2）**：抽出 `PlatformBridge` / `MediaService`，迁移 `menu-modules.js` 的成果墙/日记选图与照片保存、目录归档及 CSV/文本导出。')
+    out.append('3. **已完成（v3.135 / Stage 3）**：将烹饪日记与菜品成果墙拆为 `diary-module.js` / `wall-module.js`，原生选图调度迁入 `MediaService`，并迁移 `index.html` 内联脚本的 `saveFileEx` / `pickFolder` / `deleteImage` / `pickImage` 媒体文件桥调用。')
     out.append('4. **Stage 4**：统一媒体引用模型与备份完整性校验；继续保留现有 localStorage 数据兼容迁移。')
     out.append('5. **Stage 5**：把真机回归清单与 CI 无头测试分层执行；所有新修复必须补充对应回归用例。')
     out.append('')

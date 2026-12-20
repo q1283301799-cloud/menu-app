@@ -1,9 +1,10 @@
-/* Menu App v3.134 — MediaService
-   统一媒体保存/回调等待队列。v3.134 从 menu-modules.js 抽出成果墙/日记照片保存逻辑，
-   保持 onNativeWallPhoto / onNativeDiaryPhoto 回调名、串行队列、15 秒超时与失败快返行为不变。 */
+/* Menu App v3.135 — MediaService
+   统一媒体保存/回调等待队列与原生选图调度。v3.134 从 menu-modules.js 抽出成果墙/日记照片保存逻辑；
+   v3.135 将共用原生 pickImage 调度（onNativeImagePickDone / __nativeImagePickSink）从 menu-modules.js 迁入，
+   成果墙与烹饪日记拆出独立模块，回调名、串行队列、超时与失败快返行为保持不变。 */
 (function(){
   'use strict';
-  const VERSION = '3.134';
+  const VERSION = '3.135';
 
   function pb(){
     try{ return (typeof window !== 'undefined' && window.PlatformBridge) ? window.PlatformBridge : null; }
@@ -88,10 +89,50 @@
     return Promise.resolve(dataUrl);
   }
 
+  /* 共用原生 pickImage 调度（菜品编辑 / 步骤配图 / 日记 / 旧版成果墙回退共用）。
+     仍使用 onNativeImagePicked → window.__nativeImagePickSink 与 onNativeImagePickDone 回调契约。 */
+  let nativePickJob = null;
+  function nativeImagePickAvailable(){
+    try{
+      const p = pb();
+      return !!(p && typeof p.canNativePickImage === 'function' && p.canNativePickImage());
+    }catch(_){ return false; }
+  }
+  function hasNativeImagePickJob(){
+    return !!nativePickJob;
+  }
+  function beginNativeImagePick(job){
+    if(nativePickJob) return false;
+    nativePickJob = job || {};
+    window.__nativeImagePickSink = function(name, url, size){
+      const cur = nativePickJob;
+      if(!cur) return;
+      if(typeof cur.onPicked === 'function') cur.onPicked(name || '', url || '', size || 0);
+    };
+    try{
+      invokeBridge('pickImage', []);
+      return true;
+    }catch(e){
+      nativePickJob = null;
+      window.__nativeImagePickSink = null;
+      if(job && typeof job.onError === 'function') job.onError(e);
+      return false;
+    }
+  }
+  window.onNativeImagePickDone = function(okCount, failCount, errorMsg){
+    const job = nativePickJob;
+    nativePickJob = null;
+    window.__nativeImagePickSink = null;
+    if(job && typeof job.onDone === 'function') job.onDone(Number(okCount) || 0, Number(failCount) || 0, String(errorMsg || ''));
+  };
+
   window.MenuMedia = {
     version: VERSION,
     saveWallPhotoData: saveWallPhotoData,
     saveDiaryPhotoData: saveDiaryPhotoData,
-    savePhotoData: savePhotoData
+    savePhotoData: savePhotoData,
+    nativeImagePickAvailable: nativeImagePickAvailable,
+    hasNativeImagePickJob: hasNativeImagePickJob,
+    beginNativeImagePick: beginNativeImagePick
   };
 })();

@@ -1,5 +1,16 @@
 # 更新记录
 
+## v3.135 — 2026-12-20
+
+### 工程治理 Stage 3：拆分烹饪日记 / 菜品成果墙模块，完成前端媒体桥迁移（不新增用户功能）
+- 新增 `android/app/assets/js/diary-module.js`：从 `menu-modules.js` 拆出烹饪日记状态补齐、统计/排序、编辑器、照片草稿、原生选图接入、列表渲染与 `#diaryNew/#diarySearch/#diaryFilter` 绑定；对外暴露 `window.MenuDiary`，并保留 `window.mmRenderDiary` / `mmOpenDiary` / `mmCreateDiaryDraft` / `mmDiaryPhoto` 兼容别名。
+- 新增 `android/app/assets/js/wall-module.js`：从 `menu-modules.js` 拆出成果墙收集、目录信息、归档另存、编辑、渲染、上传按钮与 `#wallUploadBtn/#wallFile/#wallPickDir/#wallSaveAll/#wallSearch/#wallFilter` 绑定；暴露 `window.MenuWall`，保留 `window.mmRenderWall` / `mmUpdateWallDirInfo` / `mmWallPhoto` 兼容别名；成果墙专用 `pickWallImages` 链路与旧 `pickImage` 回退均保持不变。
+- `media-service.js` 接收共用原生选图调度（`nativeImagePickAvailable()` / `hasNativeImagePickJob()` / `beginNativeImagePick(job)` 与 `window.onNativeImagePickDone`），仍经 `window.__nativeImagePickSink` 分流 `onNativeImagePicked`，保持防重入、失败清理与回调契约；`menu-modules.js` 行数由约 1485 行降到约 970 行，仅保留周菜单/分析/同步/备份等扩展并通过 `MenuDiary` / `MenuWall` 调用。
+- `index.html` 内联脚本中的媒体/文件桥调用迁移为 `PlatformBridge`：`saveFileEx`（成果墙归档、导出、书库、GPX、音乐、体重）、`pickFolder`（图片/备份/导出/视频/备忘录/书库/下载/音乐/体重目录）、`deleteImage` 与 `pickImage`；`PlatformBridge.canDeleteImage()` / `canPickFolder()` 补齐能力查询；`platform-bridge.js` 移至 `head` 提前加载，保证内联 `init()` 阶段桥已可用；脚本加载顺序为 `platform-bridge.js → media-service.js → diary-module.js → wall-module.js → menu-modules.js`。
+- 本版不修改 `MainActivity.java`、`desktop/main.js` 桥实现、数据结构与用户功能；历史 `APP_CHANGELOG` 记录保持原样，版本号统一升级为 Android 3.135 / versionCode 152、Windows 桌面 3.135.0。
+- 测试：新增 `tests/modules-3135-test.mjs`（模块拆分静态契约、MediaService 选图调度行为，11 项）与 `tests/sim-device/android-modules-3135.mjs`（无头浏览器 + 模拟 AndroidBridge，验证页面加载顺序、日记/成果墙跨模块集成、日记原生选图、成果墙 pickImage 回退、内联媒体/文件桥迁移，6 项）；同步更新 `services-3134-test.mjs`、`wall-native-3132-test.mjs`、`bugfix-regression.mjs`、`android-services-3134.mjs`、CI 脚本、审计预算与文档。
+- **Android 真机仍未验收**（无真机/模拟器，不能把模拟桥/无头浏览器测试当成真机验收）。
+
 ## v3.134 — 2026-12-20
 
 ### 工程治理 Stage 2：统一 PlatformBridge / MediaService（不新增用户功能）

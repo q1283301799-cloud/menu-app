@@ -1,9 +1,9 @@
-/* Menu App v3.134 — PlatformBridge
+/* Menu App v3.135 — PlatformBridge
    统一封装 Android / Windows 桌面 / 浏览器平台差异。业务模块不再直接判断 AndroidBridge 方法是否存在，
    而是调用本文件提供的语义接口；原生行为与回调名保持 v3.132 不变。 */
 (function(){
   'use strict';
-  const VERSION = '3.134';
+  const VERSION = '3.135';
 
   function raw(){
     try{ return (typeof window !== 'undefined' && window.AndroidBridge) ? window.AndroidBridge : null; }
@@ -34,6 +34,12 @@
   function canSaveFileEx(){
     return hasMethod('saveFileEx');
   }
+  function canDeleteImage(){
+    return hasMethod('deleteImage');
+  }
+  function canPickFolder(){
+    return hasMethod('pickFolder');
+  }
 
   window.PlatformBridge = {
     version: VERSION,
@@ -44,6 +50,8 @@
     canPickWallImages: canPickWallImages,
     hasFolderApi: hasFolderApi,
     canSaveFileEx: canSaveFileEx,
+    canDeleteImage: canDeleteImage,
+    canPickFolder: canPickFolder,
     pickImage: function(){ return invoke('pickImage', []); },
     pickWallImages: function(){ return invoke('pickWallImages', []); },
     saveWallPhoto: function(dataUrl){ return invoke('saveWallPhoto', [dataUrl]); },

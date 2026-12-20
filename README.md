@@ -8,12 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前源码版本：**3.134**（Android versionCode 151；Windows 桌面版 3.134.0）
+> 当前源码版本：**3.135**（Android versionCode 152；Windows 桌面版 3.135.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.134：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.135：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256）
 >
-> v3.134 变更：工程治理 Stage 2——新增统一平台桥 `platform-bridge.js` 与媒体服务 `media-service.js`，把 `menu-modules.js` 的成果墙/日记选图、照片保存队列、图片归档与 CSV/文本导出迁移到统一服务；保持回调名、超时与失败快返语义不变，不修改原生 Java 与数据结构。v3.133 的治理规范、审计脚本与 v3.132 成果墙专用原生选图链路继续保留，Android 真机 10 项验收仍待执行。详见 [CHANGELOG.md](CHANGELOG.md)、`docs/CODE_AUDIT-v3.134.md`、`docs/API-CONTRACTS.md` 与 `docs/REGRESSION-CHECKLIST.md`。
+> v3.135 变更：工程治理 Stage 3——把烹饪日记与菜品成果墙从 `menu-modules.js` 拆为 `diary-module.js` / `wall-module.js`，原生选图调度迁入 `media-service.js`，`index.html` 内联脚本的 `saveFileEx` / `pickFolder` / `deleteImage` / `pickImage` 全部改走 `PlatformBridge`（平台桥提前到 `head` 加载）；保持回调名、超时与失败快返语义不变，不修改原生 Java 与数据结构。v3.134 的平台桥/媒体服务与 v3.132 成果墙专用原生选图链路继续保留，Android 真机验收仍待执行。详见 [CHANGELOG.md](CHANGELOG.md)、`docs/CODE_AUDIT-v3.135.md`、`docs/API-CONTRACTS.md` 与 `docs/REGRESSION-CHECKLIST.md`。
 >
+> 最新安装包与 SHA-256 见 GitHub Release v3.135；历史版本哈希见历史 Release 与 `release/README.md`。
 > 最新安装包与 SHA-256 见 GitHub Release v3.134；历史版本哈希见历史 Release 与 `release/README.md`。
 >
 > v3.105 arm64 SHA-256：`384c4d9f3ba2a2b37b8c7dc1f3537185e807704d46f4bd4598d868cee13d49d8`

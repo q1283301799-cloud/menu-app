@@ -1,4 +1,4 @@
-# 永久回归测试清单（v3.134）
+# 永久回归测试清单（v3.135）
 
 > 每次修复 Bug 或改动共享逻辑，都必须对照本清单补充/运行对应测试。自动化通过不等于真机通过；真机项目必须手工勾选。
 
@@ -20,9 +20,9 @@
 | 1 | 菜品新增、编辑、删除 | `sim-test.mjs`、`stress-test.mjs`、`bugfix-regression.mjs` | 删除后图片文件清理符合预期 |
 | 2 | 菜品标签新增/修改/删除 | `sim-test.mjs`、`bugfix-regression.mjs` | 不再出现两级标签入口 |
 | 3 | 菜品步骤配图上传 | `dish-step-images-3128.mjs` | Android 选图/桌面选图、删除步骤清理 |
-| 4 | 成果墙上传单张 | `wall-optimize-3130.mjs`、`android-wall-picker-3132.mjs` | Android 真机第 3 节 #1/#2 |
-| 5 | 成果墙上传多张 | `android-wall-picker-3132.mjs`、`android-wall-upload-3131.mjs` | Android 真机第 3 节 #3 |
-| 6 | 日记添加照片 | `android-wall-upload-3131.mjs`、`android-wall-picker-3132.mjs`（回调隔离） | Android 真机第 3 节 #10 |
+| 4 | 成果墙上传单张 | `wall-optimize-3130.mjs`、`android-wall-picker-3132.mjs`、`android-modules-3135.mjs` | Android 真机第 3 节 #1/#2 |
+| 5 | 成果墙上传多张 | `android-wall-picker-3132.mjs`、`android-wall-upload-3131.mjs`、`android-modules-3135.mjs` | Android 真机第 3 节 #3 |
+| 6 | 日记添加照片 | `android-wall-upload-3131.mjs`、`android-wall-picker-3132.mjs`（回调隔离）、`android-modules-3135.mjs` | Android 真机第 3 节 #10 |
 | 7 | 备忘录保存/编辑/删除 | `stress-3114.mjs`（16000 条）、`sim-test.mjs`、`bugfix-regression.mjs` | 磁盘文件与本地记录一致 |
 | 8 | 图片删除后文件处理 | `sim-test.mjs`、`dish-step-images-3128.mjs` | 成果墙删除只删记录不删原文件 |
 | 9 | 视频播放/导入/删除 | `sim-test.mjs`、`storage100-3125.mjs`、`stress-3114.mjs` | Android 原生播放器、桌面映射 |
@@ -40,10 +40,11 @@
 - 取消迁移 / 重复同步 / 路径穿越 / CRC 篡改：`migration-test.mjs`、`desktop-migration-native-test.mjs`
 - 320–1280px 排版与导航：`layout-3117.mjs`、`ui-audit.mjs`、桌面冒烟布局检查
 - 重复同步 / 多端合并幂等：`kitchen-3118.mjs`、`v3123.mjs`
+- 模块拆分与前端媒体桥迁移：`modules-3135-test.mjs`、`android-modules-3135.mjs`（脚本加载顺序、选图调度防重入/失败清理、日记/成果墙跨模块渲染、内联 `saveFileEx/pickFolder/deleteImage/pickImage`）
 
 ## 3. Android 真机验收清单（v3.132 专用成果墙链路）
 
-以下 10 项在 v3.132 发布时**尚未在真机验收**，后续真机测试必须逐项确认：
+以下 10 项在 v3.132 发布时**尚未在真机验收**；v3.134/v3.135 仍未进行 Android 真机验收（无头浏览器/模拟桥不能替代），后续真机测试必须逐项确认：
 
 1. 点击「＋ 上传菜品成果」能拉起系统图片选择器；
 2. 单张选择成功并立即出现在成果墙；

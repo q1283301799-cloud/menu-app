@@ -121,7 +121,8 @@ const scripts = [
   ['wall-optimize-3130.mjs', 'v3.130 成果墙/日记优化（异步桥失败快返/搜索防抖/筛选即时）'],
   ['android-wall-upload-3131.mjs', 'v3.131 Android 成果墙/日记原生 SAF 选图（多选回调/取消/失败提示/连续上传）'],
   ['android-wall-picker-3132.mjs', 'v3.132 Android 成果墙专用原生选图（独立回调/防重入/部分失败/日记隔离）'],
-  ['android-services-3134.mjs', 'v3.134 Android PlatformBridge / MediaService 统一平台桥回归（模拟桥，非真机）']
+  ['android-services-3134.mjs', 'v3.134 Android PlatformBridge / MediaService 统一平台桥回归（模拟桥，非真机）'],
+  ['android-modules-3135.mjs', 'v3.135 工程治理 Stage 3 日记/成果墙独立模块与内联媒体桥迁移回归（模拟桥，非真机）']
 ].filter(([script]) => !onlySuites.length || onlySuites.includes(script));
 let failed = null;
 try {
@@ -171,6 +172,11 @@ try {
     console.log('\n[headless] >>> v3.134 平台桥/媒体服务单测（能力检测/队列/超时/失败快返） (services-3134-test.mjs)');
     const r = spawnSync(process.execPath, [path.join(__dirname, 'services-3134-test.mjs')], { stdio: 'inherit', env: process.env });
     if (r.status !== 0) failed = 'services-3134-test.mjs';
+  }
+  if (!failed) {
+    console.log('\n[headless] >>> v3.135 工程治理 Stage 3 单测（模块拆分/选图调度/内联媒体桥迁移） (modules-3135-test.mjs)');
+    const r = spawnSync(process.execPath, [path.join(__dirname, 'modules-3135-test.mjs')], { stdio: 'inherit' });
+    if (r.status !== 0) failed = 'modules-3135-test.mjs';
   }
   if (!failed) {
     console.log('\n[headless] >>> v3.133 工程治理基线（规范/文档/审计脚本/回归清单） (governance-3133-test.mjs)');

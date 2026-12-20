@@ -1,6 +1,6 @@
 # menu-app AI 开发与代码质量管理规范
 
-> 版本：v3.134（2026-12-20）  
+> 版本：v3.135（2026-12-20）  
 > 适用范围：本仓库全部 Android、Windows 桌面、Web 前端、测试与发布脚本。  
 > 任何 AI/开发者开始修改前必须先阅读本文件，以及 `docs/ARCHITECTURE.md`、`docs/API-CONTRACTS.md`、`docs/DATABASE-SCHEMA.md`、`docs/REGRESSION-CHECKLIST.md`。
 
@@ -34,7 +34,7 @@ AI 在修改代码前必须：
 ## 3. 代码结构规范
 
 - `android/app/assets/index.html`：主界面与核心状态机；**不再新增大型功能块**，只允许必要集成与修复。
-- `android/app/assets/js/*.js`：按领域拆分的独立模块（菜单/库存/专注/OCR/API 中心等），通过 `window.Menu*` 或既有全局函数交互。
+- `android/app/assets/js/*.js`：按领域拆分的独立模块（平台桥 `platform-bridge.js`、媒体服务 `media-service.js`、烹饪日记 `diary-module.js`、成果墙 `wall-module.js`、库存/专注/OCR/API 中心等），通过 `window.Menu*` 或既有全局函数交互；拆出的模块不得反向直接调用 `AndroidBridge` 媒体/文件方法。
 - `android/app/src/com/dsh/menu/*.java`：Android 原生与 `AndroidBridge`；`MainActivity.java` 已超过 6000 行，新增原生能力优先独立类或独立方法区，不继续无限扩张。
 - `desktop/main.js`、`desktop/preload.js`：桌面平台桥与 IPC；业务规则不写进 Electron 主进程。
 - `tests/`：自动化回归、静态契约、无头模拟、打包冒烟；测试脚本与源码同仓维护。

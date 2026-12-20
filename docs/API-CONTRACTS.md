@@ -1,4 +1,4 @@
-# 平台接口与模块契约（v3.134）
+# 平台接口与模块契约（v3.135）
 
 > 本文件记录跨模块/跨平台必须保持稳定的接口。修改任何公共接口前先搜索全部调用方，并同步更新本文件与回归测试。
 
@@ -9,13 +9,14 @@
 - 原生回调统一挂在 `window.onNative*`；不同流程必须使用不同回调名或先注册分流器，禁止多个流程共用同一回调而互相覆盖。
 - 异步桥返回 Promise 时，失败/空结果必须尽快结束等待，不得让前端空等超时。
 
-## 1.1 前端平台桥与媒体服务（v3.134 Stage 2）
+## 1.1 前端平台桥与媒体服务（v3.135 Stage 3）
 
-- `js/platform-bridge.js` 在 `menu-modules.js` 之前加载，暴露 `window.PlatformBridge`：`isDesktop()`、`hasMethod(name)`、`invoke(name,args)`、`canNativePickImage()`、`canPickWallImages()`、`hasFolderApi()`、`canSaveFileEx()`，以及语义方法 `pickImage()`、`pickWallImages()`、`saveWallPhoto(dataUrl)`、`saveDiaryPhoto(dataUrl)`、`saveFileEx(name,base64,kind)`、`deleteImage(url)`、`pickFolder(kind)`。动态读取 `window.AndroidBridge`，测试或桌面注入桥后可立即生效；原生方法不存在时 `invoke` 抛错，由调用方按原逻辑降级/提示。
-- `js/media-service.js` 紧随 `PlatformBridge` 加载，暴露 `window.MenuMedia`：`saveWallPhotoData(dataUrl)`、`saveDiaryPhotoData(dataUrl)`、`savePhotoData(kind,dataUrl)`；并安装 `window.onNativeWallPhoto` 与 `window.onNativeDiaryPhoto`（回调名与旧版一致，禁止再在业务模块覆盖）。
+- `js/platform-bridge.js` 在 `head` 中提前加载（`init()` 内联脚本执行前即存在），暴露 `window.PlatformBridge`：`isDesktop()`、`hasMethod(name)`、`invoke(name,args)`、`canNativePickImage()`、`canPickWallImages()`、`hasFolderApi()`、`canSaveFileEx()`、`canDeleteImage()`、`canPickFolder()`，以及语义方法 `pickImage()`、`pickWallImages()`、`saveWallPhoto(dataUrl)`、`saveDiaryPhoto(dataUrl)`、`saveFileEx(name,base64,kind)`、`deleteImage(url)`、`pickFolder(kind)`。动态读取 `window.AndroidBridge`，测试或桌面注入桥后可立即生效；原生方法不存在时 `invoke` 抛错，由调用方按原逻辑降级/提示。
+- `js/media-service.js` 加载顺序紧随 `PlatformBridge`，暴露 `window.MenuMedia`：`saveWallPhotoData(dataUrl)`、`saveDiaryPhotoData(dataUrl)`、`savePhotoData(kind,dataUrl)`、`nativeImagePickAvailable()`、`hasNativeImagePickJob()`、`beginNativeImagePick(job)`；安装 `window.onNativeWallPhoto`、`window.onNativeDiaryPhoto` 与 `window.onNativeImagePickDone`（回调名与旧版一致，禁止再在业务模块覆盖）。
 - `MenuMedia` 为成果墙与日记分别维护独立串行队列和等待者：无对应桥方法时直接返回原 `dataUrl`；异步桥返回 `false` / `null` / `{ok:false}` 或 Promise reject/同步抛错时立即返回空串；15 秒未回调按超时返回空串并记录 warn，随后 5 秒内忽略迟到回调；队列内下一项会等待忽略窗口结束再发起，避免旧回调污染新请求。
-- `menu-modules.js` 只通过 `PlatformBridge` / `MenuMedia` 调用媒体与 `saveFileEx`；`index.html` 内联脚本的媒体桥调用本版暂未迁移（Stage 3 随模块拆分处理），本文件记录的两套路径必须保持行为一致。
-- `window.mmWallPhoto` / `window.mmDiaryPhoto` 继续保留，分别委托给 `MenuMedia.saveWallPhotoData` / `saveDiaryPhotoData`。
+- `MenuMedia` 的 `beginNativeImagePick(job)` 负责任务防重入：任务进行中返回 `false`；通过 `window.__nativeImagePickSink` 分流 `onNativeImagePicked(name,url,size)` 到 `job.onPicked`；`onNativeImagePickDone(ok,fail,err)` 清理任务并回调 `job.onDone`；`invoke('pickImage')` 抛错时清理任务并回调 `job.onError`。
+- 模块加载顺序固定为 `platform-bridge.js → media-service.js → diary-module.js → wall-module.js → menu-modules.js`（全部使用 `?v=<版本>` 缓存参数）。`diary-module.js` / `wall-module.js` 只通过 `PlatformBridge` / `MenuMedia` 调媒体；`menu-modules.js` 通过 `window.MenuDiary` / `window.MenuWall` 调用并渲染；`index.html` 内联脚本的 `saveFileEx` / `pickFolder` / `deleteImage` / `pickImage` 已全部改为 `PlatformBridge` 语义调用。
+- `window.mmRenderDiary` / `mmOpenDiary` / `mmCreateDiaryDraft` / `mmDiaryPhoto`、`window.mmRenderWall` / `mmUpdateWallDirInfo` / `mmWallPhoto` 全部保留，委托给 `MenuDiary` / `MenuWall` 与 `MenuMedia`。
 
 ## 2. AndroidBridge 主要接口分组
 
@@ -38,9 +39,9 @@ Android 端方法定义在 `MainActivity.java` 的 `Bridge` 类（`@JavascriptIn
 ### 3.1 菜品编辑 / 步骤配图 / 烹饪日记：`pickImage()`
 
 - 请求码：`REQ_IMAGE`；支持多选。
-- 图片回调：`window.onNativeImagePicked(name, url, size)`；`index.html` 中已有 `window.__nativeImagePickSink` 时优先转交（成果墙兼容旧路径），否则走菜品编辑/步骤配图逻辑。
-- 完成回调：`window.onNativeImagePickDone(okCount, failCount, errorMsg)`；`cancel` / 空结果不应报错；前端负责恢复按钮。
-- 日记 `#diaryAddPhoto` 通过 `beginNativeImagePick({type:'diary', ...})` 使用同一链路，最多 9 张。
+- 图片回调：`window.onNativeImagePicked(name, url, size)`；`index.html` 中已有 `window.__nativeImagePickSink` 时优先转交（日记与旧版成果墙回退由 `MenuMedia` 注册），否则走菜品编辑/步骤配图逻辑。
+- 完成回调：`window.onNativeImagePickDone(okCount, failCount, errorMsg)`（`MenuMedia` 统一安装）；`cancel` / 空结果不应报错；前端负责恢复按钮。
+- 日记 `#diaryAddPhoto` 与成果墙旧桥回退通过 `MenuMedia.beginNativeImagePick(...)` 使用同一链路，日记最多 9 张。
 
 ### 3.2 菜品成果墙：`pickWallImages()`（v3.132+ 专用链路）
 
@@ -63,8 +64,10 @@ Android 端方法定义在 `MainActivity.java` 的 `Bridge` 类（`@JavascriptIn
 | --- | --- | --- | --- |
 | `index.html` 主脚本 | `state`、`save()`、`renderDishes()`、`openModal()`、`toast()`、`safeDeleteImage()`、`compressImage()`、`imageUrlToPayload()` | 主状态、基础 UI、持久化与迁移 | 其他模块依赖这些全局函数；修改签名需全量回归 |
 | `js/platform-bridge.js` | `window.PlatformBridge` | Android/Windows/Web 能力检测与桥调用统一封装 | 不保存业务状态；不直接读写 `state`；新增桥方法先在此登记契约 |
-| `js/media-service.js` | `window.MenuMedia`、`window.onNativeWallPhoto`、`window.onNativeDiaryPhoto` | 成果墙/日记照片保存队列、超时与迟到回调隔离 | 回调名与队列语义必须与 v3.132 兼容；不得在业务模块重复定义同名回调 |
-| `js/menu-modules.js` | `window.MenuInventory` 之外的菜单扩展、`renderDiaryPage`、`renderAchievementWall`、`onNativeImagePicked/Done`、`onNativeWallImagePicked/Done`、同步扩展 | 周菜单/日记/成果墙/同步/分析 | 依赖 `state`、`save()`、`esc()`、`toast()` 等主脚本全局；媒体桥只经 `PlatformBridge` / `MenuMedia` |
+| `js/media-service.js` | `window.MenuMedia`、`window.onNativeWallPhoto`、`window.onNativeDiaryPhoto`、`window.onNativeImagePickDone` | 成果墙/日记照片保存队列、超时与迟到回调隔离、共用原生 `pickImage` 调度 | 回调名与队列语义必须与 v3.132 兼容；选图任务防重入、出错清理；不得在业务模块重复定义同名回调 |
+| `js/diary-module.js` | `window.MenuDiary`、兼容 `mmRenderDiary` / `mmOpenDiary` / `mmCreateDiaryDraft` / `mmDiaryPhoto` | 烹饪日记列表、统计、编辑器、照片草稿与原生选图接入 | 依赖 `state`、`save()`、`esc()`、`toast()` 等主脚本全局；媒体操作只经 `MenuMedia`；不直接调用 `AndroidBridge` |
+| `js/wall-module.js` | `window.MenuWall`、兼容 `mmRenderWall` / `mmUpdateWallDirInfo` / `mmWallPhoto`、`onNativeWallImagePicked/Done` | 菜品成果墙收集、展示、筛选、上传与归档另存 | 成果墙专用链路仍走 `PlatformBridge.pickWallImages()` 与 `MenuWall` 回调；旧 `pickImage` 回退经 `MenuMedia`；不直接调用 `AndroidBridge` |
+| `js/menu-modules.js` | `window.MenuInventory` 之外的菜单扩展、`window.mmRenderAll` 等、同步扩展 | 周菜单/同步/分析/备份扩展（日记、成果墙已拆出） | 依赖 `state`、`save()`、`esc()`、`toast()` 等主脚本全局；通过 `MenuDiary` / `MenuWall` 调用；媒体桥只经 `PlatformBridge` / `MenuMedia` |
 | `js/kitchen-v4.js` | `window.MenuInventory`、`window.KitchenV4`（`_version`） | 库存批次、FIFO、剩菜、看板、成本营养、过敏原 | 不直接操作原生界面（除保存/迁移桥按既有实现） |
 | `js/menu-v3114.js` | `window.mm3114Api` 等 | 智能周菜单、账本、提醒、宴客、导入导出 | 依赖主脚本全局 |
 | `js/focus-v4.js` | `window.MenuFocus`（`version`） | 专注模式、多步计时、语音指令（能力检测） | 语音能力不可用时隐藏入口 |
