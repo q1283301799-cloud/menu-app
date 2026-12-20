@@ -251,7 +251,7 @@
 
 ---
 
-# v3.135 当前结构、模块边界与治理进度
+# v3.136 当前结构、模块边界与治理进度
 
 > 本节记录实际现状与渐进改造边界；目标结构是方向，不是一次性搬迁指令。
 
@@ -309,6 +309,8 @@ window.AndroidBridge ── Android: MainActivity + 独立 Java 类
 | 库存/厨房 | 批次、FIFO、流水、剩菜、成本营养、过敏原 | 扩展为完整冰箱/冷链管理 |
 | 备份/迁移 | 清单、校验、恢复、版本兼容 | 修改业务规则；无校验覆盖现有数据 |
 | 平台桥 | Android/Windows/Web 能力差异封装 | 承载业务状态机与 UI 逻辑 |
+
+**v3.136 运行时补充**：Android 覆盖安装升级后，WebView 可能复用旧 `index.html`，导致拆出的 `diary-module.js` / `wall-module.js` 未加载、写日记添加照片和成果墙上传按钮点击无响应。`MainActivity` 现以 `/index.html?v=<versionName>&launch=<时间戳>` 加载入口，`LocalServer` 对 HTML/JS/CSS 禁止落盘缓存，`build.ps1` 统一刷新并校验全部前端脚本版本参数；媒体缓存策略不变。
 
 **核心原则**：业务模块通过公开接口交互，不读取/改写其他模块内部变量；同一个能力不得在多个模块各自实现一套。v3.135 已完成 Stage 3：`diary-module.js` / `wall-module.js` 从 `menu-modules.js` 拆出，共用选图调度迁入 `MediaService`，`index.html` 内联脚本的媒体/文件桥调用已迁到 `PlatformBridge`；`StorageService / BackupService / ErrorService` 与菜品编辑等剩余模块尚未拆分，迁移清单见 `docs/CODE_AUDIT-v3.135.md` 与 `docs/API-CONTRACTS.md`；任何新代码优先复用现有服务并遵守边界，不得另起炉灶。
 

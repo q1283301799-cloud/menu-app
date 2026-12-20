@@ -1,4 +1,4 @@
-# 平台接口与模块契约（v3.135）
+# 平台接口与模块契约（v3.136）
 
 > 本文件记录跨模块/跨平台必须保持稳定的接口。修改任何公共接口前先搜索全部调用方，并同步更新本文件与回归测试。
 
@@ -17,6 +17,14 @@
 - `MenuMedia` 的 `beginNativeImagePick(job)` 负责任务防重入：任务进行中返回 `false`；通过 `window.__nativeImagePickSink` 分流 `onNativeImagePicked(name,url,size)` 到 `job.onPicked`；`onNativeImagePickDone(ok,fail,err)` 清理任务并回调 `job.onDone`；`invoke('pickImage')` 抛错时清理任务并回调 `job.onError`。
 - 模块加载顺序固定为 `platform-bridge.js → media-service.js → diary-module.js → wall-module.js → menu-modules.js`（全部使用 `?v=<版本>` 缓存参数）。`diary-module.js` / `wall-module.js` 只通过 `PlatformBridge` / `MenuMedia` 调媒体；`menu-modules.js` 通过 `window.MenuDiary` / `window.MenuWall` 调用并渲染；`index.html` 内联脚本的 `saveFileEx` / `pickFolder` / `deleteImage` / `pickImage` 已全部改为 `PlatformBridge` 语义调用。
 - `window.mmRenderDiary` / `mmOpenDiary` / `mmCreateDiaryDraft` / `mmDiaryPhoto`、`window.mmRenderWall` / `mmUpdateWallDirInfo` / `mmWallPhoto` 全部保留，委托给 `MenuDiary` / `MenuWall` 与 `MenuMedia`。
+
+
+## 1.2 Android 本地入口缓存契约（v3.136）
+
+- `MainActivity` 加载入口固定为 `http://127.0.0.1:<port>/index.html?v=<versionName>&launch=<毫秒时间戳>`；禁止退回无版本入口 URL，避免覆盖安装后 WebView 复用旧 `index.html`。
+- `LocalServer` 对 `.html` / `.js` / `.css` 返回 `Cache-Control: no-store, no-cache, must-revalidate, max-age=0`、`Pragma: no-cache`、`Expires: 0`；媒体文件继续保留 1 小时缓存。
+- `android/build.ps1` 负责把 `index.html` 中全部 `/js/*.js?v=` 统一改写为当前 `versionName`，并校验匹配数不少于 10、版本一致且磁盘文件存在；任何一项失败必须中止构建。
+- 回归守卫：`tests/android-cache-3136-test.mjs`；升级路径真机验收见 `docs/REGRESSION-CHECKLIST.md` 第 3 节第 11 项。
 
 ## 2. AndroidBridge 主要接口分组
 

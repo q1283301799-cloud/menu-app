@@ -8,17 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 14（API 34）
 
-> 当前源码版本：**3.135**（Android versionCode 152；Windows 桌面版 3.135.0）
+> 当前源码版本：**3.136**（Android versionCode 153；Windows 桌面版 3.136.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.135：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.136：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256）
 >
-> v3.135 变更：工程治理 Stage 3——把烹饪日记与菜品成果墙从 `menu-modules.js` 拆为 `diary-module.js` / `wall-module.js`，原生选图调度迁入 `media-service.js`，`index.html` 内联脚本的 `saveFileEx` / `pickFolder` / `deleteImage` / `pickImage` 全部改走 `PlatformBridge`（平台桥提前到 `head` 加载）；保持回调名、超时与失败快返语义不变，不修改原生 Java 与数据结构。v3.134 的平台桥/媒体服务与 v3.132 成果墙专用原生选图链路继续保留，Android 真机验收仍待执行。详见 [CHANGELOG.md](CHANGELOG.md)、`docs/CODE_AUDIT-v3.135.md`、`docs/API-CONTRACTS.md` 与 `docs/REGRESSION-CHECKLIST.md`。
+> v3.136 修复：Android 覆盖安装升级后，写日记添加照片 / 菜品成果墙上传按钮点击无响应。根因是 v3.135 拆分模块后 WebView 仍可能复用旧 `index.html`，旧页面没有加载 `diary-module.js` / `wall-module.js`。现在入口 URL 带版本号与启动时间戳，`LocalServer` 对 HTML/JS/CSS 返回 `no-store`；`build.ps1` 统一刷新并校验全部前端脚本版本参数。Android 真机仍需覆盖安装验收。详见 [CHANGELOG.md](CHANGELOG.md)、`docs/API-CONTRACTS.md` 与 `docs/REGRESSION-CHECKLIST.md`。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.135；历史版本哈希见历史 Release 与 `release/README.md`。
-> 最新安装包与 SHA-256 见 GitHub Release v3.134；历史版本哈希见历史 Release 与 `release/README.md`。
->
-> v3.105 arm64 SHA-256：`384c4d9f3ba2a2b37b8c7dc1f3537185e807704d46f4bd4598d868cee13d49d8`
-> v3.104 arm64 SHA-256：`46b2fa3932afebf069726a5ee1f49430d9f2ca020eb526fab974bd645e6ac1e0`
+> 最新安装包与 SHA-256 见 GitHub Release v3.136；历史版本哈希见历史 Release 与 `release/README.md`。
 
 ## 截图
 

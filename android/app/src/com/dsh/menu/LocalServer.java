@@ -163,7 +163,11 @@ final class LocalServer implements Runnable {
         int start = 0;
         int end = total - 1;
         boolean partial = false;
-        String cache = (assetPath.endsWith(".html") || assetPath.endsWith(".js") || assetPath.endsWith(".css")) ? "no-cache" : "public, max-age=3600";
+        boolean dynamicAsset = assetPath.endsWith(".html") || assetPath.endsWith(".js") || assetPath.endsWith(".css");
+        // v3.136: 升级 APK 后 WebView 曾复用旧 index.html，旧页面引用已被拆分掉的 menu-modules 处理器，
+        // 导致成果墙上传/写日记点击无响应。入口 URL 带版本号，同时 HTML/JS/CSS 禁止落盘缓存。
+        String cache = dynamicAsset ? "no-store, no-cache, must-revalidate, max-age=0" : "public, max-age=3600";
+        String cacheExtra = dynamicAsset ? "Pragma: no-cache\r\nExpires: 0\r\n" : "";
         if (range != null && range.startsWith("bytes=")) {
             String spec = range.substring("bytes=".length()).split(",")[0].trim();
             String[] bounds = spec.split("-", -1);
@@ -190,13 +194,13 @@ final class LocalServer implements Runnable {
                     "Accept-Ranges: bytes\r\n" +
                     "Content-Range: bytes " + start + "-" + end + "/" + total + "\r\n" +
                     "Content-Length: " + length + "\r\n" +
-                    "Cache-Control: " + cache + "\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+                    "Cache-Control: " + cache + "\r\n" + cacheExtra + "Connection: close\r\n\r\n").getBytes("UTF-8"));
             out.write(data, start, length);
         } else {
             out.write(("HTTP/1.1 200 OK\r\nContent-Type: " + mime(assetPath) + "\r\n" +
                     "Accept-Ranges: bytes\r\n" +
                     "Content-Length: " + total + "\r\n" +
-                    "Cache-Control: " + cache + "\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+                    "Cache-Control: " + cache + "\r\n" + cacheExtra + "Connection: close\r\n\r\n").getBytes("UTF-8"));
             out.write(data);
         }
     }

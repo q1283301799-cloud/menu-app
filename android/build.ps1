@@ -46,8 +46,13 @@ New-Item -ItemType Directory -Path $out | Out-Null
 $ver = ([regex]::Match((Get-Content "$app\AndroidManifest.xml" -Raw), 'android:versionName="([^"]+)"')).Groups[1].Value
 $idxPath = "$app\assets\index.html"
 $idxHtml = Get-Content $idxPath -Raw -Encoding UTF8
-$idxHtml = [regex]::Replace($idxHtml, 'menu-modules\.js\?v=[0-9.]+', "menu-modules.js?v=$ver")
-$idxHtml = [regex]::Replace($idxHtml, 'api-center\.js\?v=[0-9.]+', "api-center.js?v=$ver")
+$scriptVerEvaluator = [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $m.Groups[1].Value + '?v=' + $ver + '"' }
+$idxHtml = [regex]::Replace($idxHtml, '(<script src="/js/[^"?]+\.js)\?v=[0-9.]+"', $scriptVerEvaluator)
+$scriptRefs = @([regex]::Matches($idxHtml, '<script src="/js/([^"?]+)\?v=([^"]+)"'))
+$badScriptRefs = @($scriptRefs | Where-Object { $_.Groups[2].Value -ne $ver -or -not (Test-Path (Join-Path "$app\assets\js" $_.Groups[1].Value)) })
+if ($scriptRefs.Count -lt 10 -or $badScriptRefs.Count -gt 0) {
+    throw "前端脚本版本或文件校验失败：期望全部为 ?v=$ver，且 js 文件存在（匹配 $($scriptRefs.Count) 个，异常 $($badScriptRefs.Count) 个）"
+}
 [System.IO.File]::WriteAllText($idxPath, $idxHtml, (New-Object System.Text.UTF8Encoding($false)))
 
 Step '1/8 aapt2 compile resources'
@@ -62,8 +67,8 @@ Step '2/8 aapt2 link'
     -A "$app\assets" `
     --min-sdk-version 24 `
     --target-sdk-version 34 `
-    --version-code 152 `
-    --version-name 3.135 `
+    --version-code 153 `
+    --version-name 3.136 `
     "$out\res.zip"
 Check $LASTEXITCODE 'aapt2 link'
 

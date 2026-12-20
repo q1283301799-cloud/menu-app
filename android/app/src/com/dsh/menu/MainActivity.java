@@ -435,7 +435,7 @@ public class MainActivity extends Activity {
             if (!memoDir.exists()) memoDir.mkdirs();
             server = new LocalServer(getAssets(), "index.html", mediaDir);
             server.start();
-            web.loadUrl("http://127.0.0.1:" + server.getPort() + "/index.html");
+            web.loadUrl("http://127.0.0.1:" + server.getPort() + "/index.html?v=" + Uri.encode(getAppVersionName()) + "&launch=" + System.currentTimeMillis());
         } catch (Exception e) {
             web.loadUrl("file:///android_asset/index.html");
             try { toast("本地页面服务启动失败（端口被占用），本次读不到已保存的数据，请关闭占用端口的应用后重新打开"); } catch (Throwable ignored) { }

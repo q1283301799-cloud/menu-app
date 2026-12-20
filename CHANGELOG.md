@@ -1,5 +1,14 @@
 # 更新记录
 
+## v3.136 — 2026-12-20
+
+### 修复 Android 升级后写日记添加照片 / 菜品成果墙上传点击无响应
+- **原因**：v3.135 把日记与成果墙的处理函数从 `menu-modules.js` 拆到 `diary-module.js` / `wall-module.js`。Android 应用升级覆盖安装后，WebView 可能继续复用升级前缓存的旧 `index.html`；旧页面没有引用两个新模块，却加载了已移除对应处理函数的 `menu-modules.js`，因此“＋ 写日记”“＋ 上传菜品成果”等点击没有任何反应，其他功能正常。
+- **修复**：`MainActivity` 加载本地入口时追加 `v=<versionName>&launch=<时间戳>`，确保每次启动和每次升级都请求新的入口文档；`LocalServer` 对 `.html/.js/.css` 返回 `Cache-Control: no-store, no-cache, must-revalidate, max-age=0`、`Pragma: no-cache`、`Expires: 0`，媒体文件缓存策略保持不变。
+- **构建防护**：`android/build.ps1` 把 `index.html` 中全部 `/js/*.js?v=` 统一改写为当前 `versionName`，并校验匹配数量和磁盘文件存在，防止未来版本部分脚本仍使用旧缓存参数。
+- 新增 `tests/android-cache-3136-test.mjs` 静态回归；版本升级为 Android 3.136 / versionCode 153、Windows 桌面 3.136.0。
+- **Android 真机仍未验收**：本版通过无头浏览器、模拟桥和 APK 静态校验；需用户覆盖安装到原 v3.135 手机上，分别确认“写日记 → 添加照片”和“成果墙 → 上传菜品成果”能打开系统图片选择器。
+
 ## v3.135 — 2026-12-20
 
 ### 工程治理 Stage 3：拆分烹饪日记 / 菜品成果墙模块，完成前端媒体桥迁移（不新增用户功能）
