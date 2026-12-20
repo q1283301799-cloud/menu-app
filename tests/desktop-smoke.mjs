@@ -33,7 +33,9 @@ const shot = async name => {
   if (r?.data) fs.writeFileSync(path.join(artifacts, name + '.png'), Buffer.from(r.data, 'base64'));
 };
 await send('Runtime.enable'); await send('Page.enable');
-await sleep(1500);
+// v3.127: 小屏远程/虚拟机（如 1280 宽）上实际窗口达不到桌面宽屏阈值，统一用 1440x900 桌面视口验收布局
+await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+await sleep(1200);
 // 全新用户数据会先出现语言选择、再出现使用守则；依次完成并等待 reload 后重新连接页面。
 let gateActions = [];
 for (let i = 0; i < 4; i++) {
@@ -58,17 +60,22 @@ const res = await ev(`(()=>{
     bridge: (()=>{ try{ return { isDesktop:AndroidBridge.isDesktop, version:AndroidBridge.getAppVersion(), code:AndroidBridge.getAppVersionCode && AndroidBridge.getAppVersionCode(), abi:AndroidBridge.getDeviceAbi(), hasPickImage:typeof AndroidBridge.pickImage, hasSaveFileEx:typeof AndroidBridge.saveFileEx, hasSaveWallPhoto:typeof AndroidBridge.saveWallPhoto, hasSaveDiaryPhoto:typeof AndroidBridge.saveDiaryPhoto, hasPickFolder:typeof AndroidBridge.pickFolder, hasTrashBridge:typeof AndroidBridge.restoreTrash, hasExportMigration:typeof AndroidBridge.exportMigrationArchive, hasPickMigration:typeof AndroidBridge.pickMigrationArchive, hasCommitMigration:typeof AndroidBridge.commitMigrationArchive, hasCancelMigration:typeof AndroidBridge.cancelMigrationArchive }; }catch(e){ return { err:String(e) }; } })(),
     hardware: (()=>{ try{ return JSON.parse(AndroidBridge.getHardwareInfo()); }catch(e){ return { err:String(e) }; } })(),
     locale: (()=>{ try{ return JSON.parse(AndroidBridge.getLocaleState()); }catch(e){ return { err:String(e) }; } })(),
+    bodyClass: document.body.className,
+    navLefts: btns.map(b => Math.round(b.getBoundingClientRect().left)),
     nav: { count:btns.length, views:btns.map(b=>b.dataset.view), hasDiary:!!seg.querySelector('[data-view="diary"]'), hasWall:!!seg.querySelector('[data-view="wall"]'), rows:navRows },
     removed: { trashCard:!!document.querySelector('#trashCard'), versionCard:!!document.querySelector('#versionCard'), versionDish:!!document.querySelector('#versionDish'), stateTrash:('trash' in state), stateVersions:('dishVersions' in state), mmTrash:typeof window.mmTrashPut, mmVersion:typeof window.mmSaveDishVersion },
     layout: { wrapW:Math.round(wrap.width), wrapMax:getComputedStyle(document.querySelector('.wrap')).maxWidth, overflow:document.documentElement.scrollWidth-window.innerWidth }
   };
 })()`);
-check('desktop bridge injected with version 3.126 (143)', res.bridge && res.bridge.isDesktop === true && res.bridge.version === '3.126 (143) Desktop' && res.bridge.abi === 'win32-x64' && res.bridge.hasPickImage === 'function' && res.bridge.hasSaveFileEx === 'function' && res.bridge.hasSaveWallPhoto === 'function' && res.bridge.hasSaveDiaryPhoto === 'function' && res.bridge.hasPickFolder === 'function' && res.bridge.hasExportMigration === 'function' && res.bridge.hasPickMigration === 'function' && res.bridge.hasCommitMigration === 'function' && res.bridge.hasCancelMigration === 'function', res.bridge);
+check('desktop bridge injected with version 3.127 (144)', res.bridge && res.bridge.isDesktop === true && res.bridge.version === '3.127 (144) Desktop' && res.bridge.abi === 'win32-x64' && res.bridge.hasPickImage === 'function' && res.bridge.hasSaveFileEx === 'function' && res.bridge.hasSaveWallPhoto === 'function' && res.bridge.hasSaveDiaryPhoto === 'function' && res.bridge.hasPickFolder === 'function' && res.bridge.hasExportMigration === 'function' && res.bridge.hasPickMigration === 'function' && res.bridge.hasCommitMigration === 'function' && res.bridge.hasCancelMigration === 'function', res.bridge);
 check('hardware info reports Windows desktop', res.hardware && res.hardware.ok && /Windows/.test(res.hardware.system || '') && /Desktop/.test(res.hardware.appVersion || ''), res.hardware);
 check('locale state readable', res.locale && Array.isArray(res.locale.system) && !res.locale.err, res.locale);
 check('10 nav tabs with diary and achievement wall', res.nav && res.nav.count === 10 && res.nav.hasDiary && res.nav.hasWall && res.nav.views.includes('diary') && res.nav.views.includes('wall') && res.nav.views.includes('tools'), res.nav);
-check('desktop nav single row', res.nav && res.nav.rows === 1, res.nav);
-check('desktop window is wide layout', res.viewport && res.viewport.w >= 1100 && res.layout && res.layout.wrapW >= 1000 && parseFloat(res.layout.wrapMax) >= 1200 && res.layout.overflow <= 1, { viewport: res.viewport, layout: res.layout });
+// v3.127: 全新配置下桌面端默认是自动侧边栏布局（≥800px 生效，10 项纵向排列、wrap max-width 1180px）；
+// 若用户配置为顶部选项卡则为单行。两种布局都必须无横向溢出且保持宽屏主内容区。
+const railLayout = /\blayout-rail\b/.test(res.bodyClass || '');
+check('desktop nav layout valid for auto rail (vertical) or tabs (single row)', railLayout ? (res.nav.rows === 10 && res.navLefts.every(x => x >= 0 && x <= 24)) : (res.nav.rows === 1), { railLayout, rows: res.nav.rows, lefts: res.navLefts, bodyClass: res.bodyClass });
+check('desktop window is wide layout (rail 1180px or tabs >=1200px)', res.viewport && res.viewport.w >= 1100 && res.layout && res.layout.wrapW >= 1000 && parseFloat(res.layout.wrapMax) >= (railLayout ? 1180 : 1200) && res.layout.overflow <= 1, { viewport: res.viewport, layout: res.layout, railLayout });
 check('trash & version-history removed in packaged app', res.removed && !res.removed.trashCard && !res.removed.versionCard && !res.removed.versionDish && res.removed.stateTrash === false && res.removed.stateVersions === false && res.removed.mmTrash === 'undefined' && res.removed.mmVersion === 'undefined', res.removed);
 
 await ev(`document.querySelector('[data-view="tools"]').click()`); await sleep(300);
@@ -77,6 +84,23 @@ check('desktop tools view is 2-column grid', toolsLayout && toolsLayout.display 
 await shot('desktop-exe-tools');
 
 await ev(`openSettings('data')`); await sleep(350);
+const storageOverview = await ev(`(async()=>{
+  const t0 = Date.now();
+  for (let i = 0; i < 80; i++) {
+    if (window.__storageOverviewData && window.__storageOverviewData.source === 'desktop') break;
+    await new Promise(r => setTimeout(r, 100));
+  }
+  const d = window.__storageOverviewData || {};
+  return {
+    hasAsyncBridge: typeof AndroidBridge.requestStorageBreakdown,
+    hasLegacySyncBridge: typeof AndroidBridge.getStorageBreakdown,
+    source: d.source, estimated: d.estimated, categories: (d.categories || []).length,
+    files: d.appTotalFiles, total: d.total, free: d.free,
+    summary: (document.querySelector('#storageOverviewSummary') || {}).textContent || '',
+    cached: !!window.__storageOverviewCache, ms: Date.now() - t0
+  };
+})()`);
+check('desktop storage overview uses async bridge and reports desktop data', storageOverview && storageOverview.hasAsyncBridge === 'function' && storageOverview.source === 'desktop' && storageOverview.estimated === false && storageOverview.categories >= 1 && /设备已用/.test(storageOverview.summary || '') && storageOverview.cached === true && storageOverview.ms < 10000, storageOverview);
 const settingsLayout = await ev(`(()=>{ const panel=document.querySelector('#settingsOverlay .settings-panel'); const r=panel.getBoundingClientRect(); const sec=document.querySelector('#settingsDataHost section'); const st=getComputedStyle(sec); const mig=document.querySelector('#migrationCard'); return { panelW:Math.round(r.width), display:st.display, cols:st.gridTemplateColumns.split(' ').filter(Boolean).length, cards:sec.children.length, hasMigrationCard:!!mig && mig.className.includes('settings-wide') && !!document.querySelector('#migrationExport') && !!document.querySelector('#migrationImport'), overflow:document.documentElement.scrollWidth-window.innerWidth }; })()`);
 check('desktop settings modal is centered 2-column panel', settingsLayout && settingsLayout.panelW >= 850 && settingsLayout.panelW <= 1140 && settingsLayout.display === 'grid' && settingsLayout.cols === 2 && settingsLayout.cards >= 8 && settingsLayout.overflow <= 1, settingsLayout);
 check('desktop data settings shows data-migration card', settingsLayout && settingsLayout.hasMigrationCard === true, settingsLayout);

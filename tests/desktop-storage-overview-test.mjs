@@ -25,6 +25,8 @@ const memos = path.join(userdata, 'memos');
 const backupCustom = path.join(root, 'backup-folder');
 const imageCustom = path.join(root, 'image-folder');
 const insideMediaCustom = path.join(media, 'images', 'sub-folder');
+const parentCustom = path.join(root, 'parent-folder');
+const childCustom = path.join(parentCustom, 'child');
 const put = (p, size, byte = 0x41) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, Buffer.alloc(size, byte)); };
 put(path.join(media, 'images', 'a.jpg'), 1000);
 put(path.join(media, 'images', 'deep', 'b.png'), 2000);
@@ -42,9 +44,11 @@ put(path.join(imageCustom, 'p1.jpg'), 111);
 put(path.join(imageCustom, 'p2.jpg'), 222);
 put(path.join(imageCustom, 'p3.jpg'), 333);
 put(path.join(insideMediaCustom, 'already-counted.jpg'), 5000);
+put(path.join(parentCustom, 'loose.bin'), 400);
+put(path.join(childCustom, 'child.bin'), 100);
 
 const sandbox = {
-  console, fs, path, Buffer,
+  console, fs, path, Buffer, setTimeout, setImmediate, clearTimeout,
   mediaRoot: () => media,
   memosDefaultDir: () => memos,
   userDataDir: () => userdata,
@@ -57,7 +61,10 @@ const sandbox = {
     export: backupCustom,              // duplicate path should be deduped
     image: imageCustom,
     books: insideMediaCustom,          // inside app media -> already counted via media scan
-    video: ''
+    video: '',
+    memo: path.join(backupCustom, 'nested'), // v3.127: nested inside backup -> deduped
+    body: parentCustom,                // v3.127: parent of a custom folder -> scanned excluding child
+    font: childCustom                  // v3.127: child folder keeps its own category
   } }
 };
 const ctx = vm.createContext(sandbox);
@@ -79,10 +86,26 @@ add('custom backup folder counted with nested files (2 files / 3000 bytes)', cat
 add('custom image folder counted (3 files / 666 bytes)', cat('folder:image').files === 3 && cat('folder:image').bytes === 666, JSON.stringify(cat('folder:image')));
 add('duplicate folder path deduped (no folder:export duplicate)', !map.has('folder:export'), map.has('folder:export') ? JSON.stringify(cat('folder:export')) : '');
 add('custom folder inside app media skipped to avoid double count', !map.has('folder:books'), map.has('folder:books') ? JSON.stringify(cat('folder:books')) : '');
+add('v3.127 nested custom folder inside another custom folder deduped', !map.has('folder:memo'), map.has('folder:memo') ? JSON.stringify(cat('folder:memo')) : '');
+add('v3.127 parent custom folder counts only files not already in child custom folder', cat('folder:body').files === 1 && cat('folder:body').bytes === 400, JSON.stringify(cat('folder:body')));
+add('v3.127 child custom folder keeps its own category', cat('folder:font').files === 1 && cat('folder:font').bytes === 100, JSON.stringify(cat('folder:font')));
 add('breakdown not marked truncated for small fixture', info.truncated === false, String(info.truncated));
-const expectedTotalBytes = 1000+2000+5000+5000+3000+4000+1500+700+120+900+1100+2500+500+111+222+333;
+const expectedTotalBytes = 1000+2000+5000+5000+3000+4000+1500+700+120+900+1100+2500+500+111+222+333+400+100;
 const sumBytes = (info.categories || []).reduce((s, c) => s + c.bytes, 0);
 add('sum of all category bytes matches fixture exactly', sumBytes === expectedTotalBytes, `sum=${sumBytes} expected=${expectedTotalBytes}`);
+
+// v3.127: async scan path (used by desktop preload requestStorageBreakdown) must match sync result
+let asyncInfo = null, asyncCancelled = 'not-run', asyncError = '';
+try {
+  asyncInfo = await vm.runInContext('storageBreakdownInfoAsync()', ctx);
+  asyncCancelled = await vm.runInContext('storageBreakdownInfoAsync(function(){ return true; })', ctx);
+} catch (e) { asyncError = String(e && e.stack || e); }
+const asyncSum = asyncInfo ? (asyncInfo.categories || []).reduce((s, c) => s + c.bytes, 0) : -1;
+const syncSorted = JSON.stringify((info.categories || []).slice().sort((a, b) => a.key.localeCompare(b.key)));
+const asyncSorted = asyncInfo ? JSON.stringify(asyncInfo.categories.slice().sort((a, b) => a.key.localeCompare(b.key))) : '';
+add('v3.127 async scan completes without error', !asyncError && asyncInfo && asyncInfo.ok === true, asyncError);
+add('v3.127 async scan categories and bytes match sync scan exactly', syncSorted === asyncSorted && asyncSum === expectedTotalBytes, `asyncSum=${asyncSum} expected=${expectedTotalBytes} sync=${syncSorted} async=${asyncSorted}`);
+add('v3.127 async scan can be cancelled (returns null)', asyncCancelled === null, String(asyncCancelled));
 
 fs.mkdirSync(path.join(__dirname, 'sim-device', 'artifacts'), { recursive: true });
 const passed = results.filter(r => r.pass).length;

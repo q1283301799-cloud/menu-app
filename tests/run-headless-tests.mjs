@@ -115,7 +115,8 @@ const scripts = [
   ['ocr-3122.mjs', 'v3.122 OCR 菜谱导入（草稿/纠错/降级/隐私/性能）'],
   ['perf-3124.mjs', 'v3.124 性能基线（冷启动/首屏/搜索/切页/保存/内存）'],
   ['storage100-3125.mjs', 'v3.125 100GB 容量汇总/迁移上限/进度心跳/TB 显示'],
-  ['storage-overview-3126.mjs', 'v3.126 存储容量总览（分类总量/设备容量/刷新/原生桥/回退）']
+  ['storage-overview-3126.mjs', 'v3.126 存储容量总览（分类总量/设备容量/刷新/原生桥/回退）'],
+  ['storage-overview-3127.mjs', 'v3.127 存储总览优化（异步扫描/跨文件夹去重/60 秒缓存/UTF-8 字节统计/乱序丢弃）']
 ].filter(([script]) => !onlySuites.length || onlySuites.includes(script));
 let failed = null;
 try {
@@ -150,6 +151,11 @@ try {
     console.log('\n[headless] >>> 桌面存储容量总览原生扫描单测 (desktop-storage-overview-test.mjs)');
     const r = spawnSync(process.execPath, [path.join(__dirname, 'desktop-storage-overview-test.mjs')], { stdio: 'inherit', env: process.env });
     if (r.status !== 0) failed = 'desktop-storage-overview-test.mjs';
+  }
+  if (!failed) {
+    console.log('\n[headless] >>> 桌面端原子写入单测 (desktop-atomic-write-test.mjs)');
+    const r = spawnSync(process.execPath, [path.join(__dirname, 'desktop-atomic-write-test.mjs')], { stdio: 'inherit', env: process.env });
+    if (r.status !== 0) failed = 'desktop-atomic-write-test.mjs';
   }
 } finally {
   stopProcess(browser, 'browser');

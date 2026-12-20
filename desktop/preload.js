@@ -25,6 +25,8 @@ window.AndroidBridge = {
   getFolderName: (kind) => sync('get-folder-name', kind),
   getVideoStorageInfo: () => sync('get-video-storage-info'),
   getStorageBreakdown: () => sync('get-storage-breakdown'),
+  // v3.127: 异步容量统计（主进程分块扫描并让出事件循环，结果经 onStorageBreakdown 回调）
+  requestStorageBreakdown: () => { invoke('storage-breakdown'); },
   getMemoryInfo: () => sync('get-memory-info'),
   getHardwareInfo: () => sync('get-hardware-info'),
   getLocaleState: () => sync('get-locale-state'),

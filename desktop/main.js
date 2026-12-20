@@ -12,8 +12,8 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { spawnSync } = require('child_process');
 
-const APP_VERSION = '3.126';
-const VERSION_CODE = '143';
+const APP_VERSION = '3.127';
+const VERSION_CODE = '144';
 const APP_ID = 'com.dsh.menu.desktop';
 
 let localOrigin = '';
@@ -37,22 +37,29 @@ function ensureDir(dir) {
   try { fs.mkdirSync(dir, { recursive: true }); } catch (_) { }
 }
 function loadDesktopState() {
-  try {
-    const raw = fs.readFileSync(stateFilePath(), 'utf8');
+  const applyState = (raw) => {
     const obj = JSON.parse(raw);
-    if (obj && typeof obj === 'object') {
-      desktopState = {
-        folders: (obj.folders && typeof obj.folders === 'object') ? obj.folders : {},
-        restoreTree: typeof obj.restoreTree === 'string' ? obj.restoreTree : '',
-        locale: (obj.locale && typeof obj.locale === 'object') ? obj.locale : { saved: '', chosen: false, followSystem: false }
-      };
-    }
+    if (!obj || typeof obj !== 'object') return false;
+    desktopState = {
+      folders: (obj.folders && typeof obj.folders === 'object') ? obj.folders : {},
+      restoreTree: typeof obj.restoreTree === 'string' ? obj.restoreTree : '',
+      locale: (obj.locale && typeof obj.locale === 'object') ? obj.locale : { saved: '', chosen: false, followSystem: false }
+    };
+    return true;
+  };
+  try {
+    if (applyState(fs.readFileSync(stateFilePath(), 'utf8'))) return;
   } catch (_) { }
+  // v3.127: 主配置文件损坏/半写时回退到上一次成功的 .bak，避免静默重置文件夹配置
+  try { applyState(fs.readFileSync(stateFilePath() + '.bak', 'utf8')); } catch (_) { }
 }
 function saveDesktopState() {
   try {
     ensureDir(userDataDir());
-    fs.writeFileSync(stateFilePath(), JSON.stringify(desktopState, null, 2), 'utf8');
+    const fp = stateFilePath();
+    // v3.127: 先备份当前有效文件，再原子替换（临时文件 + fsync + rename）
+    try { if (fs.existsSync(fp)) fs.copyFileSync(fp, fp + '.bak'); } catch (_) { }
+    atomicWriteFileSync(fp, JSON.stringify(desktopState, null, 2), 'utf8');
   } catch (_) { }
 }
 function ensureDirs() {
@@ -261,6 +268,14 @@ function videoStorageInfo() {
 }
 
 const DESKTOP_STORAGE_FOLDER_KINDS = ['backup','export','video','image','memo','download','books','music','font','body','restore'];
+const DESKTOP_STORAGE_EXT_GROUPS = {
+  images: new Set(['.jpg','.jpeg','.png','.webp','.gif','.bmp','.avif','.svg','.heic']),
+  videos: new Set(['.mp4','.mov','.mkv','.avi','.webm','.m4v','.3gp','.ts','.flv']),
+  audio: new Set(['.mp3','.wav','.flac','.aac','.ogg','.m4a','.opus','.wma']),
+  fonts: new Set(['.ttf','.otf','.woff','.woff2']),
+  books: new Set(['.pdf','.epub','.mobi','.azw3']),
+  documents: new Set(['.doc','.docx','.xls','.xlsx','.ppt','.pptx','.txt','.md','.csv','.json','.rtf','.odt'])
+};
 function classifyDesktopStorageRel(rel) {
   const r = String(rel || '').replace(/\\/g, '/').toLowerCase();
   if (r.startsWith('images/')) return 'images';
@@ -270,29 +285,83 @@ function classifyDesktopStorageRel(rel) {
   if (r.startsWith('imported-music/')) return 'audio';
   if (r.startsWith('migrated-folders/')) return 'migrated';
   const ext = path.extname(r);
-  if (['.jpg','.jpeg','.png','.webp','.gif','.bmp','.avif','.svg','.heic'].includes(ext)) return 'images';
-  if (['.mp4','.mov','.mkv','.avi','.webm','.m4v','.3gp','.ts','.flv'].includes(ext)) return 'videos';
-  if (['.mp3','.wav','.flac','.aac','.ogg','.m4a','.opus','.wma'].includes(ext)) return 'audio';
-  if (['.ttf','.otf','.woff','.woff2'].includes(ext)) return 'fonts';
-  if (['.pdf','.epub','.mobi','.azw3'].includes(ext)) return 'books';
-  if (['.doc','.docx','.xls','.xlsx','.ppt','.pptx','.txt','.md','.csv','.json','.rtf','.odt'].includes(ext)) return 'documents';
+  for (const key of ['images', 'videos', 'audio', 'fonts', 'books', 'documents']) {
+    if (DESKTOP_STORAGE_EXT_GROUPS[key].has(ext)) return key;
+  }
   return 'other';
 }
-function scanDesktopStorageDir(rootDir, buckets, budget, fixedKey) {
+/* v3.127: 统一路径归一化（Windows 不区分大小写；已存在路径解析符号链接/实际大小写），
+   用于自定义文件夹与媒体/备忘/其他自定义文件夹的重叠判定，避免同一文件被重复统计。 */
+function desktopPlainPathKey(p) {
+  let s = path.resolve(String(p || ''));
+  if (path.sep === '\\') s = s.toLowerCase();
+  if (s.length > 1 && !/^[a-zA-Z]:\\$/.test(s)) s = s.replace(/[\\/]+$/, '');
+  return s;
+}
+function desktopPathKey(p) {
+  let s = path.resolve(String(p || ''));
+  try { s = (fs.realpathSync.native || fs.realpathSync)(s); } catch (_) { }
+  if (path.sep === '\\') s = s.toLowerCase();
+  if (s.length > 1 && !/^[a-zA-Z]:\\$/.test(s)) s = s.replace(/[\\/]+$/, '');
+  return s;
+}
+function desktopPathInside(baseKey, targetKey) {
+  if (targetKey === baseKey) return true;
+  return targetKey.startsWith(baseKey + path.sep);
+}
+/* 规划扫描目标：按顺序接受目录；已被更早目录覆盖的子目录跳过，
+   若新目录是已接受目录的父目录，则扫描时排除这些子目录（其余文件仍计入当前类别）。 */
+function desktopStorageScanPlan() {
+  const accepted = [];
+  const plan = [];
+  const consider = (rawPath, fixedKey) => {
+    if (!rawPath) return;
+    let root;
+    try { root = path.resolve(String(rawPath)); } catch (_) { return; }
+    let st;
+    try { st = fs.statSync(root); } catch (_) { return; }
+    if (!st.isDirectory()) return;
+    try { root = (fs.realpathSync.native || fs.realpathSync)(root); } catch (_) { }
+    const key = desktopPathKey(root);
+    for (const a of accepted) {
+      if (desktopPathInside(a.key, key)) return; // 同一目录或已被先扫描的目录包含
+    }
+    const excludeKeys = accepted.filter(a => desktopPathInside(key, a.key)).map(a => a.key);
+    accepted.push({ key });
+    plan.push({ root, fixedKey, excludeKeys });
+  };
+  consider(mediaRoot(), null);
+  consider(memosDefaultDir(), 'memos');
+  const folders = (desktopState && desktopState.folders) || {};
+  for (const kind of DESKTOP_STORAGE_FOLDER_KINDS) {
+    if (folders[kind]) consider(folders[kind], 'folder:' + kind);
+  }
+  return plan;
+}
+function scanDesktopStorageDir(rootDir, buckets, budget, fixedKey, excludeKeys) {
   const walk = (dir, relPrefix, depth) => {
-    if (budget.left <= 0) { budget.truncated = true; return; }
+    if (budget.left <= 0 || budget.entries <= 0) { budget.truncated = true; return; }
     if (depth > 24) return;
     let entries;
     try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (_) { return; }
     for (const ent of entries) {
-      if (budget.left <= 0) { budget.truncated = true; return; }
+      if (budget.entries <= 0) { budget.truncated = true; return; }
+      budget.entries--;
       const full = path.join(dir, ent.name);
       const rel = relPrefix ? relPrefix + '/' + ent.name : ent.name;
-      if (ent.isDirectory()) { walk(full, rel, depth + 1); continue; }
+      if (ent.isDirectory()) {
+        if (excludeKeys && excludeKeys.length) {
+          const childKey = desktopPlainPathKey(full);
+          if (excludeKeys.some(k => desktopPathInside(k, childKey))) continue;
+        }
+        walk(full, rel, depth + 1);
+        continue;
+      }
       if (!ent.isFile()) continue;
+      if (budget.left <= 0) { budget.truncated = true; return; }
+      budget.left--;
       let size = 0;
       try { size = Number(fs.statSync(full).size) || 0; } catch (_) { size = 0; }
-      budget.left--;
       const key = fixedKey || classifyDesktopStorageRel(rel);
       let b = buckets.get(key);
       if (!b) { b = { key, files: 0, bytes: 0 }; buckets.set(key, b); }
@@ -302,36 +371,114 @@ function scanDesktopStorageDir(rootDir, buckets, budget, fixedKey) {
   };
   walk(rootDir, '', 0);
 }
-function storageBreakdownInfo() {
-  const buckets = new Map();
-  const budget = { left: 200000, truncated: false };
-  const media = path.resolve(mediaRoot());
-  const memos = path.resolve(memosDefaultDir());
-  try { if (fs.existsSync(media)) scanDesktopStorageDir(media, buckets, budget, null); } catch (_) { }
-  try { if (fs.existsSync(memos)) scanDesktopStorageDir(memos, buckets, budget, 'memos'); } catch (_) { }
-  const seen = new Set([media, memos]);
-  const folders = (desktopState && desktopState.folders) || {};
-  for (const kind of DESKTOP_STORAGE_FOLDER_KINDS) {
-    const raw = folders[kind];
-    if (!raw) continue;
-    let resolved;
-    try { resolved = path.resolve(String(raw)); } catch (_) { continue; }
-    if (seen.has(resolved)) continue;
-    if (isInside(resolved, media) || isInside(resolved, memos) || isInside(media, resolved) || isInside(memos, resolved)) continue;
-    let st;
-    try { st = fs.statSync(resolved); } catch (_) { continue; }
-    if (!st.isDirectory()) continue;
-    seen.add(resolved);
-    try { scanDesktopStorageDir(resolved, buckets, budget, 'folder:' + kind); } catch (_) { }
-  }
+function desktopStorageCapacity(plan) {
   let total = 0, free = 0;
+  let statDir = userDataDir();
+  if (plan && plan.length) statDir = plan[0].root; // 以媒体目录所在磁盘为准（媒体可能不在系统盘）
   try {
-    const st = fs.statfsSync(userDataDir());
+    const st = fs.statfsSync(statDir);
     total = Number(st.blocks) * Number(st.bsize);
     free = Number(st.bavail) * Number(st.bsize);
   } catch (_) { }
+  return { total, free };
+}
+function desktopStorageBreakdownFromBuckets(buckets, budget, plan) {
+  const cap = desktopStorageCapacity(plan);
   const categories = Array.from(buckets.values()).filter(c => c.files > 0);
-  return { ok: true, source: 'desktop', total, free, truncated: !!budget.truncated, categories };
+  return { ok: true, source: 'desktop', total: cap.total, free: cap.free, truncated: !!budget.truncated, categories };
+}
+function storageBreakdownInfo() {
+  const buckets = new Map();
+  const budget = { left: 200000, entries: 400000, truncated: false };
+  const plan = desktopStorageScanPlan();
+  for (const t of plan) {
+    try { scanDesktopStorageDir(t.root, buckets, budget, t.fixedKey, t.excludeKeys); } catch (_) { }
+    if (budget.left <= 0 || budget.entries <= 0) break;
+  }
+  return desktopStorageBreakdownFromBuckets(buckets, budget, plan);
+}
+/* v3.127: 异步扫描（opendir 流式读取 + 每 256 项让出事件循环），不阻塞主进程/界面；
+   支持取消（新请求或前端刷新会递增序号，旧扫描尽快停止）。 */
+async function scanDesktopStorageDirAsync(rootDir, buckets, budget, fixedKey, excludeKeys, isCancelled) {
+  const stack = [{ dir: rootDir, relPrefix: '', depth: 0 }];
+  let ops = 0;
+  const yieldNow = () => new Promise(resolve => {
+    if (typeof setImmediate === 'function') setImmediate(resolve);
+    else if (typeof setTimeout === 'function') setTimeout(resolve, 0);
+    else Promise.resolve().then(resolve);
+  });
+  while (stack.length) {
+    if (isCancelled && isCancelled()) return false;
+    if (budget.left <= 0 || budget.entries <= 0) { budget.truncated = true; return true; }
+    const cur = stack.pop();
+    let handle = null;
+    try { handle = await fs.promises.opendir(cur.dir); } catch (_) { continue; }
+    try {
+      for await (const ent of handle) {
+        if (isCancelled && isCancelled()) return false;
+        if (budget.entries <= 0) { budget.truncated = true; return true; }
+        budget.entries--;
+        const full = path.join(cur.dir, ent.name);
+        const rel = cur.relPrefix ? cur.relPrefix + '/' + ent.name : ent.name;
+        if (ent.isDirectory()) {
+          if (cur.depth + 1 > 24) continue;
+          if (excludeKeys && excludeKeys.length) {
+            const childKey = desktopPlainPathKey(full);
+            if (excludeKeys.some(k => desktopPathInside(k, childKey))) continue;
+          }
+          stack.push({ dir: full, relPrefix: rel, depth: cur.depth + 1 });
+        } else if (ent.isFile()) {
+          if (budget.left <= 0) { budget.truncated = true; return true; }
+          let size = 0;
+          try { size = Number(fs.statSync(full).size) || 0; } catch (_) { size = 0; }
+          budget.left--;
+          const key = fixedKey || classifyDesktopStorageRel(rel);
+          let b = buckets.get(key);
+          if (!b) { b = { key, files: 0, bytes: 0 }; buckets.set(key, b); }
+          b.files++;
+          b.bytes += Math.max(0, size);
+        }
+        if ((++ops & 255) === 0) await yieldNow();
+      }
+    } finally {
+      try { if (handle) await handle.close(); } catch (_) { }
+    }
+  }
+  return true;
+}
+async function storageBreakdownInfoAsync(isCancelled) {
+  const buckets = new Map();
+  const budget = { left: 200000, entries: 400000, truncated: false };
+  const plan = desktopStorageScanPlan();
+  for (const t of plan) {
+    if (isCancelled && isCancelled()) return null;
+    try {
+      const done = await scanDesktopStorageDirAsync(t.root, buckets, budget, t.fixedKey, t.excludeKeys, isCancelled);
+      if (!done) return null;
+    } catch (_) { }
+    if (budget.left <= 0 || budget.entries <= 0) break;
+  }
+  if (isCancelled && isCancelled()) return null;
+  const result = desktopStorageBreakdownFromBuckets(buckets, budget, plan);
+  result.scannedAt = Date.now();
+  return result;
+}
+let desktopStorageScanSeq = 0;
+async function startDesktopStorageBreakdown(requestId) {
+  const seq = ++desktopStorageScanSeq;
+  const rid = requestId ? String(requestId) : '';
+  try {
+    const info = await storageBreakdownInfoAsync(() => seq !== desktopStorageScanSeq);
+    if (!info || seq !== desktopStorageScanSeq) return;
+    if (rid) info.requestId = rid;
+    notifyJs('onStorageBreakdown', [JSON.stringify(info)]);
+  } catch (e) {
+    if (seq === desktopStorageScanSeq) {
+      const out = { ok: false, source: 'desktop', message: String((e && e.message) || e) };
+      if (rid) out.requestId = rid;
+      try { notifyJs('onStorageBreakdown', [JSON.stringify(out)]); } catch (_) { }
+    }
+  }
 }
 function hardwareInfo() {
   const cpus = os.cpus() || [];
@@ -1203,8 +1350,21 @@ function desktopMigrationCommit(token) {
       info = extractZipEntryToFileSync(sess.zipPath, entry, tmp, onBytes);
       if (info.size !== meta.size) throw new Error('文件大小与清单不符');
       if (info.sha256.toLowerCase() !== meta.sha256) throw new Error('文件 SHA-256 校验失败');
-      try { if (fs.existsSync(dest)) fs.unlinkSync(dest); } catch (_) { }
-      fs.renameSync(tmp, dest);
+      // v3.127: 原子替换，不再先删除原文件；rename 失败时保留原文件并回滚
+      try { fs.renameSync(tmp, dest); }
+      catch (e1) {
+        if (!fs.existsSync(dest)) throw e1;
+        const old = dest + '.menu-old-' + key.slice(0, 8) + '.tmp';
+        try {
+          fs.renameSync(dest, old);
+          try { fs.renameSync(tmp, dest); }
+          catch (e2) { try { if (!fs.existsSync(dest) && fs.existsSync(old)) fs.renameSync(old, dest); } catch (_) { } throw e2; }
+          try { fs.unlinkSync(old); } catch (_) { }
+        } catch (e3) {
+          if (e3 !== e1) throw e3;
+          throw e1;
+        }
+      }
     } catch (e) {
       try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch (_) { }
       throw e;
@@ -1283,6 +1443,41 @@ function desktopMigrationCommit(token) {
   return result;
 }
 
+/* v3.127: 原子写入（同目录临时文件 → fsync → rename 覆盖）。用于桌面状态、备忘、
+   导入媒体与备份导出，避免断电/退出/磁盘满时留下半截文件或破坏原文件。 */
+function atomicWriteFileSync(filePath, data, encoding) {
+  const dir = path.dirname(filePath);
+  try { fs.mkdirSync(dir, { recursive: true }); } catch (_) { }
+  const tmp = filePath + '.atomic-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) + '.tmp';
+  let fd = null;
+  try {
+    fd = fs.openSync(tmp, 'w');
+    if (typeof data === 'string') fs.writeFileSync(fd, data, encoding || 'utf8');
+    else fs.writeFileSync(fd, data);
+    try { fs.fsyncSync(fd); } catch (_) { }
+    try { fs.closeSync(fd); } catch (_) { }
+    fd = null;
+    try { fs.renameSync(tmp, filePath); }
+    catch (e1) {
+      // 少数文件系统/Windows 占用场景不允许 rename 覆盖：先把旧文件改名备份，再放新文件；
+      // 新文件放失败时恢复旧文件，绝不先删掉唯一一份旧数据
+      if (!fs.existsSync(filePath)) throw e1;
+      const old = filePath + '.old-' + Date.now().toString(36) + '.tmp';
+      fs.renameSync(filePath, old);
+      try {
+        fs.renameSync(tmp, filePath);
+      } catch (e2) {
+        try { if (!fs.existsSync(filePath) && fs.existsSync(old)) fs.renameSync(old, filePath); } catch (_) { }
+        throw e2;
+      }
+      try { fs.unlinkSync(old); } catch (_) { }
+    }
+  } catch (e) {
+    try { if (fd !== null) fs.closeSync(fd); } catch (_) { }
+    try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch (_) { }
+    throw e;
+  }
+}
 function saveNativePhotoDataUrl(dataUrl, prefix, callbackName) {
   try {
     const m = /^data:image\/(png|jpe?g|webp);base64,(.+)$/is.exec(String(dataUrl || ''));
@@ -1294,7 +1489,7 @@ function saveNativePhotoDataUrl(dataUrl, prefix, callbackName) {
     ensureDir(imagesDir());
     const target = path.join(imagesDir(), name);
     if (!isInside(imagesDir(), target)) throw new Error('路径无效');
-    fs.writeFileSync(target, buf);
+    atomicWriteFileSync(target, buf);
     notifyJs(callbackName, [originMediaUrl('images/' + name)]);
     return true;
   } catch (e) {
@@ -1401,7 +1596,7 @@ function handleSync(action, args) {
       const buf = data ? data.buf : Buffer.from(String(args[1] || ''), 'base64');
       const target = path.join(downloadsDir(), name);
       ensureDir(downloadsDir());
-      fs.writeFileSync(target, buf);
+      atomicWriteFileSync(target, buf);
       return { ok: true, path: target };
     }
     case 'save-file-ex': {
@@ -1411,7 +1606,7 @@ function handleSync(action, args) {
       const folder = desktopState.folders[kind] || downloadsDir();
       ensureDir(folder);
       const target = path.join(folder, name);
-      fs.writeFileSync(target, Buffer.from(base64, 'base64'));
+      atomicWriteFileSync(target, Buffer.from(base64, 'base64'));
       return { ok: true, path: target };
     }
     case 'rename-image': {
@@ -1483,7 +1678,7 @@ function handleSync(action, args) {
         const folder = desktopState.folders.memo || memosDefaultDir();
         ensureDir(folder);
         const target = path.join(folder, /\.(md|txt|json)$/i.test(name) ? name : (name + '.txt'));
-        fs.writeFileSync(target, content, 'utf8');
+        atomicWriteFileSync(target, content, 'utf8');
         return JSON.stringify({ ok: true, name: path.basename(target), path: target, uri: '', location: desktopState.folders.memo ? '所选文件夹' : 'App 备忘录目录', error: '' });
       } catch (e) { return JSON.stringify({ ok: false, error: e.message || String(e) }); }
     }
@@ -1507,7 +1702,7 @@ function handleSync(action, args) {
         ensureDir(dir);
         const target = path.join(dir, name);
         if (!isInside(mediaRoot(), target)) return false;
-        fs.writeFileSync(target, buf);
+        atomicWriteFileSync(target, buf);
         return true;
       } catch (_) { return false; }
     }
@@ -1524,7 +1719,7 @@ function handleSync(action, args) {
         ensureDir(imagesDir());
         const target = path.join(imagesDir(), name);
         if (!isInside(imagesDir(), target)) return false;
-        fs.writeFileSync(target, buf);
+        atomicWriteFileSync(target, buf);
         return true;
       } catch (_) { return false; }
     }
@@ -1536,7 +1731,7 @@ function handleSync(action, args) {
         const target = path.resolve(desktopState.restoreTree, rel);
         if (!isInside(desktopState.restoreTree, target)) return false;
         ensureDir(path.dirname(target));
-        fs.writeFileSync(target, Buffer.from(String(args[1] || ''), 'base64'));
+        atomicWriteFileSync(target, Buffer.from(String(args[1] || ''), 'base64'));
         return true;
       } catch (_) { return false; }
     }
@@ -1561,6 +1756,10 @@ function handleSync(action, args) {
 async function handleAsync(action, args) {
   ensureDirs();
   switch (action) {
+    case 'storage-breakdown': {
+      startDesktopStorageBreakdown(args && args[0] ? String(args[0]) : '');
+      return true;
+    }
     case 'pick-image': {
       const res = await dialog.showOpenDialog(mainWindow, {
         title: '选择菜品图片', properties: ['openFile', 'multiSelections'],
@@ -1601,7 +1800,7 @@ async function handleAsync(action, args) {
       if (!parsed) { notifyJs('onNativeImageMigrated', [dishId, index, '', '', 0]); return false; }
       const ext = mimeToExt(parsed.mime, '.jpg');
       const dest = uniqueFile(imagesDir(), 'img', ext);
-      fs.writeFileSync(dest, parsed.buf);
+      atomicWriteFileSync(dest, parsed.buf);
       const stored = path.basename(dest);
       notifyJs('onNativeImageMigrated', [dishId, index, imageUrlFromRel(stored), stored, parsed.buf.length]);
       return true;
@@ -1612,7 +1811,7 @@ async function handleAsync(action, args) {
       if (!parsed) { notifyJs('onNativeVideoMigrated', [dishId, '', originalName, 0]); return false; }
       const ext = path.extname(originalName) || mimeToExt(parsed.mime, '.mp4');
       const dest = uniqueFile(videosDir(), 'v', ext);
-      fs.writeFileSync(dest, parsed.buf);
+      atomicWriteFileSync(dest, parsed.buf);
       notifyJs('onNativeVideoMigrated', [dishId, originMediaUrl('videos/' + path.basename(dest)), originalName || path.basename(dest), parsed.buf.length]);
       return true;
     }
@@ -1641,7 +1840,7 @@ async function handleAsync(action, args) {
       if (res.canceled || !res.filePath) { notifyJs('onCloudBackupSaved', ['']); return true; }
       try {
         ensureDir(path.dirname(res.filePath));
-        fs.writeFileSync(res.filePath, json, 'utf8');
+        atomicWriteFileSync(res.filePath, json, 'utf8');
         notifyJs('onCloudBackupSaved', [path.basename(res.filePath)]);
       } catch (e) { notifyJs('onCloudBackupError', [e.message || String(e)]); }
       return true;
@@ -1652,7 +1851,7 @@ async function handleAsync(action, args) {
       if (res.canceled || !res.filePath) { notifyJs('onCloudBackupSaved', ['']); return true; }
       try {
         ensureDir(path.dirname(res.filePath));
-        fs.writeFileSync(res.filePath, json, 'utf8');
+        atomicWriteFileSync(res.filePath, json, 'utf8');
         notifyJs('onCloudBackupSaved', [path.basename(res.filePath)]);
       } catch (e) { notifyJs('onCloudBackupError', [e.message || String(e)]); }
       return true;
@@ -1683,7 +1882,7 @@ async function handleAsync(action, args) {
             const tmpDir = path.join(userDataDir(), 'temp');
             ensureDir(tmpDir);
             target = uniqueFile(tmpDir, 'video', mimeToExt(parsed.mime, '.mp4'), safeName(name, 'video.mp4'));
-            fs.writeFileSync(target, parsed.buf);
+            atomicWriteFileSync(target, parsed.buf);
           }
         } else if (/^https?:\/\//i.test(source)) {
           target = source;

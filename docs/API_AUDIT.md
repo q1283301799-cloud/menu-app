@@ -215,3 +215,11 @@
 - AndroidBridge：`requestStorageBreakdown()`（无参；异步回调 JS `window.onStorageBreakdown(json)`，json 为 `{ok,source:"android",total,free,truncated,categories:[{key,files,bytes}]}`，仅 Android 提供）。
 - 桌面桥：`getStorageBreakdown()`（同步返回 JSON 字符串，`source:"desktop"`，桌面端及 Android 均实现；桌面 `preload.js` 映射 `get-storage-breakdown` sync IPC）。
 
+## v3.127 接口变更（存储容量总览：异步/可取消/防过时结果）
+
+- `AndroidBridge.requestStorageBreakdown(requestId)`：Android 与桌面均实现，传入字符串请求号；桌面 `preload.js` 映射异步 IPC `storage-breakdown`，主进程 `startDesktopStorageBreakdown(requestId)` 分块扫描完成后 `notifyJs('onStorageBreakdown', [json])`。回调 JSON 新增可选 `requestId`（原样带回）；旧实现不返回该字段时前端仍接受。
+- 多次请求：旧扫描会被取消或丢弃；只有最新一次结果生效。前端 `window.__storageOverviewCache` 缓存原生结果 60 秒（`force` 刷新绕过），`window.__storageOverviewCache` 不保存 Web 回退结果。
+- 桌面端保留 `getStorageBreakdown()` 同步接口用于兼容与单测（`storageBreakdownInfo()`），但预加载桥优先使用异步 `requestStorageBreakdown`。
+- 桌面端新增 `atomicWriteFileSync(filePath, data, encoding)`：同目录临时文件 + `fsync` + `rename` 原子替换；用于桌面状态、备忘、导入媒体/照片、备份导出与迁移恢复。
+- 扫描去重口径：桌面端 `desktopStorageScanPlan()`（媒体 → 默认备忘 → 自定义文件夹按 `DESKTOP_STORAGE_FOLDER_KINDS` 顺序；已被包含的目录跳过，父目录排除已接受子目录）；Android 端跨 SAF 文件夹共享 `scannedDirs` / `countedDocs`（键为 `authority|documentId`）。
+

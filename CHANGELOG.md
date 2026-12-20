@@ -1,5 +1,27 @@
 # 更新记录
 
+## v3.127 — 2026-12-20
+
+### 存储容量统计：正确性、异步与去重
+- **重复统计修复**：Windows 桌面端与 Android 端统一按「媒体目录、默认备忘目录、已选自定义文件夹」规划扫描目标；同一目录选到多个类型、自定义文件夹互相嵌套（子目录在父目录内、父目录包含已归类子目录）、Windows 路径大小写不同时，同一文件只统计一次。父目录只统计未被已归类子目录覆盖的部分；默认备忘目录落在媒体目录内时先按备忘录归类再扫描媒体并跳过该子目录。Android 端跨自定义 SAF 文件夹共享已扫描目录与已统计文件（按 authority + documentId），同一 SAF 文件夹被选到备份/导出等多个类型不再重复计数；递归防环同时用于跨文件夹跳过已归属子目录。
+- **桌面端扫描异步化**：`desktop/main.js` 新增 `storageBreakdownInfoAsync()`（`fs.promises.opendir` 流式读取 + 每 256 项 `setImmediate` 让出事件循环）与 `startDesktopStorageBreakdown(requestId)`；`preload.js` 新增 `AndroidBridge.requestStorageBreakdown()`，通过异步 IPC 触发，结果经 `onStorageBreakdown` 回调返回，不再使用 `ipcRenderer.sendSync` 阻塞渲染进程。连续刷新/重复点击会递增扫描序号并尽快取消旧扫描，只有最新结果会回传。
+- **Android 端可取消 + 最新结果优先**：`requestStorageBreakdown(requestId)` 每次递增 `storageBreakdownSeq`，后台线程在目录/SAF 遍历中检查序号并尽早退出；只有最新一次扫描会回调。回传 JSON 带 `requestId`。
+- **前端防过时结果 + 缓存**：请求携带 `requestId`，回调中的 `requestId` 与当前请求不一致时丢弃；原生结果缓存 60 秒，60 秒内重新进入数据设置页复用上次结果且不重新扫描（业务数据行仍按当前 `state` 重算），点击「刷新统计」强制重新扫描；浏览器回退结果不缓存。`utf8ByteLength()` 改为直接遍历字符计数，不再为整段 JSON 额外分配一份 `TextEncoder` 缓冲区。
+- **设备容量按媒体目录所在磁盘统计**：桌面端 `statfsSync` 从固定用户目录改为优先使用媒体目录/扫描根目录所在磁盘（媒体放在非系统盘时容量与可用空间正确）；Android 端原本已按 `mediaDir` 统计，保持不变。
+- **扫描预算**：桌面/Android 同步增加目录项预算（40 万项），避免大量空目录导致扫描时间不可控；文件上限仍为 20 万，超出后标记 `truncated` 并提示统计不完整。
+
+### 数据安全：桌面端原子写入
+- 新增 `atomicWriteFileSync()`（同目录临时文件 → 写入 → `fsync` → `rename` 原子替换；rename 不被允许时先把旧文件改名备份、放入新文件后再删除备份，失败则恢复旧文件，绝不先删除唯一一份旧数据）。
+- 应用范围：`desktop-state.json`（文件夹/恢复目录/语言配置）、备忘录、JSON 备份导出/网盘保存、恢复媒体/图片文件、**所有导入的图片、视频、日记照片与成果墙照片**、视频临时文件。
+- `desktop-state.json` 每次保存前保留上一份有效文件为 `.bak`；启动读取失败/主文件损坏时自动回退 `.bak`，避免静默重置文件夹配置。
+- 迁移恢复 `extractToDest()` 不再先删除目标文件再 rename：直接原子替换，rename 失败时保留原文件并回滚。
+
+### 测试
+- `tests/desktop-storage-overview-test.mjs` 扩至 22 项：新增嵌套自定义文件夹去重、父目录排除已归类子目录、异步扫描结果与同步扫描逐项一致、取消返回 null。
+- 新增 `tests/sim-device/storage-overview-3127.mjs`（9 项）：UTF-8 字节数与 `TextEncoder` 在 ASCII/中文/emoji/孤立代理项/控制字符下一致、原生结果 60 秒缓存不再调用原生、缓存命中仍按当前状态重算业务数据、刷新按钮强制重扫、过时 requestId 回调被丢弃、Web 回退不写缓存、无运行时异常。
+- 新增 `tests/desktop-atomic-write-test.mjs`（5 项）：新文件、覆盖更短内容无残留、二进制嵌套目录、写入失败/rename 失败时原文件完整且临时文件清理。
+- 版本：Android v3.127（versionCode 144）；桌面版 3.127.0。数据格式兼容，签名证书不变，可直接覆盖升级。
+
 ## v3.126 — 2026-12-19
 
 ### 存储容量总览

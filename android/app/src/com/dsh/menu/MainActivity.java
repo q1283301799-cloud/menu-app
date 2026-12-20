@@ -2744,12 +2744,18 @@ public class MainActivity extends Activity {
             return o.toString();
         }
 
+        private final java.util.concurrent.atomic.AtomicInteger storageBreakdownSeq = new java.util.concurrent.atomic.AtomicInteger(0);
+
         @JavascriptInterface
-        public void requestStorageBreakdown() {
+        public void requestStorageBreakdown(final String requestId) {
+            // v3.127: 新请求会使旧扫描尽快停止；只有最新一次扫描结果会回传前端，并带回 requestId 供前端丢弃过时结果
+            final int seq = storageBreakdownSeq.incrementAndGet();
             new Thread(new Runnable() {
                 public void run() {
-                    String json = buildStorageBreakdownJson();
-                    notifyJsOnUi("onStorageBreakdown", json);
+                    String json = buildStorageBreakdownJson(seq, requestId);
+                    if (json != null && seq == storageBreakdownSeq.get()) {
+                        notifyJsOnUi("onStorageBreakdown", json);
+                    }
                 }
             }, "menu-storage-breakdown").start();
         }
@@ -2789,19 +2795,24 @@ public class MainActivity extends Activity {
         }
 
         private void scanStorageDir(File dir, String relPrefix, String fixedKey, Map<String, long[]> map,
-                                    int[] budget, boolean[] truncated, int depth) {
+                                    int[] budget, boolean[] truncated, int depth, Set<String> excludeDirs, int seq) {
             if (dir == null || depth > 16) return;
-            if (budget[0] <= 0) { truncated[0] = true; return; }
+            if (seq != storageBreakdownSeq.get()) return;
+            if (budget[0] <= 0 || budget[1] <= 0) { truncated[0] = true; return; }
             File[] list = dir.listFiles();
             if (list == null) return;
             for (File f : list) {
-                if (budget[0] <= 0) { truncated[0] = true; return; }
+                if (seq != storageBreakdownSeq.get()) return;
+                if (budget[0] <= 0 || budget[1] <= 0) { truncated[0] = true; return; }
                 String name = f.getName();
                 String rel = relPrefix.isEmpty() ? name : relPrefix + "/" + name;
                 if (f.isDirectory()) {
-                    scanStorageDir(f, rel, fixedKey, map, budget, truncated, depth + 1);
+                    if (excludeDirs != null && excludeDirs.contains(f.getAbsolutePath())) continue;
+                    budget[1]--;
+                    scanStorageDir(f, rel, fixedKey, map, budget, truncated, depth + 1, excludeDirs, seq);
                 } else if (f.isFile()) {
                     budget[0]--;
+                    budget[1]--;
                     long len = 0;
                     try { len = f.length(); } catch (Throwable ignored) { }
                     String key = fixedKey != null ? fixedKey : classifyStorageRel(rel);
@@ -2810,11 +2821,17 @@ public class MainActivity extends Activity {
             }
         }
 
-        private void measureSavTreeStorage(Uri tree, String parentId, int depth, int[] budget, long[] fc,
-                                           boolean[] truncated, Set<String> seen) {
-            if (depth > 8 || parentId == null || seen.contains(parentId)) return;
-            if (budget[0] <= 0) { truncated[0] = true; return; }
-            seen.add(parentId);
+        private void measureSavTreeStorage(Uri tree, String authority, String parentId, int depth, int[] budget,
+                                           long[] fc, boolean[] truncated, Set<String> scannedDirs,
+                                           Set<String> countedDocs, int seq) {
+            if (seq != storageBreakdownSeq.get()) return;
+            if (depth > 8 || parentId == null) return;
+            String dirKey = authority + "|" + parentId;
+            // v3.127: 跨自定义文件夹共享已扫描目录与已统计文件，避免同一个 SAF 文件夹被选到多个类型时重复计数
+            if (scannedDirs.contains(dirKey)) return;
+            if (budget[0] <= 0 || budget[1] <= 0) { truncated[0] = true; return; }
+            budget[1]--;
+            scannedDirs.add(dirKey);
             Cursor c = null;
             try {
                 Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId);
@@ -2825,15 +2842,19 @@ public class MainActivity extends Activity {
                 }, null, null, null);
                 if (c == null) return;
                 while (c.moveToNext()) {
-                    if (budget[0] <= 0) { truncated[0] = true; break; }
+                    if (seq != storageBreakdownSeq.get()) return;
+                    if (budget[0] <= 0 || budget[1] <= 0) { truncated[0] = true; break; }
                     String docId = c.getString(0);
                     String mime = c.getString(1);
                     long size = c.isNull(2) ? -1 : c.getLong(2);
                     if (docId == null) continue;
                     if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
-                        measureSavTreeStorage(tree, docId, depth + 1, budget, fc, truncated, seen);
+                        measureSavTreeStorage(tree, authority, docId, depth + 1, budget, fc, truncated, scannedDirs, countedDocs, seq);
                     } else {
+                        String docKey = authority + "|" + docId;
+                        if (!countedDocs.add(docKey)) continue;
                         budget[0]--;
+                        budget[1]--;
                         fc[0]++;
                         if (size > 0) fc[1] += size;
                     }
@@ -2844,31 +2865,51 @@ public class MainActivity extends Activity {
             }
         }
 
-        private String buildStorageBreakdownJson() {
+        private String buildStorageBreakdownJson(int seq, String requestId) {
             JSONObject out = new JSONObject();
             try {
                 File mediaRoot = (mediaDir != null) ? mediaDir : getFilesDir();
+                File memoRoot = memoDir;
                 Map<String, long[]> map = new LinkedHashMap<String, long[]>();
-                int[] budget = new int[]{200000};
+                int[] budget = new int[]{200000, 400000};
                 boolean[] truncated = new boolean[]{false};
-                scanStorageDir(mediaRoot, "", null, map, budget, truncated, 0);
-                if (memoDir != null) scanStorageDir(memoDir, "", "memos", map, budget, truncated, 0);
+                String mediaPath = mediaRoot.getAbsolutePath();
+                String memoPath = memoRoot != null ? memoRoot.getAbsolutePath() : "";
+                boolean memoInsideMedia = !memoPath.isEmpty() && (memoPath.equals(mediaPath) || memoPath.startsWith(mediaPath + File.separator));
+                boolean mediaInsideMemo = !memoPath.isEmpty() && !memoInsideMedia && mediaPath.startsWith(memoPath + File.separator);
+                if (memoInsideMedia) {
+                    // 默认备忘目录落在媒体目录内时：先按备忘录归类，再扫媒体并跳过该子目录
+                    scanStorageDir(memoRoot, "", "memos", map, budget, truncated, 0, null, seq);
+                    Set<String> ex = new HashSet<String>();
+                    ex.add(memoPath);
+                    scanStorageDir(mediaRoot, "", null, map, budget, truncated, 0, ex, seq);
+                } else {
+                    scanStorageDir(mediaRoot, "", null, map, budget, truncated, 0, null, seq);
+                    if (memoRoot != null && !mediaInsideMemo) {
+                        scanStorageDir(memoRoot, "", "memos", map, budget, truncated, 0, null, seq);
+                    }
+                }
+                if (seq != storageBreakdownSeq.get()) return null;
+                Set<String> scannedDirs = new HashSet<String>();
+                Set<String> countedDocs = new HashSet<String>();
                 for (String kind : MIGRATION_FOLDER_KINDS) {
-                    if (budget[0] <= 0) { truncated[0] = true; break; }
+                    if (seq != storageBreakdownSeq.get()) return null;
+                    if (budget[0] <= 0 || budget[1] <= 0) { truncated[0] = true; break; }
                     String uriStr = "";
                     try { uriStr = prefs.getString("folder_" + kind, ""); } catch (Throwable ignored) { }
                     if (uriStr == null || uriStr.isEmpty()) continue;
                     try {
                         Uri tree = Uri.parse(uriStr);
+                        String authority = tree.getAuthority() == null ? "" : tree.getAuthority();
                         String rootId = DocumentsContract.getTreeDocumentId(tree);
                         long[] fc = new long[]{0L, 0L};
                         boolean[] t2 = new boolean[]{false};
-                        Set<String> seen = new HashSet<String>();
-                        measureSavTreeStorage(tree, rootId, 0, budget, fc, t2, seen);
+                        measureSavTreeStorage(tree, authority, rootId, 0, budget, fc, t2, scannedDirs, countedDocs, seq);
                         if (t2[0]) truncated[0] = true;
                         if (fc[0] > 0) addStorageStat(map, "folder:" + kind, fc[0], fc[1]);
                     } catch (Throwable ignored) { }
                 }
+                if (seq != storageBreakdownSeq.get()) return null;
                 JSONArray arr = new JSONArray();
                 for (Map.Entry<String, long[]> e : map.entrySet()) {
                     if (e.getValue()[0] <= 0) continue;
@@ -2889,6 +2930,7 @@ public class MainActivity extends Activity {
                 out.put("total", total);
                 out.put("free", free);
                 out.put("truncated", truncated[0]);
+                if (requestId != null && !requestId.isEmpty()) out.put("requestId", requestId);
                 out.put("categories", arr);
             } catch (Throwable e) {
                 try { out.put("ok", false); out.put("message", String.valueOf(e.getMessage())); } catch (Throwable ignored) { }
