@@ -13800,7 +13800,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.132';
+const APP_VERSION_FALLBACK = '3.133';
 
 function getAppVersionKey(){
   let version = '';
@@ -13811,6 +13811,11 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.133', date:'2026-12-20', requireReConsent:false, summary:[
+    '工程治理基线：新增 AI_DEVELOPMENT_RULES.md 与架构/接口契约/数据结构/永久回归清单文档，明确模块边界、数据安全、异常处理、分支与发布流程',
+    '新增 scripts/code_audit.py 代码体检与 CI 守卫：核心文件行数预算、空 catch 基线只减不增、禁止回收站/菜谱版本历史/两级标签/菜谱探索重新出现、治理文档与关键测试检查',
+    '完成 v3.132 稳定源码备份（ZIP + Git bundle）与 develop/重构分支基线；本版不改变用户功能与数据结构，Android 真机验收项保持待测'
+  ]},
   { version:'3.132', date:'2026-12-20', requireReConsent:false, summary:[
     'Android 菜品成果墙新增专用原生选图入口：AndroidBridge.pickWallImages() + 独立请求码 REQ_WALL_IMAGE=1021（文档建议的 1007 已被原生日志/种子请求 REQ_TORRENT 占用，改用未使用值避免冲突），成果墙与菜品编辑、步骤配图、日记的 pickImage 链路完全隔离',
     '新增专用回调 onNativeWallImagePicked(name,url,size) 与 onNativeWallImagePickDone(status,okCount,failCount,errorMsg)，覆盖多选逐张回调、取消/空结果、启动失败、部分失败与明确错误原因；前端防重复点击并在完成/取消后恢复按钮',
@@ -15734,12 +15739,12 @@ function ensureTermsConsent(){
 })();
 
 </script>
-<script src="/js/menu-modules.js?v=3.132"></script>
-<script src="/js/menu-v3114.js?v=3.132"></script>
-<script src="/js/api-center.js?v=3.132"></script>
-<script src="/js/kitchen-v4.js?v=3.132"></script>
-<script src="/js/focus-v4.js?v=3.132"></script>
-<script src="/js/ocr-import.js?v=3.132"></script>
+<script src="/js/menu-modules.js?v=3.133"></script>
+<script src="/js/menu-v3114.js?v=3.133"></script>
+<script src="/js/api-center.js?v=3.133"></script>
+<script src="/js/kitchen-v4.js?v=3.133"></script>
+<script src="/js/focus-v4.js?v=3.133"></script>
+<script src="/js/ocr-import.js?v=3.133"></script>
 <script>
 (function(){
   window.__openMovedTool=function(id){

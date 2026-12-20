@@ -1,0 +1,88 @@
+# 平台接口与模块契约（v3.133）
+
+> 本文件记录跨模块/跨平台必须保持稳定的接口。修改任何公共接口前先搜索全部调用方，并同步更新本文件与回归测试。
+
+## 1. 平台桥总则
+
+- 业务页通过 `window.AndroidBridge` 访问 Android 与 Windows Electron 能力；桌面桥由 `desktop/preload.js` 注入，并带 `isDesktop: true`，业务代码不得把桌面桥当作 Android 原生。
+- 普通浏览器没有 `AndroidBridge`，必须保留 `input[type=file]`、`FileReader`、下载等 Web 路径。
+- 原生回调统一挂在 `window.onNative*`；不同流程必须使用不同回调名或先注册分流器，禁止多个流程共用同一回调而互相覆盖。
+- 异步桥返回 Promise 时，失败/空结果必须尽快结束等待，不得让前端空等超时。
+
+## 2. AndroidBridge 主要接口分组
+
+Android 端方法定义在 `MainActivity.java` 的 `Bridge` 类（`@JavascriptInterface`），当前共约 110 个。核心分组：
+
+| 分组 | 方法示例 | 说明 |
+| --- | --- | --- |
+| 版本/设备 | `getAppVersion`、`getDeviceAbi`、`getHardwareInfo`、`getMemoryInfo` | 只读信息；版本格式需与桌面冒烟测试匹配 |
+| 图片 | `pickImage`、`pickWallImages`、`saveWallPhoto`、`saveDiaryPhoto`、`deleteImage`、`renameImage`、`moveImage`、`getImageDir` | 图片写入应用私有图片目录；保存类先 `.part` 再原子重命名 |
+| 视频 | `pickVideo`、`deleteVideo`、`openVideo`、`getVideoDir`、`cancelVideoImport` | 视频目录独立，迁移/删除需幂等 |
+| 文件/文件夹 | `saveFile`、`saveFileEx`、`pickFolder`、`getFolderName`、`clearFolder`、`openExportFolder`、`openDownloadFolder` | SAF 目录授权；写失败返回明确错误 |
+| 备忘录 | `saveMemo`、`deleteMemo`、`getMemoDir` | 列表在 state，文件在 SAF 或应用目录 |
+| 备份/迁移 | `saveBackupToDocument`、`shareBackupToCloud`、`exportMigrationArchive`（桌面）、`pickMigrationArchive`、`commitMigrationArchive`、`cancelMigrationArchive` | ZIP64 流式；恢复前校验，失败可回退 |
+| 同步/网络 | `webdavUpload`、`webdavDownload`、`startLanSync`、`stopLanSync`、`updateLanSyncData`、`getLanSyncPending` | 同步必须幂等；密码不落盘 |
+| 更新 | `fetchUpdateJson`、`fetchExternalJson`、`downloadUpdate`、`installUpdateApk` | 域名白名单 + SHA-256 + 签名/包名校验 |
+| 系统/传感器 | `vibrate`、`speakText`、`setKeepScreenOn`、`startCompass`、`startAltimeter`、`scheduleReminder` | 权限申请与不可用降级由原生处理 |
+
+## 3. 图片选择与保存契约
+
+### 3.1 菜品编辑 / 步骤配图 / 烹饪日记：`pickImage()`
+
+- 请求码：`REQ_IMAGE`；支持多选。
+- 图片回调：`window.onNativeImagePicked(name, url, size)`；`index.html` 中已有 `window.__nativeImagePickSink` 时优先转交（成果墙兼容旧路径），否则走菜品编辑/步骤配图逻辑。
+- 完成回调：`window.onNativeImagePickDone(okCount, failCount, errorMsg)`；`cancel` / 空结果不应报错；前端负责恢复按钮。
+- 日记 `#diaryAddPhoto` 通过 `beginNativeImagePick({type:'diary', ...})` 使用同一链路，最多 9 张。
+
+### 3.2 菜品成果墙：`pickWallImages()`（v3.132+ 专用链路）
+
+- 请求码：`REQ_WALL_IMAGE = 1021`（`1007` 已被 `REQ_TORRENT` 占用，禁止复用）。
+- 启动：优先 `ACTION_OPEN_DOCUMENT` + `CATEGORY_OPENABLE` + `image/*` + `EXTRA_ALLOW_MULTIPLE=true`；失败回退 `ACTION_GET_CONTENT`；两者都失败回调 `onNativeWallImagePickDone("error","0","1",原因)`。
+- 逐张回调：`window.onNativeWallImagePicked(name, url, size)`；前端 `addNativeWallItem` 入库（上限 500 张），每张成功才删除/保留对应文件，异常才 `safeDeleteImage`。
+- 完成回调：`window.onNativeWallImagePickDone(status, okCount, failCount, errorMsg)`；`status ∈ done | cancel | empty | error`；单张失败不阻断其他图片。
+- 图片处理：解码 bounds，`inSampleSize` + 等比缩放保证最长边 ≤1200，JPEG 质量 82；解码失败回退原图复制；两种路径均先写 `.part` 后 `renameTo`，失败清理临时文件。
+- 桌面/浏览器回退：无 `pickWallImages` 时兼容 v3.131 的 `pickImage`，再回退 `#wallFile.click()`；桌面与浏览器仍以 `#wallFile` 为主。
+
+### 3.3 成果墙/日记桌面保存桥
+
+- `AndroidBridge.saveWallPhoto(dataUrl)` / `saveDiaryPhoto(dataUrl)`：Android 原生与桌面 Electron 均实现。
+- 回调：`window.onNativeWallPhoto(url)`、`window.onNativeDiaryPhoto(url)`；前端各自有等待队列、超时与忽略窗口，失败对象 `{ok:false}` / `false` / `null` 立即结束。
+- 自定义图片文件夹另存：`AndroidBridge.saveFileEx(fileName, base64, 'image')`，仅在 `nativeFolders.image` 存在时触发，不影响主流程。
+
+## 4. 前端模块公开接口
+
+| 模块 | 公开对象/函数 | 主要职责 | 依赖/约束 |
+| --- | --- | --- | --- |
+| `index.html` 主脚本 | `state`、`save()`、`renderDishes()`、`openModal()`、`toast()`、`safeDeleteImage()`、`compressImage()`、`imageUrlToPayload()` | 主状态、基础 UI、持久化与迁移 | 其他模块依赖这些全局函数；修改签名需全量回归 |
+| `js/menu-modules.js` | `window.MenuInventory` 之外的菜单扩展、`renderDiaryPage`、`renderAchievementWall`、`onNative*` 回调、同步扩展 | 周菜单/日记/成果墙/同步/分析 | 依赖 `state`、`save()`、`esc()`、`toast()` 等主脚本全局 |
+| `js/kitchen-v4.js` | `window.MenuInventory`、`window.KitchenV4`（`_version`） | 库存批次、FIFO、剩菜、看板、成本营养、过敏原 | 不直接操作原生界面（除保存/迁移桥按既有实现） |
+| `js/menu-v3114.js` | `window.mm3114Api` 等 | 智能周菜单、账本、提醒、宴客、导入导出 | 依赖主脚本全局 |
+| `js/focus-v4.js` | `window.MenuFocus`（`version`） | 专注模式、多步计时、语音指令（能力检测） | 语音能力不可用时隐藏入口 |
+| `js/ocr-import.js` | `window.MenuOcr`（`version`） | OCR 导入草稿、纠错、降级 | 草稿不自动入库；在线接口默认关闭 |
+| `js/api-center.js` | `window.renderApiCenter`、`window.apiEnabled`、营养搜索 | API 中心、调用统计、Open Food Facts | 外部请求必须 HTTPS 白名单 |
+| `js/potato-game.js` | `window.openPotatoGame` | 小游戏回退实现 | 不影响主数据 |
+
+模块版本字段（`version` / `_version`）必须与 `APP_VERSION_FALLBACK` 一致，相关无头测试会校验。
+
+## 5. 桌面 Electron 接口
+
+- `desktop/preload.js` 通过 `contextBridge` 暴露 `window.AndroidBridge`：`isDesktop: true`、`getAppVersion`、`getDeviceAbi`、`pickImage`、`saveWallPhoto`、`saveDiaryPhoto`、`pickFolder`、迁移相关方法等；`version` 返回 `<APP_VERSION> (<VERSION_CODE>) Desktop`。
+- `desktop/main.js` 负责 IPC handler、文件对话框、流式 ZIP64 迁移、存储总览扫描与窗口生命周期；业务状态仍由页面 `state` 管理。
+- 桌面端与 Android 端共用 `android/app/assets`，因此前端改动必须同时通过桌面冒烟与 Android 构建。
+
+## 6. 迁移与备份契约
+
+- 迁移归档格式标识：`MENU_MIGRATION_ARCHIVE`；包含 `backup.json`、媒体清单、备忘录、自定义文件夹文件。
+- 恢复前必须检查：ZIP 魔数、CRC/SHA、路径穿越（`..` / 绝对路径）、未登记文件、归档内缺少 `backup.json`。
+- 取消/失败必须清理临时 staging，不破坏现有数据；恢复成功后才替换目标文件。
+- 迁移相关代码：`MainActivity.java`、`MigrationZip.java`、`desktop/main.js`、`scripts/verify-release.ps1` 及迁移测试。
+
+## 7. 接口变更检查清单
+
+修改公共接口前确认：
+
+1. 所有调用方已搜索：`rg "接口名"` / `Select-String`。
+2. 三端路径（Android / Windows / 浏览器）都有结论。
+3. 新增/修改回调有失败、取消、去重、超时处理。
+4. 相关静态契约测试与无头模拟回归已更新。
+5. 本文件、`docs/ARCHITECTURE.md` 与 `CHANGELOG.md` 已同步。

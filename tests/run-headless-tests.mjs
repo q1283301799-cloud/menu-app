@@ -166,6 +166,11 @@ try {
     const r = spawnSync(process.execPath, [path.join(__dirname, 'wall-native-3132-test.mjs')], { stdio: 'inherit', env: process.env });
     if (r.status !== 0) failed = 'wall-native-3132-test.mjs';
   }
+  if (!failed) {
+    console.log('\n[headless] >>> v3.133 工程治理基线（规范/文档/审计脚本/回归清单） (governance-3133-test.mjs)');
+    const r = spawnSync(process.execPath, [path.join(__dirname, 'governance-3133-test.mjs')], { stdio: 'inherit', env: process.env });
+    if (r.status !== 0) failed = 'governance-3133-test.mjs';
+  }
 } finally {
   stopProcess(browser, 'browser');
   stopProcess(server, 'server');

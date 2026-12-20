@@ -52,7 +52,7 @@ if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#
 
 /* ---------- 0. modules ---------- */
 const boot = await ev(`({ inv: !!window.MenuInventory, ver: window.MenuInventory && window.MenuInventory._version, addT: typeof (window.MenuInventory||{}).addLeftoverToTonight, focus: !!window.MenuFocus, ocr: !!window.MenuOcr, card: !!document.querySelector('#ocrImportCard') })`);
-ok('v3.123 modules loaded (inventory 3.123 / MenuFocus / MenuOcr / ocr card)', boot.inv && boot.ver === '3.132' && boot.addT === 'function' && boot.focus && boot.ocr && boot.card, JSON.stringify(boot));
+ok('v3.123 modules loaded (inventory 3.123 / MenuFocus / MenuOcr / ocr card)', boot.inv && boot.ver === '3.133' && boot.addT === 'function' && boot.focus && boot.ocr && boot.card, JSON.stringify(boot));
 
 /* ---------- 1. WASTE-03 加入今晚 ---------- */
 const waste3 = await ev(`(()=>{ const M=MenuInventory; const d=TimeUtil.today();

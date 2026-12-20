@@ -1,5 +1,16 @@
 # 更新记录
 
+## v3.133 — 2026-12-20
+
+### 工程治理基线（不改用户功能，不加新功能）
+- 按长期治理方案建立第一阶段基础：**完整备份 v3.132 稳定源码/Git 历史、建立 develop 与重构分支、固化 AI 开发规范、补齐架构/接口/数据/回归文档、加入可执行代码审计与 CI 守卫**；不进行一次性大重构。
+- 新增 `AI_DEVELOPMENT_RULES.md`：明确数据安全、模块边界、异常处理、测试底线、Git 分支、发布流程、回滚方式与交付格式；再次明确禁止恢复回收站、菜谱版本历史、两级标签、菜谱探索，库存批次不得扩成完整冰箱管理，APK 必须沿用 v3.113 原签名。
+- 新增 `scripts/code_audit.py`：扫描源码规模、超大文件行数预算、空 catch 基线（只减不增）、重复顶层函数、window 全局导出、`AndroidBridge` 直接调用清单、localStorage 使用点、高风险模式计数，并守卫已移除功能不得重新出现；`--check` 已接入 `scripts/ci_check.py`。
+- 新增文档：`docs/API-CONTRACTS.md`（Android/桌面桥与回调契约）、`docs/DATABASE-SCHEMA.md`（`menu-app-v6` 状态字段、媒体规则、备份迁移约束）、`docs/REGRESSION-CHECKLIST.md`（12 项永久功能回归 + Android 真机 10 项 + 压力底线）；`docs/ARCHITECTURE.md` 补充当前模块边界与渐进目标结构；`docs/CODE_AUDIT-v3.133.md` 为本次体检报告。
+- 新增 `tests/governance-3133-test.mjs`（20 项静态治理测试）并挂入无头回归 runner；本版不修改页面业务逻辑与数据结构。
+- 备份与分支：`main` 稳定 tag `v3.132`；本地稳定备份 `D:\菜单\_backup\menu-app-v3.132-stable-source.zip` 与 `menu-app-v3.132.bundle`；远程新增 `develop` 分支；本版改动在 `refactor/v3.133-governance` 分支完成。
+- 版本：Android 3.133 / versionCode 150；Windows 桌面 3.133.0。**Android 真机仍未验收**（无真机/模拟器，v3.132 的 10 项真机清单继续保持待测，不能用无头测试替代）。
+
 ## v3.132 — 2026-12-20
 
 ### Android 成果墙专用原生选图（独立入口 / 独立回调 / 原生压缩）

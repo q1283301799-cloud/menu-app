@@ -255,3 +255,8 @@
 - 新增 `pickWallImagesInternal()`、`importWallImages()`、`importSingleWallImage()`、`saveCompressedWallImage()`：SAF 多选、`ACTION_GET_CONTENT` 回退、JPEG 最长边 1200（质量 82）压缩、失败回退原图、`.part` 原子重命名、`Log.e/Log.w` 记录异常。
 - 新增专用回调 `onNativeWallImagePicked(name,url,size)` 与 `onNativeWallImagePickDone(status,okCount,failCount,errorMsg)`；成果墙按钮优先 `pickWallImages`，保留 `#wallFile` 与旧 `pickImage` 兼容分支；菜品编辑/步骤配图/日记回调不变。
 - 回归：新增 `tests/sim-device/android-wall-picker-3132.mjs`（10 项）与 `tests/wall-native-3132-test.mjs`（11 项静态契约）；无头测试，非真机验收。
+
+## v3.133 (2026-12-20)
+- 工程治理基线（无业务功能变更）：新增 `AI_DEVELOPMENT_RULES.md`、`docs/API-CONTRACTS.md`、`docs/DATABASE-SCHEMA.md`、`docs/REGRESSION-CHECKLIST.md`、`docs/CODE_AUDIT-v3.133.md`，并补充 `docs/ARCHITECTURE.md` 当前模块边界与渐进目标结构。
+- 新增 `scripts/code_audit.py` 并接入 `scripts/ci_check.py`：核心文件行数预算、空 catch 基线只减不增、禁止回收站/菜谱版本历史/两级标签/菜谱探索回流、治理文档与关键回归测试存在性检查。
+- 新增 `tests/governance-3133-test.mjs`（20 项）；版本 3.133 / versionCode 150 / 桌面 3.133.0；Android 真机仍未验收。

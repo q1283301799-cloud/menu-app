@@ -249,6 +249,84 @@
 - 通知取消 PendingIntent 调用 LocalBinder.cancel
 - 仍使用 PARTIAL_WAKE_LOCK，最长 6 小时
 
+---
+
+# v3.133 当前结构、模块边界与治理基线
+
+> 本节记录实际现状与渐进改造边界；目标结构是方向，不是一次性搬迁指令。
+
+## 当前源码地图
+
+| 路径 | 行数量级 | 职责 | 边界要求 |
+| --- | ---: | --- | --- |
+| `android/app/assets/index.html` | ~1.58 万行 | 主界面、`state` 状态机、保存/校验/迁移、菜品/计划/购物/设置/工具页 | 不再新增大型功能块；公共全局函数签名变更必须全量回归 |
+| `android/app/assets/js/menu-modules.js` | ~1.5 千行 | 周菜单/分析/手动同步扩展、烹饪日记、成果墙、备份/数据安全 UI | 可继续拆出 `wall`、`diary`、`memo`，拆分前保持现有回调名 |
+| `android/app/assets/js/kitchen-v4.js` | ~1.5 千行 | 库存批次、FIFO、流水、剩菜、看板、成本/营养、过敏原、库存感知周菜单 | 通过 `window.MenuInventory` / `window.KitchenV4` 暴露；业务不直接操作界面 |
+| `android/app/assets/js/menu-v3114.js` | ~1 千行 | 智能周菜单、账本、提醒、家庭共享、宴客、月度报告、导入导出 | 依赖主脚本全局，不改原生桥协议 |
+| `android/app/assets/js/focus-v4.js` | ~600 行 | 烹饪专注模式、多步计时、语音指令（能力检测、可降级） | 语音不可用时不显示入口，不影响普通计时 |
+| `android/app/assets/js/ocr-import.js` | ~500 行 | OCR 草稿、纠错、在线/本地引擎选择、降级 | 草稿独立 key，不自动写入 `state.dishes` |
+| `android/app/assets/js/api-center.js` | ~400 行 | API 管理中心、调用记录、Open Food Facts | 外部请求白名单，不泄露本地数据 |
+| `android/app/assets/js/potato-game.js` | ~1000 行 | 小游戏回退实现 | 与主数据隔离 |
+| `android/app/src/com/dsh/menu/MainActivity.java` | ~6.3 千行 | WebView、`AndroidBridge`、LocalServer 启动、SAF/媒体/迁移/同步/更新桥 | 已超 6000 行；新原生能力优先独立类/文件，回调必须防重入、可取消、带日志 |
+| `android/app/src/com/dsh/menu/*.java` | 小模块 | LocalServer、PlayerActivity、MigrationZip、P2PManager/Service、LanSyncServer、ReminderScheduler、CookingTimerService、Widget、DownloadService 等 | 单一职责；迁移/网络/媒体各自可单测 |
+| `desktop/main.js` / `preload.js` | ~2.1 千行 / 百余行 | Electron 窗口、IPC、文件对话框、ZIP64 迁移、存储扫描、桌面桥注入 | 业务规则留在前端；桥接口与页面契约一致 |
+| `tests/` | 多套 | 无头模拟、压力/浸泡/损坏、迁移、原生契约、桌面冒烟、治理守卫 | 每个历史修复都有对应断言；产物不入库 |
+| `scripts/` | 构建/CI/发布校验 | `ci_check.py`、`code_audit.py`、构建与签名校验 | CI 必须执行治理审计；发布脚本校验 6 项资产 |
+
+## 运行与数据流
+
+```text
+Android WebView / Windows Electron / 浏览器
+   │  http://127.0.0.1:18765 或 file/local server
+   ▼
+index.html（state + save + 校验/迁移 + 基础 UI）
+   │ 全局函数 / CustomEvent / window 回调
+   ├── js/menu-modules.js（日记、成果墙、同步扩展）
+   ├── js/kitchen-v4.js（库存/厨房闭环）
+   ├── js/menu-v3114.js（周菜单/账本/提醒/导入导出）
+   ├── js/focus-v4.js / ocr-import.js / api-center.js
+   ▼
+window.AndroidBridge ── Android: MainActivity + 独立 Java 类
+                     └─ Windows: preload.js → main.js IPC → 文件系统
+状态：localStorage menu-app-v6（主数据）+ 应用私有媒体目录（图片/视频）
+备份：应用内 JSON 备份 / 迁移 ZIP64 / WebDAV 加密备份 / 局域网同步
+```
+
+## 模块边界规则
+
+| 模块 | 应负责 | 不应负责 |
+| --- | --- | --- |
+| 成果墙 | 展示、筛选、记录编辑、调用图片选择服务 | 直接实现底层图片编解码/文件原子写入；直接操作 Android Activity |
+| 烹饪日记 | 日记内容、评分、照片 URL 列表（≤9） | 自己实现一套原生存储；自动删除仍被其他模块引用的媒体 |
+| 菜品管理 | 菜品字段、步骤、步骤配图 URL、基础标签 | 直接改日记/库存状态；恢复两级标签 |
+| 媒体/文件 | 选择、压缩、保存、删除、迁移、引用检查 | 决定成果墙如何展示 |
+| 库存/厨房 | 批次、FIFO、流水、剩菜、成本营养、过敏原 | 扩展为完整冰箱/冷链管理 |
+| 备份/迁移 | 清单、校验、恢复、版本兼容 | 修改业务规则；无校验覆盖现有数据 |
+| 平台桥 | Android/Windows/Web 能力差异封装 | 承载业务状态机与 UI 逻辑 |
+
+**核心原则**：业务模块通过公开接口交互，不读取/改写其他模块内部变量；同一个能力不得在多个模块各自实现一套。当前尚未完成统一 `MediaService / StorageService / PlatformBridge / BackupService / ErrorService`，迁移清单与调用点见 `docs/CODE_AUDIT-v3.133.md` 与 `docs/API-CONTRACTS.md`；在完成前，任何新代码优先复用现有函数并遵守边界，不得另起炉灶。
+
+## 渐进目标结构（不一次性搬迁）
+
+```text
+src/modules/{dishes,wall,diary,memo,tags,backup,media}/
+src/shared/          # 通用工具
+src/storage/         # 状态读写、校验、迁移
+src/services/        # MediaService / BackupService / ErrorService
+platform/{android,desktop,web}/
+tests/{unit,integration,e2e,regression}/
+docs/{ARCHITECTURE,API-CONTRACTS,DATABASE-SCHEMA,DEVELOPMENT-RULES,REGRESSION-CHECKLIST,CHANGELOG}
+```
+
+实施顺序：先统一平台桥/媒体服务并保持行为不变 → 拆成果墙/日记 → 拆菜品/备忘/标签 → 统一数据模型与备份校验 → 扩展真机与自动化测试。当前阶段禁止为了目录好看而复制第二套实现。
+
+## 构建、审计与治理
+
+- 规范入口：`AI_DEVELOPMENT_RULES.md`
+- 体检工具：`python scripts/code_audit.py --report docs/CODE_AUDIT-v3.133.md`；CI 执行 `python scripts/code_audit.py --check`
+- CI 自检：`python scripts/ci_check.py`；全量回归：`node tests/run-headless-tests.mjs`
+- 版本基线备份：`D:\菜单\_backup\menu-app-v3.132-stable-source.zip`（SHA-256 `BF0F747C3823C78170A09DE744BCAA6233209EFE3EFD87DC5AA700515F009C1D`）与 `menu-app-v3.132.bundle`（`0005FF02EBC5F889302850447AFB0BB2071B2763FB82D630246F09937A9934E2`），另有 git tag `v3.132` / GitHub Release。
+
 
 
 
