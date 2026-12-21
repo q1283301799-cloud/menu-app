@@ -103,7 +103,7 @@ def check_versions():
         problems.append('APP_VERSION_FALLBACK != ' + ver)
     if f"version:'{ver}'" not in src_all:
         problems.append('APP_CHANGELOG missing ' + ver)
-    for script_name in ('platform-bridge.js', 'media-service.js', 'diary-module.js', 'wall-module.js', 'menu-modules.js', 'menu-v3114.js', 'api-center.js', 'kitchen-v4.js', 'focus-v4.js', 'ocr-import.js'):
+    for script_name in ('platform-bridge.js', 'native-task.js', 'cloud-adapters.js', 'media-service.js', 'diary-module.js', 'wall-module.js', 'menu-modules.js', 'menu-v3114.js', 'api-center.js', 'kitchen-v4.js', 'focus-v4.js', 'ocr-import.js'):
         if f'{script_name}?v={ver}' not in idx:
             problems.append(f'{script_name} cache-buster != {ver}')
     p_pos = idx.find('platform-bridge.js?v=')
@@ -144,8 +144,8 @@ def check_desktop():
     else:
         try:
             pkg = json.load(open(pkg_path, encoding='utf-8'))
-            if pkg.get('version') != '3.142.0':
-                problems.append('desktop version != 3.142.0')
+            if pkg.get('version') != '3.143.0':
+                problems.append('desktop version != 3.143.0')
             bld = pkg.get('build') or {}
             if bld.get('appId') != 'com.dsh.menu.desktop':
                 problems.append('appId mismatch')
@@ -184,7 +184,7 @@ def check_desktop():
     if os.path.exists(core_path): index_src += '\n' + open(core_path, encoding='utf-8').read()
     if 'id="migrationCard"' not in index_src or 'MENU_MIGRATION_ARCHIVE' not in index_src:
         problems.append('frontend migration UI/format missing')
-    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.142.0')
+    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.143.0')
 
 
 def check_test_pipeline():

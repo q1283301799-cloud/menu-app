@@ -122,7 +122,7 @@ await sleep(1500);
 await ev(`(()=>{ if(document.querySelector('#termsGate') && !document.querySelector('#termsGate').hidden){ const c=document.querySelector('#termsAgree'); if(c&&!c.checked)c.click(); const b=document.querySelector('#termsAccept'); if(b&&!b.disabled)b.click(); } return true })()`);
 await sleep(250);
 const m6 = await ev(`({ dishes:state.dishes.length, ver:APP_VERSION_FALLBACK, cards:document.querySelectorAll('#dishGrid .dish').length })`);
-add('soak3114 state survives soak and reload', m6 && !m6.__error && m6.dishes === 80 && m6.ver === '3.142', JSON.stringify(m6));
+add('soak3114 state survives soak and reload', m6 && !m6.__error && m6.dishes === 80 && m6.ver === '3.143', JSON.stringify(m6));
 
 const summary = { total: results.length, passed: results.filter(r => r.pass).length, failed: results.filter(r => !r.pass), errors: errors.slice(0, 8) };
 fs.writeFileSync(path.join(artifacts, 'soak-3114.json'), JSON.stringify(summary, null, 2));

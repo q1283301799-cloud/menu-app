@@ -109,6 +109,16 @@ PantryLog:   { id, txId, at, type:'in|out|waste|adjust|revert', name, qty, unit,
 
 FIFO 规则：先过滤已过期批次（不自动扣，提示用户处理）→ 按 `expiry` 升序 → 同到期按 `boughtAt` 升序 → 逐批扣减；单位换算失败返回 `null`，不得跨维度硬扣。
 
+## 2.5 v3.143 IndexedDB 完整分层与原生恢复事务
+
+- `menu-app-state-v1`（IDB version 2）包含 `kv` 与 `chunks` 两个 store。
+- 当紧凑状态 JSON 达到阈值（默认 3MB，测试可覆盖）时：
+  - 单个状态字段序列化达到 64KB 即视为大域，写入 `chunks` store：key 为 `domain:<字段名>`，value 为 `{ domain, generation, json, checksum, bytes, updatedAt }`；
+  - `kv` store 同事务写入完整 shadow（key `state`，含 checksum）和 `layer-meta`（`{version:1, generation, domains, fullBytes, createdAt}`）；
+  - localStorage 只保留 `__idbLayered` 标记与轻量数据；首次切换仍保留完整本地兜底。
+- 启动时按 `layer-meta` 校验 generation/domains 和每域 checksum 后水合；任一失败回退读取 `kv` 完整 shadow 并走 `migrateAndValidate`。
+- 原生媒体恢复事务目录 `menu-restore-txn/`：`staging/`、`backup/`、`journal.json`；commit 前先备份旧目标，失败/被杀后 rollback 或启动 `recoverPending()` 还原。
+
 ## 3. 媒体文件规则
 
 - 图片目录：应用私有 `images/`，前端 URL 形如 `/media/images/<fileName>`（Android 本地 HTTP 服务 `/media/` 映射目录）；桌面端映射到用户数据目录。

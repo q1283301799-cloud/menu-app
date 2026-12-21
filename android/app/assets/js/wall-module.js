@@ -8,7 +8,7 @@ function wallThumbUrl(url){
    平台能力：成果墙专用选图经 PlatformBridge；旧版回退选图经 MenuMedia；照片保存经 MenuMedia。 */
 (function(){
   'use strict';
-  const VERSION = '3.142';
+  const VERSION = '3.143';
   const $ = (sel, root)=> (root || document).querySelector(sel);
   const esc = (v)=> (typeof escapeHtml === 'function' ? escapeHtml(v) : String(v == null ? '' : v).replace(/[&<>"']/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])));
   const today = ()=> (window.TimeUtil && TimeUtil.today) ? TimeUtil.today() : (typeof localDateStr === 'function' ? localDateStr() : new Date().toISOString().slice(0,10));
@@ -80,7 +80,7 @@ function wallThumbUrl(url){
       item.caption = $('#wallEditCaption').value.slice(0, 500);
       item.date = /^\d{4}-\d{2}-\d{2}$/.test($('#wallEditDate').value) ? $('#wallEditDate').value : today();
       item.updatedAt = Date.now();
-      save(); closeModal(); renderAchievementWall(); toast('已更新');
+      save('wall'); closeModal(); renderAchievementWall(); toast('已更新');
     };
   }
   let wallRenderLimit = 60;
@@ -134,7 +134,7 @@ function wallThumbUrl(url){
       const ok = await confirmDanger('删除成果图', '将从成果墙移除这张照片（不会删除图片目录里的原文件）。', '删除');
       if(!ok) return;
       state.wallImages = state.wallImages.filter(w=>!w || typeof w !== 'object' || w.id !== item.id);
-      save(); renderAchievementWall(); renderDiaryPage(); if(typeof renderImageWall === 'function') renderImageWall(); toast('已删除');
+      save('wall'); renderAchievementWall(); renderDiaryPage(); if(typeof renderImageWall === 'function') renderImageWall(); toast('已删除');
     });
   }
   // v3.132: 成果墙专用的原生选图链路（独立 pickWallImages / onNativeWallImagePicked / onNativeWallImagePickDone），
@@ -151,7 +151,7 @@ function wallThumbUrl(url){
       state.wallImages.push(item);
       if(state.wallImages.length > 500) state.wallImages = state.wallImages.slice(-500);
       const filterSel = $('#wallFilter'); if(filterSel) filterSel.value = 'upload';
-      save(); renderAchievementWall(); renderDiaryPage(); if(typeof renderImageWall === 'function') renderImageWall();
+      save('wall'); renderAchievementWall(); renderDiaryPage(); if(typeof renderImageWall === 'function') renderImageWall();
       if(nativeFolders && nativeFolders.image){
         try{ const p = archiveWallItem(item, true); if(p && typeof p.catch === 'function') p.catch(()=>{}); }catch(e){}
       }
@@ -187,7 +187,7 @@ function wallThumbUrl(url){
       return;
     }
     if(ok > 0){
-      save(); renderAchievementWall(); renderDiaryPage(); if(typeof renderImageWall === 'function') renderImageWall();
+      save('wall'); renderAchievementWall(); renderDiaryPage(); if(typeof renderImageWall === 'function') renderImageWall();
       toast('已加入成果墙 ' + ok + ' 张' + (fail ? '，失败 ' + fail + ' 张' + (errorMsg ? '（' + errorMsg + '）' : '') : (nativeFolders && nativeFolders.image ? '，已另存到自定义文件夹' : '')));
     }else if(st === 'error'){
       toast('无法打开图片选择器：' + (errorMsg || '未知错误'));
@@ -223,7 +223,7 @@ function wallThumbUrl(url){
           resetWallNativePickBtn();
           const total = added || ok;
           if(total > 0){
-            save(); renderAchievementWall(); renderDiaryPage(); if(typeof renderImageWall === 'function') renderImageWall();
+            save('wall'); renderAchievementWall(); renderDiaryPage(); if(typeof renderImageWall === 'function') renderImageWall();
             toast('已加入成果墙 ' + total + ' 张' + ((fail || failed) ? '，失败 ' + (fail || failed) + ' 张' : (nativeFolders && nativeFolders.image ? '，已另存到自定义文件夹' : '')));
           }else if(fail > 0 || failed > 0 || (err && err !== 'cancelled' && err !== 'empty')){
             toast('图片保存失败：' + (err || '请重试'));
@@ -258,7 +258,7 @@ function wallThumbUrl(url){
       }
       if(state.wallImages.length > 500) state.wallImages = state.wallImages.slice(-500);
     }finally{ if(btn){ btn.disabled = false; btn.textContent = '＋ 上传菜品成果'; } }
-    save();
+    save('wall');
     const filterSel = $('#wallFilter'); if(filterSel) filterSel.value = 'upload';
     renderAchievementWall(); renderDiaryPage();
     if(typeof renderImageWall === 'function') renderImageWall();

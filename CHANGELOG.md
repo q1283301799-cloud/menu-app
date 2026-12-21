@@ -1,5 +1,16 @@
 # 更新记录
 
+## v3.143 — 2026-12-21
+
+### 遗留项收口
+- **原生媒体恢复事务**：新增 `NativeMediaRestore.java`（begin/stage/commit/rollback/journal + 启动恢复未提交事务），JS 恢复流程预检全部媒体后走临时目录事务，任一失败回滚并不污染公共目录。
+- **IndexedDB 分层迁移**：`app-core.js` 大状态按域拆分写入 `chunks` store（每域校验和+generation），`kv` 保存完整 shadow 与 layer-meta，localStorage 仅留轻量元数据；启动异步水合，失败自动回退完整镜像。
+- **统一原生任务协议**：新增 `NativeTaskManager.java` 与 `native-task.js`（`nt_*` 任务 ID、超时、回调、清理）；成果墙/日记照片保存优先走任务 ID 协议，旧桥保持兼容；原生计时器同步登记统一任务。
+- **MainActivity 继续拆分**：抽出 `WebDavClient.java`、`BaiduNetdiskClient.java`、`NativeMediaRestore.java`、`NativeTaskManager.java`。
+- **WebDAV 明文 HTTP 设置 UI**：显式勾选并二次确认后才允许 HTTP，默认仍要求 HTTPS。
+- **百度网盘 Adapter**：新增 PCS 上传/下载客户端与 `cloud-adapters.js`，支持配置 token/目录、API 上传备份与校验恢复，未配置时明确报错不伪造成功。
+- **save() 调用点全部传入 domain**：约 99 处旧 `save()` 调用点逐一改为 `save('dishes'|'plans'|'memos'|'diary'|'wall'|...)`，减少无关域重复序列化。
+
 ## v3.142 — 2026-12-21
 
 ### 深度审计 P0 修复

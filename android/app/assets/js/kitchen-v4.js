@@ -33,7 +33,7 @@
     return String(name || '').toLowerCase().replace(/[\s（）()【】\[\]]/g, '');
   }
   function saveSafe(){
-    try{ if(typeof save === 'function') save(); else if(typeof saveNow === 'function') saveNow(); }catch(e){}
+    try{ if(typeof save === 'function') save('kitchen'); else if(typeof saveNow === 'function') saveNow(); }catch(e){}
   }
   function toastSafe(msg){ try{ if(typeof toast === 'function') toast(msg); }catch(e){} }
 

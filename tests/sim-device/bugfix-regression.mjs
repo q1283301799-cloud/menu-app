@@ -53,7 +53,7 @@ const indexHtml = fs.readFileSync(path.join(repoRoot, 'android/app/assets/index.
 const indexSrc = indexHtml + '\n' + fs.readFileSync(path.join(repoRoot, 'android/app/assets/js/app-core.js'), 'utf8') + '\n' + extGame;
 ok('BUG-001 external game advances after perfect/burn', /p\.timer\s*-=\s*dt/.test(extGame) && /newPotato\(bonus\)/.test(extGame) && /p\.state === 'perfect' \|\| p\.state === 'burnt'/.test(extGame));
 ok('BUG-007 game uses pointer capture and cancel handling', /setPointerCapture/.test(indexSrc) && /lostpointercapture/.test(indexSrc) && /pointercancel/.test(indexSrc));
-const javaSrc = fs.readFileSync(path.join(repoRoot, 'android/app/src/com/dsh/menu/MainActivity.java'), 'utf8');
+const javaSrc = ['MainActivity.java','NativeMediaRestore.java','WebDavClient.java','BaiduNetdiskClient.java'].map(f=>fs.readFileSync(path.join(repoRoot,'android/app/src/com/dsh/menu',f),'utf8')).join('\n');
 ok('cross-device restore: public tree picker + categorized writer', /ACTION_OPEN_DOCUMENT_TREE/.test(javaSrc) && /saveRestoreFile/.test(javaSrc) && /writeToRestoreTree/.test(javaSrc) && /restoreMediaFile/.test(javaSrc));
 const localServerSrc = fs.readFileSync(path.join(repoRoot, 'android/app/src/com/dsh/menu/LocalServer.java'), 'utf8');
 const apiSrc = fs.readFileSync(path.join(repoRoot, 'android/app/assets/js/api-center.js'), 'utf8');

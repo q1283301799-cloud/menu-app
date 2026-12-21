@@ -19,6 +19,8 @@
 | 备份/导出文件 | 用户通过系统文件选择器指定的文件夹 | 由用户控制 |
 | 自定义铃声 | App 内部目录 `files/alarm-sound.*` | 卸载会删除 |
 | 守则同意记录 | 本机 `localStorage` | 含版本号 |
+| 百度网盘 access_token / 远端目录 | 本机 `localStorage` | 仅用户主动填写并保存；不上传到开发者服务器；未填写时适配器明确失败 |
+| WebDAV 地址与明文 HTTP 开关 | 本机 `localStorage` | WebDAV 密码只在本次操作使用，不保存；默认要求 HTTPS，明文 HTTP 需显式二次确认 |
 
 ## 3. 权限
 

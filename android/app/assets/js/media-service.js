@@ -1,10 +1,10 @@
-/* Menu App v3.135 — MediaService
+/* Menu App v3.143 — MediaService
    统一媒体保存/回调等待队列与原生选图调度。v3.134 从 menu-modules.js 抽出成果墙/日记照片保存逻辑；
    v3.135 将共用原生 pickImage 调度（onNativeImagePickDone / __nativeImagePickSink）从 menu-modules.js 迁入，
    成果墙与烹饪日记拆出独立模块，回调名、串行队列、超时与失败快返行为保持不变。 */
 (function(){
   'use strict';
-  const VERSION = '3.142';
+  const VERSION = '3.143';
 
   function pb(){
     try{ return (typeof window !== 'undefined' && window.PlatformBridge) ? window.PlatformBridge : null; }
@@ -45,6 +45,18 @@
     async function save(dataUrl, bridgeMethod){
       if(!hasBridgeMethod(bridgeMethod)) return dataUrl;
       const run = async ()=>{
+        const taskMethod = bridgeMethod === 'saveWallPhoto' ? 'saveWallPhotoTask' : 'saveDiaryPhotoTask';
+        const b = (typeof window !== 'undefined') ? window.AndroidBridge : null;
+        const nt = (typeof window !== 'undefined') ? window.MenuNativeTasks : null;
+        if(nt && typeof nt.available === 'function' && nt.available() && b && typeof b[taskMethod] === 'function'){
+          try{
+            const r = await nt.run(bridgeMethod === 'saveWallPhoto' ? 'wall-photo' : 'diary-photo', 15000, (taskId)=>b[taskMethod](taskId, dataUrl));
+            return (r && r.payload) ? r.payload : '';
+          }catch(e){
+            warn(label + '原生任务失败: ' + ((e && e.message) || e || ''));
+            return '';
+          }
+        }
         const wait = ignoreUntil - Date.now();
         if(wait > 0) await new Promise(r=>setTimeout(r, wait + 20));
         return await new Promise(resolve=>{

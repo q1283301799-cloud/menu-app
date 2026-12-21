@@ -215,7 +215,7 @@
       const idx = state.nutritionLibrary.findIndex(x=>(item.code && x.code===item.code) || x.name===item.name);
       if(idx >= 0) state.nutritionLibrary[idx] = item; else state.nutritionLibrary.push(item);
       state.nutritionLibrary = state.nutritionLibrary.slice(-300);
-      save(); renderNutritionLibrary(); toast('已保存到本地食材营养库');
+      save('nutrition'); renderNutritionLibrary(); toast('已保存到本地食材营养库');
     });
   }
   function renderNutritionLibrary(){
@@ -232,7 +232,7 @@
     </div>`;
     }).join('');
     box.querySelectorAll('[data-nut-del]').forEach(btn=>btn.onclick=()=>{
-      ensureNutrition(); state.nutritionLibrary = state.nutritionLibrary.filter(x=>x.id!==btn.dataset.nutDel); save(); renderNutritionLibrary(); renderNutritionDishSelect();
+      ensureNutrition(); state.nutritionLibrary = state.nutritionLibrary.filter(x=>x.id!==btn.dataset.nutDel); save('nutrition'); renderNutritionLibrary(); renderNutritionDishSelect();
     });
     renderNutritionDishSelect();
   }
@@ -312,7 +312,7 @@
       const clampNum = (v, max)=>{ const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : 0; };
       ensureNutrition();
       state.nutritionLibrary.push({ id:'nut_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6), name, brand:$('#nutmBrand').value.trim(), code:'', per100:{ kcal:Math.round(clampNum($('#nutmKcal').value, 900)), protein:clampNum($('#nutmProtein').value, 100), fat:clampNum($('#nutmFat').value, 100), carbs:clampNum($('#nutmCarbs').value, 100), fiber:clampNum($('#nutmFiber').value, 100), sodiumMg:clampNum($('#nutmSodium').value, 200000) }, source:'manual', updatedAt:Date.now() });
-      state.nutritionLibrary = state.nutritionLibrary.slice(-300); save(); closeModal(); renderNutritionLibrary(); toast('已保存到本地食材营养库');
+      state.nutritionLibrary = state.nutritionLibrary.slice(-300); save('nutrition'); closeModal(); renderNutritionLibrary(); toast('已保存到本地食材营养库');
     };
   }
   /* 份量解析：只把明确重量单位换算成克；个/只/杯/把等按常见份量估算；适量/几滴不参与估算并提示 */

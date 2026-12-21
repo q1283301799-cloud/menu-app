@@ -194,6 +194,8 @@ public class MainActivity extends Activity {
     private File mediaDir;
     private File imagesDir;
     private File memoDir;
+    private NativeMediaRestore mediaRestore;
+    private NativeTaskManager taskManager;
     private String pendingFolderKind;
     private ProgressDialog importDialog;
     private volatile MediaPlayer alarmPlayer;
@@ -434,6 +436,13 @@ public class MainActivity extends Activity {
             if (!mediaDir.exists()) mediaDir.mkdirs();
             imagesDir = new File(mediaDir, "images");
             if (!imagesDir.exists()) imagesDir.mkdirs();
+            mediaRestore = new NativeMediaRestore(mediaDir);
+            taskManager = NativeTaskManager.getInstance();
+            taskManager.setListener(new NativeTaskManager.Listener() {
+                @Override public void onTaskFinished(String id, String type, boolean ok, String payload) {
+                    notifyJsOnUi("onNativeTaskDone", id == null ? "" : id, type == null ? "" : type, ok ? "1" : "0", payload == null ? "" : payload);
+                }
+            });
             File memoBase = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
             if (memoBase == null) memoBase = getFilesDir();
             memoDir = new File(memoBase, "menu-memos");
@@ -1324,22 +1333,6 @@ public class MainActivity extends Activity {
         return sb.toString();
     }
 
-    private String basicAuth(String user, String password) {
-        String raw = (user == null ? "" : user) + ":" + (password == null ? "" : password);
-        return "Basic " + Base64.encodeToString(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8), Base64.NO_WRAP);
-    }
-
-    private void drain(HttpURLConnection conn, int code) {
-        try {
-            InputStream is = code >= 200 && code < 300 ? conn.getInputStream() : conn.getErrorStream();
-            if (is != null) {
-                byte[] buf = new byte[4096];
-                while (is.read(buf) > 0) { }
-                is.close();
-            }
-        } catch (Throwable ignored) { }
-    }
-
     private String getAppVersionName() {
         try {
             return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
@@ -2178,81 +2171,12 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String webdavUpload(String url, String user, String password, String base64Data) {
-            JSONObject result = new JSONObject();
-            HttpURLConnection conn = null;
-            try {
-                if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) {
-                    result.put("ok", false); result.put("message", "只支持 http/https WebDAV 地址"); return result.toString();
-                }
-                byte[] data = Base64.decode(base64Data == null ? "" : base64Data, Base64.DEFAULT);
-                if (data.length > 100 * 1024 * 1024) {
-                    result.put("ok", false); result.put("message", "备份超过 100MB"); return result.toString();
-                }
-                conn = (HttpURLConnection) new URL(url).openConnection();
-                conn.setRequestMethod("PUT");
-                conn.setConnectTimeout(15000);
-                conn.setReadTimeout(60000);
-                conn.setDoOutput(true);
-                conn.setFixedLengthStreamingMode(data.length);
-                conn.setRequestProperty("Content-Type", "application/octet-stream");
-                conn.setRequestProperty("Authorization", basicAuth(user, password));
-                OutputStream os = conn.getOutputStream();
-                os.write(data);
-                os.flush();
-                os.close();
-                int code = conn.getResponseCode();
-                drain(conn, code);
-                result.put("ok", code >= 200 && code < 300);
-                result.put("status", code);
-                result.put("message", code >= 200 && code < 300 ? "上传成功" : "HTTP " + code);
-                return result.toString();
-            } catch (Throwable e) {
-                try { result.put("ok", false); result.put("message", String.valueOf(e.getMessage())); } catch (Throwable ignored) { }
-                return result.toString();
-            } finally {
-                if (conn != null) conn.disconnect();
-            }
+            return WebDavClient.upload(url, user, password, base64Data);
         }
 
         @JavascriptInterface
         public String webdavDownload(String url, String user, String password) {
-            JSONObject result = new JSONObject();
-            HttpURLConnection conn = null;
-            try {
-                if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) {
-                    result.put("ok", false); result.put("message", "只支持 http/https WebDAV 地址"); return result.toString();
-                }
-                conn = (HttpURLConnection) new URL(url).openConnection();
-                conn.setRequestMethod("GET");
-                conn.setConnectTimeout(15000);
-                conn.setReadTimeout(60000);
-                conn.setRequestProperty("Authorization", basicAuth(user, password));
-                int code = conn.getResponseCode();
-                if (code < 200 || code >= 300) {
-                    drain(conn, code);
-                    result.put("ok", false); result.put("status", code); result.put("message", "HTTP " + code);
-                    return result.toString();
-                }
-                InputStream is = conn.getInputStream();
-                ByteArrayOutputStream bos = new ByteArrayOutputStream();
-                byte[] buf = new byte[32768];
-                int n, total = 0;
-                while ((n = is.read(buf)) > 0) {
-                    total += n;
-                    if (total > 100 * 1024 * 1024) throw new IOException("文件超过 100MB");
-                    bos.write(buf, 0, n);
-                }
-                is.close();
-                result.put("ok", true);
-                result.put("status", code);
-                result.put("data", Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP));
-                return result.toString();
-            } catch (Throwable e) {
-                try { result.put("ok", false); result.put("message", String.valueOf(e.getMessage())); } catch (Throwable ignored) { }
-                return result.toString();
-            } finally {
-                if (conn != null) conn.disconnect();
-            }
+            return WebDavClient.download(url, user, password);
         }
 
         @JavascriptInterface
@@ -3636,41 +3560,133 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean restoreMediaFile(final String folder, final String name, final String base64) {
             try {
-                String f = folder == null ? "images" : folder;
-                if (!f.matches("images|videos|audio|documents|pdfbooks/[A-Za-z0-9._-]{1,64}")) return false;
-                String safe = new File(name == null ? "" : name).getName();
-                if (safe.isEmpty() || !safe.matches("[A-Za-z0-9._-]+")) return false;
-                byte[] bytes = Base64.decode(base64 == null ? "" : base64, Base64.DEFAULT);
-                if (bytes.length <= 0 || bytes.length > 20 * 1024 * 1024) return false;
-                File dir = new File(mediaDir, f);
-                if (!dir.exists() && !dir.mkdirs()) return false;
-                String mediaRoot = mediaDir.getCanonicalPath();
-                String dirCanon = dir.getCanonicalPath();
-                if (!dirCanon.equals(mediaRoot) && !dirCanon.startsWith(mediaRoot + File.separator)) return false;
-                File out = new File(dir, safe);
-                String outCanon = out.getCanonicalPath();
-                if (!outCanon.startsWith(dirCanon + File.separator)) return false;
-                FileOutputStream fos = new FileOutputStream(out);
-                fos.write(bytes); fos.close();
-                return true;
+                if (mediaRestore == null) mediaRestore = new NativeMediaRestore(mediaDir);
+                return mediaRestore.restoreMedia(folder, name, base64, false);
             } catch (Throwable e) { return false; }
         }
 
         @JavascriptInterface
         public boolean restoreImageFile(final String name, final String base64) {
             try {
-                String safe = new File(name == null ? "" : name).getName();
-                if (safe.isEmpty() || !safe.matches("[A-Za-z0-9._-]+")) return false;
-                byte[] bytes = Base64.decode(base64 == null ? "" : base64, Base64.DEFAULT);
-                if (bytes.length <= 0 || bytes.length > 15 * 1024 * 1024) return false;
-                File out = new File(imagesDir, safe);
-                String imgRoot = imagesDir.getCanonicalPath();
-                String outCanon2 = out.getCanonicalPath();
-                if (!outCanon2.startsWith(imgRoot + File.separator)) return false;
-                FileOutputStream fos = new FileOutputStream(out);
-                fos.write(bytes); fos.close();
-                return true;
+                if (mediaRestore == null) mediaRestore = new NativeMediaRestore(mediaDir);
+                return mediaRestore.restoreMedia("images", name, base64, true);
             } catch (Throwable e) { return false; }
+        }
+
+        @JavascriptInterface
+        public boolean beginMediaRestore() {
+            try {
+                if (mediaRestore == null) mediaRestore = new NativeMediaRestore(mediaDir);
+                return mediaRestore.begin();
+            } catch (Throwable e) { return false; }
+        }
+
+        @JavascriptInterface
+        public boolean commitMediaRestore() {
+            try { return mediaRestore != null && mediaRestore.commit(); } catch (Throwable e) { return false; }
+        }
+
+        @JavascriptInterface
+        public boolean rollbackMediaRestore() {
+            try { return mediaRestore != null && mediaRestore.rollback(); } catch (Throwable e) { return false; }
+        }
+
+        @JavascriptInterface
+        public String getMediaRestoreStatus() {
+            try {
+                JSONObject o = new JSONObject();
+                o.put("active", mediaRestore != null && mediaRestore.isActive());
+                o.put("committing", mediaRestore != null && mediaRestore.isCommitting());
+                return o.toString();
+            } catch (Throwable e) { return "{}"; }
+        }
+
+        @JavascriptInterface
+        public String createNativeTask(String type, long timeoutMs) {
+            try { return taskManager == null ? "" : taskManager.startTask(type, timeoutMs); } catch (Throwable e) { return ""; }
+        }
+
+        @JavascriptInterface
+        public boolean completeNativeTask(String id, boolean ok, String payload) {
+            try { return taskManager != null && taskManager.complete(id, ok, payload); } catch (Throwable e) { return false; }
+        }
+
+        @JavascriptInterface
+        public boolean failNativeTask(String id, String message) {
+            try { return taskManager != null && taskManager.complete(id, false, message); } catch (Throwable e) { return false; }
+        }
+
+        @JavascriptInterface
+        public boolean cancelNativeTask(String id) {
+            try { return taskManager != null && taskManager.cancel(id); } catch (Throwable e) { return false; }
+        }
+
+        @JavascriptInterface
+        public String getNativeTask(String id) {
+            try { return taskManager == null ? "{}" : taskManager.getTaskJson(id); } catch (Throwable e) { return "{}"; }
+        }
+
+        @JavascriptInterface
+        public String getNativeTaskStats() {
+            try { return taskManager == null ? "{}" : taskManager.snapshotJson(); } catch (Throwable e) { return "{}"; }
+        }
+
+        @JavascriptInterface
+        public void saveWallPhotoTask(final String taskId, final String dataUrl) {
+            new Thread(new Runnable() {
+                public void run() {
+                    String url = "";
+                    boolean ok = false;
+                    try {
+                        int comma = dataUrl == null ? -1 : dataUrl.indexOf(',');
+                        if (comma < 0) throw new IllegalArgumentException("无效图片");
+                        byte[] bytes = Base64.decode(dataUrl.substring(comma + 1), Base64.DEFAULT);
+                        if (bytes.length > 8 * 1024 * 1024) throw new IllegalArgumentException("图片太大");
+                        if (imagesDir == null || (!imagesDir.exists() && !imagesDir.mkdirs())) throw new IllegalArgumentException("图片目录不可用");
+                        String stored = "wall_" + System.currentTimeMillis() + "_" + UUID.randomUUID().toString().substring(0, 6) + ".jpg";
+                        File out = new File(imagesDir, stored);
+                        FileOutputStream fos = new FileOutputStream(out);
+                        fos.write(bytes); fos.close();
+                        url = mediaUrl("images/" + stored);
+                        ok = true;
+                    } catch (Throwable e) { url = String.valueOf(e.getMessage()); }
+                    if (taskManager != null) taskManager.complete(taskId, ok, url);
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void saveDiaryPhotoTask(final String taskId, final String dataUrl) {
+            new Thread(new Runnable() {
+                public void run() {
+                    String url = "";
+                    boolean ok = false;
+                    try {
+                        int comma = dataUrl == null ? -1 : dataUrl.indexOf(',');
+                        if (comma < 0) throw new IllegalArgumentException("无效照片");
+                        byte[] bytes = Base64.decode(dataUrl.substring(comma + 1), Base64.DEFAULT);
+                        if (bytes.length > 8 * 1024 * 1024) throw new IllegalArgumentException("照片太大");
+                        if (imagesDir == null || (!imagesDir.exists() && !imagesDir.mkdirs())) throw new IllegalArgumentException("图片目录不可用");
+                        String stored = "diary_" + System.currentTimeMillis() + "_" + UUID.randomUUID().toString().substring(0, 6) + ".jpg";
+                        File out = new File(imagesDir, stored);
+                        FileOutputStream fos = new FileOutputStream(out);
+                        fos.write(bytes); fos.close();
+                        url = mediaUrl("images/" + stored);
+                        ok = true;
+                    } catch (Throwable e) { url = String.valueOf(e.getMessage()); }
+                    if (taskManager != null) taskManager.complete(taskId, ok, url);
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public String baiduNetdiskUpload(String token, String remotePath, String base64Data) {
+            return BaiduNetdiskClient.upload(token, remotePath, base64Data);
+        }
+
+        @JavascriptInterface
+        public String baiduNetdiskDownload(String token, String remotePath) {
+            return BaiduNetdiskClient.download(token, remotePath);
         }
 
         @JavascriptInterface
@@ -6382,4 +6398,3 @@ public class MainActivity extends Activity {
         }
     }
 }
-

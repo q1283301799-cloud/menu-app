@@ -80,6 +80,8 @@ Android 端方法定义在 `MainActivity.java` 的 `Bridge` 类（`@JavascriptIn
 | `index.html` 主脚本 | `state`、`save()`、`renderDishes()`、`openModal()`、`toast()`、`safeDeleteImage()`、`compressImage()`、`imageUrlToPayload()` | 主状态、基础 UI、持久化与迁移 | 其他模块依赖这些全局函数；修改签名需全量回归 |
 | `js/platform-bridge.js` | `window.PlatformBridge` | Android/Windows/Web 能力检测与桥调用统一封装 | 不保存业务状态；不直接读写 `state`；新增桥方法先在此登记契约 |
 | `js/media-service.js` | `window.MenuMedia`、`window.onNativeWallPhoto`、`window.onNativeDiaryPhoto`、`window.onNativeImagePickDone` | 成果墙/日记照片保存队列、超时与迟到回调隔离、共用原生 `pickImage` 调度 | 回调名与队列语义必须与 v3.132 兼容；选图任务防重入、出错清理；不得在业务模块重复定义同名回调 |
+| `js/native-task.js` | `window.MenuNativeTasks`（available/start/track/complete/fail/cancel/run/stats/task） | 原生任务 ID 协议（`nt_<seq>_<hex>`）、超时兜底与 `onNativeTaskDone` 回调分发 | 无桥时明确不可用；不得伪造成功；失败 reject |
+| `js/cloud-adapters.js` | `window.MenuCloudAdapters.baidu`（upload/download/remotePath/normalizeDir/loadUI） | 百度网盘 PCS 适配（Android 走 `BaiduNetdiskClient`，其他平台 fetch）；上传备份与恢复前校验 | 未填 token 必须报错；下载必须验证 `menu-full-backup`、完整性并确认后恢复 |
 | `js/diary-module.js` | `window.MenuDiary`、兼容 `mmRenderDiary` / `mmOpenDiary` / `mmCreateDiaryDraft` / `mmDiaryPhoto` | 烹饪日记列表、统计、编辑器、照片草稿与原生选图接入 | 依赖 `state`、`save()`、`esc()`、`toast()` 等主脚本全局；媒体操作只经 `MenuMedia`；不直接调用 `AndroidBridge` |
 | `js/wall-module.js` | `window.MenuWall`、兼容 `mmRenderWall` / `mmUpdateWallDirInfo` / `mmWallPhoto`、`onNativeWallImagePicked/Done` | 菜品成果墙收集、展示、筛选、上传与归档另存 | 成果墙专用链路仍走 `PlatformBridge.pickWallImages()` 与 `MenuWall` 回调；旧 `pickImage` 回退经 `MenuMedia`；不直接调用 `AndroidBridge` |
 | `js/menu-modules.js` | `window.MenuInventory` 之外的菜单扩展、`window.mmRenderAll` 等、同步扩展 | 周菜单/同步/分析/备份扩展（日记、成果墙已拆出） | 依赖 `state`、`save()`、`esc()`、`toast()` 等主脚本全局；通过 `MenuDiary` / `MenuWall` 调用；媒体桥只经 `PlatformBridge` / `MenuMedia` |
@@ -91,6 +93,15 @@ Android 端方法定义在 `MainActivity.java` 的 `Bridge` 类（`@JavascriptIn
 | `js/potato-game.js` | `window.openPotatoGame` | 小游戏回退实现 | 不影响主数据 |
 
 模块版本字段（`version` / `_version`）必须与 `APP_VERSION_FALLBACK` 一致，相关无头测试会校验。
+
+### v3.143 新增/拆分桥与原生契约
+
+| 类别 | 方法/入口 | 说明 |
+| --- | --- | --- |
+| 媒体恢复事务 | `beginMediaRestore`、`commitMediaRestore`、`rollbackMediaRestore`、`getMediaRestoreStatus` | `NativeMediaRestore` 临时目录事务；恢复失败必须回滚 |
+| 统一任务 | `createNativeTask`、`completeNativeTask`、`failNativeTask`、`cancelNativeTask`、`getNativeTask`、`getNativeTaskStats`、`saveWallPhotoTask`、`saveDiaryPhotoTask` | `NativeTaskManager`，ID 以 `nt_` 开头；完成回调 `notifyJsOnUi("onNativeTaskDone", ...)` |
+| WebDAV/Baidu | `webdavUpload`、`webdavDownload`、`baiduNetdiskUpload`、`baiduNetdiskDownload` | 分别委托 `WebDavClient`、`BaiduNetdiskClient`（PCS `method=upload/download`，100MB 限制） |
+| `save(domain)` | 业务域字符串如 `dishes`/`plans`/`memos`/`diary`/`wall`/`books`/`music`/`body` | 旧无参 `save()` 已逐一迁移；不得再新增无参调用 |
 
 ## 5. 桌面 Electron 接口
 

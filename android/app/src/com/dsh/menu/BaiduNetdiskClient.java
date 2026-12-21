@@ -1,0 +1,168 @@
+package com.dsh.menu;
+
+import android.util.Base64;
+
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * v3.143 百度网盘开放平台 PCS 适配器的 Android 原生传输层。
+ * 使用用户自行提供的 access_token（不在应用内保存/伪造授权），
+ * 上传/下载菜单备份到应用目录；所有结果以 JSON {ok,status,message,...} 返回。
+ */
+public final class BaiduNetdiskClient {
+    private static final int MAX_BYTES = 100 * 1024 * 1024;
+    private static final String PCS = "https://d.pcs.baidu.com/rest/2.0/pcs/file";
+
+    private BaiduNetdiskClient() { }
+
+    public static String upload(String token, String remotePath, String base64Data) {
+        JSONObject result = new JSONObject();
+        HttpURLConnection conn = null;
+        try {
+            if (token == null || token.trim().isEmpty()) {
+                result.put("ok", false); result.put("message", "缺少百度网盘 access_token"); return result.toString();
+            }
+            String path = normalizePath(remotePath);
+            if (path == null) {
+                result.put("ok", false); result.put("message", "网盘目录不合法（需以 / 开头且不含 ..）"); return result.toString();
+            }
+            byte[] data = Base64.decode(base64Data == null ? "" : base64Data, Base64.DEFAULT);
+            if (data.length <= 0 || data.length > MAX_BYTES) {
+                result.put("ok", false); result.put("message", "备份大小需在 1B-100MB 之间"); return result.toString();
+            }
+            String boundary = "----MenuAppBoundary" + System.currentTimeMillis();
+            String query = PCS + "?method=upload&access_token=" + enc(token) + "&path=" + enc(path) + "&ondup=overwrite";
+            conn = (HttpURLConnection) new URL(query).openConnection();
+            conn.setRequestMethod("POST");
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(120000);
+            conn.setDoOutput(true);
+            conn.setFixedLengthStreamingMode(contentLength(boundary, data.length));
+            conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
+            OutputStream os = conn.getOutputStream();
+            String head = "--" + boundary + "\r\n"
+                    + "Content-Disposition: form-data; name=\"file\"; filename=\"menu-backup.json\"\r\n"
+                    + "Content-Type: application/json\r\n\r\n";
+            os.write(head.getBytes(StandardCharsets.UTF_8));
+            os.write(data);
+            String tail = "\r\n--" + boundary + "--\r\n";
+            os.write(tail.getBytes(StandardCharsets.UTF_8));
+            os.flush();
+            os.close();
+            int code = conn.getResponseCode();
+            String body = readBody(conn, code);
+            JSONObject parsed = null;
+            try { parsed = new JSONObject(body); } catch(Throwable ignored){ /* ignore */ }
+            boolean ok = code >= 200 && code < 300 && parsed != null && !parsed.has("error_code");
+            result.put("ok", ok);
+            result.put("status", code);
+            if (ok) {
+                result.put("path", parsed.optString("path", path));
+                result.put("size", parsed.optLong("size", data.length));
+                result.put("message", "上传成功");
+            } else {
+                result.put("message", parsed != null ? parsed.optString("error_msg", "HTTP " + code) : "HTTP " + code);
+                if (parsed != null && parsed.has("error_code")) result.put("errorCode", parsed.optInt("error_code"));
+            }
+            return result.toString();
+        } catch (Throwable e) {
+            try { result.put("ok", false); result.put("message", String.valueOf(e.getMessage())); } catch(Throwable ignored){ /* ignore */ }
+            return result.toString();
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    public static String download(String token, String remotePath) {
+        JSONObject result = new JSONObject();
+        HttpURLConnection conn = null;
+        try {
+            if (token == null || token.trim().isEmpty()) {
+                result.put("ok", false); result.put("message", "缺少百度网盘 access_token"); return result.toString();
+            }
+            String path = normalizePath(remotePath);
+            if (path == null) {
+                result.put("ok", false); result.put("message", "网盘路径不合法"); return result.toString();
+            }
+            String query = PCS + "?method=download&access_token=" + enc(token) + "&path=" + enc(path);
+            conn = (HttpURLConnection) new URL(query).openConnection();
+            conn.setInstanceFollowRedirects(true);
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(120000);
+            int code = conn.getResponseCode();
+            if (code < 200 || code >= 300) {
+                String body = readBody(conn, code);
+                String msg = "HTTP " + code;
+                try { JSONObject j = new JSONObject(body); msg = j.optString("error_msg", msg); } catch(Throwable ignored){ /* ignore */ }
+                result.put("ok", false); result.put("status", code); result.put("message", msg);
+                return result.toString();
+            }
+            byte[] bytes = readAll(conn.getInputStream());
+            if (bytes.length <= 0 || bytes.length > MAX_BYTES) {
+                result.put("ok", false); result.put("message", "备份大小异常"); return result.toString();
+            }
+            result.put("ok", true);
+            result.put("status", code);
+            result.put("data", Base64.encodeToString(bytes, Base64.NO_WRAP));
+            return result.toString();
+        } catch (Throwable e) {
+            try { result.put("ok", false); result.put("message", String.valueOf(e.getMessage())); } catch(Throwable ignored){ /* ignore */ }
+            return result.toString();
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    private static String normalizePath(String raw) {
+        if (raw == null) return null;
+        String path = raw.trim();
+        if (path.isEmpty() || !path.startsWith("/") || path.contains("..") || path.contains("\\")) return null;
+        if (!path.matches("/[A-Za-z0-9._\\-/\\u4e00-\\u9fa5]{1,200}")) return null;
+        return path;
+    }
+
+    private static String enc(String s) throws Exception {
+        return URLEncoder.encode(s == null ? "" : s, "UTF-8");
+    }
+
+    private static long contentLength(String boundary, int dataLen) throws Exception {
+        String head = "--" + boundary + "\r\n"
+                + "Content-Disposition: form-data; name=\"file\"; filename=\"menu-backup.json\"\r\n"
+                + "Content-Type: application/json\r\n\r\n";
+        String tail = "\r\n--" + boundary + "--\r\n";
+        return head.getBytes(StandardCharsets.UTF_8).length + (long) dataLen + tail.getBytes(StandardCharsets.UTF_8).length;
+    }
+
+    private static String readBody(HttpURLConnection conn, int code) {
+        try {
+            InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+            if (is == null) return "";
+            return new String(readAll(is), StandardCharsets.UTF_8);
+        } catch (Throwable e) { return ""; }
+    }
+
+    private static byte[] readAll(InputStream is) throws Exception {
+        try {
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            byte[] buf = new byte[32768];
+            int n, total = 0;
+            while ((n = is.read(buf)) > 0) {
+                total += n;
+                if (total > MAX_BYTES) throw new Exception("文件超过 100MB");
+                bos.write(buf, 0, n);
+            }
+            return bos.toByteArray();
+        } finally {
+            if (is != null) is.close();
+        }
+    }
+}

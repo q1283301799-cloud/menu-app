@@ -18,7 +18,7 @@
   let feedbackHighlightTimer = null;
 
   function ST(){ try{ return state; }catch(e){ return null; } }
-  function persist(){ try{ if(typeof save === 'function') save(); }catch(e){} }
+  function persist(){ try{ if(typeof save === 'function') save('focus'); }catch(e){} }
   function toastSafe(msg){ try{ if(typeof toast === 'function') toast(msg); }catch(e){} }
   function nowMs(){ return Date.now(); }
   function uid(prefix){ return (prefix || 'f') + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }

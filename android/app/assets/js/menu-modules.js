@@ -91,7 +91,7 @@
       id:uidSafe(), status:'planned', createdAt:Date.now(), startAt:0,
       tasks, totalSeconds:total, dishIds:dishes.map(d=>d.id)
     };
-    save();
+    save('cooking');
     openScheduler();
   }
   function schedElapsed(s, now){
@@ -179,21 +179,21 @@
       if(s.status === 'done') return;
       if(s.status === 'planned'){
         s.status = 'running'; s.startAt = Date.now();
-        save(); startSchedTicker(); syncCookingAlarm(); renderSchedulerModal();
+        save('cooking'); startSchedTicker(); syncCookingAlarm(); renderSchedulerModal();
       }else if(s.status === 'running'){
         s.status = 'paused';
         s.pausedAt = Date.now();
-        save(); stopSchedTicker(); syncCookingAlarm(); renderSchedulerModal();
+        save('cooking'); stopSchedTicker(); syncCookingAlarm(); renderSchedulerModal();
       }else if(s.status === 'paused'){
         const paused = Date.now() - (s.pausedAt || Date.now());
         s.startAt += paused; s.pausedAt = 0; s.status = 'running';
-        save(); startSchedTicker(); syncCookingAlarm(); renderSchedulerModal();
+        save('cooking'); startSchedTicker(); syncCookingAlarm(); renderSchedulerModal();
       }
     };
     $('#schedDiscard').onclick = async ()=>{
       const ok = await confirmDanger('取消调度', '会清除当前调度任务。', '取消调度');
       if(!ok) return;
-      stopSchedTicker(); state.cookingSession = null; syncCookingAlarm(); save(); closeModal(); renderSchedPicker(); toast('已取消调度');
+      stopSchedTicker(); state.cookingSession = null; syncCookingAlarm(); save('cooking'); closeModal(); renderSchedPicker(); toast('已取消调度');
     };
     renderSchedulerModal();
     if(s.status === 'running'){ startSchedTicker(); syncCookingAlarm(); }
@@ -221,7 +221,7 @@
       if(!s || s.status !== 'running'){ stopSchedTicker(); return; }
       renderSchedulerModal();
       if(Date.now() - s.startAt >= s.totalSeconds * 1000){
-        s.status = 'done'; s.finishedAt = new Date().toISOString(); save(); stopSchedTicker(); syncCookingAlarm();
+        s.status = 'done'; s.finishedAt = new Date().toISOString(); save('cooking'); stopSchedTicker(); syncCookingAlarm();
         const doneAt = new Date();
         const date = today();
         if(!Array.isArray(state.cookHistory)) state.cookHistory = [];
@@ -234,7 +234,7 @@
           if(window.MenuDiary && typeof MenuDiary.createDiaryDraft === 'function'){ try{ MenuDiary.createDiaryDraft(d, s.id); }catch(e){} }
         });
         if(state.cookHistory.length > 300) state.cookHistory = state.cookHistory.slice(-300);
-        save();
+        save('history');
         renderSchedulerModal(); renderAnalytics(); toast('并行烹饪完成，已生成日记草稿');
       }
     }, 1000);
@@ -524,7 +524,7 @@
       if(pkg.settings.plans) state.plans = Object.assign({}, pkg.settings.plans, state.plans);
       if(pkg.settings.shop && !state.shop?.budget) state.shop = pkg.settings.shop;
     }
-    save();
+    save('import');
     try{ if(typeof renderDishes==='function') renderDishes(); if(typeof renderMemos==='function') renderMemos(); if(typeof renderBody==='function') renderBody(); }catch(e){}
     return { added, removed, conflicts: mergeConflicts.length };
   }
@@ -676,7 +676,7 @@
         (remote.body.records||[]).forEach(r=>{ const k=r.memberId+'|'+r.date; if(!keys.has(k)){ state.body.records.push(r); keys.add(k); added++; } });
       }
       if(typeof window.__menuNormalizeMediaUrls === 'function') window.__menuNormalizeMediaUrls(new Set((mediaInfo && mediaInfo.videoNames) || []));
-      save(); if(typeof renderDishes==='function') renderDishes(); if(typeof renderMemos==='function') renderMemos(); if(typeof renderBody==='function') renderBody();
+      save('import'); if(typeof renderDishes==='function') renderDishes(); if(typeof renderMemos==='function') renderMemos(); if(typeof renderBody==='function') renderBody();
       try{ if(typeof renderAll === 'function') renderAll(); }catch(e){}
       appCfg.syncLastAt = Date.now(); saveCfg(); syncInfo();
       toast('合并完成：合并更新 ' + added + ' 条记录，冲突副本 ' + mergeConflicts.length + ' 条' + (mediaInfo ? '，恢复媒体 ' + mediaInfo.restored + ' 个' + (mediaInfo.failed ? '（失败 ' + mediaInfo.failed + '）' : '') : ''));
@@ -726,16 +726,15 @@
   const baiduInfo = document.getElementById('baiduInfo');
   if(baiduInfo) baiduInfo.onclick = ()=>{
     openModal(`<h3>百度网盘接入条件</h3>
-      <div class="backup-info" style="line-height:1.8">当前状态：<b>未接入</b>，未完成真实授权与上传下载验收。</div>
-      <p style="font-size:13px;line-height:1.75">正式接入需要：</p>
+      <div class="backup-info" style="line-height:1.8">当前状态：<b>API 适配器已接入代码</b>，需用户自行配置官方 OAuth 获得的 access_token；未完成真实账号上传下载验收。</div>
+      <p style="font-size:13px;line-height:1.75">接入说明：</p>
       <ol style="font-size:13px;line-height:1.75;padding-left:20px">
-        <li>在百度网盘开放平台创建应用，获得 AppKey / SecretKey，并完成开发者认证与审核。</li>
-        <li>申请网盘文件读写、上传、下载、列表、删除等实际权限，确认当前账号可用的接口与配额。</li>
-        <li>配置官方 OAuth 回调地址，由 Android 原生层安全保存 Access Token / Refresh Token。</li>
-        <li>按官方 API 完成授权、刷新、分片上传、下载授权、错误码与限流处理。</li>
-        <li>通过真实账号上传下载与跨设备恢复验收后，才能标记为可用。</li>
+        <li>在百度网盘开放平台创建应用并获得官方授权，获取 access_token（由用户自行填写，仅保存在本机设置）。</li>
+        <li>填写远端目录（默认 /apps/MenuApp），Android 通过原生 PCS 上传/下载，其他平台尝试 fetch（可能受浏览器 CORS 限制）。</li>
+        <li>接口错误、token 过期或权限不足时会明确提示失败，不会伪造上传成功。</li>
+        <li>正式长期使用建议接入 Refresh Token 与分片上传，并通过真实账号完成上传/恢复验收。</li>
       </ol>
-      <p class="hint">未配置真实凭据前，本应用不会伪造百度网盘授权、上传进度或“上传成功”。当前可用方案：完整备份文件通过系统网盘/分享保存，再在新设备恢复。</p>
+      <p class="hint">未配置真实凭据前，本应用不会伪造百度网盘授权、上传进度或“上传成功”。仍可使用系统网盘/分享保存备份文件。</p>
       <div class="actions"><button class="btn primary" onclick="closeModal()" type="button">知道了</button></div>`);
   };
   updateRestoreTreeUI();
@@ -760,7 +759,7 @@
       const t=items[Number(cb.dataset.memoTodo)]; const m=(state.memos||[]).find(x=>x.id===t.memoId); if(!m) return;
       const lines=String(m.content||'').split('\n'); if(lines[t.idx]==null) return;
       lines[t.idx]=lines[t.idx].replace(/-\s*\[[ xX]\]/, cb.checked?'- [x]':'- [ ]'); m.content=lines.join('\n'); m.updatedAt=Date.now();
-      save(); renderMemoTodos(); if(typeof renderMemos==='function') renderMemos();
+      save('memos'); renderMemoTodos(); if(typeof renderMemos==='function') renderMemos();
     });
   }
   function renderMemoTags(){
@@ -781,7 +780,7 @@
       <label>数量<input type="text" id="dietEventAmount" maxlength="30" placeholder="例如 2 斤"></label>
       <label>金额（元）<input type="number" id="dietEventCost" min="0" step="0.01" placeholder="可选"></label>
       <div class="actions"><button class="btn" onclick="closeModal()" type="button">取消</button><button class="btn primary" id="dietEventSave" type="button">保存</button></div>`);
-    $('#dietEventSave').onclick=()=>{ ensureState(); state.dietEvents.push({id:uidSafe(),type:$('#dietEventType').value,timestamp:Date.now(),ingredient:$('#dietEventIngredient').value.trim().slice(0,50),amount:$('#dietEventAmount').value.trim().slice(0,30),cost:Math.max(0,Number($('#dietEventCost').value)||0),memberId:null,sourceId:''}); if(state.dietEvents.length>2000) state.dietEvents=state.dietEvents.slice(-2000); save(); closeModal(); renderAnalytics(); toast('已记录'); };
+    $('#dietEventSave').onclick=()=>{ ensureState(); state.dietEvents.push({id:uidSafe(),type:$('#dietEventType').value,timestamp:Date.now(),ingredient:$('#dietEventIngredient').value.trim().slice(0,50),amount:$('#dietEventAmount').value.trim().slice(0,30),cost:Math.max(0,Number($('#dietEventCost').value)||0),memberId:null,sourceId:''}); if(state.dietEvents.length>2000) state.dietEvents=state.dietEvents.slice(-2000); save('diet'); closeModal(); renderAnalytics(); toast('已记录'); };
   }
 
 
@@ -799,9 +798,9 @@
       <b>${esc(l.dishName)}</b><span class="memo-meta">${l.portions||1} 份 · ${esc(l.expiry||'未设期限')}${expired?' · 已过期':''}${planned?' · 今晚已排':''}</span>
       <span class="sp"></span><button class="mini" data-left-tonight="${esc(l.id)}" type="button" ${planned?'disabled':''}>${planned?'已在今晚':'加入今晚'}</button><button class="mini" data-left-eat="${esc(l.id)}" type="button">吃掉一份</button><button class="mini danger" data-left-del="${esc(l.id)}" type="button">删除</button>
     </div>`; }).join('');
-    box.querySelectorAll('[data-left-eat]').forEach(b=>b.onclick=()=>{ const l=state.leftovers.find(x=>x.id===b.dataset.leftEat); if(!l)return; const used=Math.min(1, Number(l.portions)||1); l.portions=Math.max(0,(l.portions||1)-1); if(typeof window.MenuInventory!=='undefined' && window.MenuInventory && typeof window.MenuInventory.logLeftoverUse==='function'){ try{ window.MenuInventory.logLeftoverUse(l,'eat',used); }catch(e){} } if(l.portions<=0) state.leftovers=state.leftovers.filter(x=>x.id!==l.id); save(); renderLeftovers(); });
-    box.querySelectorAll('[data-left-tonight]').forEach(b=>b.onclick=()=>{ const id=b.dataset.leftTonight; let r=null; if(window.MenuInventory && typeof window.MenuInventory.addLeftoverToTonight==='function'){ try{ r=window.MenuInventory.addLeftoverToTonight(id); }catch(e){ toast('加入今晚失败：'+(e.message||e)); return; } } if(r && r.ok){ toast(r.idempotent ? '这道剩菜今晚已经安排过了' : '已加入今晚菜单'); save(); renderLeftovers(); } else if(r && r.reason==='no_dish'){ toast('这条剩菜没有关联菜品，无法加入今晚'); } });
-    box.querySelectorAll('[data-left-del]').forEach(b=>b.onclick=()=>{ state.leftovers=state.leftovers.filter(x=>x.id!==b.dataset.leftDel); save(); renderLeftovers(); });
+    box.querySelectorAll('[data-left-eat]').forEach(b=>b.onclick=()=>{ const l=state.leftovers.find(x=>x.id===b.dataset.leftEat); if(!l)return; const used=Math.min(1, Number(l.portions)||1); l.portions=Math.max(0,(l.portions||1)-1); if(typeof window.MenuInventory!=='undefined' && window.MenuInventory && typeof window.MenuInventory.logLeftoverUse==='function'){ try{ window.MenuInventory.logLeftoverUse(l,'eat',used); }catch(e){} } if(l.portions<=0) state.leftovers=state.leftovers.filter(x=>x.id!==l.id); save('leftovers'); renderLeftovers(); });
+    box.querySelectorAll('[data-left-tonight]').forEach(b=>b.onclick=()=>{ const id=b.dataset.leftTonight; let r=null; if(window.MenuInventory && typeof window.MenuInventory.addLeftoverToTonight==='function'){ try{ r=window.MenuInventory.addLeftoverToTonight(id); }catch(e){ toast('加入今晚失败：'+(e.message||e)); return; } } if(r && r.ok){ toast(r.idempotent ? '这道剩菜今晚已经安排过了' : '已加入今晚菜单'); save('leftovers'); renderLeftovers(); } else if(r && r.reason==='no_dish'){ toast('这条剩菜没有关联菜品，无法加入今晚'); } });
+    box.querySelectorAll('[data-left-del]').forEach(b=>b.onclick=()=>{ state.leftovers=state.leftovers.filter(x=>x.id!==b.dataset.leftDel); save('leftovers'); renderLeftovers(); });
   }
   window.renderLeftovers = renderLeftovers;
   window.openLeftoverForm = openLeftoverForm;
@@ -812,7 +811,7 @@
       <label>份数<input type="number" id="leftPortions" min="1" max="20" value="2"></label>
       <label>保质到<input type="date" id="leftExpiry" value="${localDateStr(Date.now()+2*86400000)}"></label>
       <div class="actions"><button class="btn" onclick="closeModal()" type="button">取消</button><button class="btn primary" id="leftSave" type="button">保存</button></div>`);
-    $('#leftSave').onclick=()=>{ const d=(state.dishes||[]).find(x=>x.id===$('#leftDish').value); if(!d)return; state.leftovers.push({id:uidSafe(),dishId:d.id,dishName:d.name,portions:Math.max(1,Number($('#leftPortions').value)||1),expiry:$('#leftExpiry').value,createdAt:Date.now()}); save(); closeModal(); renderLeftovers(); toast('已记录'); };
+    $('#leftSave').onclick=()=>{ const d=(state.dishes||[]).find(x=>x.id===$('#leftDish').value); if(!d)return; state.leftovers.push({id:uidSafe(),dishId:d.id,dishName:d.name,portions:Math.max(1,Number($('#leftPortions').value)||1),expiry:$('#leftExpiry').value,createdAt:Date.now()}); save('leftovers'); closeModal(); renderLeftovers(); toast('已记录'); };
   }
   function exportText(name,text,kind){
     try{

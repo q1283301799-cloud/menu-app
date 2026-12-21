@@ -396,3 +396,10 @@ docs/{ARCHITECTURE,API-CONTRACTS,DATABASE-SCHEMA,DEVELOPMENT-RULES,REGRESSION-CH
 - Android 数据模型与断点校验拆入 `MigrationModels.java`；`MainActivity.java` 保持 6400 行预算内。
 - IndexedDB 镜像升级到 v2（kv + chunks 预留），写入 schemaVersion 与校验和；同步冲突协议统一用于局域网与 WebDAV。
 - 桌面本地服务器提供 `?thumb=1` 360px JPEG 缩略图缓存。
+
+## v3.143 结构更新
+- Android 原生媒体恢复抽到 `NativeMediaRestore.java`：`menu-restore-txn/{staging,backup,journal.json}` 临时目录事务，支持 begin/commit/rollback 与启动恢复未提交日志；JS 恢复预检全部媒体后再进入事务，失败不污染公共目录。
+- IndexedDB 完整分层：大字段按域写入 `chunks` store（`domain:<name>`，带 generation/checksum），`kv` 保留完整 shadow 与 `layer-meta`；localStorage 仅保留轻量元数据与 `__idbLayered` 标记；启动异步水合失败回退完整镜像。
+- 统一原生任务：`NativeTaskManager.java` + `native-task.js`（`nt_*` 任务 ID、超时、回调、10 分钟清理）；成果墙/日记照片保存优先任务 ID 协议，旧桥保持回退。
+- `MainActivity.java` 继续拆分出 `WebDavClient.java`、`BaiduNetdiskClient.java`、`NativeMediaRestore.java`、`NativeTaskManager.java`，并保持 6400 行预算。
+- 新增 `cloud-adapters.js`（百度网盘 PCS 适配）与 WebDAV 明文 HTTP 显式确认开关；旧 `save()` 调用点全部传入业务 domain。

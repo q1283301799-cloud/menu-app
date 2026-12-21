@@ -135,7 +135,7 @@
       });
       state.plans[date] = day;
     }
-    save();
+    save('plans');
     if(typeof renderWeek === 'function') renderWeek();
     if(typeof renderMeals === 'function') renderMeals();
     if(typeof renderShopping === 'function') renderShopping();
@@ -186,14 +186,14 @@
       if(!names.length){ toast('当前清单没有食材'); return; }
       let added = 0;
       names.forEach(n => { if(addRecurring(n)) added++; });
-      save(); renderRecurring(); toast(added ? `已添加 ${added} 个常买食材` : '这些食材已在常买清单里');
+      save('shopping'); renderRecurring(); toast(added ? `已添加 ${added} 个常买食材` : '这些食材已在常买清单里');
     };
     qs('#shopSpendSave').onclick = () => {
       const amount = Number(qs('#shopSpendAmount').value);
       if(!Number.isFinite(amount) || amount <= 0){ toast('请输入正确的花费金额'); return; }
       state.expenses.push({ id: uidLocal(), date: todayStr(), amount: Math.round(amount*100)/100, category: qs('#shopSpendCat').value || '食材', note: (qs('#shopSpendNote').value || '').trim().slice(0,80) });
       if(state.expenses.length > 5000) state.expenses = state.expenses.slice(-5000);
-      save();
+      save('expenses');
       qs('#shopSpendAmount').value = ''; qs('#shopSpendNote').value = '';
       renderShopSpend(); renderMonthly();
       toast('已记入花费账本');
@@ -225,7 +225,7 @@
     const found = state.shop.custom.find(x => x.name === n);
     if(found){ if(amount) found.amount = amount.slice(0,30); }
     else state.shop.custom.push({ id: uidLocal(), name: n, amount: String(amount || '').slice(0,30) });
-    save();
+    save('shopping');
     renderCustom();
     if(typeof renderShopping === 'function') renderShopping();
     toast('已加入本次购物清单：' + n);
@@ -246,7 +246,7 @@
     box.innerHTML = state.shop.custom.map(it => `<span class="v3114-chip">${H(it.name)}${it.amount ? ' · ' + H(it.amount) : ''}<button type="button" data-shop-custom-del="${H(it.id)}" aria-label="移除">×</button></span>`).join('');
     qsa('#shopCustomList [data-shop-custom-del]').forEach(b => b.onclick = () => {
       state.shop.custom = state.shop.custom.filter(x => x.id !== b.dataset.shopCustomDel);
-      save(); renderCustom(); if(typeof renderShopping === 'function') renderShopping();
+      save('shopping'); renderCustom(); if(typeof renderShopping === 'function') renderShopping();
     });
   }
   function renderRecurring(){
@@ -258,7 +258,7 @@
     qsa('#shopRecurList [data-shop-recur-add]').forEach(b => b.onclick = () => addCustomShopItem(b.dataset.shopRecurAdd, ''));
     qsa('#shopRecurList [data-shop-recur-del]').forEach(b => b.onclick = () => {
       state.shop.recurring = state.shop.recurring.filter(x => x !== b.dataset.shopRecurDel);
-      save(); renderRecurring();
+      save('shopping'); renderRecurring();
     });
   }
   function renderShopSpend(){
@@ -323,7 +323,7 @@
     if(!Number.isFinite(at)){ toast('请选择提醒时间'); return; }
     state.reminders.push({ id: uidLocal(), title, at, repeat: qs('#remRepeat').value || 'once', enabled: true });
     if(state.reminders.length > 200) state.reminders = state.reminders.slice(-200);
-    save();
+    save('reminders');
     qs('#remTitle').value = '';
     qs('#remTime').value = defaultReminderTime();
     syncReminders(); renderReminders();
@@ -348,11 +348,11 @@
         const r = state.reminders.find(x => x.id === b.dataset.remToggle);
         if(!r) return;
         r.enabled = r.enabled === false;
-        save(); syncReminders(); renderReminders();
+        save('reminders'); syncReminders(); renderReminders();
       });
       qsa('#remList [data-rem-del]').forEach(b => b.onclick = () => {
         state.reminders = state.reminders.filter(x => x.id !== b.dataset.remDel);
-        save(); syncReminders(); renderReminders();
+        save('reminders'); syncReminders(); renderReminders();
       });
     }
     const info = qs('#remInfo');
@@ -415,7 +415,7 @@
           const idx = state.reminders.findIndex(x => x.id === r.id);
           if(idx >= 0){
             state.reminders[idx].at = r.at + (r.repeat === 'weekly' ? 7*86400000 : 86400000);
-            save(); syncReminders(); renderReminders();
+            save('reminders'); syncReminders(); renderReminders();
           }
         }
       }, delay);
@@ -491,7 +491,7 @@
           if(obj.diet && typeof obj.diet === 'object'){
             state.diet = { allergens: clean(obj.diet.allergens), avoid: clean(obj.diet.avoid) };
           }
-          save(); closeModal();
+          save('diet'); closeModal();
           if(typeof renderProfiles === 'function') renderProfiles();
           if(typeof renderDishes === 'function') renderDishes();
           if(typeof renderShopping === 'function') renderShopping();
@@ -597,7 +597,7 @@
     qs('#banqTimeline').innerHTML = `<div class="lbl" style="margin-top:10px">备菜时间线 · ${H(name)} ${H(date)} ${H(time)}</div>` + renderTimelineHtml(tl);
     state.banquets.push({ id:uidLocal(), name, date, time, dishIds:ids, createdAt:Date.now() });
     if(state.banquets.length > 100) state.banquets = state.banquets.slice(-100);
-    save();
+    save('banquets');
     renderSavedBanquets();
     toast('宴客时间线已保存');
   }
@@ -629,7 +629,7 @@
     });
     qsa('#banqSaved [data-banq-del]').forEach(btn => btn.onclick = () => {
       state.banquets = state.banquets.filter(x => x.id !== btn.dataset.banqDel);
-      save(); renderSavedBanquets();
+      save('banquets'); renderSavedBanquets();
     });
   }
 
@@ -671,7 +671,7 @@
       if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ toast('日期格式不正确'); return; }
       state.expenses.push({ id:uidLocal(), date, amount:Math.round(amount*100)/100, category:qs('#expCat').value || '食材', note:(qs('#expNote').value || '').trim().slice(0,80) });
       if(state.expenses.length > 5000) state.expenses = state.expenses.slice(-5000);
-      save();
+      save('expenses');
       qs('#expAmount').value = ''; qs('#expNote').value = '';
       renderMonthly(); renderShopSpend();
       toast('已记账');
@@ -721,7 +721,7 @@
     </div>`).join('');
     qsa('#expList [data-exp-del]').forEach(b => b.onclick = () => {
       state.expenses = state.expenses.filter(x => x.id !== b.dataset.expDel);
-      save(); renderMonthly(); renderShopSpend();
+      save('expenses'); renderMonthly(); renderShopSpend();
     });
   }
   function printMonthlyReport(){
@@ -777,7 +777,7 @@
           state.dishes.push(d); added++;
         });
         if(!added){ toast('没有识别到有效菜品（需含 name/菜名）'); return; }
-        save();
+        save('dishes');
         if(typeof renderDishes === 'function') renderDishes();
         if(typeof renderFilterChips === 'function') renderFilterChips();
         toast(`已导入 ${added} 道菜`);
@@ -892,7 +892,7 @@
       });
       if(!d){ toast('导入数据无效'); return; }
       state.dishes.push(d);
-      save();
+      save('dishes');
       if(typeof renderDishes === 'function') renderDishes();
       if(typeof renderFilterChips === 'function') renderFilterChips();
       impDraft = null;

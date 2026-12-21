@@ -80,7 +80,7 @@ const boot = await ev(`(()=>{
 })()`);
 ok('v3.135 page boots split modules in order with head PlatformBridge and legacy aliases',
   boot && !boot.__error && boot.p >= 0 && boot.p < boot.m && boot.m < boot.d && boot.d < boot.w && boot.w < boot.mm && boot.headHasBridge &&
-  boot.diaryVer === '3.142' && boot.wallVer === '3.142' && boot.mediaVer === '3.142' && boot.pbVer === '3.142' && boot.diaryFns && boot.wallFns && boot.legacy && boot.mediaPicker, JSON.stringify(boot));
+  boot.diaryVer === '3.143' && boot.wallVer === '3.143' && boot.mediaVer === '3.143' && boot.pbVer === '3.143' && boot.diaryFns && boot.wallFns && boot.legacy && boot.mediaPicker, JSON.stringify(boot));
 
 /* 2. 跨模块调用：mmCreateDiaryDraft / mmRenderDiary / collectAchievementItems / mmRenderWall */
 const integration = await ev(`(()=>{

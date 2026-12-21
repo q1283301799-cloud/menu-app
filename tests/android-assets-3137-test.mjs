@@ -1,4 +1,4 @@
-// v3.142 Android APK 资源路径回归（静态契约，无头可运行；模拟器实测不等于真机验收）
+// v3.143 Android APK 资源路径回归（静态契约，无头可运行；模拟器实测不等于真机验收）
 // 根因：Windows aapt2 link -A 生成的嵌套资源条目名是 assets/js\xxx.js（反斜杠），
 // Android AssetManager / Java ZipFile 按正斜杠查找全部 404，导致日记/成果墙及所有外部模块失效。
 import fs from 'node:fs';
@@ -19,7 +19,7 @@ const ver = (manifest.match(/android:versionName="([^"]+)"/) || [])[1] || '';
 const code = (manifest.match(/android:versionCode="(\d+)"/) || [])[1] || '';
 
 ok('manifest is bumped beyond broken v3.136 (versionCode >= 157)',
-  ver === '3.142' && Number(code) >= 157, `version=${ver} code=${code}`);
+  ver === '3.143' && Number(code) >= 160, `version=${ver} code=${code}`);
 
 ok('build.ps1 version flags match AndroidManifest',
   ((build.includes('--version-code ' + code) && build.includes('--version-name ' + ver)) || (build.includes('--version-code $verCode') && build.includes('--version-name $ver'))));

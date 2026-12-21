@@ -18,7 +18,7 @@
   function normTxt(s){ return String(s || '').replace(/[\s，。,.!！?？、：:;；"'“”‘’()（）\[\]【】]/g, '').toLowerCase(); }
   function cfg(){ try{ return (typeof appCfg !== 'undefined' && appCfg) ? appCfg : (window.appCfg || (window.appCfg = {})); }catch(e){ return window.appCfg || (window.appCfg = {}); } }
   function saveCfgSafe(){ try{ if(typeof saveCfg === 'function') saveCfg(); }catch(e){} }
-  function saveState(){ try{ if(typeof save === 'function') save(); }catch(e){} }
+  function saveState(){ try{ if(typeof save === 'function') save('ocr'); }catch(e){} }
 
   /* ---------------- 在线 OCR 配置（默认关闭；密钥只存本机 LS，不进备份） ---------------- */
   function onlineCfg(){

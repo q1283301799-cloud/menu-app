@@ -8,7 +8,7 @@ function diaryThumbUrl(url){
    平台能力：原生选图经 MenuMedia（PlatformBridge），照片保存经 MenuMedia 队列。 */
 (function(){
   'use strict';
-  const VERSION = '3.142';
+  const VERSION = '3.143';
   const $ = (sel, root)=> (root || document).querySelector(sel);
   const esc = (v)=> (typeof escapeHtml === 'function' ? escapeHtml(v) : String(v == null ? '' : v).replace(/[&<>"']/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])));
   const today = ()=> (window.TimeUtil && TimeUtil.today) ? TimeUtil.today() : (typeof localDateStr === 'function' ? localDateStr() : new Date().toISOString().slice(0,10));
@@ -147,7 +147,7 @@ function diaryThumbUrl(url){
       };
       if(d) Object.assign(d, entry); else state.diary.push(entry);
       if(state.diary.length > 2000) state.diary = state.diary.slice(-2000);
-      save(); closeModal(); renderDiaryPage();
+      save('diary'); closeModal(); renderDiaryPage();
       toast('日记已保存');
     };
   }
@@ -163,7 +163,7 @@ function diaryThumbUrl(url){
     };
     state.diary.push(entry);
     if(state.diary.length > 2000) state.diary = state.diary.slice(-2000);
-    save();
+    save('diary');
     if(typeof renderDiaryPage === 'function') renderDiaryPage();
     return entry;
   }
@@ -213,7 +213,7 @@ function diaryThumbUrl(url){
       const ok = await confirmDanger('删除日记', '将删除《' + (entry.title || '烹饪日记') + '》，不会自动保留。', '删除');
       if(!ok) return;
       state.diary = state.diary.filter(x=>x.id !== entry.id);
-      save(); renderDiaryPage(); if(window.MenuWall && typeof MenuWall.renderAchievementWall === 'function') MenuWall.renderAchievementWall();
+      save('diary'); renderDiaryPage(); if(window.MenuWall && typeof MenuWall.renderAchievementWall === 'function') MenuWall.renderAchievementWall();
       toast('已删除日记');
     });
     box.querySelectorAll('[data-diary-open]').forEach(img=>img.onclick=()=>{
