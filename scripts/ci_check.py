@@ -84,6 +84,8 @@ def check_java():
 def check_versions():
     man = open(os.path.join(ROOT, 'android', 'app', 'AndroidManifest.xml'), encoding='utf-8').read()
     idx = open(os.path.join(ASSETS, 'index.html'), encoding='utf-8').read()
+    core_path = os.path.join(ASSETS, 'js', 'app-core.js')
+    src_all = idx + ('\n' + open(core_path, encoding='utf-8').read() if os.path.exists(core_path) else '')
     bld = open(os.path.join(ROOT, 'android', 'build.ps1'), encoding='utf-8-sig').read()
     chg = open(os.path.join(ROOT, 'CHANGELOG.md'), encoding='utf-8-sig').read()
     m_ver = re.search(r'android:versionName="([^"]+)"', man)
@@ -97,9 +99,9 @@ def check_versions():
         problems.append('build.ps1 version-name != ' + ver)
     if f'--version-code {code}' not in bld and '--version-code $verCode' not in bld:
         problems.append('build.ps1 version-code != ' + code)
-    if f"const APP_VERSION_FALLBACK = '{ver}'" not in idx:
+    if f"const APP_VERSION_FALLBACK = '{ver}'" not in src_all:
         problems.append('APP_VERSION_FALLBACK != ' + ver)
-    if f"version:'{ver}'" not in idx:
+    if f"version:'{ver}'" not in src_all:
         problems.append('APP_CHANGELOG missing ' + ver)
     for script_name in ('platform-bridge.js', 'media-service.js', 'diary-module.js', 'wall-module.js', 'menu-modules.js', 'menu-v3114.js', 'api-center.js', 'kitchen-v4.js', 'focus-v4.js', 'ocr-import.js'):
         if f'{script_name}?v={ver}' not in idx:
@@ -142,8 +144,8 @@ def check_desktop():
     else:
         try:
             pkg = json.load(open(pkg_path, encoding='utf-8'))
-            if pkg.get('version') != '3.138.0':
-                problems.append('desktop version != 3.138.0')
+            if pkg.get('version') != '3.139.0':
+                problems.append('desktop version != 3.139.0')
             bld = pkg.get('build') or {}
             if bld.get('appId') != 'com.dsh.menu.desktop':
                 problems.append('appId mismatch')
@@ -178,9 +180,11 @@ def check_desktop():
             problems.append('preload migration missing ' + need)
     index_path = os.path.join(ASSETS, 'index.html')
     index_src = open(index_path, encoding='utf-8').read() if os.path.exists(index_path) else ''
+    core_path = os.path.join(ASSETS, 'js', 'app-core.js')
+    if os.path.exists(core_path): index_src += '\n' + open(core_path, encoding='utf-8').read()
     if 'id="migrationCard"' not in index_src or 'MENU_MIGRATION_ARCHIVE' not in index_src:
         problems.append('frontend migration UI/format missing')
-    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.138.0')
+    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.139.0')
 
 
 def check_test_pipeline():
@@ -223,6 +227,8 @@ def check_governance():
 
 def check_ui_guards():
     index = open(os.path.join(ASSETS, 'index.html'), encoding='utf-8').read()
+    core_path = os.path.join(ASSETS, 'js', 'app-core.js')
+    if os.path.exists(core_path): index += '\n' + open(core_path, encoding='utf-8').read()
     css_path = os.path.join(ASSETS, 'css', 'app.css')
     if os.path.exists(css_path):
         index += '\n' + open(css_path, encoding='utf-8').read()

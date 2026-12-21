@@ -390,3 +390,9 @@ docs/{ARCHITECTURE,API-CONTRACTS,DATABASE-SCHEMA,DEVELOPMENT-RULES,REGRESSION-CH
 
 
 
+
+## v3.139 结构更新
+- 首页主逻辑拆分为 `android/app/assets/js/app-core.js`，`index.html` 保留页面骨架与模块加载顺序。
+- Android 数据模型与断点校验拆入 `MigrationModels.java`；`MainActivity.java` 保持 6400 行预算内。
+- IndexedDB 镜像升级到 v2（kv + chunks 预留），写入 schemaVersion 与校验和；同步冲突协议统一用于局域网与 WebDAV。
+- 桌面本地服务器提供 `?thumb=1` 360px JPEG 缩略图缓存。

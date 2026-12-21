@@ -4631,10 +4631,6 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    private static class DownloadProbe {
-        boolean range;
-        long size;
-    }
 
     private DownloadProbe probeDownload(String url) {
         DownloadProbe probe = new DownloadProbe();
@@ -5065,21 +5061,6 @@ public class MainActivity extends Activity {
     private static final long MIGRATION_MAX_TOTAL = 120L * 1024L * 1024L * 1024L;
     private static final long MIGRATION_MAX_FILE = 100L * 1024L * 1024L * 1024L;
 
-    private static class MigrationTreeFile {
-        String docId;
-        String rel;
-        long size;
-    }
-
-    private static class MigrationTask {
-        String zipPath;
-        String displayPath;
-        long size;
-        File file;
-        Uri docUri;
-        JSONObject folderObj;
-        int counterIndex; // 0 应用媒体 / 1 默认备忘录 / 2 自定义文件夹
-    }
 
     private long migrationScanLastNotify = 0;
     private void notifyMigrationScanProgress(String label) {
@@ -5090,21 +5071,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private static class MigrationSession {
-        String token;
-        MigrationZip.RandomSource source;
-        ParcelFileDescriptor pfd;
-        ParcelFileDescriptor dupPfd;
-        FileInputStream fis;
-        File tempFile;
-        Map<String, MigrationZip.EntryInfo> entries;
-        Map<String, Long> listedSize;
-        Map<String, String> listedSha;
-        long totalBytes;
-        JSONObject manifest;
-        String backupStr;
-        long createdAt;
-    }
 
     private String migrationErrorJson(boolean cancelled, String error) {
         try {
@@ -5814,6 +5780,12 @@ public class MainActivity extends Activity {
                 if (!byName.containsKey(rel)) throw new IOException("迁移包缺少清单文件：" + rel);
             }
 
+            // v3.139 迁移磁盘预检：提交前先确认目标盘可容纳全部文件 + 64MB 工作余量，避免校验/恢复一半才失败
+            long usableTarget = mediaDir != null ? mediaDir.getUsableSpace() : 0;
+            long precheckNeed = listedTotal + 64L * 1024L * 1024L;
+            if (usableTarget > 0 && usableTarget < precheckNeed) {
+                throw new IOException("目标存储空间不足：迁移需要约 " + formatBytes(precheckNeed) + "，当前可用 " + formatBytes(usableTarget));
+            }
             // 逐条流式校验（不把任何文件解到临时目录，100GB 也不会多占一份空间）
             final long[] processed = new long[]{0};
             final long[] lastNotify = new long[]{0};
@@ -5857,6 +5829,7 @@ public class MainActivity extends Activity {
             out.put("ok", true);
             out.put("token", token);
             out.put("manifest", msum);
+            out.put("totalBytes", listedTotal);
             notifyJsOnUi("onMigrationArchivePicked", out.toString(), backupStr);
         } catch (Throwable e) {
             try { if (source != null) source.close(); } catch (Throwable ignored) { }
@@ -5891,6 +5864,10 @@ public class MainActivity extends Activity {
             long usable = parent.getUsableSpace();
             long need = expected + 32L * 1024L * 1024L;
             if (usable > 0 && usable < need) throw new IOException("存储空间不足：需要 " + formatBytes(need) + "，可用 " + formatBytes(usable));
+        }
+        if (MigrationResume.matches(dest, expected, expectedSha)) {
+            progress.onBytes(expected);
+            return;
         }
         File tmp = new File(parent, ".menu-migrating-" + sess.token.substring(0, Math.min(8, sess.token.length())) + "-" + UUID.randomUUID().toString().substring(0, 6) + ".part");
         try {

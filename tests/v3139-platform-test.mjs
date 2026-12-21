@@ -1,0 +1,24 @@
+// v3.139 静态契约：主脚本拆分 / 桌面缩略图 / 迁移预检与断点 / 冲突协议 / KVM 门禁。
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = p => fs.readFileSync(path.join(root, p), 'utf8');
+const idx = read('android/app/assets/index.html');
+const core = read('android/app/assets/js/app-core.js');
+const dmain = read('desktop/main.js');
+const ma = read('android/app/src/com/dsh/menu/MainActivity.java');
+const models = read('android/app/src/com/dsh/menu/MigrationModels.java');
+const modules = read('android/app/assets/js/menu-modules.js');
+const ci = read('.github/workflows/ci.yml');
+const checks = [];
+const ok = (n, p) => { checks.push({ n, p: !!p }); console.log((p ? 'PASS ' : 'FAIL ') + n); };
+ok('index.html loads external app-core and stays under 3200 lines', /<script src="\/js\/app-core\.js\?v=3\.139"><\/script>/.test(idx) && idx.split(/\r?\n/).length < 3200);
+ok('app-core carries core logic with schema v4 and IDB v2 checksum', core.split(/\r?\n/).length > 10000 && /DATA_VERSION = 4/.test(core) && /IDB_VERSION = 2/.test(core) && /function idbChecksum/.test(core) && /checksum:idbChecksum\(data\)/.test(core));
+ok('sync conflict protocol records both local and remote snapshots', /pushSyncConflict\(/.test(modules) && /kept === 'remote'/.test(modules) && /kept:'local'/.test(modules) && /local-tie/.test(modules) && /added \+= mergeArrayBySync\(k, remote\[k\]\)/.test(modules));
+ok('desktop server generates ?thumb=1 JPEG cache', /function ensureDesktopThumb/.test(dmain) && /u\.searchParams\.get\('thumb'\) === '1'/.test(dmain) && /toJPEG\(72\)/.test(dmain) && /\.thumbs/.test(dmain));
+ok('Android models split out and migration precheck/resume present', !/private static class DownloadProbe/.test(ma) && /class MigrationResume/.test(models) && /MigrationResume\.matches\(dest, expected, expectedSha\)/.test(ma) && /迁移磁盘预检/.test(ma) && /totalBytes/.test(ma));
+ok('CI enables KVM udev rule before emulator', ci.includes('Enable KVM for emulator') && ci.includes('99-kvm4all.rules') && ci.indexOf('Enable KVM for emulator') < ci.indexOf('android-emulator-runner'));
+const failed = checks.filter(c => !c.p);
+console.log(JSON.stringify({ suite: 'v3139-platform-test.mjs', total: checks.length, passed: checks.length - failed.length, failed }, null, 2));
+process.exit(failed.length ? 1 : 0);

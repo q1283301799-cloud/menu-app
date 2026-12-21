@@ -14,6 +14,8 @@ const diarySrc = read('android/app/assets/js/diary-module.js');
 const wallSrc = read('android/app/assets/js/wall-module.js');
 const modulesSrc = read('android/app/assets/js/menu-modules.js');
 const indexSrc = read('android/app/assets/index.html');
+const coreSrc = read('android/app/assets/js/app-core.js');
+const inlineSrc = indexSrc + '\n' + coreSrc;
 const ciSrc = read('scripts/ci_check.py');
 
 const checks = [];
@@ -27,12 +29,12 @@ ok('v3.135 index.html loads platform-bridge in head and media -> diary -> wall -
   (() => {
     const headEnd = indexSrc.indexOf('</head>');
     const head = indexSrc.slice(0, headEnd);
-    const pPos = indexSrc.indexOf('/js/platform-bridge.js?v=3.138');
-    const mPos = indexSrc.indexOf('/js/media-service.js?v=3.138');
-    const dPos = indexSrc.indexOf('/js/diary-module.js?v=3.138');
-    const wPos = indexSrc.indexOf('/js/wall-module.js?v=3.138');
-    const mmPos = indexSrc.indexOf('/js/menu-modules.js?v=3.138');
-    return head.includes('/js/platform-bridge.js?v=3.138') && pPos >= 0 && pPos < mPos && mPos < dPos && dPos < wPos && wPos < mmPos;
+    const pPos = indexSrc.indexOf('/js/platform-bridge.js?v=3.139');
+    const mPos = indexSrc.indexOf('/js/media-service.js?v=3.139');
+    const dPos = indexSrc.indexOf('/js/diary-module.js?v=3.139');
+    const wPos = indexSrc.indexOf('/js/wall-module.js?v=3.139');
+    const mmPos = indexSrc.indexOf('/js/menu-modules.js?v=3.139');
+    return head.includes('/js/platform-bridge.js?v=3.139') && pPos >= 0 && pPos < mPos && mPos < dPos && dPos < wPos && wPos < mmPos;
   })());
 ok('v3.135 menu-modules.js no longer owns diary/wall functions or picker dispatcher',
   !/function renderDiaryPage\b|function openDiaryEditor\b|function createDiaryDraft\b|function renderAchievementWall\b|function collectAchievementItems\b|function beginNativeImagePick\b|window\.onNativeImagePickDone\s*=/.test(modulesSrc) &&
@@ -48,14 +50,14 @@ ok('v3.135 split modules contain no direct media/saveFileEx/pickFolder AndroidBr
   !(diarySrc + wallSrc + modulesSrc).match(/AndroidBridge\.(pickImage|pickWallImages|saveWallPhoto|saveDiaryPhoto|saveFileEx|pickFolder|deleteImage)\b/));
 ok('v3.135 index.html inline media/file bridge calls migrated to PlatformBridge',
   (() => {
-    const codeSrc = indexSrc.split('const APP_CHANGELOG')[0];
+    const codeSrc = coreSrc.split('const APP_CHANGELOG')[0];
     return !/AndroidBridge\.(saveFileEx|pickFolder|deleteImage|pickImage)\b/.test(codeSrc) &&
       !/AndroidBridge\s*&&\s*AndroidBridge\.(saveFileEx|pickFolder|deleteImage|pickImage)/.test(codeSrc) &&
       codeSrc.includes('PlatformBridge.canSaveFileEx()') && codeSrc.includes('PlatformBridge.saveFileEx(') &&
       codeSrc.includes('PlatformBridge.canPickFolder()') && codeSrc.includes('PlatformBridge.pickFolder(') &&
       codeSrc.includes('PlatformBridge.canDeleteImage()') && codeSrc.includes('PlatformBridge.deleteImage(') &&
       codeSrc.includes("PlatformBridge.hasMethod('pickImage')") && codeSrc.includes('PlatformBridge.pickImage()') &&
-      indexSrc.includes('window.onNativeImagePicked = function');
+      inlineSrc.includes('window.onNativeImagePicked = function');
   })());
 ok('v3.135 PlatformBridge adds media capability helpers',
   ['canDeleteImage', 'canPickFolder'].every(k => bridgeSrc.includes(k + ': ' + k)) && bridgeSrc.includes("const VERSION = '3.135'"));

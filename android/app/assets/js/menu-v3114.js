@@ -296,6 +296,7 @@
           <button class="mini" id="remPerm" type="button">开启通知权限</button>
           <button class="mini" id="remTest" type="button">测试通知</button>
         </div>
+        <p class="hint" style="margin:0 0 8px">通知权限只用于到点提醒、计时器结束和后台计时，不用于推送广告；拒绝后仍可手动查看提醒，可随时在系统设置中开启。</p>
         <div class="v3114-row">
           <input type="text" id="remTitle" placeholder="提醒内容，如 解冻排骨 / 吃药 / 发面" maxlength="80" style="flex:1;min-width:160px">
         </div>

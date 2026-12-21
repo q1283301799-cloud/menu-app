@@ -1,5 +1,20 @@
 # 更新记录
 
+## v3.139 — 2026-12-21
+
+### 架构拆分与性能
+- **拆分首页主脚本**：`index.html` 内的 1.24 万行核心逻辑迁移为 `android/app/assets/js/app-core.js`，首页从 15,070 行降到 2,612 行；沿用经典脚本加载顺序，函数/全局事件绑定与离线运行方式不变。
+- **拆分 Android 主类辅助模型**：`DownloadProbe`、`MigrationTreeFile`、`MigrationTask`、`MigrationSession` 及断点校验器移入 `MigrationModels.java`，`MainActivity.java` 降到 6,400 行预算内。
+- **桌面缩略图统一**：Electron 本地服务器支持 `/media/**?thumb=1`，按与 Android 相同的 360px JPEG/72 质量与 `.thumbs` 缓存规则提供缩略图，点开仍加载原图。
+
+### 数据安全与同步
+- **IndexedDB 镜像 v2**：保留 v1 数据并自动升级，新增 `chunks` 预留分区；影子记录写入 `schemaVersion` 与校验和，恢复前验证内容完整性；数据 schema 升到 v4（显式 `schemaVersion`）。
+- **同步冲突协议**：局域网与 WebDAV 合并共用统一规则：按 `syncAt` 新者胜出；不同设备双方都修改（含时间戳相同）时保留 `local` / `remote` 两份快照为冲突副本，本机较新也记录远端，不再静默忽略。
+- **迁移磁盘预检与断点幂等**：Android 导入迁移包时先检查目标盘总空间（清单总大小 + 64MB 余量）；恢复时目标文件若已存在且 SHA-256 匹配则跳过，重复导入/中断后重试不会重复写入或损坏。
+
+### 体验与门禁
+- **权限提醒文案**：系统提醒卡片明确说明通知权限只用于到点提醒、计时器结束和后台计时，不用于广告，拒绝后仍可手动查看。
+- **CI 模拟器门禁修复**：GitHub Actions 增加 KVM udev 规则步骤（`/dev/kvm` 0666），解决 ubuntu-22.04 runner 上用户不在 kvm 组导致 x86_64 模拟器无法启动的问题。
 ## v3.138 — 2026-12-21
 
 ### 安全、隐私与平台门禁

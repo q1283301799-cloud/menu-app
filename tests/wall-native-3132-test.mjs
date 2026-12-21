@@ -7,7 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const java = fs.readFileSync(path.join(root, 'android/app/src/com/dsh/menu/MainActivity.java'), 'utf8');
 const js = ['wall-module.js', 'diary-module.js', 'media-service.js', 'menu-modules.js'].map(f => fs.readFileSync(path.join(root, 'android/app/assets/js', f), 'utf8')).join('\n');
-const html = fs.readFileSync(path.join(root, 'android/app/assets/index.html'), 'utf8');
+const html = fs.readFileSync(path.join(root, 'android/app/assets/index.html'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'android/app/assets/js/app-core.js'), 'utf8');
 const checks = [];
 const add = (name, cond, detail = '') => { checks.push({ name, pass: !!cond, detail }); console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${cond ? '' : ' | ' + detail}`); };
 const has = (text, needle) => text.includes(needle);

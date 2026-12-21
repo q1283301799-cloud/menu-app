@@ -33,6 +33,9 @@ jobs:
       - name: Source checks (JS / Java / version / assets)
         run: python3 scripts/ci_check.py
 
+      - name: v3.139 platform static contract
+        run: node tests/v3139-platform-test.mjs
+
       - name: Desktop migration native ZIP tests (Node + Java + Python)
         run: node tests/desktop-migration-native-test.mjs
 
@@ -96,6 +99,12 @@ jobs:
           LATEST_BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           "$LATEST_BT/zipalign" -c -P 16 4 android/ci-debug.apk
 
+      - name: Enable KVM for emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
       - name: Emulator install + WebView origin/module smoke
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -108,4 +117,4 @@ jobs:
           disable-animations: true
           script: |
             adb install -r android/ci-debug.apk
-            node tests/android-emulator-smoke.mjs --expect-version 3.138
+            node tests/android-emulator-smoke.mjs --expect-version 3.139

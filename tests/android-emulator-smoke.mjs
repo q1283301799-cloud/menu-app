@@ -1,4 +1,4 @@
-// v3.138 CI emulator gate: installs/launches APK, attaches to WebView via CDP and verifies
+// v3.139 CI emulator gate: installs/launches APK, attaches to WebView via CDP and verifies
 // that the fixed-origin local server, all JS modules, CSS and CSP are actually present.
 import { execFileSync } from 'node:child_process';
 
@@ -101,7 +101,7 @@ async function main() {
         const { target, data } = await probeOnce();
         last = data; lastError = '';
         if (i < 3 || i % 10 === 0) console.log('probe', target.url, JSON.stringify(data));
-        const modsOk = ['PlatformBridge', 'MenuMedia', 'MenuDiary', 'MenuWall'].every(k => data.mods[k] === 'object');
+        const modsOk = ['PlatformBridge', 'MenuMedia', 'MenuDiary', 'MenuWall', 'KitchenV4'].every(k => data.mods[k] === 'object');
         if (modsOk && (!expectVersion || data.ver === expectVersion || data.ver.startsWith(expectVersion + ' ')) && data.cssStatus === 200) break;
       } catch (e) {
         lastError = String(e && e.message || e);

@@ -12,8 +12,8 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { spawnSync } = require('child_process');
 
-const APP_VERSION = '3.138';
-const VERSION_CODE = '155';
+const APP_VERSION = '3.139';
+const VERSION_CODE = '156';
 const APP_ID = 'com.dsh.menu.desktop';
 
 let localOrigin = '';
@@ -176,6 +176,33 @@ const MIME_TYPES = {
 };
 function mimeFor(file) { return MIME_TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream'; }
 
+function ensureDesktopThumb(src) {
+  try {
+    const ext = path.extname(src).toLowerCase();
+    if (ext !== '.jpg' && ext !== '.jpeg' && ext !== '.png' && ext !== '.webp' && ext !== '.bmp') return '';
+    const st = fs.statSync(src);
+    if (!st.isFile() || st.size <= 48 * 1024) return '';
+    const dir = path.join(mediaRoot(), '.thumbs');
+    if (!fs.existsSync(dir) && !fs.mkdirSync(dir, { recursive: true })) return '';
+    const key = path.basename(src) + '|' + st.size + '|' + st.mtimeMs;
+    const dest = path.join(dir, crypto.createHash('sha256').update(key).digest('hex').slice(0, 24) + '.jpg');
+    if (fs.existsSync(dest) && fs.statSync(dest).size > 0) return dest;
+    const img = nativeImage.createFromPath(src);
+    if (!img || img.isEmpty()) return '';
+    const sz = img.getSize();
+    const maxDim = Math.max(sz.width || 0, sz.height || 0);
+    if (maxDim <= 480) return '';
+    const scale = maxDim > 360 ? 360 / maxDim : 1;
+    const out = maxDim > 360 ? img.resize({ width: Math.max(1, Math.round(sz.width * scale)), height: Math.max(1, Math.round(sz.height * scale)), quality: 'good' }) : img;
+    const jpg = out.toJPEG(72);
+    if (!jpg || !jpg.length) return '';
+    const part = dest + '.part';
+    fs.writeFileSync(part, jpg);
+    try { fs.renameSync(part, dest); } catch (_) { try { fs.unlinkSync(part); } catch (_) { } return fs.existsSync(dest) ? dest : ''; }
+    return dest;
+  } catch (_) { return ''; }
+}
+
 function serveFile(file, req, res, cacheable) {
   let stat;
   try { stat = fs.statSync(file); } catch (_) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Not found'); return; }
@@ -222,6 +249,10 @@ function createLocalServer() {
       if (pathname.startsWith('/media/')) {
         const file = safeResolve(mediaRoot(), pathname.slice('/media/'.length));
         if (!file) { res.writeHead(403); res.end('Forbidden'); return; }
+        if (u.searchParams.get('thumb') === '1') {
+          const thumb = ensureDesktopThumb(file);
+          if (thumb) { serveFile(thumb, req, res, true); return; }
+        }
         serveFile(file, req, res, false);
         return;
       }
@@ -560,7 +591,7 @@ function localeState() {
 function notifyJs(name, args) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   try {
-    // v3.138 contextIsolation+sandbox 后 preload 与页面隔离，回调必须在页面主世界执行
+    // v3.139 contextIsolation+sandbox 后 preload 与页面隔离，回调必须在页面主世界执行
     const payload = JSON.stringify({ n: String(name || ''), a: Array.isArray(args) ? args : [] });
     mainWindow.webContents.executeJavaScript(
       `(function(){var p=${payload};try{if(typeof window[p.n]==='function')window[p.n].apply(window,p.a);}catch(e){console.error('native callback failed',e);}})();`,
