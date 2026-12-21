@@ -1,4 +1,4 @@
-// v3.140 CI emulator gate: installs/launches APK, attaches to WebView via CDP and verifies
+// v3.141 CI emulator gate: installs/launches APK, attaches to WebView via CDP and verifies
 // that the fixed-origin local server, all JS modules, CSS and CSP are actually present.
 import { execFileSync } from 'node:child_process';
 

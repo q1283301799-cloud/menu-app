@@ -1,4 +1,4 @@
-// v3.140 夜间赶尸系统回归（真实浏览器页面内调用测试钩子，不依赖模拟器/真机）
+// v3.141 夜间赶尸系统回归（真实浏览器页面内调用测试钩子，不依赖模拟器/真机）
 const port = Number(process.argv[2] || 9550);
 const base = process.argv[3] || 'http://127.0.0.1:18766';
 const sleep = ms => new Promise(r => setTimeout(r, ms));

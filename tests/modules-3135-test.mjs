@@ -29,12 +29,12 @@ ok('v3.135 index.html loads platform-bridge in head and media -> diary -> wall -
   (() => {
     const headEnd = indexSrc.indexOf('</head>');
     const head = indexSrc.slice(0, headEnd);
-    const pPos = indexSrc.indexOf('/js/platform-bridge.js?v=3.140');
-    const mPos = indexSrc.indexOf('/js/media-service.js?v=3.140');
-    const dPos = indexSrc.indexOf('/js/diary-module.js?v=3.140');
-    const wPos = indexSrc.indexOf('/js/wall-module.js?v=3.140');
-    const mmPos = indexSrc.indexOf('/js/menu-modules.js?v=3.140');
-    return head.includes('/js/platform-bridge.js?v=3.140') && pPos >= 0 && pPos < mPos && mPos < dPos && dPos < wPos && wPos < mmPos;
+    const pPos = indexSrc.indexOf('/js/platform-bridge.js?v=3.141');
+    const mPos = indexSrc.indexOf('/js/media-service.js?v=3.141');
+    const dPos = indexSrc.indexOf('/js/diary-module.js?v=3.141');
+    const wPos = indexSrc.indexOf('/js/wall-module.js?v=3.141');
+    const mmPos = indexSrc.indexOf('/js/menu-modules.js?v=3.141');
+    return head.includes('/js/platform-bridge.js?v=3.141') && pPos >= 0 && pPos < mPos && mPos < dPos && dPos < wPos && wPos < mmPos;
   })());
 ok('v3.135 menu-modules.js no longer owns diary/wall functions or picker dispatcher',
   !/function renderDiaryPage\b|function openDiaryEditor\b|function createDiaryDraft\b|function renderAchievementWall\b|function collectAchievementItems\b|function beginNativeImagePick\b|window\.onNativeImagePickDone\s*=/.test(modulesSrc) &&

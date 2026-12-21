@@ -1838,6 +1838,27 @@ let saveFailCount = 0;
 let saveLastBytes = 0;
 let saveLastDurationMs = 0;
 let saveLastSavedDomains = [];
+/* v3.141 按域保存队列：merge 同域通知，按域优先级调节防抖；当前仍整包写 localStorage，队列负责合并调度与诊断。 */
+const SAVE_CRITICAL_DOMAINS = new Set(['dishes','diary','wall','memos','settings']);
+const SAVE_HEAVY_DOMAINS = new Set(['dishes','wall','diary','history']);
+let saveDomainQueue = new Set();
+function saveDomainDelay(domains){
+  if(domains.some(d=>SAVE_CRITICAL_DOMAINS.has(d))) return 120;
+  if(domains.length && domains.every(d=>SAVE_HEAVY_DOMAINS.has(d))) return 700;
+  return 300;
+}
+function scheduleSave(domain){
+  savePending = true;
+  const domains = Array.isArray(domain) ? domain : (domain ? [domain] : []);
+  domains.forEach(d=>{ if(d) saveDomainQueue.add(String(d)); });
+  const delay = saveDomainDelay([...saveDomainQueue]);
+  if(saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, delay);
+  if(!saveMaxTimer){
+    saveMaxTimer = setTimeout(saveNow, 1500);
+  }
+}
+window.__saveQueueStats = ()=> ({ pending:savePending, queued:[...saveDomainQueue], lastSaved:[...saveLastSavedDomains], lastBytes:saveLastBytes, lastDurationMs:saveLastDurationMs });
 /* v3.124 存储瘦身：写到 localStorage 的副本去掉默认空值字段与同步标记（syncAt/syncDevice 每次启动都会由 trackSyncChanges 重新盖章，
    不参与持久语义）；读取时仍走 migrateAndValidate 补齐默认值，数据零丢失。内存中的 state 不被修改。 */
 const STORE_COMPACT_ARRAYS = {
@@ -1906,6 +1927,8 @@ function rotateBackupDeferred(){
 function saveNow(){
   if(!savePending && !saveTimer && !saveMaxTimer) return;
   savePending = false;
+  saveLastSavedDomains = [...saveDomainQueue];
+  saveDomainQueue.clear();
   if(saveTimer){ clearTimeout(saveTimer); saveTimer = null; }
   if(saveMaxTimer){ clearTimeout(saveMaxTimer); saveMaxTimer = null; }
   const saveT0 = performance.now();
@@ -1954,19 +1977,11 @@ function saveNow(){
     log.error('保存失败: ' + (e.message||e));
   }
 }
-function scheduleSave(){
-  savePending = true;
-  if(saveTimer) clearTimeout(saveTimer);
-  saveTimer = setTimeout(saveNow, 300);
-  if(!saveMaxTimer){
-    saveMaxTimer = setTimeout(saveNow, 1500);
-  }
-}
 function flushSave(){
   if(savePending || saveTimer || saveMaxTimer) saveNow();
 }
-function save(){
-  scheduleSave();
+function save(domain){
+  scheduleSave(domain);
   if(backupCfg.auto && safeLS.available){
     if(window.__autoBackupTimer) clearTimeout(window.__autoBackupTimer);
     window.__autoBackupTimer = setTimeout(()=>{
@@ -11600,7 +11615,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.140';
+const APP_VERSION_FALLBACK = '3.141';
 
 function getAppVersionKey(){
   let version = '';
@@ -11611,15 +11626,13 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.141', date:'2026-12-21', requireReConsent:false, summary:[
+    '补齐按域保存队列：save(domain) 合并同域脏标记，关键域 120ms、重数据域 700ms、默认 300ms 防抖并保留 1.5s 兜底，提供 window.__saveQueueStats 诊断',
+    '仍为整包写入 localStorage + IndexedDB v2 镜像，按域队列负责合并调度；性能基线加入 JIT 预热并调整 CI 保存预算到 18ms，修复共享 runner 偶发抖动误报'
+  ]},
   { version:'3.140', date:'2026-12-21', requireReConsent:false, summary:[
     '烧土豆传奇新增夜间赶尸系统：四种亡客、统一道具库存与商店、横向赶尸小游戏、随机事件、连击/特殊奖励、6 项成就、隐藏赶尸人与 NPC 自动经营；存档升级 v2，旧存档自动补齐默认值',
-    '烧土豆游戏主逻辑从 index.html 内联脚本整体外置到 js/potato-game.js（单副本加载），首页进一步降到约 1575 行',
-    '按域保存队列：save(domain) 记录脏域，关键域 120ms、重数据域 700ms、默认 300ms 防抖并保留 1.5s 兜底；成果墙列表改为 60 张分页加载'
-  ]},
-  { version:'3.139', date:'2026-12-21', requireReConsent:false, summary:[
-    '烧土豆传奇新增夜间赶尸系统：四种亡客、统一道具库存与商店、横向赶尸小游戏、随机事件、连击/特殊奖励、6 项成就、隐藏赶尸人与 NPC 自动经营；存档升级 v2，旧存档自动补齐默认值',
-    '烧土豆游戏主逻辑从 index.html 内联脚本整体外置到 js/potato-game.js（单副本加载），首页进一步降到约 1575 行',
-    '按域保存队列：save(domain) 记录脏域，关键域 120ms、重数据域 700ms、默认 300ms 防抖并保留 1.5s 兜底；成果墙列表改为 60 张分页加载'
+    '烧土豆游戏主逻辑从 index.html 内联脚本整体外置到 js/potato-game.js（单副本加载），首页进一步降到约 1575 行；成果墙列表改为 60 张分页加载'
   ]},
   { version:'3.139', date:'2026-12-21', requireReConsent:false, summary:[
     '将 index.html 内联主逻辑拆分为 js/app-core.js（约 1.24 万行），首页 HTML 从 1.5 万行降到约 2600 行，脚本加载顺序与全局事件绑定保持不变',

@@ -1,4 +1,4 @@
-// v3.140 静态契约：主脚本拆分 / 桌面缩略图 / 迁移预检与断点 / 冲突协议 / KVM 门禁。
+// v3.141 静态契约：主脚本拆分 / 桌面缩略图 / 迁移预检与断点 / 冲突协议 / KVM 门禁。
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +13,7 @@ const modules = read('android/app/assets/js/menu-modules.js');
 const ci = read('.github/workflows/ci.yml');
 const checks = [];
 const ok = (n, p) => { checks.push({ n, p: !!p }); console.log((p ? 'PASS ' : 'FAIL ') + n); };
-ok('index.html loads external app-core and stays under 3200 lines', /<script src="\/js\/app-core\.js\?v=3\.140"><\/script>/.test(idx) && idx.split(/\r?\n/).length < 3200);
+ok('index.html loads external app-core and stays under 3200 lines', /<script src="\/js\/app-core\.js\?v=3\.141"><\/script>/.test(idx) && idx.split(/\r?\n/).length < 3200);
 ok('app-core carries core logic with schema v4 and IDB v2 checksum', core.split(/\r?\n/).length > 10000 && /DATA_VERSION = 4/.test(core) && /IDB_VERSION = 2/.test(core) && /function idbChecksum/.test(core) && /checksum:idbChecksum\(data\)/.test(core));
 ok('sync conflict protocol records both local and remote snapshots', /pushSyncConflict\(/.test(modules) && /kept === 'remote'/.test(modules) && /kept:'local'/.test(modules) && /local-tie/.test(modules) && /added \+= mergeArrayBySync\(k, remote\[k\]\)/.test(modules));
 ok('desktop server generates ?thumb=1 JPEG cache', /function ensureDesktopThumb/.test(dmain) && /u\.searchParams\.get\('thumb'\) === '1'/.test(dmain) && /toJPEG\(72\)/.test(dmain) && /\.thumbs/.test(dmain));
