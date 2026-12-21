@@ -251,7 +251,7 @@
 
 ---
 
-# v3.137 当前结构、模块边界与治理进度
+# v3.138 当前结构、模块边界与治理进度
 
 > 本节记录实际现状与渐进改造边界；目标结构是方向，不是一次性搬迁指令。
 
@@ -312,7 +312,7 @@ window.AndroidBridge ── Android: MainActivity + 独立 Java 类
 
 **v3.136 运行时补充**：Android 覆盖安装升级后，WebView 可能复用旧 `index.html`，导致拆出的 `diary-module.js` / `wall-module.js` 未加载、写日记添加照片和成果墙上传按钮点击无响应。`MainActivity` 现以 `/index.html?v=<versionName>&launch=<时间戳>` 加载入口，`LocalServer` 对 HTML/JS/CSS 禁止落盘缓存，`build.ps1` 统一刷新并校验全部前端脚本版本参数；媒体缓存策略不变。
 
-**v3.137 运行时补充**：Android 端所有外部 JS 模块 404 的真正根因是 Windows `aapt2` 生成的嵌套资源条目名使用反斜杠（`assets/js\xxx.js`），`AssetManager.open` 找不到文件。`build.ps1` 现在签名前把所有 APK 资源条目规范为正斜杠并保留 `resources.arsc` 未压缩存储，签名后逐项校验所有 assets 文件与条目名；`LocalServer` 保留从已安装 APK 的 `assets/` 直接读取的兜底。
+**v3.138 运行时补充**：Android 端所有外部 JS 模块 404 的真正根因是 Windows `aapt2` 生成的嵌套资源条目名使用反斜杠（`assets/js\xxx.js`），`AssetManager.open` 找不到文件。`build.ps1` 现在签名前把所有 APK 资源条目规范为正斜杠并保留 `resources.arsc` 未压缩存储，签名后逐项校验所有 assets 文件与条目名；`LocalServer` 保留从已安装 APK 的 `assets/` 直接读取的兜底。
 
 **核心原则**：业务模块通过公开接口交互，不读取/改写其他模块内部变量；同一个能力不得在多个模块各自实现一套。v3.135 已完成 Stage 3：`diary-module.js` / `wall-module.js` 从 `menu-modules.js` 拆出，共用选图调度迁入 `MediaService`，`index.html` 内联脚本的媒体/文件桥调用已迁到 `PlatformBridge`；`StorageService / BackupService / ErrorService` 与菜品编辑等剩余模块尚未拆分，迁移清单见 `docs/CODE_AUDIT-v3.135.md` 与 `docs/API-CONTRACTS.md`；任何新代码优先复用现有服务并遵守边界，不得另起炉灶。
 

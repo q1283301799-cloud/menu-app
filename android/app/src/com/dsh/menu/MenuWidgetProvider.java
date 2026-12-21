@@ -49,6 +49,14 @@ public class MenuWidgetProvider extends AppWidgetProvider {
             line2 = clip(o.optString("line2", line2), 46);
             line3 = clip(o.optString("line3", line3), 46);
             line4 = clip(o.optString("line4", o.optString("badge", "")), 46);
+            if (line4.isEmpty()) {
+                int ex = o.optInt("expired", 0), soon = o.optInt("expiring", 0);
+                double left = o.optDouble("leftovers", 0);
+                if (ex > 0 || soon > 0 || left > 0) {
+                    line4 = clip((ex > 0 ? "过期 " + ex + " 样 · " : "") + (soon > 0 ? "临期 " + soon + " 样 · " : "") +
+                            "剩菜 " + (Math.round(left * 10) / 10) + " 份", 46);
+                }
+            }
         } catch (Throwable ignored) { }
         for (int id : ids) {
             int layout = context.getResources().getIdentifier("widget_menu", "layout", context.getPackageName());

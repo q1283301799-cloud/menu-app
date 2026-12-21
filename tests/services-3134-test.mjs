@@ -73,12 +73,12 @@ ok('v3.135 feature modules delegate to PlatformBridge and MenuMedia',
   featureSrc.includes('PlatformBridge.canPickWallImages()') && featureSrc.includes('PlatformBridge.pickWallImages();') && featureSrc.includes('window.MenuMedia.saveDiaryPhotoData(dataUrl)') && featureSrc.includes('window.MenuMedia.saveWallPhotoData(dataUrl)') && featureSrc.includes('window.mmDiaryPhoto = saveDiaryPhotoData;') && featureSrc.includes('window.mmWallPhoto = saveWallPhotoData;') && modulesSrc.includes('window.MenuDiary && MenuDiary.renderDiaryPage') && modulesSrc.includes('window.MenuWall && MenuWall.renderAchievementWall'));
 ok('v3.135 modules no longer redefine photo callbacks',
   !(modulesSrc + featureSrc).includes('window.onNativeWallPhoto =') && !(modulesSrc + featureSrc).includes('window.onNativeDiaryPhoto =') && !(modulesSrc + featureSrc).includes('diaryPhotoWaiter') && !(modulesSrc + featureSrc).includes('wallPhotoWaiter'));
-const pPos = indexSrc.indexOf('/js/platform-bridge.js?v=3.137');
-const mPos = indexSrc.indexOf('/js/media-service.js?v=3.137');
-const dPos = indexSrc.indexOf('/js/diary-module.js?v=3.137');
-const wPos = indexSrc.indexOf('/js/wall-module.js?v=3.137');
-const mmPos = indexSrc.indexOf('/js/menu-modules.js?v=3.137');
-ok('v3.135 index.html loads platform-bridge -> media-service -> diary -> wall -> menu-modules with v3.137 cache-buster', pPos > 0 && pPos < mPos && mPos < dPos && dPos < wPos && wPos < mmPos);
+const pPos = indexSrc.indexOf('/js/platform-bridge.js?v=3.138');
+const mPos = indexSrc.indexOf('/js/media-service.js?v=3.138');
+const dPos = indexSrc.indexOf('/js/diary-module.js?v=3.138');
+const wPos = indexSrc.indexOf('/js/wall-module.js?v=3.138');
+const mmPos = indexSrc.indexOf('/js/menu-modules.js?v=3.138');
+ok('v3.135 index.html loads platform-bridge -> media-service -> diary -> wall -> menu-modules with v3.138 cache-buster', pPos > 0 && pPos < mPos && mPos < dPos && dPos < wPos && wPos < mmPos);
 ok('v3.134 ci_check validates all js modules and required script order',
   ciSrc.includes("glob.glob(os.path.join(ASSETS, 'js', '*.js'))") && ciSrc.includes("'platform-bridge.js', 'media-service.js', 'diary-module.js', 'wall-module.js', 'menu-modules.js'") && ciSrc.includes('script order must be platform-bridge -> media-service -> diary-module -> wall-module -> menu-modules'));
 

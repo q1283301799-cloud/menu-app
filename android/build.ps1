@@ -67,12 +67,14 @@ if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 New-Item -ItemType Directory -Path $out | Out-Null
 
 $ver = ([regex]::Match((Get-Content "$app\AndroidManifest.xml" -Raw), 'android:versionName="([^"]+)"')).Groups[1].Value
+$verCode = ([regex]::Match((Get-Content "$app\AndroidManifest.xml" -Raw), 'android:versionCode="([^"]+)"')).Groups[1].Value
 $idxPath = "$app\assets\index.html"
 $idxHtml = Get-Content $idxPath -Raw -Encoding UTF8
 $scriptVerEvaluator = [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $m.Groups[1].Value + '?v=' + $ver + '"' }
 $idxHtml = [regex]::Replace($idxHtml, '(<script src="/js/[^"?]+\.js)\?v=[0-9.]+"', $scriptVerEvaluator)
 $scriptRefs = @([regex]::Matches($idxHtml, '<script src="/js/([^"?]+)\?v=([^"]+)"'))
 $badScriptRefs = @($scriptRefs | Where-Object { $_.Groups[2].Value -ne $ver -or -not (Test-Path (Join-Path "$app\assets\js" $_.Groups[1].Value)) })
+if (-not (Test-Path "$app\assets\css\app.css")) { throw '缺失 css/app.css' }
 if ($scriptRefs.Count -lt 10 -or $badScriptRefs.Count -gt 0) {
     throw "前端脚本版本或文件校验失败：期望全部为 ?v=$ver，且 js 文件存在（匹配 $($scriptRefs.Count) 个，异常 $($badScriptRefs.Count) 个）"
 }
@@ -89,9 +91,9 @@ Step '2/8 aapt2 link'
     --manifest "$app\AndroidManifest.xml" `
     -A "$app\assets" `
     --min-sdk-version 24 `
-    --target-sdk-version 34 `
-    --version-code 154 `
-    --version-name 3.137 `
+    --target-sdk-version 35 `
+    --version-code $verCode `
+    --version-name $ver `
     "$out\res.zip"
 Check $LASTEXITCODE 'aapt2 link'
 
@@ -115,7 +117,7 @@ if (-not (Test-Path "$out\dex\classes.dex")) { throw 'classes.dex not produced' 
 
 Step '5/9 normalize asset paths + add dex + native libs to apk'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-# v3.137: Windows 上 aapt2 link -A 会把嵌套资源条目写成 assets/js\xxx.js（目录/文件间为反斜杠）。
+# v3.138: Windows 上 aapt2 link -A 会把嵌套资源条目写成 assets/js\xxx.js（目录/文件间为反斜杠）。
 # Python zipfile 会把它伪装成正常路径，但 Android AssetManager / Java ZipFile 按原始名查找会 404/FileNotFoundException，
 # 导致所有 /js/*.js 在真机/模拟器加载失败（日记、成果墙按钮无响应，字体等嵌套资源也失效）。
 # 这里先把 aapt2 输出的 unsigned.apk 重打包为统一正斜杠路径，再追加 dex 与 native 库。
@@ -174,7 +176,7 @@ try {
 }
 
 Step '6/8 zipalign'
-& "$bt\zipalign.exe" -f -p 4 "$out\unsigned.apk" "$out\aligned.apk"
+& "$bt\zipalign.exe" -f -P 16 4 "$out\unsigned.apk" "$out\aligned.apk"
 Check $LASTEXITCODE 'zipalign'
 
 Step '7/8 keystore'
@@ -226,7 +228,7 @@ function BuildAbiApk($abi, $otherAbi, $fileName) {
     } finally {
         $zip.Dispose()
     }
-    & "$bt\zipalign.exe" -f -p 4 $tmp "$out\abi-$abi-aligned.apk"
+    & "$bt\zipalign.exe" -f -P 16 4 $tmp "$out\abi-$abi-aligned.apk"
     Check $LASTEXITCODE 'zipalign abi'
     & "$bt\apksigner.bat" sign `
         --ks $ks --ks-pass "pass:$storePass" --key-pass "pass:$keyPass" `

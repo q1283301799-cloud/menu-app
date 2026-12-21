@@ -59,7 +59,7 @@ const apiSrc = fs.readFileSync(path.join(repoRoot, 'android/app/assets/js/api-ce
 const moduleSrc = fs.readFileSync(path.join(repoRoot, 'android/app/assets/js/menu-modules.js'), 'utf8');
 const featureSrc = ['diary-module.js', 'wall-module.js', 'media-service.js'].map(f => fs.readFileSync(path.join(repoRoot, 'android/app/assets/js', f), 'utf8')).join('\n');
 ok('v3.104 update download cleanup + 2MB cap + resume install', /pendingUpdateInstall/.test(javaSrc) && /onResume\(\)/.test(javaSrc) && /更新信息响应过大/.test(javaSrc) && /fos = null/.test(javaSrc) && /out\.delete\(\)/.test(javaSrc));
-ok('v3.104 LocalServer retry and plus-safe decoding', /for \(int attempt = 0; attempt < 5/.test(localServerSrc) && /path\.replace\("\+", "%2B"\)/.test(localServerSrc) && /端口被占用/.test(javaSrc));
+ok('v3.104 LocalServer retry and plus-safe decoding', /for \(int attempt = 0; attempt < 5/.test(localServerSrc) && /path\.replace\("\+", "%2B"\)/.test(localServerSrc) && /(端口被占用|固定端口 18765 被占用)/.test(javaSrc));
 ok('v3.104 remaining API gates and waiter queue', /apiEnabled\('webdav'\)/.test(indexSrc) && /apiEnabled\('p2p'\)/.test(indexSrc) && /apiEnabled\('lan'\)/.test(moduleSrc) && /externalWaiters\.get\(url\)\.push\(handler\)/.test(apiSrc) && /usedMode \|\| 'direct'/.test(indexSrc) && /已是最新 v/.test(indexSrc));
 ok('update flow enforces SHA-256 and signature verification', /asset\.digest/.test(indexSrc) && /SHA-256/.test(indexSrc) && /downloadUpdate\(url, asset\.name \|\| 'menu-update\.apk', expectedSha\)/.test(indexSrc) && /verifyUpdateApkSignature/.test(javaSrc) && /SHA-256 校验失败/.test(javaSrc));
 ok('API center + nutrition are wired', /id="settingsApiPane"/.test(indexSrc) && /api-center\.js/.test(indexSrc) && /id="nutritionCard"/.test(indexSrc) && /apiEnabled/.test(moduleSrc));
@@ -191,7 +191,8 @@ const wallNums = (String(wallRes).match(/\d+/g) || []).map(Number);
 ok('image wall status explains 60-item preview cap', /前 60 张/.test(String(wallRes)) && wallNums.length >= 3 && wallNums[0] > 60 && wallNums[0] === wallNums[wallNums.length-1], String(wallRes));
 
 // ---------- v3.106/v3.107: cook wall / full cloud backup / scheduler; v3.107 removes explore graph & tag tool ----------
-const css107 = indexSrc.includes('.mini.on{') && indexSrc.includes('.tag-pick{') && indexSrc.includes('.mini.danger{') && !indexSrc.includes('.tag-cell .tag-x{');
+const cssAll = indexSrc + '\n' + fs.readFileSync(path.join(repoRoot, 'android/app/assets/css/app.css'), 'utf8');
+const css107 = cssAll.includes('.mini.on{') && cssAll.includes('.tag-pick{') && cssAll.includes('.mini.danger{') && !cssAll.includes('.tag-cell .tag-x{');
 ok('v3.107 removed tag-tool-only CSS but kept shared control states', css107);
 ok('v3.107 removed recipe explorer and tag manager logic from module', !/renderGraphResult|exploreGraph|renderTagManager|tagHas\(|data-tag-toggle|graphDish|tagDish|graphEdges|tagGroups/.test(moduleSrc));
 ok('v3.107 removed recipe explorer and tag manager markup and sync fields', !/id="graphCard"|id="tagCard"|id="graphGroupsBox"|id="tagGroupsBox"|id="graphExplore"|id="tagAddGroup"|graphEdges|tagGroups/.test(indexSrc));

@@ -6,15 +6,15 @@
 - 菜品、菜单、图片、视频和设置默认保存在本机
 - 不接入广告 SDK、统计 SDK
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
-- 支持 Android 7.0+（API 24），目标 Android 14（API 34）
+- 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.137**（Android versionCode 154；Windows 桌面版 3.137.0）
+> 当前源码版本：**3.138**（Android versionCode 155；Windows 桌面版 3.138.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.137：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.138：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256）
 >
-> v3.137 修复：Android 写日记添加照片、菜品成果墙上传按钮点击无响应的真正根因是 Windows `aapt2` 打出的 APK 把嵌套资源名写成了反斜杠（`assets/js\xxx.js`），导致 WebView 中全部外部 JS 模块 404。`build.ps1` 现于签名前统一规范全部 APK 资源路径为正斜杠、保留 `resources.arsc` 未压缩存储，并在签名后逐项校验；模拟器已验证日记与成果墙均可拉起系统图片选择器，真机仍需覆盖安装验收。详见 [CHANGELOG.md](CHANGELOG.md)、`docs/API-CONTRACTS.md` 与 `docs/REGRESSION-CHECKLIST.md`。
+> v3.138 升级：权限/隐私文档与实际声明对齐并关闭系统云备份；Electron 启用隔离、沙箱与 CSP；固定本地端口失败不再静默切到 file origin；新增 CI Android 构建/16KB 对齐/模拟器门禁；Android targetSdk 35、系统 Photo Picker、`.thumbs` 缩略图缓存、统一原生计时器前台服务、系统分享导入、小组件汇总行；IndexedDB 异步镜像、样式外置；桌面端支持校验 SHA-256 后下载新版 EXE（便携版不自动覆盖），代码签名缺失时明确未签名。模拟器与无头回归不等同真机验收，详见 [CHANGELOG.md](CHANGELOG.md)、`docs/PRIVACY.md` 与 `desktop/SIGNING.md`。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.137；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.138；历史版本哈希见历史 Release 与 `release/README.md`。
 
 ## 截图
 
@@ -438,18 +438,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\android\build.ps1 `
 
 ## 数据与隐私
 
-- 数据默认保存在本机，不主动上传开发者服务器
-- 不接入广告/统计 SDK，不申请通讯录、定位、相机、麦克风权限
-- 仅申请 `INTERNET` 权限，用于 `127.0.0.1` 本地页面和视频服务
-- 备份/导出仅写入用户通过 SAF 选择的目录
-- 卸载或清除应用数据会删除本地数据，请自行备份
-- 系统级 Android Auto Backup 是否启用取决于设备和系统设置
+- 数据默认保存在本机，不主动上传开发者服务器；不接入广告/统计/崩溃上报 SDK
+- 不申请通讯录、相机、读取全部照片/视频/文件的存储权限；相册优先使用 Android 13+ 系统 Photo Picker，文件由 SAF 选择
+- 权限按功能最小化声明并仅在对应功能触发时请求：`INTERNET`（127.0.0.1 本地页面、局域网同步、用户主动触发的 WebDAV/更新检查）、`ACCESS_FINE_LOCATION`/`ACCESS_COARSE_LOCATION`（海拔工具，可选）、`RECORD_AUDIO`（语音操作，可选）、`POST_NOTIFICATIONS`（计时器/提醒通知）、`FOREGROUND_SERVICE` 相关（厨房调度、P2P 传输与原生计时器）、`REQUEST_INSTALL_PACKAGES`（仅 APK 更新安装）、`RECEIVE_BOOT_COMPLETED`（重启后恢复提醒）
+- 已关闭 Android 系统云备份与设备迁移（`allowBackup="false"` + `dataExtractionRules`），OCR 密钥等本机数据不会进入系统云备份；备份/迁移请使用应用内导出
+- 为兼容局域网 WebDAV/同步与本地 HTTP 服务，允许明文 HTTP；仅建议在可信局域网使用
+- 备份/导出仅写入用户通过 SAF 选择的目录；卸载或清除应用数据会删除本地数据，请自行备份
 
 完整说明见 [`docs/PRIVACY.md`](docs/PRIVACY.md) 和 [`docs/TERMS.md`](docs/TERMS.md)。
 
 ## 已知限制
 
-- 多计时器是页面级计时，App 被系统杀掉后不会继续；锁屏/深度休眠时 WebView 定时器可能被节流
+- 主计时器与多计时器已同步到原生前台计时服务并持久化，进程被杀后通知仍继续计时，重新打开会恢复剩余时间；完成提示音依赖系统通知权限与 WebView 在前台/后台的实际行为
 - App 内图片和视频默认保存到磁盘，localStorage 只保存 URL；浏览器环境仍可能使用 base64 图片
 - 旧版 base64 图片/视频会在启动时迁移到 App 私有目录
 - 导出的菜品库 JSON 包含图片/视频 URL，不包含媒体文件本身；换设备需同时迁移媒体目录

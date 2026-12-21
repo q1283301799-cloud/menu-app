@@ -184,9 +184,10 @@ const javaSrc = fs.readFileSync(path.join(repoRoot, 'android/app/src/com/dsh/men
 const mainSrc = fs.readFileSync(path.join(repoRoot, 'desktop/main.js'), 'utf8');
 const preloadSrc = fs.readFileSync(path.join(repoRoot, 'desktop/preload.js'), 'utf8');
 const indexSrc = fs.readFileSync(path.join(repoRoot, 'android/app/assets/index.html'), 'utf8');
+const cssSrcAll = indexSrc + '\n' + fs.readFileSync(path.join(repoRoot, 'android/app/assets/css/app.css'), 'utf8');
 ok('v3.113 Android native saveWallPhoto/saveDiaryPhoto write images and notify JS', /public void saveWallPhoto/.test(javaSrc) && /public void saveDiaryPhoto/.test(javaSrc) && /notifyJs\("onNativeWallPhoto"/.test(javaSrc) && /notifyJs\("onNativeDiaryPhoto"/.test(javaSrc) && /"wall_"/.test(javaSrc) && /"diary_"/.test(javaSrc));
 ok('v3.113 desktop IPC + preload expose saveWallPhoto/saveDiaryPhoto', /save-wall-photo/.test(mainSrc) && /save-diary-photo/.test(mainSrc) && /saveNativePhotoDataUrl/.test(mainSrc) && /saveWallPhoto/.test(preloadSrc) && /saveDiaryPhoto/.test(preloadSrc));
-ok('v3.113 inline subpanel CSS replaces overlay relocation for secondary cards', /\.view\.subpanel-on\s*>\s*\.subpanel-card/.test(indexSrc) && /\.view\s*>\s*\.subpanel-card\s*\{\s*display\s*:\s*none/.test(indexSrc) && /mmResetViewSubpanel/.test(indexSrc));
+ok('v3.113 inline subpanel CSS replaces overlay relocation for secondary cards', /\.view\.subpanel-on\s*>\s*\.subpanel-card/.test(cssSrcAll) && /\.view\s*>\s*\.subpanel-card\s*\{\s*display\s*:\s*none/.test(cssSrcAll) && /mmResetViewSubpanel/.test(indexSrc));
 
 const fatal = errors.filter(e => !/mojo|Mojo|net::ERR/i.test(e));
 ok('no runtime console exceptions', fatal.length === 0, fatal.join(' | ').slice(0, 500));

@@ -189,6 +189,11 @@ try {
     if (r.status !== 0) failed = 'android-assets-3137-test.mjs';
   }
   if (!failed) {
+    console.log('\n[headless] >>> v3.138 安全/隐私/CSP/端口/模拟器门禁/现代化静态回归 (android-security-3138-test.mjs)');
+    const r = spawnSync(process.execPath, [path.join(__dirname, 'android-security-3138-test.mjs')], { stdio: 'inherit' });
+    if (r.status !== 0) failed = 'android-security-3138-test.mjs';
+  }
+  if (!failed) {
     console.log('\n[headless] >>> v3.133 工程治理基线（规范/文档/审计脚本/回归清单） (governance-3133-test.mjs)');
     const r = spawnSync(process.execPath, [path.join(__dirname, 'governance-3133-test.mjs')], { stdio: 'inherit', env: process.env });
     if (r.status !== 0) failed = 'governance-3133-test.mjs';

@@ -1,4 +1,4 @@
-// v3.137 Android APK 资源路径回归（静态契约，无头可运行；模拟器实测不等于真机验收）
+// v3.138 Android APK 资源路径回归（静态契约，无头可运行；模拟器实测不等于真机验收）
 // 根因：Windows aapt2 link -A 生成的嵌套资源条目名是 assets/js\xxx.js（反斜杠），
 // Android AssetManager / Java ZipFile 按正斜杠查找全部 404，导致日记/成果墙及所有外部模块失效。
 import fs from 'node:fs';
@@ -18,11 +18,11 @@ const manifest = fs.readFileSync(path.join(root, 'android/app/AndroidManifest.xm
 const ver = (manifest.match(/android:versionName="([^"]+)"/) || [])[1] || '';
 const code = (manifest.match(/android:versionCode="(\d+)"/) || [])[1] || '';
 
-ok('manifest is bumped beyond broken v3.136 (versionCode >= 154)',
-  ver === '3.137' && Number(code) >= 154, `version=${ver} code=${code}`);
+ok('manifest is bumped beyond broken v3.136 (versionCode >= 155)',
+  ver === '3.138' && Number(code) >= 155, `version=${ver} code=${code}`);
 
 ok('build.ps1 version flags match AndroidManifest',
-  build.includes('--version-code ' + code) && build.includes('--version-name ' + ver));
+  ((build.includes('--version-code ' + code) && build.includes('--version-name ' + ver)) || (build.includes('--version-code $verCode') && build.includes('--version-name $ver'))));
 
 ok('build.ps1 normalizes every ZIP entry separator to forward slash',
   build.includes("$name = $e.FullName.Replace('\\', '/')") && build.includes('$normApk') && build.includes('Move-Item $normApk'),

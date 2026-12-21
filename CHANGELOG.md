@@ -1,5 +1,35 @@
 # 更新记录
 
+## v3.138 — 2026-12-21
+
+### 安全、隐私与平台门禁
+- **权限 / 隐私对齐**：`AndroidManifest.xml` 关闭系统云备份与设备迁移（`allowBackup="false"`、`fullBackupContent="false"`、`res/xml/data_extraction_rules.xml`）；README 与 `docs/PRIVACY.md` 逐项说明 `INTERNET`、定位（海拔工具可选）、录音（语音操作可选）、通知、前台服务、安装更新、重启恢复提醒等权限的实际用途，不再声称“只申请 INTERNET”。
+- **Electron 隔离与 CSP**：桌面端 `BrowserWindow` 启用 `contextIsolation: true`、`sandbox: true`，preload 改用 `contextBridge.exposeInMainWorld` 暴露 `AndroidBridge`；主进程回调改为在页面主世界执行；`index.html` 与 `LocalServer` HTML 响应新增 CSP（禁止外部脚本，限制媒体/连接来源）和 `X-Content-Type-Options: nosniff`。
+- **固定端口失败禁止静默回退**：本地服务绑定 `127.0.0.1:18765` 失败时不再加载 `file:///android_asset/index.html`（origin 变化会让 localStorage 看似丢失），改为阻断页 + “重试/退出”对话框，数据保留在原 origin。
+- **CI Android 门禁**：新增 `android/ci-build.sh`（CI 临时调试签名，仅用于安装测试，绝不用于 Release）、`tests/android-emulator-smoke.mjs` 与 `.github/workflows/ci.yml` 的 `android-gate` job：构建 APK → 原始 ZIP 条目校验 → 16KB `zipalign -c -P 16 4` 校验 → API 34 模拟器安装并通过 CDP 校验固定 origin、四个核心模块、页面版本、CSP 与静态资源。
+
+### Android 现代化与体验
+- **targetSdk 35 + 16KB 页面**：`targetSdkVersion` 升至 35，Android 15 强制 edge-to-edge 时给 WebView 增加系统栏/输入法内边距；`zipalign` 改为 `-P 16 4` 并在构建脚本保留校验。
+- **Photo Picker**：Android 13+ 菜品选图与成果墙上传优先调起系统 Photo Picker（无需存储权限，最多 20 张），旧系统自动回退 SAF/GET_CONTENT。
+- **缩略图缓存**：`LocalServer` 新增 `.thumbs` 360px JPEG 缩略图缓存（按原图路径/大小/修改时间 SHA-256 复用），成果墙与日记列表加载原图时附加 `?thumb=1`，点开仍看原图。
+- **统一原生计时器**：新增 `SimpleTimerService` 前台服务，主计时器与多计时器状态持久化到 `menu-active-timers` 并同步原生服务；进程被回收后通知继续倒计时，重新打开恢复剩余时间，完成时发出带提示音的完成通知。
+- **分享入口**：Manifest 注册 `ACTION_SEND`（text/plain、image/*）；分享文本自动新建备忘并跳到备忘页，分享图片自动导入菜品成果墙。
+- **小组件增强**：`MenuWidgetProvider` 在未提供 `line4` 时根据 payload 的过期/临期/剩菜字段自动合成汇总行。
+
+### 架构分期
+- **IndexedDB 第 1 阶段**：保持 localStorage 同步主存不变，保存时异步镜像完整压缩 JSON 到同源 IndexedDB；localStorage 缺失时启动自动从镜像恢复并重载，配额不足提示已写镜像。
+- **index.html 拆分第 1 阶段**：约 930 行内联样式外置为 `android/app/assets/css/app.css`（字体 URL 修正为 `../fonts/`）；非核心模块 `potato-game.js` 保持按需注入，OCR/专注/厨房等仍在启动后加载，后续继续拆主内联业务脚本。
+- **桌面签名 / 自动更新**：桌面检查到新版后可下载 EXE 到 `下载/MenuApp-Updates`，强制校验 Release 的 SHA-256，失败即删除；便携 EXE 不运行中自覆盖。代码签名通过 `CSC_LINK`/`CSC_KEY_PASSWORD` 配置，无证书时明确为未签名，绝不伪造证书；新增 `desktop/SIGNING.md`。
+
+### 本版验证（2026-12-21，模拟器/无头，不等同真机）
+- 无头回归 `node tests/run-headless-tests.mjs` 全部通过（`ALL SUITES PASSED`）；`python scripts/ci_check.py` 与 `python scripts/code_audit.py --check` 通过。
+- Android 发布 APK：universal / arm64 / armv7 均沿用 v3.113 原始证书（SHA-256 `12844687…c384`）；`aapt2 dump badging` 为 3.138 / 155 / targetSdk 35；原始 ZIP 条目与全部 assets 校验通过；`zipalign -c -P 16 4` 通过；arm64 `libtorrent4j.so` LOAD 对齐 16384。
+- Android 模拟器（API 34 `menu_api34`，x86_64 无头，**非真机**）：固定 origin `http://127.0.0.1:18765` 页面版本 3.138 (155)，四个核心模块、`/css/app.css`、CSP、导航渲染全部通过；授予通知权限后 `SimpleTimerService` 前台通知实际显示“冒烟计时 · 00:29”，停止后服务退出；系统分享纯文本生成了备忘；`pickWallImages` 拉起系统 `PhotoPickerActivity`。
+- CI 脚本：`android/ci-build.sh` 在本地 Git Bash + build-tools 35.0.0 实测生成 `ci-debug.apk`（临时调试签名，仅门禁），原始条目与 16KB 对齐校验通过，并在 x86_64 模拟器通过 `android-emulator-smoke.mjs`。云端 GitHub Actions 结果以推送后的运行记录为准。
+- Windows 便携 EXE `MenuApp-3.138.0-portable-x64.exe`：本地打包成功，**未签名**（未配置证书，没有伪造）；`desktop-smoke.mjs` 16/16 通过；实测 `window.require` / `window.process` 为 undefined（隔离生效）、CSP meta 存在、`/css/app.css` 200 且带 `nosniff`、非 https 更新地址被拒绝。已签名的 EXE 与在线新版 EXE 实际下载未验证。
+
+- 版本：Android 3.138 / versionCode 155，桌面 3.138.0；APK 沿用 v3.113 原始发布签名。模拟器与无头回归不等同真机验收。
+
 ## v3.137 — 2026-12-20
 
 ### 修复 Android 真机/模拟器外部脚本全部 404，导致写日记添加照片 / 成果墙上传点击无响应

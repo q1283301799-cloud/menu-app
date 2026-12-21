@@ -1,7 +1,7 @@
 ﻿# 隐私说明
 
-更新日期：2026-12-01  
-适用版本：2.1+
+更新日期：2026-12-21
+适用版本：2.1+（权限与备份说明于 v3.138 对齐当前 Manifest）
 
 ## 1. 我们收集什么
 
@@ -11,7 +11,7 @@
 
 | 数据 | 位置 | 说明 |
 |---|---|---|
-| 菜品、菜单、购物清单、设置、日志 | 本机 WebView `localStorage` | 卸载或清除应用数据会删除 |
+| 菜品、菜单、购物清单、设置、日志 | 本机 WebView `localStorage`，并异步镜像到同源 IndexedDB | 卸载或清除应用数据会删除；镜像用于容量不足或 localStorage 丢失时恢复 |
 | 图片 | App 私有图片目录 `menu-media/images/`，页面只保存 URL | 卸载会删除 |
 | 视频 | App 私有外部目录 `Android/data/com.dsh.menu/files/Movies/menu-media` | 卸载会删除 |
 | 备忘录 | 列表在 localStorage；文件写入 SAF 目录或 `Documents/menu-memos` | 用户可选目录 |
@@ -22,30 +22,30 @@
 
 ## 3. 权限
 
-应用只声明：
+当前 Manifest 声明以下权限，并按功能在使用时请求或使用：
 
-- `android.permission.INTERNET`
+| 权限 | 用途 | 说明 |
+|---|---|---|
+| `INTERNET` | `127.0.0.1:18765` 本机页面/视频服务；用户主动触发的局域网同步、WebDAV、更新检查与自定义下载 | 不向开发者服务器上传数据 |
+| `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` / `ACCESS_LOCATION_EXTRA_COMMANDS` | 海拔/气压工具中的 GPS 海拔（可选） | 仅点击相关工具时请求，不使用时不采集 |
+| `RECORD_AUDIO` | 语音操作/语音输入（可选） | 仅开启语音功能时请求 |
+| `POST_NOTIFICATIONS` | 计时器、烹饪提醒、更新下载通知（Android 13+） | 可拒绝，拒绝后部分提醒不显示 |
+| `FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_SPECIAL_USE`、`FOREGROUND_SERVICE_DATA_SYNC` | 原生厨房调度、主/多计时器前台服务、P2P 传输、下载 | 通知栏会显示运行状态 |
+| `WAKE_LOCK` | 计时/播放/传输期间保持必要唤醒 | 不用于后台采集 |
+| `VIBRATE` | 闹钟与提醒振动 | 无数据访问 |
+| `REQUEST_INSTALL_PACKAGES` | 仅用于应用内下载新版 APK 后调起系统安装器 | 由用户确认安装 |
+| `RECEIVE_BOOT_COMPLETED` | 重启后恢复已设置的提醒 | 不后台启动业务采集 |
 
-用途：
+应用**不申请**：通讯录、相机、读取全部照片/视频/文件的存储权限。
 
-- 在 `127.0.0.1:18765` 上提供本机页面和视频服务
-- 视频播放使用本地 HTTP，不访问外部服务器
-
-应用**不申请**：
-
-- 通讯录
-- 定位
-- 相机
-- 麦克风
-- 读取全部照片/视频/文件的存储权限
-
-图片、视频、音频、备忘录保存目录均通过系统文件选择器（SAF）由用户主动选择并授权。
+- 图片选择在 Android 13+ 优先使用系统 Photo Picker（无需存储权限），旧系统回退 SAF `ACTION_OPEN_DOCUMENT`；视频/音频/备忘录/备份目录通过系统文件选择器（SAF）由用户主动选择并授权。
+- 相机权限未声明，扫码/拍照相关入口如需使用由系统文件选择器或外部应用完成。
 
 ## 4. 本地 HTTP 服务
 
-- 只监听 `127.0.0.1`，不对局域网或公网开放
-- 提供内置页面和视频文件，支持 Range
-- 不接收上传，不转发数据到外部
+- 页面/媒体服务只监听 `127.0.0.1:18765`，固定端口以保证 localStorage 的 origin 稳定；绑定失败时会明确报错并允许重试，不会静默切换地址
+- 提供内置页面和视频文件，支持 Range；响应附 CSP 与 `X-Content-Type-Options: nosniff`
+- 不接收来自公网的上传；局域网同步功能开启时仅在同一局域网内按用户操作传输，关闭后不监听外部请求
 
 ## 4.1 自定义下载
 
@@ -56,9 +56,7 @@
 
 ## 5. 系统备份
 
-Manifest 中 `android:allowBackup="true"`。部分 Android 设备可能把应用数据纳入系统级 Auto Backup（例如用户自己的云备份）。是否启用取决于设备、系统版本和用户设置，开发者无法读取这些备份。
-
-如果不需要系统备份，可在构建时把 `allowBackup` 改为 `false`。
+v3.138 起 Manifest 设置 `android:allowBackup="false"`、`android:fullBackupContent="false"` 并提供 `res/xml/data_extraction_rules.xml` 禁用云备份与设备迁移。WebView 的 localStorage（可能包含用户配置的 OCR API Key）不会进入系统云备份；如需换机或备份，请使用应用内“完整数据迁移/备份”功能，并妥善保管导出文件。
 
 ## 6. 导出与分享
 

@@ -1,10 +1,13 @@
 package com.dsh.menu;
 
 import android.content.res.AssetManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -15,6 +18,7 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URLDecoder;
+import java.security.MessageDigest;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -136,13 +140,14 @@ final class LocalServer implements Runnable {
             if (path.contains("..")) path = "/" + entry;
 
             String assetPath = path.startsWith("/") ? path.substring(1) : path;
+            String query = "";
             int q = assetPath.indexOf('?');
-            if (q >= 0) assetPath = assetPath.substring(0, q);
+            if (q >= 0) { query = assetPath.substring(q + 1); assetPath = assetPath.substring(0, q); }
 
             OutputStream out = c.getOutputStream();
 
             if (assetPath.startsWith("media/")) {
-                serveMedia(out, assetPath.substring("media/".length()), range, method);
+                serveMedia(out, assetPath.substring("media/".length()), range, method, query.contains("thumb=1"));
                 return;
             }
 
@@ -170,6 +175,10 @@ final class LocalServer implements Runnable {
         // 导致成果墙上传/写日记点击无响应。入口 URL 带版本号，同时 HTML/JS/CSS 禁止落盘缓存。
         String cache = dynamicAsset ? "no-store, no-cache, must-revalidate, max-age=0" : "public, max-age=3600";
         String cacheExtra = dynamicAsset ? "Pragma: no-cache\r\nExpires: 0\r\n" : "";
+        String csp = assetPath.endsWith(".html")
+                ? "Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http: https:; media-src 'self' data: blob: http: https:; connect-src 'self' data: blob: http: https: ws: wss:; font-src 'self' data:; worker-src 'self' blob:; frame-src 'self' http: https:\r\n"
+                : "";
+        String secHeaders = "X-Content-Type-Options: nosniff\r\n" + csp;
         if (range != null && range.startsWith("bytes=")) {
             String spec = range.substring("bytes=".length()).split(",")[0].trim();
             String[] bounds = spec.split("-", -1);
@@ -196,18 +205,18 @@ final class LocalServer implements Runnable {
                     "Accept-Ranges: bytes\r\n" +
                     "Content-Range: bytes " + start + "-" + end + "/" + total + "\r\n" +
                     "Content-Length: " + length + "\r\n" +
-                    "Cache-Control: " + cache + "\r\n" + cacheExtra + "Connection: close\r\n\r\n").getBytes("UTF-8"));
+                    "Cache-Control: " + cache + "\r\n" + cacheExtra + secHeaders + "Connection: close\r\n\r\n").getBytes("UTF-8"));
             out.write(data, start, length);
         } else {
             out.write(("HTTP/1.1 200 OK\r\nContent-Type: " + mime(assetPath) + "\r\n" +
                     "Accept-Ranges: bytes\r\n" +
                     "Content-Length: " + total + "\r\n" +
-                    "Cache-Control: " + cache + "\r\n" + cacheExtra + "Connection: close\r\n\r\n").getBytes("UTF-8"));
+                    "Cache-Control: " + cache + "\r\n" + cacheExtra + secHeaders + "Connection: close\r\n\r\n").getBytes("UTF-8"));
             out.write(data);
         }
     }
 
-    private void serveMedia(OutputStream out, String name, String range, String method) throws IOException {
+    private void serveMedia(OutputStream out, String name, String range, String method, boolean wantThumb) throws IOException {
         if (mediaDir == null || name == null || name.isEmpty()) {
             writeNotFound(out);
             return;
@@ -221,6 +230,23 @@ final class LocalServer implements Runnable {
         if (!file.isFile()) {
             writeNotFound(out);
             return;
+        }
+
+        if (wantThumb) {
+            File thumb = ensureThumb(file, name);
+            if (thumb != null) {
+                long ts = thumb.length();
+                out.write(("HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: " + ts +
+                        "\r\nCache-Control: private, max-age=86400\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+                FileInputStream tin = new FileInputStream(thumb);
+                try {
+                    byte[] buf = new byte[32 * 1024];
+                    int n;
+                    while ((n = tin.read(buf)) > 0) out.write(buf, 0, n);
+                } finally { try { tin.close(); } catch (Exception ignored) { /* 关闭缩略图流 */ } }
+                out.flush();
+                return;
+            }
         }
 
         long size = file.length();
@@ -316,7 +342,7 @@ final class LocalServer implements Runnable {
             }
             return bos.toByteArray();
         } catch (IOException e) {
-            // v3.137: 兜底：若 APK 内 assets 条目路径或目录项异常，AssetManager.open 会抛 FileNotFoundException。
+            // v3.138: 兜底：若 APK 内 assets 条目路径或目录项异常，AssetManager.open 会抛 FileNotFoundException。
             // 此时按正斜杠路径直接从已安装 APK 的 assets/ 条目读取。
             byte[] fromApk = readApkAsset(path);
             if (fromApk != null) return fromApk;
@@ -346,6 +372,58 @@ final class LocalServer implements Runnable {
             }
         } catch (IOException e) {
             android.util.Log.w("MenuAppAsset", "zip fallback failed: " + apkPath + " -> " + e);
+            return null;
+        }
+    }
+
+    /** v3.138 媒体缩略图缓存：同一原图只在首次请求时生成 360px JPEG，存于 .thumbs 并复用。 */
+    private File ensureThumb(File src, String name) {
+        try {
+            String lower = name == null ? "" : name.toLowerCase(Locale.US);
+            if (!(lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png") || lower.endsWith(".webp") || lower.endsWith(".bmp"))) return null;
+            if (src.length() <= 48 * 1024) return null;
+            File dir = new File(mediaDir, ".thumbs");
+            if (!dir.exists() && !dir.mkdirs()) return null;
+            String key = src.getName() + "|" + src.length() + "|" + src.lastModified();
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] d = md.digest(key.getBytes("UTF-8"));
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < 12; i++) sb.append(String.format(Locale.US, "%02x", d[i]));
+            File dest = new File(dir, sb.toString() + ".jpg");
+            if (dest.isFile() && dest.length() > 0) return dest;
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(src.getAbsolutePath(), bounds);
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+            int maxDim = Math.max(bounds.outWidth, bounds.outHeight);
+            if (maxDim <= 480) return null;
+            int sample = 1;
+            while (maxDim / sample > 720) sample *= 2;
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inSampleSize = sample;
+            opts.inPreferredConfig = Bitmap.Config.RGB_565;
+            Bitmap bmp = BitmapFactory.decodeFile(src.getAbsolutePath(), opts);
+            if (bmp == null) return null;
+            int w = bmp.getWidth(), h = bmp.getHeight(), m = Math.max(w, h);
+            Bitmap outBmp = bmp;
+            try {
+                if (m > 360) {
+                    float sc = 360f / m;
+                    outBmp = Bitmap.createScaledBitmap(bmp, Math.max(1, Math.round(w * sc)), Math.max(1, Math.round(h * sc)), true);
+                }
+                File part = new File(dir, dest.getName() + ".part");
+                FileOutputStream fo = new FileOutputStream(part);
+                boolean ok;
+                try { ok = outBmp.compress(Bitmap.CompressFormat.JPEG, 72, fo); fo.flush(); }
+                finally { try { fo.close(); } catch (Exception ignored) { /* 缩略图回退原图 */ } }
+                if (!ok || part.length() <= 0) { try { part.delete(); } catch (Exception ignored) { /* 缩略图回退原图 */ } return null; }
+                if (!part.renameTo(dest)) { try { part.delete(); } catch (Exception ignored) { /* 缩略图回退原图 */ } return dest.isFile() ? dest : null; }
+                return dest;
+            } finally {
+                if (outBmp != bmp) { try { outBmp.recycle(); } catch (Exception ignored) { /* 缩略图回退原图 */ } }
+                try { bmp.recycle(); } catch (Exception ignored) { /* 缩略图回退原图 */ }
+            }
+        } catch (Throwable e) {
             return null;
         }
     }

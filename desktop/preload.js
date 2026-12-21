@@ -2,7 +2,7 @@
  * shared H5 frontend. The page itself stays sandboxed from Node. */
 'use strict';
 
-const { ipcRenderer } = require('electron');
+const { ipcRenderer, contextBridge } = require('electron');
 
 const sync = (action, ...args) => ipcRenderer.sendSync('bridge-sync', action, args);
 const invoke = (action, ...args) => ipcRenderer.invoke('bridge-async', action, args).catch(() => null);
@@ -12,7 +12,7 @@ const checkSyncSave = (action, ...args) => {
   return r;
 };
 
-window.AndroidBridge = {
+const bridgeApi = {
   isDesktop: true,
 
   /* ---------- device & paths ---------- */
@@ -77,6 +77,8 @@ window.AndroidBridge = {
   saveMemo: (name, content) => sync('save-memo', name, content),
   deleteMemo: (uri, path, name) => sync('delete-memo', uri, path, name),
 
+  downloadDesktopUpdate: (url, name, sha256) => invoke('download-desktop-update', url, name, sha256),
+
   /* ---------- network ---------- */
   fetchUpdateJson: (url) => invoke('fetch-update-json', url),
   fetchExternalJson: (url) => invoke('fetch-external-json', url),
@@ -111,11 +113,4 @@ window.AndroidBridge = {
   }
 };
 
-ipcRenderer.on('native-callback', (_event, name, args) => {
-  if (typeof name !== 'string') return;
-  const fn = window[name];
-  if (typeof fn === 'function') {
-    try { fn(...(Array.isArray(args) ? args : [])); }
-    catch (e) { try { console.error('native callback failed: ' + name, e); } catch (_) { } }
-  }
-});
+contextBridge.exposeInMainWorld('AndroidBridge', bridgeApi);

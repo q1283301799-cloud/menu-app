@@ -1,3 +1,8 @@
+function diaryThumbUrl(url){
+  url = String(url || '');
+  if(!/\/media\//.test(url) || /[?&]thumb=1/.test(url)) return url;
+  return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'thumb=1';
+}
 /* Menu App v3.135 — 烹饪日记模块（Stage 3 从 menu-modules.js 拆出）
    对外：window.MenuDiary + 兼容旧全局 mmRenderDiary / mmOpenDiary / mmCreateDiaryDraft / mmDiaryPhoto。
    平台能力：原生选图经 MenuMedia（PlatformBridge），照片保存经 MenuMedia 队列。 */
@@ -194,7 +199,7 @@
           ${stars ? `<span class="diary-stars" aria-label="${Number(d.rating)} 星">${stars}</span>` : ''}
           ${d.draft ? '<span class="wall-badge">草稿</span>' : ''}
         </div>
-        ${photos.length ? `<div class="diary-photos">${photos.map((u, i)=>`<img src="${esc(u)}" alt="${esc(d.title || '日记')} 照片 ${i+1}" loading="lazy" decoding="async" data-diary-photo="${i}" data-diary-open="${esc(d.id)}">`).join('')}</div>` : ''}
+        ${photos.length ? `<div class="diary-photos">${photos.map((u, i)=>`<img src="${esc(diaryThumbUrl(u))}" alt="${esc(d.title || '日记')} 照片 ${i+1}" loading="lazy" decoding="async" data-diary-photo="${i}" data-diary-open="${esc(d.id)}">`).join('')}</div>` : ''}
         ${d.content ? `<div class="diary-content">${esc(d.content)}</div>` : ''}
         <div class="diary-actions">
           <button class="mini" type="button" data-diary-edit="${esc(d.id)}">编辑</button>

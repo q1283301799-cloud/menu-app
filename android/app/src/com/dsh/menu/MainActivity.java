@@ -61,6 +61,7 @@ import android.util.Base64;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.View;
+import android.view.WindowInsets;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
@@ -298,13 +299,24 @@ public class MainActivity extends Activity {
                 registerReceiver(volumeReceiver, filter);
             }
         } catch (Throwable ignored) { }
-
         web = new WebView(this);
         web.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         web.setBackgroundColor(Color.parseColor("#FAFAF9"));
         setContentView(web);
-
+        if (Build.VERSION.SDK_INT >= 35) {
+            // Android 15（targetSdk 35）强制 edge-to-edge：给 WebView 加系统栏/输入法内边距，避免内容被状态栏和导航栏遮挡
+            web.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+                @Override
+                public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                    try {
+                        android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
+                        v.setPadding(0, bars.top, 0, bars.bottom);
+                        return insets;
+                    } catch (Throwable ignored) { return insets; }
+                }
+            });
+        }
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -319,12 +331,10 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         }
-
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         bridge = new Bridge();
         web.addJavascriptInterface(bridge, "AndroidBridge");
         bindP2PService();
-
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
@@ -337,13 +347,12 @@ public class MainActivity extends Activity {
                 }
                 return true;
             }
-
             @Override
             public void onPageFinished(WebView view, String url) {
                 // 下载钩子已经移到页面内联脚本中（同源，错误可追踪），
                 // 不再通过 evaluateJavascript 注入，避免 Android WebView 报无来源的 Script error。
+                try { handleShareIntent(getIntent()); } catch (Throwable ignored) { }
             }
-
             @Override
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                 try {
@@ -385,7 +394,6 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
@@ -394,12 +402,10 @@ public class MainActivity extends Activity {
                     filePathCallback.onReceiveValue(null);
                 }
                 filePathCallback = callback;
-
                 Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("*/*");
                 intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-
                 String[] accept = (params == null) ? null : params.getAcceptTypes();
                 if (accept != null && accept.length > 0 && accept[0] != null) {
                     String a = accept[0].toLowerCase();
@@ -421,7 +427,6 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-
         try {
             File base = getExternalFilesDir(Environment.DIRECTORY_MOVIES);
             if (base == null) base = getFilesDir();
@@ -440,8 +445,23 @@ public class MainActivity extends Activity {
             }
             web.loadUrl("http://127.0.0.1:" + server.getPort() + "/index.html?v=" + Uri.encode(getAppVersionName()) + "&launch=" + System.currentTimeMillis());
         } catch (Exception e) {
-            web.loadUrl("file:///android_asset/index.html");
-            try { toast("本地页面服务启动失败（端口被占用），本次读不到已保存的数据，请关闭占用端口的应用后重新打开"); } catch (Throwable ignored) { }
+            // v3.138: 固定端口 18765 承载 localStorage 的 origin，绑定失败时绝不回退到 file://（否则 origin 变化会像数据全部丢失）。
+            // 改为明确阻断并允许用户重试，数据仍安全保留在原 origin 下。
+            android.util.Log.e("MenuApp", "本地页面服务启动失败（固定端口 18765 被占用）", e);
+            try {
+                web.loadUrl("about:blank");
+                new AlertDialog.Builder(MainActivity.this)
+                        .setTitle("无法启动本地数据服务")
+                        .setMessage("固定端口 18765 被占用，应用不会切换地址以免已保存的数据看似丢失。\n\n请关闭占用该端口的应用后点击“重试”；如仍失败可重启手机后再试。")
+                        .setCancelable(false)
+                        .setPositiveButton("重试", new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface dialog, int which) { recreate(); }
+                        })
+                        .setNegativeButton("退出", new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface dialog, int which) { finish(); }
+                        })
+                        .show();
+            } catch (Throwable ignored) { toast("本地页面服务启动失败：端口 18765 被占用，请关闭占用应用后重试"); }
         }
         web.postDelayed(new Runnable() {
             public void run() {
@@ -449,9 +469,7 @@ public class MainActivity extends Activity {
                 handleShortcutIntent(getIntent());
             }
         }, 1200);
-    }
-
-    private final ServiceConnection p2pConnection = new ServiceConnection() {
+    }    private final ServiceConnection p2pConnection = new ServiceConnection() {
         public void onServiceConnected(ComponentName name, IBinder service) {
             p2pBinder = (P2PService.LocalBinder) service;
             p2pBinder.setListener(new P2PService.Listener() {
@@ -1233,6 +1251,35 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         handleShortcutIntent(intent);
+        handleShareIntent(intent);
+    }
+
+    /** v3.138 系统分享入口：文本转备忘，图片导入菜品成果墙。 */
+    private void handleShareIntent(Intent intent) {
+        try {
+            if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
+            String type = intent.getType();
+            if (type != null && type.startsWith("image/")) {
+                Uri stream = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+                if (stream == null) stream = intent.getData();
+                if (stream == null) { toast("分享内容中没有图片"); return; }
+                intent.setAction(Intent.ACTION_VIEW);
+                Intent wrapper = new Intent();
+                wrapper.setData(stream);
+                toast("正在把分享的图片保存到成果墙…");
+                importWallImages(wrapper);
+                return;
+            }
+            CharSequence cs = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+            String text = cs == null ? "" : cs.toString().trim();
+            if (text.isEmpty()) { toast("分享内容为空"); return; }
+            intent.setAction(Intent.ACTION_VIEW);
+            notifyJs("onSharedText", text);
+            toast("已接收分享文本");
+        } catch (Throwable e) {
+            Log.w("MenuApp", "处理系统分享失败", e);
+            toast("处理分享内容失败");
+        }
     }
 
     @Override
@@ -3775,6 +3822,33 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void startSimpleTimers(final String json) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        requestNotificationPermissionIfNeeded();
+                        Intent intent = new Intent(MainActivity.this, SimpleTimerService.class);
+                        intent.setAction(SimpleTimerService.ACTION_START);
+                        intent.putExtra(SimpleTimerService.EXTRA_JSON, json == null ? "{}" : json);
+                        if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent);
+                        else startService(intent);
+                    } catch (Throwable e) {
+                        Log.w("MenuApp", "startSimpleTimers failed: " + e);
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void stopSimpleTimers() {
+            try {
+                Intent intent = new Intent(MainActivity.this, SimpleTimerService.class);
+                intent.setAction(SimpleTimerService.ACTION_STOP);
+                stopService(intent);
+            } catch (Throwable ignored) { /* 无服务可停时忽略 */ }
+        }
+
+        @JavascriptInterface
         public String getAppVersion() {
             try {
                 PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
@@ -3998,17 +4072,28 @@ public class MainActivity extends Activity {
        计时器铃声
        --------------------------------------------------------------- */
 
-    private void pickImageInternal() {
-        // v3.131: 优先 SAF ACTION_OPEN_DOCUMENT（支持单选/多选、无需存储权限）；
-        // 个别设备没有 DocumentsUI 时回退 ACTION_GET_CONTENT；都失败则回传明确错误，避免前端停在“选择图片中…”。
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("image/*");
-        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    /** v3.138 Android 13+ 优先系统 Photo Picker（无需存储权限），旧系统回退 SAF/GET_CONTENT。 */
+    private boolean launchImagePicker(int requestCode, String chooserTitle) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            try {
+                Intent pick = new Intent(MediaStore.ACTION_PICK_IMAGES);
+                pick.setType("image/*");
+                pick.putExtra("android.provider.extra.PICK_IMAGES_MAX", 20);
+                pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivityForResult(pick, requestCode);
+                return true;
+            } catch (Exception e) {
+                Log.w("MenuApp", "系统 Photo Picker 不可用，回退文档选择器", e);
+            }
+        }
         try {
-            startActivityForResult(intent, REQ_IMAGE);
-            return;
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("image/*");
+            intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivityForResult(intent, requestCode);
+            return true;
         } catch (Exception e) {
             try {
                 Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
@@ -4016,13 +4101,20 @@ public class MainActivity extends Activity {
                 fallback.setType("image/*");
                 fallback.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 fallback.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                startActivityForResult(Intent.createChooser(fallback, "选择图片"), REQ_IMAGE);
+                startActivityForResult(Intent.createChooser(fallback, chooserTitle), requestCode);
+                return true;
             } catch (Exception e2) {
-                String msg = e2.getMessage() == null ? "未找到可用的相册/文件管理器" : e2.getMessage();
-                toast("无法打开图片选择器：" + msg);
-                notifyJs("onNativeImagePickDone", "0", "1", msg);
+                Log.e("MenuApp", "图片选择器不可用", e2);
+                return false;
             }
         }
+    }
+
+    private void pickImageInternal() {
+        // v3.138: API 33+ 优先系统 Photo Picker；任何失败都明确回传，避免前端停在“选择图片中…”。
+        if (launchImagePicker(REQ_IMAGE, "选择图片")) return;
+        toast("无法打开图片选择器：未找到可用的相册/文件管理器");
+        notifyJs("onNativeImagePickDone", "0", "1", "未找到可用的相册/文件管理器");
     }
 
     private void importPickedImages(Intent data) {
@@ -4106,31 +4198,10 @@ public class MainActivity extends Activity {
     /* v3.132: 菜品成果墙专用原生选图/导入链路（独立请求码、独立回调、压缩+原子写入） */
 
     private void pickWallImagesInternal() {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("image/*");
-        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        try {
-            startActivityForResult(intent, REQ_WALL_IMAGE);
-            return;
-        } catch (Exception e) {
-            Log.e("MenuApp", "成果墙图片选择器启动失败 (ACTION_OPEN_DOCUMENT)", e);
-            try {
-                Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
-                fallback.addCategory(Intent.CATEGORY_OPENABLE);
-                fallback.setType("image/*");
-                fallback.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-                fallback.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                startActivityForResult(Intent.createChooser(fallback, "选择菜品成果图片"), REQ_WALL_IMAGE);
-            } catch (Exception e2) {
-                Log.e("MenuApp", "成果墙图片选择器回退失败 (ACTION_GET_CONTENT)", e2);
-                String msg = e2.getMessage() == null || e2.getMessage().trim().isEmpty()
-                        ? "未找到可用的相册/文件管理器" : e2.getMessage();
-                toast("无法打开图片选择器：" + msg);
-                notifyJs("onNativeWallImagePickDone", "error", "0", "1", msg);
-            }
-        }
+        // v3.138: 成果墙同样走系统 Photo Picker（API 33+），旧系统回退 SAF/GET_CONTENT。
+        if (launchImagePicker(REQ_WALL_IMAGE, "选择菜品成果图片")) return;
+        toast("无法打开图片选择器：未找到可用的相册/文件管理器");
+        notifyJs("onNativeWallImagePickDone", "error", "0", "1", "未找到可用的相册/文件管理器");
     }
 
     private void importWallImages(Intent data) {

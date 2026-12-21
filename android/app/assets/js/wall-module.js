@@ -1,3 +1,8 @@
+function wallThumbUrl(url){
+  url = String(url || '');
+  if(!/\/media\//.test(url) || /[?&]thumb=1/.test(url)) return url;
+  return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'thumb=1';
+}
 /* Menu App v3.135 — 菜品成果展示墙模块（Stage 3 从 menu-modules.js 拆出）
    对外：window.MenuWall + 兼容旧全局 mmRenderWall / mmUpdateWallDirInfo / mmWallPhoto。
    平台能力：成果墙专用选图经 PlatformBridge；旧版回退选图经 MenuMedia；照片保存经 MenuMedia。 */
@@ -96,7 +101,7 @@
     grid.innerHTML = list.map((item, i)=>{
       const editable = item.type === 'upload' && item.id;
       return `<article class="wall-tile">
-        <img src="${esc(item.url)}" alt="${esc(item.name)}" loading="lazy" decoding="async" data-wall-open="${i}">
+        <img src="${esc(wallThumbUrl(item.url))}" alt="${esc(item.name)}" loading="lazy" decoding="async" data-wall-open="${i}">
         <div class="wall-tile-body">
           <div class="wall-meta"><span class="wall-badge">${badge[item.type] || '照片'}</span>${item.date ? `<span>${esc(item.date)}</span>` : ''}</div>
           <b>${esc(item.name)}</b>

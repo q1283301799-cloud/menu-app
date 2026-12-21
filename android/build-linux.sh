@@ -70,7 +70,7 @@ mkdir -p "$out/classes" "$out/dex" "$out/native/arm64-v8a" "$out/native/armeabi-
 echo "== 1/7 aapt2 compile ($ver / $code)"
 "$bt/aapt2" compile --dir "$app/res" -o "$out/res.zip"
 echo "== 2/7 aapt2 link"
-"$bt/aapt2" link -o "$out/unsigned.apk" -I "$jar" --manifest "$app/AndroidManifest.xml" -A "$app/assets" --min-sdk-version 24 --target-sdk-version 34 --version-code "$code" --version-name "$ver" "$out/res.zip"
+"$bt/aapt2" link -o "$out/unsigned.apk" -I "$jar" --manifest "$app/AndroidManifest.xml" -A "$app/assets" --min-sdk-version 24 --target-sdk-version 35 --version-code "$code" --version-name "$ver" "$out/res.zip"
 echo "== 3/7 javac"
 mapfile -t java_files < <(find "$app/src" -name '*.java')
 "$jdk/bin/javac" -encoding UTF-8 --release 11 -nowarn -cp "$jar:$libs/libtorrent4j-2.1.0-39.jar" -d "$out/classes" "${java_files[@]}"
@@ -96,7 +96,7 @@ with zipfile.ZipFile(apk, 'a', zipfile.ZIP_DEFLATED) as z:
         z.write(f'{native}/{abi}/libtorrent4j.so', f'lib/{abi}/libtorrent4j.so')
 PY
 echo "== 6/7 zipalign"
-"$bt/zipalign" -f -p 4 "$out/unsigned.apk" "$out/aligned.apk"
+"$bt/zipalign" -f -P 16 4 "$out/unsigned.apk" "$out/aligned.apk"
 echo "== 7/7 sign"
 rm -f "$root/menu.apk" "$root/menu-arm64.apk" "$root/menu-armv7.apk" "$root"/menu*.apk.idsig
 "$bt/apksigner" sign --ks "$ks" --ks-pass "pass:$store_pass" --key-pass "pass:$key_pass" --ks-key-alias "$ks_alias" --out "$root/menu.apk" "$out/aligned.apk"
@@ -104,7 +104,7 @@ for pair in "arm64-v8a:armeabi-v7a:menu-arm64.apk" "armeabi-v7a:arm64-v8a:menu-a
   IFS=: read -r abi other file <<< "$pair"
   cp "$out/unsigned.apk" "$out/abi-$abi.apk"
   (cd "$out" && zip -q -d "abi-$abi.apk" "lib/$other/libtorrent4j.so" >/dev/null 2>&1 || true)
-  "$bt/zipalign" -f -p 4 "$out/abi-$abi.apk" "$out/abi-$abi-aligned.apk"
+  "$bt/zipalign" -f -P 16 4 "$out/abi-$abi.apk" "$out/abi-$abi-aligned.apk"
   "$bt/apksigner" sign --ks "$ks" --ks-pass "pass:$store_pass" --key-pass "pass:$key_pass" --ks-key-alias "$ks_alias" --out "$root/$file" "$out/abi-$abi-aligned.apk"
   rm -f "$root/$file.idsig"
 done

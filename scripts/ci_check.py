@@ -93,9 +93,9 @@ def check_versions():
     problems = []
     if not ver or not code:
         problems.append('manifest version unreadable')
-    if f'--version-name {ver}' not in bld:
+    if f'--version-name {ver}' not in bld and '--version-name $ver' not in bld:
         problems.append('build.ps1 version-name != ' + ver)
-    if f'--version-code {code}' not in bld:
+    if f'--version-code {code}' not in bld and '--version-code $verCode' not in bld:
         problems.append('build.ps1 version-code != ' + code)
     if f"const APP_VERSION_FALLBACK = '{ver}'" not in idx:
         problems.append('APP_VERSION_FALLBACK != ' + ver)
@@ -142,8 +142,8 @@ def check_desktop():
     else:
         try:
             pkg = json.load(open(pkg_path, encoding='utf-8'))
-            if pkg.get('version') != '3.137.0':
-                problems.append('desktop version != 3.137.0')
+            if pkg.get('version') != '3.138.0':
+                problems.append('desktop version != 3.138.0')
             bld = pkg.get('build') or {}
             if bld.get('appId') != 'com.dsh.menu.desktop':
                 problems.append('appId mismatch')
@@ -180,7 +180,7 @@ def check_desktop():
     index_src = open(index_path, encoding='utf-8').read() if os.path.exists(index_path) else ''
     if 'id="migrationCard"' not in index_src or 'MENU_MIGRATION_ARCHIVE' not in index_src:
         problems.append('frontend migration UI/format missing')
-    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.137.0')
+    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.138.0')
 
 
 def check_test_pipeline():
@@ -223,6 +223,9 @@ def check_governance():
 
 def check_ui_guards():
     index = open(os.path.join(ASSETS, 'index.html'), encoding='utf-8').read()
+    css_path = os.path.join(ASSETS, 'css', 'app.css')
+    if os.path.exists(css_path):
+        index += '\n' + open(css_path, encoding='utf-8').read()
     problems = []
     if 'body.modal-open{overflow:hidden}' not in index:
         problems.append('modal scroll lock missing')
