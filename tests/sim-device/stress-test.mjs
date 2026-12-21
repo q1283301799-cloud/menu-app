@@ -59,7 +59,7 @@ const ev = async (expression, tries = 4) => {
 const waitReady = async (timeoutMs = 15000) => {
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {
-    const r = await send('Runtime.evaluate', { expression: `document.readyState==='complete' && typeof state!=='undefined'`, returnByValue: true });
+    const r = await send('Runtime.evaluate', { expression: `document.readyState==='complete' && typeof state!=='undefined' && !window.__preReloadMarker && !!document.querySelector('[data-view="memo"]')`, returnByValue: true });
     if (r && !r.__cdpError && r.result && r.result.value === true) return true;
     await sleep(200);
   }
@@ -95,7 +95,8 @@ await send('Page.navigate', { url: base + '/?stress=' + Date.now() });
 await sleep(900);
 const appVer = await ev(`typeof APP_VERSION_FALLBACK==='string'?APP_VERSION_FALLBACK:'3.113'`);
 await ev(`localStorage.clear(); localStorage.setItem('menu-terms-accepted:${appVer}:v2','yes'); localStorage.setItem('menu-locale-chosen','1'); localStorage.setItem('menu-locale-value','zh-CN');`);
-await send('Page.reload', { ignoreCache: true });
+await ev('window.__preReloadMarker=1; true');
+  await send('Page.reload', { ignoreCache: true });
 await sleep(1800);
 await passTermsGate();
 
@@ -350,7 +351,8 @@ const postStorm = await ev(`(()=>{ try{ renderMemos(); openMemoView('pm15999'); 
 add('memo list remains paginated after save storm', postStorm && postStorm.rendered === 60 && postStorm.total === 16000 && postStorm.cards === 60, JSON.stringify(postStorm));
 add('far memo view still works after save storm', postStorm && postStorm.far === true, JSON.stringify(postStorm));
 
-await send('Page.reload', { ignoreCache: true });
+await ev('window.__preReloadMarker=1; true');
+  await send('Page.reload', { ignoreCache: true });
 await sleep(600);
 const reloadReady = await waitReady();
 add('reload reaches ready state within 15s', reloadReady === true, `ready=${reloadReady}`);
