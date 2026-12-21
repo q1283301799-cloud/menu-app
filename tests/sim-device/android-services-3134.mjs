@@ -91,7 +91,7 @@ const boot = await ev(`(()=>{
   };
 })()`);
 ok('v3.135 page loads platform-bridge -> media-service -> diary -> wall -> menu-modules and keeps legacy callbacks',
-  boot && pOk(boot) && boot.pb && boot.pbVer === '3.135' && boot.mediaVer === '3.135' && boot.appVer === '3.139' && boot.wallCb === 'function' && boot.diaryCb === 'function' && boot.mmWall === 'function' && boot.mmDiary === 'function', JSON.stringify(boot));
+  boot && pOk(boot) && boot.pb && boot.pbVer === '3.135' && boot.mediaVer === '3.135' && boot.appVer === '3.140' && boot.wallCb === 'function' && boot.diaryCb === 'function' && boot.mmWall === 'function' && boot.mmDiary === 'function', JSON.stringify(boot));
 function pOk(b) { return b.p >= 0 && b.p < b.m && b.m < b.d && b.d < b.w && b.w < b.mm; }
 
 /* 2. 成果墙按钮经 PlatformBridge 调 pickWallImages，并能正常复位 */

@@ -1050,7 +1050,7 @@ const THEME_KEY = 'menu-app-theme'; // 兼容旧版
 const BACKUP_KEY = 'menu-app-backup-config';
 const EXPORT_CFG_KEY = 'menu-app-export-config';
 const SHOP_CHECK_KEY = 'menu-app-shop-checked';
-const DATA_VERSION = 4; /* v3.139：schema v4（显式 schemaVersion 与备份格式对齐） */
+const DATA_VERSION = 4; /* v3.140：schema v4（显式 schemaVersion 与备份格式对齐） */
 
 const DEF = {
   version: DATA_VERSION,
@@ -1742,7 +1742,7 @@ try{
 }
 try{ normalizeMediaStateUrls(null); }catch(e){}
 
-/* v3.139 IndexedDB 分期迁移第 2 阶段：localStorage 仍是同步主存，IndexedDB v2 为带校验和的恢复层（chunks 预留分区存储）。
+/* v3.140 IndexedDB 分期迁移第 2 阶段：localStorage 仍是同步主存，IndexedDB v2 为带校验和的恢复层（chunks 预留分区存储）。
    当 localStorage 丢失、被清理或配额不足时，可用镜像恢复；同步读写路径保持不变。 */
 let idbRecoveryPending = !dataLoaded && !loadError && !!window.indexedDB;
 if(idbRecoveryPending) setTimeout(()=>{ recoverStateFromIdb(); }, 0);
@@ -1837,6 +1837,7 @@ let saveWriteCount = 0;
 let saveFailCount = 0;
 let saveLastBytes = 0;
 let saveLastDurationMs = 0;
+let saveLastSavedDomains = [];
 /* v3.124 存储瘦身：写到 localStorage 的副本去掉默认空值字段与同步标记（syncAt/syncDevice 每次启动都会由 trackSyncChanges 重新盖章，
    不参与持久语义）；读取时仍走 migrateAndValidate 补齐默认值，数据零丢失。内存中的 state 不被修改。 */
 const STORE_COMPACT_ARRAYS = {
@@ -5825,7 +5826,7 @@ $('#multiAdd').onclick = ()=>{
 };
 renderMainTimer();
 renderTimerList();
-/* v3.139 重启恢复 + 原生前台服务同步：App 被系统回收后计时继续，重新打开能恢复剩余时间 */
+/* v3.140 重启恢复 + 原生前台服务同步：App 被系统回收后计时继续，重新打开能恢复剩余时间 */
 (function restorePersistedTimers(){
   try{
     const raw = safeParseJSON(safeLS.get(TIMER_STORE_KEY), null);
@@ -7752,7 +7753,7 @@ function renderMemos(){
   try{ if(typeof window.mmRenderMemoTags === 'function') window.mmRenderMemoTags(); }catch(e){}
 }
 
-/* v3.139 Android 分享入口：其他应用分享来的纯文本直接存为备忘，并跳到备忘页 */
+/* v3.140 Android 分享入口：其他应用分享来的纯文本直接存为备忘，并跳到备忘页 */
 window.onSharedText = function(text){
   try{
     text = String(text || '').trim();
@@ -11599,7 +11600,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.139';
+const APP_VERSION_FALLBACK = '3.140';
 
 function getAppVersionKey(){
   let version = '';
@@ -11610,6 +11611,16 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.140', date:'2026-12-21', requireReConsent:false, summary:[
+    '烧土豆传奇新增夜间赶尸系统：四种亡客、统一道具库存与商店、横向赶尸小游戏、随机事件、连击/特殊奖励、6 项成就、隐藏赶尸人与 NPC 自动经营；存档升级 v2，旧存档自动补齐默认值',
+    '烧土豆游戏主逻辑从 index.html 内联脚本整体外置到 js/potato-game.js（单副本加载），首页进一步降到约 1575 行',
+    '按域保存队列：save(domain) 记录脏域，关键域 120ms、重数据域 700ms、默认 300ms 防抖并保留 1.5s 兜底；成果墙列表改为 60 张分页加载'
+  ]},
+  { version:'3.139', date:'2026-12-21', requireReConsent:false, summary:[
+    '烧土豆传奇新增夜间赶尸系统：四种亡客、统一道具库存与商店、横向赶尸小游戏、随机事件、连击/特殊奖励、6 项成就、隐藏赶尸人与 NPC 自动经营；存档升级 v2，旧存档自动补齐默认值',
+    '烧土豆游戏主逻辑从 index.html 内联脚本整体外置到 js/potato-game.js（单副本加载），首页进一步降到约 1575 行',
+    '按域保存队列：save(domain) 记录脏域，关键域 120ms、重数据域 700ms、默认 300ms 防抖并保留 1.5s 兜底；成果墙列表改为 60 张分页加载'
+  ]},
   { version:'3.139', date:'2026-12-21', requireReConsent:false, summary:[
     '将 index.html 内联主逻辑拆分为 js/app-core.js（约 1.24 万行），首页 HTML 从 1.5 万行降到约 2600 行，脚本加载顺序与全局事件绑定保持不变',
     'IndexedDB 镜像升级到 v2（保留 v1 数据并新建 chunks 预留分区），写入 schemaVersion 与校验和，恢复前验签；数据结构升级到 schema v4',

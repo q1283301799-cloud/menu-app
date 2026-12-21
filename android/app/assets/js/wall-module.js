@@ -83,7 +83,9 @@ function wallThumbUrl(url){
       save(); closeModal(); renderAchievementWall(); toast('已更新');
     };
   }
-  function renderAchievementWall(){
+  let wallRenderLimit = 60;
+  function renderAchievementWall(resetLimit){
+    if(resetLimit === true) wallRenderLimit = 60;
     ensureDiaryState();
     const grid = $('#wallGrid'); if(!grid) return;
     updateWallDirInfo();
@@ -98,7 +100,9 @@ function wallThumbUrl(url){
       return;
     }
     const badge = { upload:'我上传的', diary:'日记成品', dish:'菜品图片' };
-    grid.innerHTML = list.map((item, i)=>{
+    const limit = Math.min(list.length, wallRenderLimit);
+    const shown = list.slice(0, limit);
+    grid.innerHTML = shown.map((item, i)=>{
       const editable = item.type === 'upload' && item.id;
       return `<article class="wall-tile">
         <img src="${esc(wallThumbUrl(item.url))}" alt="${esc(item.name)}" loading="lazy" decoding="async" data-wall-open="${i}">
@@ -112,7 +116,9 @@ function wallThumbUrl(url){
           </div>
         </div>
       </article>`;
-    }).join('');
+    }).join('') + (list.length > limit ? `<div class="wall-more-bar" style="grid-column:1/-1;text-align:center;padding:10px"><button class="btn" type="button" data-wall-more="1">加载更多（剩余 ${list.length - limit} 张）</button></div>` : '');
+    const moreBtn = grid.querySelector('[data-wall-more]');
+    if(moreBtn) moreBtn.onclick = ()=>{ wallRenderLimit += 60; renderAchievementWall(); };
     grid.querySelectorAll('[data-wall-open]').forEach(img=>img.onclick=()=>{
       const item = list[Number(img.dataset.wallOpen)]; if(!item) return;
       if(typeof previewWallImage === 'function') previewWallImage(item);

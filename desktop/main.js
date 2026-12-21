@@ -12,8 +12,8 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { spawnSync } = require('child_process');
 
-const APP_VERSION = '3.139';
-const VERSION_CODE = '156';
+const APP_VERSION = '3.140';
+const VERSION_CODE = '157';
 const APP_ID = 'com.dsh.menu.desktop';
 
 let localOrigin = '';
@@ -591,7 +591,7 @@ function localeState() {
 function notifyJs(name, args) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   try {
-    // v3.139 contextIsolation+sandbox 后 preload 与页面隔离，回调必须在页面主世界执行
+    // v3.140 contextIsolation+sandbox 后 preload 与页面隔离，回调必须在页面主世界执行
     const payload = JSON.stringify({ n: String(name || ''), a: Array.isArray(args) ? args : [] });
     mainWindow.webContents.executeJavaScript(
       `(function(){var p=${payload};try{if(typeof window[p.n]==='function')window[p.n].apply(window,p.a);}catch(e){console.error('native callback failed',e);}})();`,

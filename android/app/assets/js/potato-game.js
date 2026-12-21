@@ -17,6 +17,71 @@
     { id:'iron', name:'铁炉', body:'#59636e', edge:'#343c45', price:120 },
     { id:'neon', name:'霓虹炉', body:'#245f5b', edge:'#123b39', price:200 }
   ];
+
+  /* ===================== v3.140 夜间赶尸系统（亡客回收） ===================== */
+  const CORPSE_TYPES = {
+    normal: { name:'普通亡客', reward:100, color:'#b9c2d0', desc:'等太久灵魂出窍的顾客' },
+    rich: { name:'富贵亡客', reward:250, color:'#ffd86b', desc:'吃撑了也要体面离开' },
+    lost: { name:'迷路亡客', reward:250, color:'#8fd7ff', desc:'在夜路里找不到方向' },
+    special: { name:'特殊亡客', reward:500, color:'#e7a6ff', desc:'夜间剧情任务，奖励稀有材料' }
+  };
+  const CORPSE_ITEMS = {
+    talisman: { name:'镇尸符', price:20, color:'#ffd86b', desc:'防止亡客失控' },
+    bell: { name:'赶尸铃', price:35, color:'#e8c47a', desc:'控制队伍前进' },
+    lantern: { name:'引魂灯', price:30, color:'#8fd7ff', desc:'照亮夜路防迷路' },
+    rope: { name:'赶尸绳', price:25, color:'#d39b62', desc:'额外保险，抵消一次失控' }
+  };
+  const CORPSE_ACH = {
+    first_escort: '第一次赶尸',
+    streak5: '连续成功 5 次',
+    no_rope: '不用赶尸绳完成',
+    all_types: '完成全部四种亡客',
+    hidden_escort: '解锁隐藏赶尸人',
+    night_master: '夜行大师'
+  };
+  function defaultCorpse(){
+    return { version:1, inventory:{talisman:0,bell:0,lantern:0,rope:0}, tasks:[], seq:1, active:null, result:null,
+      achievements:{}, completed:0, streak:0, specialDone:0, types:{}, npc:{hired:false,cd:0}, unlockedNpc:false, title:'', refreshed:0 };
+  }
+  function normalizeCorpse(raw){
+    const d = defaultCorpse();
+    if(!raw || typeof raw !== 'object') return d;
+    const inv = raw.inventory && typeof raw.inventory === 'object' ? raw.inventory : {};
+    Object.keys(d.inventory).forEach(k=>{ d.inventory[k] = Math.max(0, Math.min(9999, Math.floor(Number(inv[k])||0))); });
+    d.seq = Math.max(1, Math.floor(Number(raw.seq)||1));
+    d.completed = Math.max(0, Math.floor(Number(raw.completed)||0));
+    d.streak = Math.max(0, Math.floor(Number(raw.streak)||0));
+    d.specialDone = Math.max(0, Math.floor(Number(raw.specialDone)||0));
+    d.unlockedNpc = !!raw.unlockedNpc;
+    d.title = typeof raw.title === 'string' ? raw.title.slice(0, 40) : '';
+    d.achievements = raw.achievements && typeof raw.achievements === 'object' ? raw.achievements : {};
+    d.types = raw.types && typeof raw.types === 'object' ? raw.types : {};
+    d.npc = { hired: !!(raw.npc && raw.npc.hired), cd: Math.max(0, Math.min(120, Number(raw.npc && raw.npc.cd)||0)) };
+    d.tasks = Array.isArray(raw.tasks) ? raw.tasks.filter(x=>x && x.id && CORPSE_TYPES[x.type]).slice(-6).map(x=>({
+      id:String(x.id).slice(0,40), type:x.type, status:['pending','ready','escorting','delivered','failed'].includes(x.status)?x.status:'pending',
+      created:Number(x.created)||Date.now(), source:String(x.source||'事件').slice(0,20), notified:!!x.notified
+    })) : [];
+    d.active = raw.active && typeof raw.active === 'object' && raw.active.taskId ? raw.active : null;
+    if(d.active){
+      d.active = { taskId:String(d.active.taskId), progress:Math.max(0,Math.min(99,Number(d.active.progress)||0)), timeLeft:Math.max(1,Math.min(60,Number(d.active.timeLeft)||45)),
+        control:Math.max(1,Math.min(3,Math.floor(Number(d.active.control)||3))), event:d.active.event && typeof d.active.event==='object' ? d.active.event : null,
+        nextEvent:Math.max(1,Math.min(12,Number(d.active.nextEvent)||5)), bellBoost:0, bellCd:0, usedRope:!!d.active.usedRope,
+        ropeGuard:!!d.active.ropeGuard, charges:d.active.charges && typeof d.active.charges==='object' ? d.active.charges : {talisman:1,bell:2,lantern:1},
+        taps:Math.max(0,Number(d.active.taps)||0), events:Math.max(0,Number(d.active.events)||0), savedAt:Number(d.active.savedAt)||Date.now() };
+    }
+    d.result = raw.result && typeof raw.result === 'object' ? raw.result : null;
+    return d;
+  }
+  function ensureCorpse(){
+    if(!save.corpse || typeof save.corpse !== 'object') save.corpse = defaultCorpse();
+    if(!save.corpse.inventory) save.corpse.inventory = defaultCorpse().inventory;
+    if(!Array.isArray(save.corpse.tasks)) save.corpse.tasks = [];
+    if(!save.corpse.achievements) save.corpse.achievements = {};
+    if(!save.corpse.types) save.corpse.types = {};
+    if(!save.corpse.npc) save.corpse.npc = {hired:false,cd:0};
+    return save.corpse;
+  }
+
   let save = loadSave();
   let screen = 'menu';
   let running = false, raf = 0, last = 0;
@@ -26,6 +91,7 @@
   let session = null;
   let transition = 0;
 
+  function loadDefaultSave(){ return { coins:0, best:0, potatoSkin:'classic', ovenSkin:'clay', unlockedPotato:['classic'], unlockedOven:['clay'], tutorialDone:false, storyDone:false, autoMode:false, autoServed:0, autoCoins:0, restUpgrades:{speed:0,tray:0,queue:0,patience:0,auto:false}, bgmOn:true, restTutorialDone:false, shards:0, gunLevel:0, saveVersion:2, corpse:defaultCorpse() }; }
   function loadSave(){
     try{
       const o = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
@@ -45,10 +111,12 @@
         bgmOn: o.bgmOn !== false,
         restTutorialDone: !!o.restTutorialDone,
         shards: Math.max(0, Number(o.shards)||0),
-        gunLevel: Math.max(0, Number(o.gunLevel)||0)
+        gunLevel: Math.max(0, Number(o.gunLevel)||0),
+        saveVersion: 2,
+        corpse: normalizeCorpse(o.corpse)
       };
     }catch(e){
-      return { coins:0, best:0, potatoSkin:'classic', ovenSkin:'clay', unlockedPotato:['classic'], unlockedOven:['clay'], tutorialDone:false, storyDone:false, autoMode:false, autoServed:0, autoCoins:0, restUpgrades:{speed:0,tray:0,queue:0,patience:0,auto:false}, bgmOn:true, restTutorialDone:false, shards:0, gunLevel:0 };
+      return { coins:0, best:0, potatoSkin:'classic', ovenSkin:'clay', unlockedPotato:['classic'], unlockedOven:['clay'], tutorialDone:false, storyDone:false, autoMode:false, autoServed:0, autoCoins:0, restUpgrades:{speed:0,tray:0,queue:0,patience:0,auto:false}, bgmOn:true, restTutorialDone:false, shards:0, gunLevel:0, saveVersion:2, corpse: defaultCorpse() };
     }
   }
   function persist(){
@@ -413,7 +481,10 @@
     ['fryer','steamer'].forEach(k=>{ const m=rest[k]; if(m.busy){ m.t-=dt; if(m.t<=0){ m.busy=false; m.ready=m.dish; m.dish=null; sfx('ready'); } } });
     rest.nextCustomer -= dt;
     if(rest.nextCustomer<=0){ rest.nextCustomer = 7 + Math.random()*5; restSpawn(); }
-    for(let i=rest.customers.length-1;i>=0;i--){ const c=rest.customers[i]; c.patience-=dt; if(c.patience<=0){ rest.customers.splice(i,1); restMsg('顾客等太久走了'); } }
+    rest.corpseCd = (rest.corpseCd == null ? 18 : rest.corpseCd) - dt;
+    if(rest.corpseCd <= 0){ rest.corpseCd = 42 + Math.random()*18; if(spawnCorpse(Math.random()<0.22?'special':(Math.random()<0.5?'rich':'lost'), '夜间顾客')) restMsg('夜间出现亡客，去主菜单「夜间赶尸」处理'); }
+    updateCorpseAuto(dt);
+    for(let i=rest.customers.length-1;i>=0;i--){ const c=rest.customers[i]; c.patience-=dt; if(c.patience<=0){ rest.customers.splice(i,1); const t=maybeSpawnCorpse('wait'); restMsg(t ? '顾客等太久晕倒，变成'+CORPSE_TYPES[t.type].name : '顾客等太久走了'); } }
     if(rest.auto && restUp().auto){
       rest.autoCd -= dt;
       if(rest.autoCd<=0){
@@ -617,6 +688,333 @@
     drawText('自动厨师：自动接单→取料→烹饪→送餐', W/2, 565, 10, '#9f876d');
   }
 
+
+  /* ===================== v3.140 夜间赶尸：任务 / 商店 / 小游戏 ===================== */
+  function corpseNeed(task){
+    const ty = task && task.type;
+    return { talisman: ty === 'rich' ? 2 : 1, bell: 1, lantern: ty === 'lost' ? 2 : 1 };
+  }
+  function corpsePendingCount(){
+    const c = ensureCorpse();
+    const active = c.tasks.filter(t=>t.status==='pending' || t.status==='ready' || t.status==='escorting').length;
+    return active + (c.active ? 1 : 0);
+  }
+  function spawnCorpse(type, source){
+    const c = ensureCorpse();
+    if(!CORPSE_TYPES[type]) type = 'normal';
+    if(corpsePendingCount() >= 6) return null;
+    if(c.tasks.some(t=>t.status==='escorting') && c.active) return null;
+    const t = { id:'c' + Date.now().toString(36) + (c.seq++).toString(36), type, status:'pending', created:Date.now(), source:String(source||'事件').slice(0,20), notified:false };
+    c.tasks.push(t); c.tasks = c.tasks.slice(-6); persist(); sfx('wind'); return t;
+  }
+  function maybeSpawnCorpse(source){
+    const c = ensureCorpse();
+    if(corpsePendingCount() >= 6 || c.active) return null;
+    if(Math.random() > 0.28) return null;
+    const r = Math.random();
+    const type = r < 0.08 ? 'special' : r < 0.3 ? 'rich' : r < 0.55 ? 'lost' : 'normal';
+    return spawnCorpse(type, source);
+  }
+  function buyCorpseItem(item, qty){
+    const c = ensureCorpse(), cfg = CORPSE_ITEMS[item];
+    if(!cfg) return false;
+    const n = Math.max(1, Math.min(5, Math.floor(Number(qty)||1)));
+    const cost = cfg.price * n;
+    if(save.coins < cost){ setToast('金币不足，还差 ' + (cost - save.coins)); return false; }
+    save.coins -= cost; c.inventory[item] = Math.min(9999, (c.inventory[item]||0) + n); persist(); sfx('coin'); return true;
+  }
+  function startEscort(taskId, useRope){
+    const c = ensureCorpse();
+    if(c.active && c.tasks.some(t=>t.id===c.active.taskId && t.status==='escorting')) { screen='escort'; setToast('已有一支赶尸队伍在路上'); return false; }
+    const task = c.tasks.find(t=>t.id===taskId && (t.status==='pending' || t.status==='ready'));
+    if(!task){ setToast('亡客任务不存在'); return false; }
+    const need = corpseNeed(task);
+    if(c.inventory.talisman < need.talisman || c.inventory.bell < need.bell || c.inventory.lantern < need.lantern){ setToast('道具不足：需 ' + need.talisman + ' 符 / ' + need.bell + ' 铃 / ' + need.lantern + ' 灯'); return false; }
+    if(save.coins < 10){ setToast('召集赶尸人需要 10 金币'); return false; }
+    const ropeUse = !!useRope && c.inventory.rope > 0;
+    c.inventory.talisman -= need.talisman; c.inventory.bell -= need.bell; c.inventory.lantern -= need.lantern;
+    if(ropeUse) c.inventory.rope -= 1;
+    save.coins -= 10;
+    task.status = 'escorting';
+    c.active = { taskId:task.id, progress:0, timeLeft:50, control:3, event:null, nextEvent:5 + Math.random()*2,
+      bellBoost:0, bellCd:0, usedRope:ropeUse, ropeGuard:ropeUse, charges:{talisman:need.talisman, bell:2, lantern:need.lantern}, taps:0, events:0, savedAt:Date.now() };
+    c.result = null; screen = 'escort'; persist(); sfx('place'); return true;
+  }
+  function escortEventResolve(){
+    const c = ensureCorpse(), a = c.active;
+    if(!a || !a.event){ setToast('现在没有需要处理的事件'); return false; }
+    const kind = a.event.kind;
+    const tool = kind === 'lost' || kind === 'flicker' ? 'lantern' : kind === 'talisman' ? 'talisman' : 'bell';
+    if((a.charges[tool]||0) <= 0){ setToast(CORPSE_ITEMS[tool].name + '已耗尽，队伍失控'); escortLoseControl(); return false; }
+    a.charges[tool] -= 1; a.event = null; a.events++; a.progress = Math.min(99, a.progress + 4); a.bellBoost = 0.6;
+    setToast('事件解决：+' + CORPSE_ITEMS[tool].name + ' -1'); sfx('ready'); persist(); return true;
+  }
+  function escortLoseControl(){
+    const c = ensureCorpse(), a = c.active; if(!a) return;
+    if(a.ropeGuard){ a.ropeGuard = false; setToast('赶尸绳挡住了一次失控！'); sfx('wind'); return; }
+    a.control -= 1; sfx('burn');
+    if(a.control <= 0) finishEscort(false);
+  }
+  function escortTool(kind){
+    const c = ensureCorpse(), a = c.active;
+    if(!a) return false;
+    if(kind === 'bell'){
+      if(a.event){ setToast('先处理当前事件'); return false; }
+      if(a.bellCd > 0) return false;
+      a.bellCd = 0.28; a.bellBoost = 1.15; a.taps++; a.progress = Math.min(99, a.progress + 1.2); sfx('click'); return true;
+    }
+    if(kind === 'lantern' || kind === 'talisman'){
+      if(a.event && ((kind === 'lantern' && (a.event.kind === 'lost' || a.event.kind === 'flicker')) || (kind === 'talisman' && a.event.kind === 'talisman'))) return escortEventResolve();
+      setToast(CORPSE_ITEMS[kind].name + '留着应对对应事件'); return false;
+    }
+    if(kind === 'rope'){ setToast(a.usedRope ? (a.ropeGuard ? '赶尸绳正在保护队伍' : '赶尸绳已抵消过失控') : '本次未携带赶尸绳'); return false; }
+    return false;
+  }
+  function updateEscort(dt){
+    const c = ensureCorpse(), a = c.active;
+    if(!a || screen !== 'escort') return;
+    dt = Math.max(0, Math.min(0.2, Number(dt)||0));
+    a.timeLeft -= dt; if(a.bellCd > 0) a.bellCd -= dt;
+    if(a.bellBoost > 0){ a.bellBoost -= dt; a.progress += 4.8 * dt; }
+    else a.progress -= 0.6 * dt;
+    a.progress = Math.max(0, Math.min(100, a.progress));
+    if(a.event){
+      a.event.ttl -= dt;
+      if(a.event.ttl <= 0){ a.event = null; setToast('事件超时：队伍失控'); escortLoseControl(); a.nextEvent = 4.5 + Math.random()*2; }
+    } else {
+      a.nextEvent -= dt;
+      if(a.nextEvent <= 0){
+        const kinds = ['lost','flicker','talisman'];
+        a.event = { kind:kinds[Math.floor(Math.random()*kinds.length)], ttl:5 };
+        a.nextEvent = 5.5 + Math.random()*2; setToast('夜间事件：' + (a.event.kind==='lost'?'队伍迷路，点引魂灯':a.event.kind==='flicker'?'灯火将灭，点引魂灯':'符纸松动，点镇尸符')); sfx('wind');
+      }
+    }
+    a.savedAt = Date.now();
+    if(a.progress >= 100){ finishEscort(true); return; }
+    if(a.timeLeft <= 0){ finishEscort(false); return; }
+    if(c.active !== a) return;
+  }
+  function unlockAch(c, key){
+    if(c.achievements[key]) return;
+    c.achievements[key] = Date.now();
+    const list = (save.corpse && save.corpse._newAch) || (save.corpse._newAch = []);
+    list.push(CORPSE_ACH[key]);
+  }
+  function finishEscort(success){
+    const c = ensureCorpse(), a = c.active; if(!a) return;
+    const task = c.tasks.find(t=>t.id===a.taskId);
+    let reward = 0, extra = '';
+    if(success){
+      const base = (task && CORPSE_TYPES[task.type] ? CORPSE_TYPES[task.type].reward : 100);
+      c.streak++;
+      reward = (c.streak > 0 && c.streak % 5 === 0) ? 800 : base;
+      if(a.usedRope && task && task.type === 'special') reward += 50;
+      c.completed++; save.coins += reward;
+      if(task){ task.status = 'delivered'; c.types[task.type] = (c.types[task.type]||0) + 1; if(task.type === 'special') c.specialDone++; }
+      if(!a.usedRope) unlockAch(c, 'no_rope');
+      if(c.completed >= 1) unlockAch(c, 'first_escort');
+      if(c.streak >= 5) unlockAch(c, 'streak5');
+      if(Object.keys(CORPSE_TYPES).every(k=>c.types[k] > 0)) unlockAch(c, 'all_types');
+      if(c.specialDone >= 3){ c.unlockedNpc = true; unlockAch(c, 'hidden_escort'); if(!c.title) c.title = '夜行大师'; }
+      if(c.completed >= 10) unlockAch(c, 'night_master');
+      extra = c.streak % 5 === 0 ? ' · 五连护送大奖' : '';
+    } else {
+      c.streak = 0;
+      if(task) task.status = 'failed';
+      // 失败退回本次消耗的基础道具，避免玩家因失败双重损失
+      c.inventory.talisman += 1; c.inventory.bell += 1; c.inventory.lantern += 1;
+      reward = 0; extra = '道具已退回基础消耗';
+    }
+    c.tasks = c.tasks.filter(t=>t.status === 'pending' || t.status === 'ready');
+    c.result = { success:!!success, taskId:a.taskId, type:task ? task.type : 'normal', name:task ? (CORPSE_TYPES[task.type]||{}).name : '亡客', reward, extra, at:Date.now() };
+    c.active = null; screen = 'escortresult'; persist(); sfx(success ? 'coin' : 'burn');
+  }
+  function updateCorpseAuto(dt){
+    const c = ensureCorpse();
+    if(!c.npc || !c.npc.hired) return;
+    c.npc.cd = Math.max(0, (c.npc.cd || 0) - dt);
+    if(c.npc.cd > 0) return;
+    const task = c.tasks.find(t=>t.status === 'pending' && t.type !== 'special');
+    if(!task){ c.npc.cd = 1; return; }
+    const need = corpseNeed(task);
+    if(c.inventory.talisman < need.talisman || c.inventory.bell < need.bell || c.inventory.lantern < need.lantern){ c.npc.cd = 5; return; }
+    c.inventory.talisman -= need.talisman; c.inventory.bell -= need.bell; c.inventory.lantern -= need.lantern;
+    const base = CORPSE_TYPES[task.type].reward;
+    c.completed++; c.streak++; c.types[task.type] = (c.types[task.type]||0) + 1;
+    save.coins += base; c.tasks = c.tasks.filter(t=>t.id !== task.id); c.npc.cd = 35;
+    if(c.completed >= 1) unlockAch(c, 'first_escort');
+    if(c.streak >= 5) unlockAch(c, 'streak5');
+    if(c.completed >= 10) unlockAch(c, 'night_master');
+    persist(); setToast('NPC 赶尸人完成：' + CORPSE_TYPES[task.type].name + ' +' + base);
+  }
+  function hireCorpseNpc(){
+    const c = ensureCorpse();
+    if(c.npc.hired){ setToast('NPC 赶尸人已雇佣'); return; }
+    if(c.completed < 3){ setToast('先完成 3 次赶尸，才有人愿意跟你干'); return; }
+    if(save.coins < 400){ setToast('金币不足，还差 ' + (400 - save.coins)); return; }
+    save.coins -= 400; c.npc.hired = true; c.npc.cd = 2; persist(); sfx('coin'); setToast('已雇佣 NPC 赶尸人：自动处理普通亡客');
+  }
+  function drawCorpseShop(){
+    hits = [];
+    ctx.fillStyle='#101821'; ctx.fillRect(0,0,W,H);
+    drawText('夜间赶尸 · 道具铺', W/2, 34, 22, '#b9e3ff');
+    drawText('金币 ' + save.coins + ' · 道具统一用餐厅金币购买', W/2, 66, 11, '#cfe0ef');
+    Object.keys(CORPSE_ITEMS).forEach((k,i)=>{
+      const it = CORPSE_ITEMS[k], y = 92 + i*108;
+      roundRect(20,y,320,94,14,'#1b2835','#4e6a82');
+      drawText(it.name, 38, y+24, 17, it.color, 'left');
+      drawText('持有 ' + (ensureCorpse().inventory[k]||0), 326, y+24, 12, '#d6e8f5', 'right');
+      drawText(it.desc, 38, y+50, 11, '#a8bfd3', 'left');
+      drawText('单价 ' + it.price + ' 金币', 38, y+73, 12, '#ffd98a', 'left');
+      button('corpsebuy:'+k, '买 1', 248, y+56, 74, 28, '#3f6a4d');
+    });
+    button('corpsehubback', '返回亡客面板', 80, 560, 200, 42, '#3a4c5e');
+  }
+  function drawCorpseHub(){
+    hits = [];
+    const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#0e1622'); g.addColorStop(1,'#1b2733');
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+    drawText('夜间赶尸 · 亡客回收', W/2, 32, 20, '#b9e3ff');
+    drawText('金币 ' + save.coins + ' · 待处理 ' + corpsePendingCount() + '/6', W/2, 58, 12, '#cfe0ef');
+    const c = ensureCorpse();
+    if(c.active){
+      const at = c.tasks.find(t=>t.id===c.active.taskId);
+      roundRect(16,74,328,54,12,'#2a3d4d','#7fd7ff');
+      drawText('进行中：' + (at ? CORPSE_TYPES[at.type].name : '亡客') + ' · ' + Math.round(c.active.progress) + '%', 28, 92, 12, '#e8f5ff', 'left');
+      drawText('退出后会暂停，回来可继续', 28, 112, 10, '#a8bfd3', 'left');
+      button('corpse:resume', '继续赶尸', 240, 86, 96, 30, '#2f7a56');
+    } else {
+      drawText('夜间随机出现亡客，准备道具后护送至安置点', W/2, 92, 11, '#a8bfd3');
+    }
+    drawText('道具库存（点击购买）', 18, 142, 12, '#8fb6d4', 'left');
+    const invKeys = Object.keys(CORPSE_ITEMS);
+    invKeys.forEach((k,i)=>{
+      const x = 16 + (i%4)*83, y = 154;
+      button('corpsebuyshort:'+k, CORPSE_ITEMS[k].name.slice(0,2) + '×' + (c.inventory[k]||0), x, y, 78, 34, '#223447');
+    });
+    drawText('亡客任务', 18, 208, 12, '#8fb6d4', 'left');
+    const pending = c.tasks.filter(t=>t.status!=='delivered' && t.status!=='failed');
+    if(!pending.length){
+      roundRect(16,220,328,86,12,'#182531','#3a4f62');
+      drawText('暂无亡客', W/2, 248, 15, '#dbe9f5'); drawText('去餐厅经营，等夜间事件出现', W/2, 274, 11, '#8fa9c0');
+    }
+    pending.slice(0,3).forEach((t,i)=>{
+      const cfg = CORPSE_TYPES[t.type], y = 220 + i*64;
+      roundRect(16,y,328,56,12,'#1b2c3a', t.status==='escorting'?'#7fd7ff':'#3a4f62');
+      drawText(cfg.name, 30, y+19, 14, cfg.color, 'left');
+      drawText(cfg.desc, 30, y+39, 9, '#b5c8d9', 'left');
+      drawText('+' + cfg.reward, 232, y+20, 11, '#ffd98a', 'center');
+      if(t.status !== 'escorting') button('corpse:start:'+t.id, '准备出发', 258, y+24, 76, 26, '#3f6a4d');
+    });
+    button('corpseshop', '道具铺', 16, 430, 100, 34, '#3c5870');
+    button('corpseach', '成就 ' + Object.keys(c.achievements).length + '/' + Object.keys(CORPSE_ACH).length, 124, 430, 110, 34, '#4a5a7a');
+    button('corpsehire', c.npc.hired ? 'NPC 已上岗' : '雇 NPC(400)', 242, 430, 102, 34, c.npc.hired ? '#3f6a4d' : '#6b4a7a');
+    drawText(c.title ? ('称号：' + c.title) : ('已完成 ' + c.completed + ' 次 · 连续 ' + c.streak + ' 次'), W/2, 486, 11, '#8fa9c0');
+    drawText(c.unlockedNpc ? '神秘赶尸人已解锁：特殊任务奖励提示' : '连续完成特殊任务可解锁隐藏赶尸人', W/2, 508, 10, '#7fa7c7');
+    button('corpsetut', '玩法说明', 16, 532, 100, 34, '#3b4a5c');
+    button('menu', '返回主菜单', 124, 532, 220, 34, '#4a3930');
+    drawText('铃：推进 · 灯：迷路/灯灭 · 符：符纸失效 · 绳：挡一次失控', W/2, 594, 9, '#9fb5c8');
+    drawText('P.S. 架空荒诞剧情，无真实暴力表现', W/2, 616, 9, '#6d879d');
+  }
+  function drawCorpseAch(){
+    hits = [];
+    ctx.fillStyle='#121a24'; ctx.fillRect(0,0,W,H);
+    drawText('赶尸成就', W/2, 38, 24, '#b9e3ff');
+    const c = ensureCorpse();
+    Object.keys(CORPSE_ACH).forEach((k,i)=>{
+      const y = 84 + i*66, got = !!c.achievements[k];
+      roundRect(20,y,320,52,12,'#1b2835',got?'#7fd7ff':'#3a4f62');
+      drawText((got?'✓ ':'○ ') + CORPSE_ACH[k], 38, y+26, 14, got?'#8fe3a9':'#8fa9c0', 'left');
+    });
+    drawText(c.npc.hired ? 'NPC 赶尸人：已雇佣（普通亡客自动结算）' : 'NPC 赶尸人：完成 3 次赶尸后可 400 金币雇佣', W/2, 500, 10, '#a8bfd3');
+    button('corpsehubback', '返回亡客面板', 80, 548, 200, 42, '#3a4c5e');
+  }
+  function drawEscort(){
+    hits = [];
+    const c = ensureCorpse(), a = c.active; if(!a){ screen='corpse'; return; }
+    const task = c.tasks.find(t=>t.id===a.taskId) || {type:'normal'};
+    const cfg = CORPSE_TYPES[task.type] || CORPSE_TYPES.normal;
+    const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#07111f'); g.addColorStop(1,'#182633');
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+    for(let i=0;i<24;i++){ ctx.fillStyle='rgba(210,235,255,'+(0.25+((i*7)%5)*0.08)+')'; ctx.beginPath(); ctx.arc((i*61)%W, 28+((i*37)%110), 1.3, 0, Math.PI*2); ctx.fill(); }
+    ctx.fillStyle='rgba(180,215,255,.16)'; ctx.beginPath(); ctx.arc(292,72,26,0,Math.PI*2); ctx.fill();
+    drawText('夜间赶尸 · ' + cfg.name, W/2, 28, 16, '#cfe9ff');
+    drawText('时间 ' + Math.ceil(a.timeLeft) + 's   失控 ' + a.control + '/3   进度 ' + Math.round(a.progress) + '%', W/2, 54, 11, '#a8bfd3');
+    // road
+    roundRect(24,140,312,216,14,'#101b26','#3f5b72');
+    roundRect(40,246,280,26,8,'#26384a','#506f88');
+    const px = 44 + Math.max(0, Math.min(272, (a.progress/100)*272));
+    // lantern glow
+    ctx.fillStyle='rgba(255,210,110,.18)'; ctx.beginPath(); ctx.arc(px, 222, 38, 0, Math.PI*2); ctx.fill();
+    // escort team
+    [0,1,2].forEach(i=>{
+      const x = px - i*16;
+      ctx.fillStyle = i===0 ? '#d8c6a4' : cfg.color; ctx.fillRect(x-4, 232+ (i%2)*2, 8, 24);
+      ctx.beginPath(); ctx.arc(x, 226+(i%2)*2, 5, 0, Math.PI*2); ctx.fill();
+    });
+    ctx.fillStyle='#ffcf6a'; ctx.fillRect(px+8, 206, 4, 12); ctx.fillStyle='#ffe8a8'; ctx.beginPath(); ctx.arc(px+10, 218, 5, 0, Math.PI*2); ctx.fill();
+    drawText('起点', 54, 336, 10, '#8fa9c0'); drawText('安置点', 306, 336, 10, '#8fa9c0');
+    // charges
+    drawText('符 ' + (a.charges.talisman||0) + ' · 铃 ' + (a.charges.bell||0) + ' · 灯 ' + (a.charges.lantern||0) + (a.ropeGuard?' · 绳护盾':''), W/2, 374, 11, '#cfe0ef');
+    // event
+    if(a.event){
+      const msg = a.event.kind==='lost' ? '队伍迷路！点【引魂灯】' : a.event.kind==='flicker' ? '灯火将灭！点【引魂灯】' : '符纸失效！点【镇尸符】';
+      roundRect(24,396,312,54,12,'#4a2323','#ff9b7a');
+      drawText(msg, W/2, 414, 14, '#ffd2b8');
+      drawText('剩余 ' + Math.max(0,a.event.ttl).toFixed(1) + 's · 超时会失控', W/2, 434, 10, '#ffb59c');
+    } else {
+      roundRect(24,396,312,54,12,'#182b3b','#3c627e');
+      drawText(a.bellBoost > 0 ? '赶尸队正在前进…' : '点击下方【赶尸铃】让队伍前进', W/2, 414, 13, '#d8ecff');
+      drawText('连续点击铃铛，进度到 100% 即送达', W/2, 434, 10, '#93b2c9');
+    }
+    button('escort:bell', '赶尸铃 前进', 20, 478, 104, 56, '#8a5a24');
+    button('escort:talisman', '镇尸符 驱邪', 134, 478, 104, 56, '#8a6a24');
+    button('escort:lantern', '引魂灯 照路', 248, 478, 92, 56, '#2f5f7a');
+    button('escort:rope', '赶尸绳', 20, 548, 100, 44, '#4a4a5c');
+    button('escortpausemenu', '暂停并返回', 130, 548, 120, 44, '#4a3930');
+    button('escortcheatref', '说明', 260, 548, 80, 44, '#2f4254');
+    drawText('暂停后进度与道具保留，回来可继续', W/2, 616, 9, '#8fa9c0');
+  }
+  function drawEscortResult(){
+    hits = [];
+    const r = ensureCorpse().result || {success:false, name:'亡客', reward:0, extra:''};
+    ctx.fillStyle = r.success ? '#14251f' : '#251a1c'; ctx.fillRect(0,0,W,H);
+    drawText(r.success ? '护送成功' : '护送失败', W/2, 86, 28, r.success ? '#9ff0b8' : '#ff9b8a');
+    drawText(r.name, W/2, 140, 18, '#e8f3ff');
+    if(r.success){
+      drawText('金币 +' + r.reward, W/2, 192, 24, '#ffd98a');
+      drawText(r.extra || '亡客已安全送达安置点', W/2, 234, 12, '#b8d9c8');
+      drawText('连续护送 ' + ensureCorpse().streak + ' 次 · 累计 ' + ensureCorpse().completed + ' 次', W/2, 264, 11, '#8fb8a2');
+    } else {
+      drawText('队伍失控 / 时间耗尽', W/2, 192, 16, '#ffb3a4');
+      drawText(r.extra || '基础道具已退回，可重新准备再出发', W/2, 230, 12, '#d6b8b3');
+    }
+    const c = ensureCorpse();
+    if(c.achievements && c._newAch && c._newAch.length){
+      drawText('解锁成就：' + c._newAch[c._newAch.length-1], W/2, 310, 12, '#ffe2a8');
+    }
+    button('corpsehub', '返回亡客面板', 70, 370, 220, 46, '#3a6a56');
+    button('menu', '返回主菜单', 70, 430, 220, 36, '#3b4654');
+    drawText('P.S. 游戏内架空荒诞玩法，无真实伤害表现', W/2, 590, 9, '#8fa9c0');
+  }
+  function drawCorpseTut(){
+    hits = [];
+    ctx.fillStyle='#101821'; ctx.fillRect(0,0,W,H);
+    drawText('夜间赶尸 · 玩法说明', W/2, 40, 22, '#b9e3ff');
+    const lines = [
+      '1. 餐厅顾客等太久或夜间会出现亡客任务，最多 6 个。',
+      '2. 在道具铺用金币购买：镇尸符、赶尸铃、引魂灯、赶尸绳。',
+      '3. 每次出发至少消耗 1 符 + 1 铃 + 1 灯；富贵亡客要 2 符，迷路亡客要 2 灯。',
+      '4. 小游戏：点【赶尸铃】推进；迷路/灯灭点【引魂灯】；符纸失效点【镇尸符】。',
+      '5. 失控 3 次或倒计时结束即失败；失败会退回基础符/铃/灯各 1 个。',
+      '6. 成功得金币，5 连成功奖励 800；特殊亡客 3 次解锁隐藏 NPC。',
+      '7. 完成 3 次后可雇 NPC 自动处理普通亡客，特殊亡客仍需手动。',
+      '8. 中途退出会暂停并保存进度，回来可继续，不会重复发奖或扣道具。'
+    ];
+    lines.forEach((l,i)=>drawText(l, 20, 92 + i*50, 11, '#cfe0ef', 'left'));
+    button('corpsehubback', '返回亡客面板', 80, 560, 200, 42, '#3a4c5e');
+  }
+
   function drawMenu(){
     hits = [];
     const g = ctx.createLinearGradient(0,0,0,H);
@@ -627,13 +1025,14 @@
     drawText('汉娜烧土豆 · 控温 · 防焦 · 出售', W/2, 148, 12, '#d8b88e');
     drawPotato(W/2, 280, 72, potatoSkin(), 'baking', Math.sin(performance.now()/600)*0.08);
     drawText('营业额 ' + save.coins + '   ·   最高 ' + save.best, W/2, 380, 15, '#f4e0be');
-    button('start','土豆餐店 · 手动经营',70,398,220,40,'#b55a28');
-    button('auto','一键自动出菜（自动厨师）',70,442,220,40,'#c47a24');
-    button('shop','皮肤商店',70,486,220,34,'#4f6d5a');
-    button('tutorial','查看引导',70,524,220,32,'#6d4a35');
-    button('story','开场剧情',70,560,220,32,'#8a5a2b');
-    button('reset','清除存档',70,600,220,24,'#4a3930');
-    drawText('原创主题曲 · 中东8bit风格', W/2, 632, 8, '#9f876d');
+    button('start','土豆餐店 · 手动经营',70,386,220,36,'#b55a28');
+    button('auto','一键自动出菜（自动厨师）',70,426,220,36,'#c47a24');
+    button('corpse','夜间赶尸 · 亡客 ' + corpsePendingCount() + '/6',70,466,220,38,'#2f5f7a');
+    button('shop','皮肤商店',70,508,220,30,'#4f6d5a');
+    button('tutorial','查看引导',70,542,220,28,'#6d4a35');
+    button('story','开场剧情',70,574,220,28,'#8a5a2b');
+    button('reset','清除存档',70,606,220,22,'#4a3930');
+    drawText('原创主题曲 · 中东8bit风格', W/2, 634, 8, '#9f876d');
   }
 
   function drawGame(){
@@ -756,6 +1155,12 @@
     else if(screen === 'restup') drawRestUpgrade();
     else if(screen === 'gunup') drawGunUpgrade();
     else if(screen === 'shop') drawShop();
+    else if(screen === 'corpse') drawCorpseHub();
+    else if(screen === 'corpseshop') drawCorpseShop();
+    else if(screen === 'corpseach') drawCorpseAch();
+    else if(screen === 'escort') drawEscort();
+    else if(screen === 'escortresult') drawEscortResult();
+    else if(screen === 'corpsetut') drawCorpseTut();
     else drawResult();
   }
   function loop(ts){
@@ -763,7 +1168,7 @@
     if(!last) last = ts;
     const dt = Math.min(0.05, (ts-last)/1000);
     last = ts;
-    if(screen === 'rest') updateRestaurant(dt); else update(dt);
+    if(screen === 'escort') updateEscort(dt); else if(screen === 'rest') updateRestaurant(dt); else update(dt);
     render();
     raf = requestAnimationFrame(loop);
   }
@@ -905,6 +1310,7 @@
     requestAnimationFrame(paintFirst);
   }
   function close(){
+    try{ if(ensureCorpse().active) persist(); }catch(e){}
     stopBgm();
     const tut=document.getElementById('potatoTutorial'); if(tut) tut.hidden=true;
     const story=document.getElementById('potatoStory'); if(story) story.hidden=true;
@@ -961,6 +1367,19 @@
 
   function handle(id){
     clickSound();
+    if(id === 'corpse'){ screen = 'corpse'; return; }
+    if(id === 'corpseshop'){ screen = 'corpseshop'; return; }
+    if(id === 'corpseach'){ screen = 'corpseach'; return; }
+    if(id === 'corpsetut'){ screen = 'corpsetut'; return; }
+    if(id === 'corpsehub' || id === 'corpsehubback'){ screen = 'corpse'; return; }
+    if(id === 'corpsehire'){ hireCorpseNpc(); return; }
+    if(id.startsWith('corpsebuy:')){ buyCorpseItem(id.slice(10), 1); return; }
+    if(id.startsWith('corpsebuyshort:')){ buyCorpseItem(id.slice(15), 1); return; }
+    if(id.startsWith('corpse:start:')){ startEscort(id.slice(13), ensureCorpse().inventory.rope > 0); return; }
+    if(id === 'corpse:resume'){ if(ensureCorpse().active){ screen = 'escort'; } return; }
+    if(id.startsWith('escort:')){ escortTool(id.slice(7)); return; }
+    if(id === 'escortpausemenu'){ persist(); screen = 'corpse'; setToast('已暂停赶尸，可从亡客面板继续'); return; }
+    if(id === 'escortcheatref'){ screen = 'corpsetut'; return; }
     if(id === 'start'){ restStart(false); return; }
     if(id === 'auto'){ if(!restUp().auto){ toast('请先在餐店升级里解锁自动厨师'); return; } restStart(true); return; }
     if(id === 'cleartray'){ if(rest){ rest.tray=[]; restMsg('托盘已清空'); } return; }
@@ -993,7 +1412,7 @@
     if(id === 'story'){ showStory(); return; }
     if(id === 'reset'){
       if(confirm('清除烧土豆存档？金币、皮肤、最高分都会清空。')){
-        save = { coins:0, best:0, potatoSkin:'classic', ovenSkin:'clay', unlockedPotato:['classic'], unlockedOven:['clay'], tutorialDone:false, storyDone:false };
+        save = Object.assign({}, loadDefaultSave(), { corpse: defaultCorpse(), saveVersion:2 });
         persist(); screen='menu';
       }
       return;
@@ -1024,6 +1443,28 @@
     }
   };
 
+
+  // v3.140 夜间赶尸测试钩子（仅内存/存档操作，不依赖真实点击）
+  window.__potatoCorpseTest = {
+    spawn:(type, source)=>spawnCorpse(type || 'normal', source || 'test'),
+    state:()=>JSON.parse(JSON.stringify(ensureCorpse())),
+    saveState:()=>JSON.parse(JSON.stringify(save)),
+    buy:(item, qty)=>buyCorpseItem(item, qty || 1),
+    grant:(item, n)=>{ const c=ensureCorpse(); c.inventory[item]=Math.max(0,(c.inventory[item]||0)+(Number(n)||1)); persist(); return c.inventory[item]; },
+    start:(id, rope)=>startEscort(id, !!rope),
+    step:(dt)=>{ const before=screen; updateEscort(dt); return { screen, active:ensureCorpse().active, result:ensureCorpse().result }; },
+    bell:()=>escortTool('bell'),
+    tool:(k)=>escortTool(k),
+    event:(kind)=>{ const c=ensureCorpse(); if(c.active){ c.active.event={kind:kind||'lost', ttl:5}; } return c.active; },
+    finish:(ok)=>{ finishEscort(!!ok); return screen; },
+    setScreen:(s)=>{ screen=s; render(); return screen; },
+    hire:()=>{ hireCorpseNpc(); return ensureCorpse().npc; },
+    autoStep:(dt)=>{ updateCorpseAuto(dt); return ensureCorpse(); },
+    listAchievements:()=>Object.keys(CORPSE_ACH),
+    persist:()=>{ persist(); return true; },
+    resetAll:()=>{ save = loadDefaultSave(); screen='menu'; hits=[]; return save; },
+    addCoins:(n)=>{ save.coins = Math.max(0, (save.coins||0) + (Number(n)||0)); persist(); return save.coins; }
+  };
 
   // 预热：页面加载后先在隐藏画布画好主菜单，打开时不必重新排版
   try{ screen = 'menu'; render(); window.__potatoWarmed = true; }catch(e){}

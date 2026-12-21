@@ -123,7 +123,8 @@ const scripts = [
   ['android-wall-picker-3132.mjs', 'v3.132 Android 成果墙专用原生选图（独立回调/防重入/部分失败/日记隔离）'],
   ['android-services-3134.mjs', 'v3.134 Android PlatformBridge / MediaService 统一平台桥回归（模拟桥，非真机）'],
   ['android-modules-3135.mjs', 'v3.135 工程治理 Stage 3 日记/成果墙独立模块与内联媒体桥迁移回归（模拟桥，非真机）'],
-  ['v3139-optimizations.mjs', 'v3.139 IndexedDB v2 校验和/schema v4/同步冲突双方快照协议']
+  ['v3139-optimizations.mjs', 'v3.140 IndexedDB v2 校验和/schema v4/同步冲突双方快照协议'],
+  ['potato-corpse-3140.mjs', 'v3.140 烧土豆夜间赶尸系统（任务/道具/小游戏/奖励/NPC/存档）']
 ].filter(([script]) => !onlySuites.length || onlySuites.includes(script));
 let failed = null;
 try {
@@ -190,7 +191,7 @@ try {
     if (r.status !== 0) failed = 'android-assets-3137-test.mjs';
   }
   if (!failed) {
-    console.log('\n[headless] >>> v3.139 安全/隐私/CSP/端口/模拟器门禁/现代化静态回归 (android-security-3138-test.mjs)');
+    console.log('\n[headless] >>> v3.140 安全/隐私/CSP/端口/模拟器门禁/现代化静态回归 (android-security-3138-test.mjs)');
     const r = spawnSync(process.execPath, [path.join(__dirname, 'android-security-3138-test.mjs')], { stdio: 'inherit' });
     if (r.status !== 0) failed = 'android-security-3138-test.mjs';
   }

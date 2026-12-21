@@ -50,7 +50,7 @@ if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#
 const repoRoot = path.resolve(__dirname, '../..');
 const extGame = fs.readFileSync(path.join(repoRoot, 'android/app/assets/js/potato-game.js'), 'utf8');
 const indexHtml = fs.readFileSync(path.join(repoRoot, 'android/app/assets/index.html'), 'utf8');
-const indexSrc = indexHtml + '\n' + fs.readFileSync(path.join(repoRoot, 'android/app/assets/js/app-core.js'), 'utf8');
+const indexSrc = indexHtml + '\n' + fs.readFileSync(path.join(repoRoot, 'android/app/assets/js/app-core.js'), 'utf8') + '\n' + extGame;
 ok('BUG-001 external game advances after perfect/burn', /p\.timer\s*-=\s*dt/.test(extGame) && /newPotato\(bonus\)/.test(extGame) && /p\.state === 'perfect' \|\| p\.state === 'burnt'/.test(extGame));
 ok('BUG-007 game uses pointer capture and cancel handling', /setPointerCapture/.test(indexSrc) && /lostpointercapture/.test(indexSrc) && /pointercancel/.test(indexSrc));
 const javaSrc = fs.readFileSync(path.join(repoRoot, 'android/app/src/com/dsh/menu/MainActivity.java'), 'utf8');
