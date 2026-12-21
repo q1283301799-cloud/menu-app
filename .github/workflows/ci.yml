@@ -123,4 +123,4 @@ jobs:
           disable-animations: true
           script: |
             adb install -r android/ci-debug.apk
-            node tests/android-emulator-smoke.mjs --expect-version 3.144
+            node tests/android-emulator-smoke.mjs --expect-version 3.145

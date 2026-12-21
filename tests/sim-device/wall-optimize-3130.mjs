@@ -66,6 +66,11 @@ if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#
 }
 
 /* ---------- 1. async bridge fail-fast (wall) ---------- */
+// 慢速 CI 机器上 wait for wall-module alias rather than relying on fixed sleep only
+for (let i = 0; i < 40; i++) {
+  if (await ev(`typeof window.mmWallPhoto === 'function' && typeof window.mmRenderWall === 'function'`)) break;
+  await sleep(150);
+}
 const wallFail = await ev(`(async()=>{
   try{
     const out = {};
