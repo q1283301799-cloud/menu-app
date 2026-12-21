@@ -50,7 +50,7 @@ const events = [];
 const dialogState = { savePath: '', openPath: '', cancelSave: false, cancelOpen: false };
 const sandbox = {
   console, fs, path, zlib, crypto, Buffer, os, URL, TextDecoder, TextEncoder,
-  APP_VERSION: '3.143.0', VERSION_CODE: 160, STATE, events, dialogState, mainWindow: {},
+  APP_VERSION: '3.144.0', VERSION_CODE: 161, STATE, events, dialogState, mainWindow: {},
   setTimeout, clearTimeout, setInterval, clearInterval,
   desktopState: { folders: {}, restoreTree: '' },
   ensureDir(dir) { try { fs.mkdirSync(dir, { recursive: true }); } catch (_) { } },
@@ -129,7 +129,7 @@ setState({ folders: origFolders, restoreTree: '' });
 const destZip = path.join(rootA, 'downloads', '菜单数据迁移_20261218_120000.zip');
 fs.mkdirSync(path.dirname(destZip), { recursive: true });
 dialogState.savePath = destZip.replace(/\.zip$/, ''); // test auto .zip append
-await run(`desktopMigrationExport(${JSON.stringify(backupJson)}, ${JSON.stringify(JSON.stringify({ appVersion: '3.143.0', fileName: '菜单数据迁移_20261218_120000.zip' }))})`);
+await run(`desktopMigrationExport(${JSON.stringify(backupJson)}, ${JSON.stringify(JSON.stringify({ appVersion: '3.144.0', fileName: '菜单数据迁移_20261218_120000.zip' }))})`);
 const exportEv = await waitEvent(events, e => e.name === 'onMigrationArchiveExported');
 const exportRes = JSON.parse(exportEv.args[0] || '{}');
 check('desktop export succeeds and appends .zip', exportRes.ok === true && fs.existsSync(destZip) && !fs.existsSync(destZip + '.part') && exportRes.name === path.basename(destZip), JSON.stringify(exportRes));

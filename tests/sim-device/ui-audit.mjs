@@ -100,6 +100,26 @@ await ev(`(()=>{
 await send('Page.reload', { ignoreCache: true });
 await sleep(1600);
 
+// ---------- v3.144 顶栏收束 / 菜品筛选单行 ----------
+const compactUi = await ev(`(()=>{
+  const header=document.querySelector('header');
+  const primary=[...header.querySelectorAll(':scope > .header-actions > button, :scope > .header-actions > details > summary')]
+    .filter(el=>{ const r=el.getBoundingClientRect(); return r.width>0 && r.height>0 && getComputedStyle(el).display!=='none'; });
+  const more=document.querySelector('#headerMore');
+  const menu=more.querySelector('.header-more-menu');
+  more.open=true;
+  const menuRect=menu.getBoundingClientRect();
+  const menuFits=menuRect.left>=0 && menuRect.right<=innerWidth && menuRect.width>120;
+  const menuItems=menu.querySelectorAll('button').length;
+  document.body.click();
+  const closed=!more.open;
+  const chipRows=[...document.querySelectorAll('.lib-chips > .chips')].filter(c=>c.querySelector('button')).map(c=>Math.round(c.getBoundingClientRect().top));
+  const chipSingleRow=chipRows.length===2 && Math.abs(chipRows[0]-chipRows[1])<=2;
+  return { primary:primary.length, ids:primary.map(e=>e.id||e.parentElement.id), menuItems, menuFits, closed, chipSingleRow };
+})()`);
+ok('v3.144 mobile header keeps 3 primary controls and folds extras into More menu', compactUi && compactUi.primary === 3 && compactUi.menuItems >= 4 && compactUi.menuFits && compactUi.closed, JSON.stringify(compactUi));
+ok('v3.144 library category and quick chips share one horizontal row', compactUi && compactUi.chipSingleRow, JSON.stringify(compactUi));
+
 // ---------- modal / confirmDanger dismissal ----------
 const confirmTests = await ev(`(async()=>{
   const wait=ms=>new Promise(r=>setTimeout(r,ms));

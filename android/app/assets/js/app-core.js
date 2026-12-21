@@ -11605,6 +11605,12 @@ function openRecommendGames(){
     <div class="actions"><button class="btn" onclick="closeModal()" type="button">关闭</button></div>`);
 }
 $('#recommendBtn').onclick = openRecommendGames;
+(()=>{
+  const more = $('#headerMore');
+  if(!more) return;
+  more.querySelectorAll('.header-more-menu button').forEach(btn=>btn.addEventListener('click', ()=>{ more.open = false; }));
+  document.addEventListener('click', e=>{ if(more.open && !more.contains(e.target)) more.open = false; });
+})();
 $('#potatoClose') && ($('#potatoClose').onclick = ()=>{ const o=$('#potatoGame'); if(o) o.hidden=true; if(window.__potatoGameOpen && typeof window.closePotatoGame==='function'){ try{ window.closePotatoGame(); }catch(e){ /* ignore */ } } });
 
 function hardwareFallback(){
@@ -12001,7 +12007,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.143';
+const APP_VERSION_FALLBACK = '3.144';
 
 function getAppVersionKey(){
   let version = '';
@@ -12012,6 +12018,11 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.144', date:'2026-12-21', requireReConsent:false, summary:[
+    '排版精简：顶栏收束为主题/布局/更多/设置，游戏、推荐、选项卡固定与收起等低频入口收入“更多”菜单',
+    '统一间距与视觉层级：紧凑头部与导航、下调卡片/输入框/按钮的圆角和留白，菜品分类与快捷筛选合并为单行横向滑动',
+    '精简工具与设置页控件密度，保留 10 个主导航入口、40px 触控高度及全部数据、同步与安全逻辑',
+  ]},
   { version:'3.143', date:'2026-12-21', requireReConsent:false, summary:[
     'Android 原生媒体恢复改为临时目录事务：begin/stage/commit/rollback + 启动日志恢复，提交失败自动回滚旧文件',
     'IndexedDB 完整分层迁移：大字段拆分写入 chunks（每域校验和+generation），localStorage 只留轻量元数据；启动异步水合并支持完整镜像回退',

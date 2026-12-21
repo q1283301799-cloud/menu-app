@@ -1,10 +1,10 @@
-/* Menu App v3.143 — CloudAdapters
+/* Menu App v3.144 — CloudAdapters
    百度网盘开放平台适配器：用户自行填写 access_token 与远端目录，
    Android 走原生 BaiduNetdiskClient（PCS upload/download），其他平台回退 fetch。
    不伪造授权；未填写 token 或接口返回错误时明确失败。 */
 (function(){
   'use strict';
-  const VERSION = '3.143';
+  const VERSION = '3.144';
   const PCS = 'https://d.pcs.baidu.com/rest/2.0/pcs/file';
   function bridge(){ try{ return (typeof window !== 'undefined' && window.AndroidBridge) ? window.AndroidBridge : null; }catch(_){ return null; } }
   function cfg(){ try{ return (typeof appCfg !== 'undefined' && appCfg) ? appCfg : {}; }catch(_){ return {}; } }

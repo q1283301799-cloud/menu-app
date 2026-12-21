@@ -19,7 +19,7 @@ const ver = (manifest.match(/android:versionName="([^"]+)"/) || [])[1] || '';
 const code = (manifest.match(/android:versionCode="(\d+)"/) || [])[1] || '';
 
 ok('manifest is bumped beyond broken v3.136 (versionCode >= 157)',
-  ver === '3.143' && Number(code) >= 160, `version=${ver} code=${code}`);
+  ver === '3.144' && Number(code) >= 161, `version=${ver} code=${code}`);
 
 ok('build.ps1 version flags match AndroidManifest',
   ((build.includes('--version-code ' + code) && build.includes('--version-name ' + ver)) || (build.includes('--version-code $verCode') && build.includes('--version-name $ver'))));

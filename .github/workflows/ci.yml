@@ -33,7 +33,7 @@ jobs:
       - name: Source checks (JS / Java / version / assets)
         run: python3 scripts/ci_check.py
 
-      - name: v3.143 platform static contract
+      - name: v3.144 platform static contract
         run: node tests/v3139-platform-test.mjs
 
       - name: Desktop migration native ZIP tests (Node + Java + Python)
@@ -117,4 +117,4 @@ jobs:
           disable-animations: true
           script: |
             adb install -r android/ci-debug.apk
-            node tests/android-emulator-smoke.mjs --expect-version 3.143
+            node tests/android-emulator-smoke.mjs --expect-version 3.144
