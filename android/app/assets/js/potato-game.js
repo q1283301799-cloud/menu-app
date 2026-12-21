@@ -424,7 +424,7 @@
     if(!rest || rest.customers.length >= restQueueCap()) return;
     const pool = restUnlocked();
     const r = pool[Math.floor(Math.random()*pool.length)];
-    const special = Math.random() < 0.12;
+    const special = Math.random() < 0.12 && !rest.customers.some(c=>c.special);
     const name = special ? '辽源' : REST_NAMES[Math.floor(Math.random()*REST_NAMES.length)];
     rest.customers.push({recipe:r.id, patience:restPatience(), max:restPatience(), name, special, color:special?'#ffd86b':REST_COLORS[Math.floor(Math.random()*REST_COLORS.length)]});
   }
