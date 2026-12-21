@@ -64,21 +64,21 @@ function makeSandbox(bridge) {
 
 /* ---------- 1. 静态契约 ---------- */
 ok('v3.134 platform-bridge.js exposes semantic bridge API',
-  ['isDesktop', 'hasMethod', 'invoke', 'canNativePickImage', 'canPickWallImages', 'hasFolderApi', 'canSaveFileEx', 'pickImage', 'pickWallImages', 'saveWallPhoto', 'saveDiaryPhoto', 'saveFileEx', 'deleteImage', 'pickFolder'].every(k => bridgeSrc.includes(k)) && bridgeSrc.includes("const VERSION = '3.135'"));
+  ['isDesktop', 'hasMethod', 'invoke', 'canNativePickImage', 'canPickWallImages', 'hasFolderApi', 'canSaveFileEx', 'pickImage', 'pickWallImages', 'saveWallPhoto', 'saveDiaryPhoto', 'saveFileEx', 'deleteImage', 'pickFolder'].every(k => bridgeSrc.includes(k)) && bridgeSrc.includes("const VERSION = '3.142'"));
 ok('v3.134 media-service.js owns photo callbacks and queue semantics',
-  mediaSrc.includes("createPhotoChannel('onNativeWallPhoto'") && mediaSrc.includes("createPhotoChannel('onNativeDiaryPhoto'") && mediaSrc.includes('15000') && mediaSrc.includes('Date.now() + 5000') && mediaSrc.includes("res.ok === false") && mediaSrc.includes("const VERSION = '3.135'") && mediaSrc.includes('beginNativeImagePick') && mediaSrc.includes('hasNativeImagePickJob'));
+  mediaSrc.includes("createPhotoChannel('onNativeWallPhoto'") && mediaSrc.includes("createPhotoChannel('onNativeDiaryPhoto'") && mediaSrc.includes('15000') && mediaSrc.includes('Date.now() + 5000') && mediaSrc.includes("res.ok === false") && mediaSrc.includes("const VERSION = '3.142'") && mediaSrc.includes('beginNativeImagePick') && mediaSrc.includes('hasNativeImagePickJob'));
 const directMediaCalls = (modulesSrc + diarySrc + wallSrc).match(/AndroidBridge\.(pickImage|pickWallImages|saveWallPhoto|saveDiaryPhoto|saveFileEx|pickFolder)\b/g) || [];
 ok('v3.134 menu-modules.js has no direct media/saveFileEx AndroidBridge calls', directMediaCalls.length === 0, directMediaCalls.join(', '));
 ok('v3.135 feature modules delegate to PlatformBridge and MenuMedia',
   featureSrc.includes('PlatformBridge.canPickWallImages()') && featureSrc.includes('PlatformBridge.pickWallImages();') && featureSrc.includes('window.MenuMedia.saveDiaryPhotoData(dataUrl)') && featureSrc.includes('window.MenuMedia.saveWallPhotoData(dataUrl)') && featureSrc.includes('window.mmDiaryPhoto = saveDiaryPhotoData;') && featureSrc.includes('window.mmWallPhoto = saveWallPhotoData;') && modulesSrc.includes('window.MenuDiary && MenuDiary.renderDiaryPage') && modulesSrc.includes('window.MenuWall && MenuWall.renderAchievementWall'));
 ok('v3.135 modules no longer redefine photo callbacks',
   !(modulesSrc + featureSrc).includes('window.onNativeWallPhoto =') && !(modulesSrc + featureSrc).includes('window.onNativeDiaryPhoto =') && !(modulesSrc + featureSrc).includes('diaryPhotoWaiter') && !(modulesSrc + featureSrc).includes('wallPhotoWaiter'));
-const pPos = indexSrc.indexOf('/js/platform-bridge.js?v=3.141');
-const mPos = indexSrc.indexOf('/js/media-service.js?v=3.141');
-const dPos = indexSrc.indexOf('/js/diary-module.js?v=3.141');
-const wPos = indexSrc.indexOf('/js/wall-module.js?v=3.141');
-const mmPos = indexSrc.indexOf('/js/menu-modules.js?v=3.141');
-ok('v3.135 index.html loads platform-bridge -> media-service -> diary -> wall -> menu-modules with v3.141 cache-buster', pPos > 0 && pPos < mPos && mPos < dPos && dPos < wPos && wPos < mmPos);
+const pPos = indexSrc.indexOf('/js/platform-bridge.js?v=3.142');
+const mPos = indexSrc.indexOf('/js/media-service.js?v=3.142');
+const dPos = indexSrc.indexOf('/js/diary-module.js?v=3.142');
+const wPos = indexSrc.indexOf('/js/wall-module.js?v=3.142');
+const mmPos = indexSrc.indexOf('/js/menu-modules.js?v=3.142');
+ok('v3.135 index.html loads platform-bridge -> media-service -> diary -> wall -> menu-modules with v3.142 cache-buster', pPos > 0 && pPos < mPos && mPos < dPos && dPos < wPos && wPos < mmPos);
 ok('v3.134 ci_check validates all js modules and required script order',
   ciSrc.includes("glob.glob(os.path.join(ASSETS, 'js', '*.js'))") && ciSrc.includes("'platform-bridge.js', 'media-service.js', 'diary-module.js', 'wall-module.js', 'menu-modules.js'") && ciSrc.includes('script order must be platform-bridge -> media-service -> diary-module -> wall-module -> menu-modules'));
 
@@ -87,7 +87,7 @@ ok('v3.134 ci_check validates all js modules and required script order',
   const s = makeSandbox(undefined);
   const pb = s.ctx.PlatformBridge;
   ok('v3.134 no AndroidBridge: capabilities false and invoke throws',
-    pb.version === '3.135' && pb.isDesktop() === false && pb.hasMethod('pickImage') === false && pb.canNativePickImage() === false && pb.canPickWallImages() === false && pb.hasFolderApi() === false && pb.canSaveFileEx() === false && (() => { try { pb.invoke('pickImage', []); return false; } catch (e) { return /原生桥不可用/.test(e.message); } })());
+    pb.version === '3.142' && pb.isDesktop() === false && pb.hasMethod('pickImage') === false && pb.canNativePickImage() === false && pb.canPickWallImages() === false && pb.hasFolderApi() === false && pb.canSaveFileEx() === false && (() => { try { pb.invoke('pickImage', []); return false; } catch (e) { return /原生桥不可用/.test(e.message); } })());
 }
 {
   const calls = [];

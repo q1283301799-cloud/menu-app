@@ -27,6 +27,7 @@ public class LanSyncServer {
     private int port = 0;
     private volatile String hostData = "{}";
     private volatile String pending = "";
+    private volatile String lastBatchId = "";
     private volatile boolean running = false;
     private final java.util.concurrent.atomic.AtomicInteger active = new java.util.concurrent.atomic.AtomicInteger();
 
@@ -103,10 +104,16 @@ public class LanSyncServer {
             if (req.length < 2) return;
             String method = req[0], path = req[1];
             int contentLength = 0;
+            String headerToken = "";
             for (String line : lines) {
                 int c = line.indexOf(':');
-                if (c > 0 && line.substring(0, c).equalsIgnoreCase("Content-Length")) {
-                    try { contentLength = Integer.parseInt(line.substring(c + 1).trim()); } catch (Throwable ignored) { }
+                if (c <= 0) continue;
+                String hn = line.substring(0, c).trim();
+                String hv = line.substring(c + 1).trim();
+                if (hn.equalsIgnoreCase("Content-Length")) {
+                    try { contentLength = Integer.parseInt(hv); } catch (Throwable ignored) { }
+                } else if (hn.equalsIgnoreCase("X-Menu-Token")) {
+                    headerToken = hv;
                 }
             }
             byte[] body = new byte[0];
@@ -121,7 +128,8 @@ public class LanSyncServer {
                 }
             }
             String qToken = query(path, "token");
-            if (!token.equals(qToken)) { respond(client, 403, "{\"ok\":false,\"error\":\"bad token\"}"); return; }
+            // 新协议仅从请求头读取 token；保留 query 兼容旧版本客户端
+            if (!token.equals(headerToken) && !token.equals(qToken)) { respond(client, 403, "{\"ok\":false,\"error\":\"bad token\"}"); return; }
             String route = path.contains("?") ? path.substring(0, path.indexOf('?')) : path;
             if ("OPTIONS".equals(method)) { respond(client, 200, "{}"); return; }
             if ("/info".equals(route)) {
@@ -131,8 +139,18 @@ public class LanSyncServer {
                 try { since = Long.parseLong(query(path, "since")); } catch (Throwable ignored) { }
                 respond(client, 200, filterSince(hostData, since));
             } else if ("/sync".equals(route) && "POST".equals(method)) {
-                pending = new String(body, StandardCharsets.UTF_8);
-                respond(client, 200, "{\"ok\":true}");
+                String bodyStr = new String(body, StandardCharsets.UTF_8);
+                JSONObject pkg;
+                try { pkg = new JSONObject(bodyStr); } catch (Throwable e) { respond(client, 400, "{\"ok\":false,\"error\":\"bad json\"}"); return; }
+                if (!"menu-lan-sync".equals(pkg.optString("type"))) { respond(client, 400, "{\"ok\":false,\"error\":\"bad type\"}"); return; }
+                String batchId = pkg.optString("batchId", "");
+                if (!batchId.isEmpty() && batchId.equals(lastBatchId)) {
+                    respond(client, 200, new JSONObject().put("ok", true).put("duplicate", true).put("batchId", batchId).toString());
+                    return;
+                }
+                pending = bodyStr;
+                lastBatchId = batchId;
+                respond(client, 200, new JSONObject().put("ok", true).put("committed", true).put("batchId", batchId).toString());
             } else if ("/pending".equals(route) && "GET".equals(method)) {
                 String p = getPending();
                 respond(client, 200, p.isEmpty() ? "{\"ok\":true,\"empty\":true}" : p);
@@ -172,6 +190,7 @@ public class LanSyncServer {
                 }
                 pkg.put("tombstones", dst);
             }
+            pkg.put("ok", true);
             pkg.put("since", since);
             return pkg.toString();
         } catch (Throwable e) {

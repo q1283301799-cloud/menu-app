@@ -1907,22 +1907,60 @@ function scheduleSyncTrack(){
   if(typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 500 });
   else setTimeout(run, 50);
 }
-let backupRotatePending = false;
-function rotateBackupDeferred(){
-  if(backupRotatePending) return;
-  backupRotatePending = true;
-  const run = ()=>{
-    backupRotatePending = false;
+let backupRotateBusy = null;
+let backupRotateNext = null;
+const IDB_BACKUP_KEY = 'state-backup';
+function rotateBackupDeferred(previousJson){
+  const previous = typeof previousJson === 'string' ? previousJson : '';
+  if(!previous) return Promise.resolve(false);
+  const run = (raw)=>{
     try{
-      const previous = safeLS.get(KEY);
-      if(previous && previous.length < 2 * 1024 * 1024 && safeParseJSON(previous, null)){
-        safeLS.set(KEY_BACKUP, previous);
-        saveLastBackupAt = Date.now();
+      if(!raw || !safeParseJSON(raw, null)) return Promise.resolve(false);
+      const rec = { json:raw, bytes:raw.length, savedAt:Date.now(), schemaVersion:(typeof DATA_VERSION!=='undefined'?DATA_VERSION:4), checksum:idbChecksum(raw), kind:'local-backup' };
+      let stored = false;
+      const tasks = [];
+      if(window.indexedDB){
+        tasks.push(idbConn().then(db=>new Promise((resolve, reject)=>{
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.oncomplete = ()=>resolve();
+          tx.onerror = ()=>reject(tx.error || new Error('IndexedDB 备份事务失败'));
+          tx.onabort = ()=>reject(tx.error || new Error('IndexedDB 备份事务中止'));
+          tx.objectStore(IDB_STORE).put(rec, IDB_BACKUP_KEY);
+        })).then(()=>{ stored = true; }).catch(e=>{ log.warn('IndexedDB 备份槽写入失败: ' + (e.message||e)); }));
       }
-    }catch(e){}
+      if(raw.length < 2 * 1024 * 1024){
+        const ok = safeLS.set(KEY_BACKUP, raw);
+        if(ok) stored = true;
+        else log.warn('localStorage 旧版备份槽写入失败（继续保留 IndexedDB 备份槽）');
+      }
+      return Promise.all(tasks).then(()=>{ if(stored) saveLastBackupAt = Date.now(); return stored; });
+    }catch(e){ log.warn('备份轮转失败: ' + (e.message||e)); return Promise.resolve(false); }
   };
-  if(typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 1500 });
-  else setTimeout(run, 0);
+  // 队列化：轮转进行中再次保存时新请求不能直接丢弃，否则备份会长期停在旧快照；只保留最新一份待写快照。
+  if(backupRotateBusy){
+    if(!backupRotateNext) backupRotateNext = { previous, resolvers: [] };
+    else backupRotateNext.previous = previous;
+    return new Promise(resolve=>backupRotateNext.resolvers.push(resolve));
+  }
+  const runOnce = (raw)=>new Promise(resolve=>{
+    const exec = ()=>{ Promise.resolve(run(raw)).then(v=>resolve(v)).catch(()=>resolve(false)); };
+    if(typeof requestIdleCallback === 'function') requestIdleCallback(exec, { timeout: 600 });
+    else setTimeout(exec, 0);
+  });
+  const drain = (raw)=>{
+    const p = runOnce(raw);
+    backupRotateBusy = p.then(result=>{
+      if(backupRotateNext){
+        const nx = backupRotateNext;
+        backupRotateNext = null;
+        return drain(nx.previous).then(v=>{ nx.resolvers.forEach(resolve=>resolve(v)); return result; });
+      }
+      backupRotateBusy = null;
+      return result;
+    });
+    return backupRotateBusy;
+  };
+  return drain(previous);
 }
 function saveNow(){
   if(!savePending && !saveTimer && !saveMaxTimer) return;
@@ -1938,7 +1976,7 @@ function saveNow(){
     const json = JSON.stringify(compactStateForStorage(state));
     saveLastBytes = json.length;
     scheduleIdbShadowSave(json);
-    if(Date.now() - saveLastBackupAt > 60000) rotateBackupDeferred();
+    if(!backupRotateBusy && Date.now() - saveLastBackupAt > 60000) rotateBackupDeferred(safeLS.get(KEY));
     const ok = safeLS.set(KEY, json);
     if(ok){
       saveWriteCount++;
@@ -1949,22 +1987,17 @@ function saveNow(){
       log.error('存储空间不足，尝试精简非核心数据后重试');
       try{
         const slim = clone(state);
+        // 只精简可再生的历史事件快照，绝不删除日记/成果墙照片，也不回写内存状态
         slim.cookHistory = (slim.cookHistory || []).slice(-300);
         slim.dietEvents = (slim.dietEvents || []).slice(-500);
-        if(Array.isArray(slim.diary)){
-          slim.diary = slim.diary.map(d=>Object.assign({}, d, { photos:(Array.isArray(d.photos) ? d.photos : []).filter(u=>!/^data:image\//i.test(String(u))).slice(0, 4) }));
-        }
         const slimJson = JSON.stringify(compactStateForStorage(slim));
-        scheduleIdbShadowSave(slimJson);
+        scheduleIdbShadowSave(json);
         if(safeLS.set(KEY, slimJson)){
-          state.cookHistory = slim.cookHistory;
-          state.dietEvents = slim.dietEvents;
-          if(Array.isArray(slim.diary)) state.diary = slim.diary;
           saveWriteCount++;
           saveLastBytes = slimJson.length;
           saveLastDurationMs = Math.round((performance.now() - saveT0) * 100) / 100;
-          log.warn('存储不足，已精简历史事件后保存');
-          toast('存储空间不足，已自动精简部分历史记录');
+          log.warn('存储不足，已仅精简历史事件快照保存；内存与日记照片完整保留');
+          toast('存储空间不足：已精简历史事件快照，照片与当前数据未删除');
         }else{
           log.error('存储空间不足，精简后仍保存失败');
           toast(idbShadowOk ? 'localStorage 空间不足：已写入 IndexedDB 镜像，重启后会自动恢复；建议导出备份' : '存储空间不足：请清理空间或导出备份');
@@ -6339,6 +6372,50 @@ async function buildFullBackupData(opts){
   data.checksum = await sha256Hex(JSON.stringify(data));
   return data;
 }
+async function verifyBackupMediaManifest(data){
+  const manifest = data && data.manifest && Array.isArray(data.manifest.files) ? data.manifest.files : [];
+  const media = Array.isArray(data && data.mediaFiles) ? data.mediaFiles : [];
+  if(!manifest.length && !media.length) return { ok:true, checked:0, files:[] };
+  if(!manifest.length && media.length){
+    // 旧版备份没有 manifest：仍逐条检查文件名与 Base64 可解码，保持旧备份可恢复
+    for(const m of media){
+      if(!m || !m.name || !/^[A-Za-z0-9._-]+$/.test(String(m.name)) || typeof m.data !== 'string' || !m.data) throw new Error('旧版备份媒体条目损坏');
+      const b = base64ToArrayBuffer(m.data);
+      if(!b || b.byteLength <= 0) throw new Error('旧版备份媒体数据损坏: ' + m.name);
+    }
+    return { ok:true, legacy:true, checked:media.length, files:[] };
+  }
+  if(manifest.length !== media.length) throw new Error('备份媒体数量与清单不一致');
+  const byRel = new Map();
+  const seenIds = new Set();
+  for(const m of media){
+    if(!m || !m.name || typeof m.data !== 'string' || !m.data) throw new Error('备份媒体条目缺少名称或数据');
+    const rel = String(m.relativePath || '').replace(/\\/g, '/');
+    if(!rel || byRel.has(rel)) throw new Error('备份媒体相对路径重复或为空: ' + rel);
+    if(rel.split('/').some(x=>!x || x === '.' || x === '..')) throw new Error('备份媒体路径不合法: ' + rel);
+    byRel.set(rel, m);
+  }
+  const report = [];
+  for(const f of manifest){
+    if(!f || !f.fileId || !f.relativePath || !f.originalName || !Number.isFinite(Number(f.fileSize)) || !f.sha256) throw new Error('备份媒体清单字段不完整');
+    if(seenIds.has(f.fileId)) throw new Error('备份媒体 fileId 重复: ' + f.fileId);
+    seenIds.add(f.fileId);
+    const rel = String(f.relativePath).replace(/\\/g, '/');
+    const m = byRel.get(rel);
+    if(!m) throw new Error('清单中的媒体缺失: ' + rel);
+    const expectedId = backupStableId([f.module || m.module || '', f.recordId || m.recordId || '', rel].join('|'));
+    if(expectedId !== f.fileId) throw new Error('媒体 fileId 与路径不匹配: ' + rel);
+    if(String(m.name) !== String(f.originalName)) throw new Error('媒体文件名与清单不一致: ' + rel);
+    let buf;
+    try{ buf = base64ToArrayBuffer(m.data); }catch(e){ throw new Error('媒体 Base64 数据损坏: ' + rel); }
+    if(buf.byteLength !== Number(f.fileSize)) throw new Error('媒体大小与清单不一致: ' + rel);
+    const actualSha = await sha256BytesHex(buf);
+    if(actualSha !== String(f.sha256).toLowerCase()) throw new Error('媒体 SHA-256 校验失败: ' + rel);
+    report.push({ fileId:f.fileId, relativePath:rel, bytes:buf.byteLength, ok:true });
+  }
+  return { ok:true, checked:report.length, files:report };
+}
+window.__menuVerifyMediaManifest = verifyBackupMediaManifest;
 async function verifyBackupIntegrity(data){
   if(!data || data.type !== 'menu-full-backup') throw new Error('不是完整备份');
   if(!data.checksum){
@@ -6349,6 +6426,7 @@ async function verifyBackupIntegrity(data){
   delete copy.checksum;
   const actual = await sha256Hex(JSON.stringify(copy));
   if(actual !== data.checksum) throw new Error('备份校验和不匹配，文件可能损坏');
+  await verifyBackupMediaManifest(data);
   return true;
 }
 function loadWebdavUI(){
@@ -6359,11 +6437,14 @@ function loadWebdavUI(){
   const info = $('#webdavInfo');
   if(info) info.textContent = (appCfg.webdavUrl ? '已配置：' + appCfg.webdavUrl : '未配置 WebDAV。') + ' 密码只用于本次上传/恢复，不会保存。';
 }
-async function deriveWebdavKey(password, salt){
+const WEBDAV_KDF_ITERATIONS = 250000;
+const WEBDAV_KDF_LEGACY_ITERATIONS = 120000;
+async function deriveWebdavKey(password, salt, iterations){
   const enc = new TextEncoder();
+  const iter = Number(iterations) || WEBDAV_KDF_ITERATIONS;
   const material = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey(
-    { name:'PBKDF2', salt, iterations:120000, hash:'SHA-256' },
+    { name:'PBKDF2', salt, iterations:iter, hash:'SHA-256' },
     material, { name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']
   );
 }
@@ -6371,10 +6452,14 @@ async function encryptTextWithPassword(text, password){
   const enc = new TextEncoder();
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const key = await deriveWebdavKey(password, salt);
+  const key = await deriveWebdavKey(password, salt, WEBDAV_KDF_ITERATIONS);
   const cipher = await crypto.subtle.encrypt({ name:'AES-GCM', iv }, key, enc.encode(text));
   return {
     magic:'MENU_WEBDAV_ENC_V1',
+    formatVersion:2,
+    kdf:'PBKDF2',
+    kdfIterations:WEBDAV_KDF_ITERATIONS,
+    cipher:'AES-GCM',
     salt:arrayBufferToBase64(salt.buffer),
     iv:arrayBufferToBase64(iv.buffer),
     data:arrayBufferToBase64(cipher)
@@ -6384,14 +6469,25 @@ async function decryptTextWithPassword(pkg, password){
   if(!pkg || pkg.magic !== 'MENU_WEBDAV_ENC_V1') throw new Error('不是有效的加密备份');
   const salt = new Uint8Array(base64ToArrayBuffer(pkg.salt));
   const iv = new Uint8Array(base64ToArrayBuffer(pkg.iv));
-  const key = await deriveWebdavKey(password, salt);
-  const plain = await crypto.subtle.decrypt({ name:'AES-GCM', iv }, key, base64ToArrayBuffer(pkg.data));
-  return new TextDecoder().decode(plain);
+  if(salt.length !== 16 || iv.length !== 12) throw new Error('加密备份参数损坏');
+  if(typeof pkg.data !== 'string' || pkg.data.length > 64 * 1024 * 1024) throw new Error('加密备份体积异常');
+  const iter = pkg.kdfIterations ? Number(pkg.kdfIterations) : WEBDAV_KDF_LEGACY_ITERATIONS;
+  if(!Number.isFinite(iter) || iter < 100000 || iter > 1000000) throw new Error('加密备份 KDF 参数不受支持');
+  let cipherBuf;
+  try{ cipherBuf = base64ToArrayBuffer(pkg.data); }catch(e){ throw new Error('加密备份数据损坏'); }
+  if(!cipherBuf || cipherBuf.byteLength < 16) throw new Error('加密备份数据损坏');
+  const key = await deriveWebdavKey(password, salt, iter);
+  try{
+    const plain = await crypto.subtle.decrypt({ name:'AES-GCM', iv }, key, cipherBuf);
+    return new TextDecoder().decode(plain);
+  }catch(e){ throw new Error('密码错误或加密备份损坏'); }
 }
 function webdavTargetUrl(){
   const base = ($('#webdavUrl').value || '').trim();
   const name = ($('#webdavRemote').value || 'menu-backup.enc.json').trim().replace(/[\\/:*?"<>|]/g,'_');
-  if(!/^https?:\/\//i.test(base)) throw new Error('请输入 http/https WebDAV 地址');
+  if(!/^https?:\/\//i.test(base)) throw new Error('请输入 https WebDAV 地址');
+  const isLocal = /^http:\/\/(localhost|127\.0\.0\.1)(:|\/)/i.test(base);
+  if(/^http:\/\//i.test(base) && !isLocal && appCfg.webdavAllowHttp !== true) throw new Error('请使用 HTTPS 连接 WebDAV（HTTP 仅允许本机调试）');
   return base.replace(/\/?$/,'/') + encodeURIComponent(name);
 }
 function webdavParams(){
@@ -6555,6 +6651,15 @@ async function restoreBackupMediaFiles(mediaList){
   let restored = 0, failed = 0, publicRestored = 0, publicFailed = 0;
   const videoNames = new Set();
   const publicMode = appCfg.restorePublicCopy !== false;
+  // 预检：先校验所有媒体路径与 Base64，再开始写入，避免半途发现损坏已写一半
+  for(const mf of (Array.isArray(mediaList) ? mediaList : [])){
+    if(!mf || !mf.name){ throw new Error('备份媒体缺少文件名'); }
+    if(!/^[A-Za-z0-9._-]+$/.test(String(mf.name))) throw new Error('备份媒体文件名不合法: ' + mf.name);
+    if(!mf.data || typeof mf.data !== 'string') throw new Error('备份媒体缺少数据: ' + mf.name);
+    let pre;
+    try{ pre = base64ToArrayBuffer(mf.data); }catch(e){ throw new Error('备份媒体 Base64 损坏: ' + mf.name); }
+    if(!pre || pre.byteLength <= 0 || pre.byteLength > 64 * 1024 * 1024) throw new Error('备份媒体大小异常: ' + mf.name);
+  }
   for(const mf of (Array.isArray(mediaList) ? mediaList : [])){
     try{
       if(!mf || !mf.name || !mf.data){ failed++; continue; }
@@ -6603,18 +6708,29 @@ async function applyFullBackup(data, opts){
   pushSnapshot('恢复备份前');
   const snapshotState = JSON.stringify(state);
   const snapshotCfg = JSON.stringify(appCfg);
-  const previousMusic = new Map();
+  const bookSnapshots = new Map();
+  const musicSnapshots = new Map();
+  const touchedBooks = [];
+  const touchedMusic = [];
   try{
-    for(const m of (state.music||[])) previousMusic.set(m.id, true);
+    const visibleMusic = new Set((state.music||[]).map(m=>m && m.id).filter(Boolean));
     for(const b of (data.booksContent||[])){
+      const old = await getBookContent(b.id).catch(()=>null);
+      bookSnapshots.set(b.id, old || null);
       await putBookContent(b.id, b.content, b.name);
+      touchedBooks.push(b.id);
     }
     for(const m of (data.musicContent||[])){
+      const old = await getMusicData(m.id).catch(()=>null);
+      musicSnapshots.set(m.id, old || null);
       await putMusicData(m.id, base64ToArrayBuffer(m.data), m.name);
+      touchedMusic.push(m.id);
     }
     const mediaList = opts.mediaAlreadyRestored ? [] : (Array.isArray(data.mediaFiles) ? data.mediaFiles : (Array.isArray(data.photoFiles) ? data.photoFiles : []));
+    if(!opts.mediaAlreadyRestored) await verifyBackupMediaManifest(Object.assign({}, data, { manifest:{ files: (data.manifest&&data.manifest.files)||[] }, mediaFiles: mediaList }));
     const mediaInfo = await restoreBackupMediaFiles(mediaList);
     const restoredPhotos = mediaInfo.restored, failedPhotos = mediaInfo.failed, publicRestored = mediaInfo.publicRestored, publicFailed = mediaInfo.publicFailed;
+    if(failedPhotos > 0) throw new Error('有 ' + failedPhotos + ' 个媒体写入失败，已回滚未提交数据');
     if(failedPhotos) log.warn('恢复备份时有 ' + failedPhotos + ' 个媒体未能写入应用目录');
     if(publicFailed) log.warn('恢复备份时有 ' + publicFailed + ' 个媒体未能写入公共目录');
     if(Array.isArray(data.cats)) state.cats = data.cats;
@@ -6659,11 +6775,21 @@ async function applyFullBackup(data, opts){
     setTimeout(()=>location.reload(), (failedPhotos || publicFailed) ? 2800 : 700);
   }catch(e){
     try{
+      for(const id of touchedBooks){
+        const old = bookSnapshots.get(id);
+        if(old) await putBookContent(old.id, old.content, old.name || ''); else await deleteBookContent(id);
+      }
+      for(const id of touchedMusic){
+        const old = musicSnapshots.get(id);
+        if(old) await putMusicData(old.id, old.data, old.name || ''); else await deleteMusicData(id);
+      }
+    }catch(re){ log.error('恢复回滚 IndexedDB 失败: ' + (re.message||re)); }
+    try{
       state = JSON.parse(snapshotState);
       appCfg = JSON.parse(snapshotCfg);
       saveCfg();
       save();
-      log.error('恢复失败，已回滚内存状态: ' + (e.message||e));
+      log.error('恢复失败，已回滚内存状态与已写入的书籍/音乐: ' + (e.message||e));
     }catch(re){
       log.error('恢复回滚失败: ' + (re.message||re));
     }
@@ -11615,7 +11741,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.141';
+const APP_VERSION_FALLBACK = '3.142';
 
 function getAppVersionKey(){
   let version = '';
@@ -11626,6 +11752,12 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+  { version:'3.142', date:'2026-12-21', requireReConsent:false, summary:[
+    '深度审计 P0 修复：存储不足时不再删除日记 Base64 照片；备份轮转改用 IndexedDB 备份槽并保存校验和、忙时排队写入最新快照，修复读取新数据导致旧备份错误与 2MB 跳过问题',
+    '完整备份恢复增加媒体清单逐文件校验（fileId/文件名/路径/大小/SHA-256/重复项），恢复前预检 Base64 与路径，失败时回滚内存状态与已写入的书籍/音乐',
+    '局域网同步改为通过 X-Menu-Token 请求头发送令牌，POST 仅在 HTTP 与服务端提交确认后推进推送游标；服务端校验类型、批次幂等并返回提交确认；冲突副本保留未解决项，墓碑上限提升到 5000',
+    'WebDAV AES-GCM 加密升级到 250000 次 PBKDF2 并写入格式版本/KDF 参数，兼容旧版 120000 次解密；默认要求 HTTPS；API 日志脱敏；原生恢复路径增加规范化目录边界校验；平台桥、媒体服务、日记与成果墙模块版本对齐 3.142'
+  ]},
   { version:'3.141', date:'2026-12-21', requireReConsent:false, summary:[
     '补齐按域保存队列：save(domain) 合并同域脏标记，关键域 120ms、重数据域 700ms、默认 300ms 防抖并保留 1.5s 兜底，提供 window.__saveQueueStats 诊断',
     '仍为整包写入 localStorage + IndexedDB v2 镜像，按域队列负责合并调度；性能基线加入 JIT 预热并调整 CI 保存预算到 18ms，修复共享 runner 偶发抖动误报'

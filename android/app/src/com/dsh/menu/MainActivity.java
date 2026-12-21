@@ -3644,7 +3644,12 @@ public class MainActivity extends Activity {
                 if (bytes.length <= 0 || bytes.length > 20 * 1024 * 1024) return false;
                 File dir = new File(mediaDir, f);
                 if (!dir.exists() && !dir.mkdirs()) return false;
+                String mediaRoot = mediaDir.getCanonicalPath();
+                String dirCanon = dir.getCanonicalPath();
+                if (!dirCanon.equals(mediaRoot) && !dirCanon.startsWith(mediaRoot + File.separator)) return false;
                 File out = new File(dir, safe);
+                String outCanon = out.getCanonicalPath();
+                if (!outCanon.startsWith(dirCanon + File.separator)) return false;
                 FileOutputStream fos = new FileOutputStream(out);
                 fos.write(bytes); fos.close();
                 return true;
@@ -3659,6 +3664,9 @@ public class MainActivity extends Activity {
                 byte[] bytes = Base64.decode(base64 == null ? "" : base64, Base64.DEFAULT);
                 if (bytes.length <= 0 || bytes.length > 15 * 1024 * 1024) return false;
                 File out = new File(imagesDir, safe);
+                String imgRoot = imagesDir.getCanonicalPath();
+                String outCanon2 = out.getCanonicalPath();
+                if (!outCanon2.startsWith(imgRoot + File.separator)) return false;
                 FileOutputStream fos = new FileOutputStream(out);
                 fos.write(bytes); fos.close();
                 return true;

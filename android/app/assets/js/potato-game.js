@@ -18,7 +18,7 @@
     { id:'neon', name:'霓虹炉', body:'#245f5b', edge:'#123b39', price:200 }
   ];
 
-  /* ===================== v3.141 夜间赶尸系统（亡客回收） ===================== */
+  /* ===================== v3.142 夜间赶尸系统（亡客回收） ===================== */
   const CORPSE_TYPES = {
     normal: { name:'普通亡客', reward:100, color:'#b9c2d0', desc:'等太久灵魂出窍的顾客' },
     rich: { name:'富贵亡客', reward:250, color:'#ffd86b', desc:'吃撑了也要体面离开' },
@@ -689,7 +689,7 @@
   }
 
 
-  /* ===================== v3.141 夜间赶尸：任务 / 商店 / 小游戏 ===================== */
+  /* ===================== v3.142 夜间赶尸：任务 / 商店 / 小游戏 ===================== */
   function corpseNeed(task){
     const ty = task && task.type;
     return { talisman: ty === 'rich' ? 2 : 1, bell: 1, lantern: ty === 'lost' ? 2 : 1 };
@@ -1444,7 +1444,7 @@
   };
 
 
-  // v3.141 夜间赶尸测试钩子（仅内存/存档操作，不依赖真实点击）
+  // v3.142 夜间赶尸测试钩子（仅内存/存档操作，不依赖真实点击）
   window.__potatoCorpseTest = {
     spawn:(type, source)=>spawnCorpse(type || 'normal', source || 'test'),
     state:()=>JSON.parse(JSON.stringify(ensureCorpse())),

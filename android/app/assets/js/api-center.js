@@ -45,14 +45,20 @@
   function apiEnabled(id){ return !(appCfg.apiEnabled && appCfg.apiEnabled[id] === false); }
   function apiStats(id){ return (appCfg.apiStats && appCfg.apiStats[id]) || { ok:0, fail:0, lastAt:0, lastError:'' }; }
   function apiLogs(){ return Array.isArray(appCfg.apiLogs) ? appCfg.apiLogs : []; }
+  function redactSensitive(v){
+    return String(v == null ? '' : v)
+      .replace(/Bearer\s+\S+/gi, 'Bearer [REDACTED]')
+      .replace(/(token|password|passwd|secret)=[^&\s]+/gi, '$1=[REDACTED]')
+      .replace(/("?(?:token|password|passwd|secret)"?\s*[:=]\s*)"[^"]*"/gi, '$1"[REDACTED]"');
+  }
   function apiRecord(id, ok, message){
     try{
       const stats = Object.assign({ ok:0, fail:0, lastAt:0, lastError:'' }, (appCfg.apiStats && appCfg.apiStats[id]) || {});
-      if(ok){ stats.ok++; stats.lastError=''; } else { stats.fail++; stats.lastError=String(message||'失败').slice(0,160); }
+      if(ok){ stats.ok++; stats.lastError=''; } else { stats.fail++; stats.lastError=redactSensitive(message||'失败').slice(0,160); }
       stats.lastAt = Date.now();
       appCfg.apiStats = Object.assign({}, appCfg.apiStats || {}, { [id]: stats });
       const logs = apiLogs().slice(-49);
-      logs.push({ at:Date.now(), id, ok:!!ok, message:String(message||'').slice(0,160) });
+      logs.push({ at:Date.now(), id, ok:!!ok, message:redactSensitive(message||'').slice(0,160) });
       appCfg.apiLogs = logs;
       saveCfg();
       if($('#apiCenterList') && $('#settingsApiPane')?.classList.contains('on')) renderApiCenter();

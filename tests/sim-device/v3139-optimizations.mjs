@@ -1,4 +1,4 @@
-// v3.141 优化回归：IndexedDB v2 校验和 / schema v4 / 同步冲突双方快照协议。
+// v3.142 优化回归：IndexedDB v2 校验和 / schema v4 / 同步冲突双方快照协议。
 // Usage: node v3139-optimizations.mjs <cdp-port> <base-url> <artifacts-dir>
 import path from 'node:path';
 const port = Number(process.argv[2] || 9550);

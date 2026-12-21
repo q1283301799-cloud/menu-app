@@ -1,5 +1,16 @@
 # 更新记录
 
+## v3.142 — 2026-12-21
+
+### 深度审计 P0 修复
+- **日记照片不再被应急保存删除**：存储不足精简路径只裁剪历史事件快照，不删除 `data:image` 照片、不回写内存状态；照片与当前数据保持完整。
+- **备份轮转升级**：抓取保存前的旧 JSON，不再因延迟读取到新数据而失效；完整数据写入 IndexedDB `state-backup` 槽并带校验和，移除 2MB 限制（小数据仍同步写 localStorage 兼容槽并检查结果）；轮转进行中再次保存时新快照排队写入而不是丢弃，避免备份停留在旧快照。
+- **媒体逐文件校验**：完整备份恢复前校验 manifest 与 mediaFiles 数量、fileId、路径、文件名、字节大小、SHA-256、重复项；旧版无 manifest 备份做兼容检查。
+- **恢复回滚增强**：媒体写入前预检文件名与 Base64；失败时回滚内存状态、appCfg 以及本次已写入/覆盖的 IndexedDB 书籍正文与音乐；媒体原生写入失败会中止提交。
+- **同步可靠性**：局域网 GET/POST 检查 HTTP 状态与业务确认，只有服务端 `ok:true` 提交确认后才推进 `lanPushSince`；Token 改由 `X-Menu-Token` 请求头传递（URL 不再携带）；服务端校验包类型、batchId 幂等并返回 committed；冲突副本未解决项不再自动丢弃，墓碑上限提高到 5000。
+- **WebDAV 与日志安全**：加密升级为 PBKDF2 250000 次并写入 formatVersion/kdfIterations（兼容旧 120000 次解密）；密码错误与数据损坏区分提示；默认要求 HTTPS（仅本机调试允许 HTTP）；API 日志对 Bearer/token/password 脱敏。
+- **原生与模块版本**：Android 恢复媒体增加 canonical 目录边界校验；`platform-bridge.js`、`media-service.js`、`diary-module.js`、`wall-module.js` 版本对齐 3.142；新增 `audit-3142.mjs` 回归（12 项）。
+
 ## v3.141 — 2026-12-21
 
 ### 修复与补齐

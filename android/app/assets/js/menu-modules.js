@@ -426,7 +426,7 @@
         }
         cur[key] = newMap;
       });
-      if(state.sync.tombstones.length > 2000) state.sync.tombstones = state.sync.tombstones.slice(-2000);
+      if(state.sync.tombstones.length > 5000) state.sync.tombstones = state.sync.tombstones.slice(-5000);
       window.__syncSnap = cur;
       if(window.AndroidBridge && appCfg.lanHost && AndroidBridge.updateLanSyncData){
         if(window.__lanHostTimer) clearTimeout(window.__lanHostTimer);
@@ -437,7 +437,7 @@
   function buildSyncPackage(since){
     ensureSyncState();
     const sinceNum = Number(since) || 0;
-    const pkg = { type:'menu-lan-sync', version:1, deviceId:state.sync.deviceId, sentAt:Date.now(), since:sinceNum, entities:{}, tombstones:(state.sync.tombstones||[]).filter(t=>!sinceNum || Number(t.at)>sinceNum).slice(-2000) };
+    const pkg = { type:'menu-lan-sync', version:1, deviceId:state.sync.deviceId, sentAt:Date.now(), batchId:'b_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,10), since:sinceNum, entities:{}, tombstones:(state.sync.tombstones||[]).filter(t=>!sinceNum || Number(t.at)>sinceNum).slice(-5000) };
     SYNC_ENTITIES.forEach(key=>{
       pkg.entities[key] = (state[key] || []).filter(x=>!sinceNum || Number(x.syncAt||0)>sinceNum).map(x=>Object.assign({}, x));
     });
@@ -455,12 +455,14 @@
       ensureSyncState();
       if(!Array.isArray(state.sync.conflicts)) state.sync.conflicts = [];
       state.sync.conflicts.push({
-        id: uidSafe(), entity, origId: (kept === 'remote' ? remote : local).id, at: Date.now(), kept,
+        id: uidSafe(), entity, origId: (kept === 'remote' ? remote : local).id, at: Date.now(), kept, resolved:false,
         local: JSON.parse(JSON.stringify(local)), remote: JSON.parse(JSON.stringify(remote)),
         remoteSyncAt: Number(remote.syncAt)||0, localSyncAt: Number(local.syncAt)||0,
         remoteDevice: String(remote.syncDevice||''), localDevice: String(local.syncDevice||'')
       });
-      if(state.sync.conflicts.length > 50) state.sync.conflicts = state.sync.conflicts.slice(-50);
+      const unresolved = state.sync.conflicts.filter(c=>!c.resolved);
+      const resolved = state.sync.conflicts.filter(c=>c.resolved).slice(-50);
+      state.sync.conflicts = unresolved.concat(resolved);
     }catch(e){ if(typeof log!=='undefined') log.warn('同步冲突副本保存失败: ' + (e.message||e)); }
   }
   /* v3.139 同步冲突协议：同 ID 双方都改过时按 syncAt 新者胜出，同时完整保留双方版本为冲突副本；
@@ -567,13 +569,15 @@
       const { ip, port, token } = lanParams();
       const sinceKey = 'lanSince:' + ip + ':' + port;
       const since = Number(appCfg[sinceKey] || 0);
-      const url = `http://${ip}:${port}/sync?token=${encodeURIComponent(token)}&since=${since}`;
+      const url = `http://${ip}:${port}/sync?since=${since}`;
+      const authHeaders = { 'X-Menu-Token': token };
       lanInfoText('正在连接 ' + ip + ':' + port + '…');
       const ac = new AbortController();
       const timer = setTimeout(()=>ac.abort(), 8000);
-      const res = await fetch(url, { cache:'no-store', signal:ac.signal }).finally(()=>clearTimeout(timer));
+      const res = await fetch(url, { cache:'no-store', signal:ac.signal, headers:authHeaders }).finally(()=>clearTimeout(timer));
+      if(!res.ok) throw new Error('同步拉取失败：HTTP ' + res.status);
       const pkg = await res.json();
-      if(!pkg || !pkg.entities) throw new Error(pkg.error || '主机返回数据无效');
+      if(!pkg || pkg.ok === false || !pkg.entities) throw new Error(pkg.error || '主机返回数据无效');
       const merged = mergeSyncPackage(pkg);
       appCfg[sinceKey] = pkg.sentAt || Date.now();
       appCfg.lanHost = { ip, port, token }; saveCfg();
@@ -582,9 +586,14 @@
       const localPkg = buildSyncPackage(pushSince);
       const ac2 = new AbortController();
       const t2 = setTimeout(()=>ac2.abort(), 10000);
-      await fetch(`http://${ip}:${port}/sync?token=${encodeURIComponent(token)}`, {
-        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(localPkg), signal:ac2.signal
+      const pushRes = await fetch(`http://${ip}:${port}/sync`, {
+        method:'POST', headers:Object.assign({ 'Content-Type':'application/json' }, authHeaders), body:JSON.stringify(localPkg), signal:ac2.signal
       }).finally(()=>clearTimeout(t2));
+      if(!pushRes.ok) throw new Error('同步推送失败：HTTP ' + pushRes.status);
+      let pushAck = null;
+      try{ pushAck = await pushRes.json(); }catch(e){ throw new Error('同步确认响应损坏'); }
+      if(!pushAck || pushAck.ok !== true) throw new Error('服务器未确认同步提交');
+      // 只有服务端明确确认提交后才推进增量推送游标
       appCfg[pushKey] = localPkg.sentAt; saveCfg();
       lanInfoText('同步完成：合并 ' + merged.added + ' 条，删除 ' + merged.removed + ' 条，冲突 ' + (merged.conflicts||0) + ' 条；已增量推送本机数据');
       toast('局域网同步完成');
