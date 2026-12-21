@@ -113,57 +113,10 @@
 - [ ] 忌口过敏原设置、菜品警告、购物汇总
 - [ ] 背景音乐 10 首内置、自定义添加、目录选择
 
+## v3.145 发布资产与门禁
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+- [ ] Release 资产齐全：arm64/armv7/universal 三份 APK、Windows 便携 EXE、source zip、SHA256SUMS.txt、release-notes.md，缺任何一项不发布
+- [ ] Release 正文逐项写明每个资产用途与 SHA-256，并明确标注 Windows EXE 未签名、SmartScreen 提示与 PowerShell 指纹校验命令
+- [ ] 阻塞 CI 门禁通过：`python3 scripts/ci_check.py`、`python3 scripts/code_audit.py --check`、`python3 scripts/check_static_gates.py`、`python3 scripts/sync_version.py --check`、APK 条目无反斜杠 + 16KB 对齐 + 模拟器 smoke
+- [ ] CHANGELOG.md、APP_CHANGELOG 首条、README 版本区、AndroidManifest、desktop/package.json 版本一致
+- [ ] 真机项按 docs/REAL-DEVICE-CHECKLIST.md 执行；未执行的真机项不得在 Release 中声称通过

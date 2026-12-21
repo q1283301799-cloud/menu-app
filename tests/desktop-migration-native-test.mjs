@@ -50,7 +50,7 @@ const events = [];
 const dialogState = { savePath: '', openPath: '', cancelSave: false, cancelOpen: false };
 const sandbox = {
   console, fs, path, zlib, crypto, Buffer, os, URL, TextDecoder, TextEncoder,
-  APP_VERSION: '3.144.0', VERSION_CODE: 161, STATE, events, dialogState, mainWindow: {},
+  APP_VERSION: '3.145.0', VERSION_CODE: 162, STATE, events, dialogState, mainWindow: {},
   setTimeout, clearTimeout, setInterval, clearInterval,
   desktopState: { folders: {}, restoreTree: '' },
   ensureDir(dir) { try { fs.mkdirSync(dir, { recursive: true }); } catch (_) { } },
@@ -129,7 +129,7 @@ setState({ folders: origFolders, restoreTree: '' });
 const destZip = path.join(rootA, 'downloads', '菜单数据迁移_20261218_120000.zip');
 fs.mkdirSync(path.dirname(destZip), { recursive: true });
 dialogState.savePath = destZip.replace(/\.zip$/, ''); // test auto .zip append
-await run(`desktopMigrationExport(${JSON.stringify(backupJson)}, ${JSON.stringify(JSON.stringify({ appVersion: '3.144.0', fileName: '菜单数据迁移_20261218_120000.zip' }))})`);
+await run(`desktopMigrationExport(${JSON.stringify(backupJson)}, ${JSON.stringify(JSON.stringify({ appVersion: '3.145.0', fileName: '菜单数据迁移_20261218_120000.zip' }))})`);
 const exportEv = await waitEvent(events, e => e.name === 'onMigrationArchiveExported');
 const exportRes = JSON.parse(exportEv.args[0] || '{}');
 check('desktop export succeeds and appends .zip', exportRes.ok === true && fs.existsSync(destZip) && !fs.existsSync(destZip + '.part') && exportRes.name === path.basename(destZip), JSON.stringify(exportRes));
@@ -161,7 +161,7 @@ await run(`desktopMigrationPick()`);
 const pickEv = await waitEvent(events, e => e.name === 'onMigrationArchivePicked');
 const pickRes = JSON.parse(pickEv.args[0] || '{}');
 const pickBackup = pickEv.args[1];
-check('desktop pick stages archive and returns manifest + backupJson', pickRes.ok === true && pickRes.token && pickRes.manifest && pickRes.manifest.counts && pickRes.manifest.counts.totalFiles === 8 && pickRes.manifest.appVersion === '3.144.0' && pickBackup === backupJson, JSON.stringify({ token: pickRes.token, counts: pickRes.manifest && pickRes.manifest.counts, err: pickRes.error }).slice(0, 400));
+check('desktop pick stages archive and returns manifest + backupJson', pickRes.ok === true && pickRes.token && pickRes.manifest && pickRes.manifest.counts && pickRes.manifest.counts.totalFiles === 8 && pickRes.manifest.appVersion === '3.145.0' && pickBackup === backupJson, JSON.stringify({ token: pickRes.token, counts: pickRes.manifest && pickRes.manifest.counts, err: pickRes.error }).slice(0, 400));
 const token = pickRes.token;
 const stagedInfo = run(`(()=>{ const s=migrationSessions.get(${JSON.stringify(token)}); return s ? {dir:s.dir, zipPath:s.zipPath, totalBytes:s.totalBytes} : null; })()`);
 check('pick validates archive in place without extracting temp staging', stagedInfo && stagedInfo.dir === '' && stagedInfo.zipPath === destZip && stagedInfo.totalBytes > 0 && !fs.existsSync(path.join(rootB, 'userdata/temp')), JSON.stringify(stagedInfo));

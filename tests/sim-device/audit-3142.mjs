@@ -115,7 +115,7 @@ const apiSrc = fs.readFileSync(path.join(root, 'android/app/assets/js/api-center
 ok('API logs redact bearer/token/password values', /function redactSensitive/.test(apiSrc) && /Bearer \[REDACTED\]/.test(apiSrc) && /redactSensitive\(message/.test(apiSrc));
 const pbSrc = fs.readFileSync(path.join(root, 'android/app/assets/js/platform-bridge.js'), 'utf8');
 const msSrc = fs.readFileSync(path.join(root, 'android/app/assets/js/media-service.js'), 'utf8');
-ok('module versions align with current app version', /const VERSION = '3\.144'/.test(pbSrc) && /const VERSION = '3\.144'/.test(msSrc));
+ok('module versions align with current app version', /const VERSION = '3\.145'/.test(pbSrc) && /const VERSION = '3\.145'/.test(msSrc));
 
 const failed = results.filter(r => !r.pass);
 console.log(JSON.stringify({ suite: 'audit-3142.mjs', total: results.length, passed: results.length - failed.length, failed }, null, 2));

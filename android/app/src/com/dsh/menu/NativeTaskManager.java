@@ -3,6 +3,7 @@ package com.dsh.menu;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.security.SecureRandom;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -14,8 +15,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * v3.143 统一原生任务管理器：所有 AndroidBridge 异步任务使用 nt_<seq> 任务 ID，
- * 支持超时、完成/失败/取消与快照，供 JS native-task.js 与 media-service.js 使用。
+ * v3.143 统一原生任务管理器：所有 AndroidBridge 异步任务使用 nt_<seq>_<bootId><time> 任务 ID。
+ * v3.145 任务 ID 增量加入 SecureRandom 每次进程启动生成的 bootId，避免重启后 seq 归零造成的理论碰撞；
+ * 超时由每个任务创建时的 timeoutMs 单独控制；10 分钟清理只删除已结束任务，不会误杀仍在运行的长任务（大文件上传/P2P）。
  */
 public final class NativeTaskManager {
     public interface Listener {
@@ -43,6 +45,7 @@ public final class NativeTaskManager {
     }
 
     private static final NativeTaskManager INSTANCE = new NativeTaskManager();
+    private static final String BOOT_ID = newBootId();
     private final AtomicLong seq = new AtomicLong(0);
     private final ConcurrentHashMap<String, Task> tasks = new ConcurrentHashMap<>();
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(new ThreadFactory() {
@@ -60,9 +63,19 @@ public final class NativeTaskManager {
 
     public void setListener(Listener l) { listener = l; }
 
+    private static String newBootId() {
+        try {
+            byte[] b = new byte[4];
+            new SecureRandom().nextBytes(b);
+            StringBuilder sb = new StringBuilder();
+            for (byte x : b) sb.append(String.format("%02x", x & 0xff));
+            return sb.toString();
+        } catch (Throwable e) { return Long.toHexString(System.nanoTime()); }
+    }
+
     public String startTask(String type, long timeoutMs) {
         cleanup();
-        String id = "nt_" + seq.incrementAndGet() + "_" + Long.toHexString(System.currentTimeMillis());
+        String id = "nt_" + seq.incrementAndGet() + "_" + BOOT_ID + Long.toHexString(System.currentTimeMillis());
         Task t = new Task(id, type, timeoutMs);
         tasks.put(id, t);
         if (t.timeoutMs > 0) {

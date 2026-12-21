@@ -126,7 +126,8 @@ const scripts = [
   ['v3139-optimizations.mjs', 'v3.143 IndexedDB v2 校验和/schema v4/同步冲突双方快照协议'],
   ['potato-corpse-3140.mjs', 'v3.143 烧土豆夜间赶尸系统（任务/道具/小游戏/奖励/NPC/存档）'],
   ['audit-3142.mjs', 'v3.143 深度审计 P0（日记照片/备份轮转/媒体 SHA/同步/WebDAV）'],
-  ['audit-3143.mjs', 'v3.143 遗留项（原生媒体恢复事务/IndexedDB 分层/任务ID/百度网盘/HTTP UI/save domain）']
+  ['audit-3143.mjs', 'v3.143 遗留项（原生媒体恢复事务/IndexedDB 分层/任务ID/百度网盘/HTTP UI/save domain）'],
+  ['audit-3145.mjs', 'v3.145 安全与可靠性（百度 token 加密/远端轮转/WebDAV 警示/P2P 确认/IDB 回退/旧 KDF 兼容/静态门禁）']
 ].filter(([script]) => !onlySuites.length || onlySuites.includes(script));
 let failed = null;
 try {

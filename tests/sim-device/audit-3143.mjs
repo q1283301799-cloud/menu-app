@@ -29,7 +29,7 @@ if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#
 
 // 1. 模块与版本
 const boot = await ev(`({ ver: typeof APP_VERSION_FALLBACK!=='undefined' ? APP_VERSION_FALLBACK : (window.APP_VERSION||''), nt: !!(window.MenuNativeTasks && typeof MenuNativeTasks.start==='function' && typeof MenuNativeTasks.available==='function'), ca: !!(window.MenuCloudAdapters && MenuCloudAdapters.baidu && typeof MenuCloudAdapters.baidu.upload==='function' && typeof MenuCloudAdapters.baidu.download==='function'), tasksAvail: !!(window.MenuNativeTasks && MenuNativeTasks.available()), info: window.__menuIdbLayerInfo ? window.__menuIdbLayerInfo() : null, checkbox: !!document.querySelector('#webdavAllowHttp'), baiduBtn: !!document.querySelector('#baiduApiBackup') && !!document.querySelector('#baiduApiRestore') && !!document.querySelector('#baiduToken') })`);
-ok('v3.143 loads native-task/cloud-adapters modules and new UI controls', boot && boot.ver === '3.144' && boot.nt && boot.ca && boot.checkbox && boot.baiduBtn, JSON.stringify(boot));
+ok('v3.143 loads native-task/cloud-adapters modules and new UI controls', boot && boot.ver === '3.145' && boot.nt && boot.ca && boot.checkbox && boot.baiduBtn, JSON.stringify(boot));
 
 // 2. IndexedDB 完整分层迁移：大数据 saveNow 写 chunks+轻量 localStorage，reload 后水合恢复
 const layerRes = await ev(`(async()=>{

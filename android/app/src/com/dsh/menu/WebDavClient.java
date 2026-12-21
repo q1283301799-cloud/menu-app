@@ -2,6 +2,7 @@ package com.dsh.menu;
 
 import android.util.Base64;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -10,10 +11,19 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-/** v3.143 从 MainActivity 拆出的 WebDAV 原生网络客户端（保持原有 100MB 限制与 Basic Auth 行为）。 */
+/** v3.143 从 MainActivity 拆出的 WebDAV 原生网络客户端；v3.145 增加远端备份列表与删除（轮转清理）。 */
 public final class WebDavClient {
     private static final int MAX_BYTES = 100 * 1024 * 1024;
+    private static final int MAX_LIST_BYTES = 2 * 1024 * 1024;
+    private static final Pattern RESPONSE_RE = Pattern.compile("(?is)<(?:d|D):response[^>]*>(.*?)</(?:d|D):response>");
+    private static final Pattern HREF_RE = Pattern.compile("(?is)<(?:d|D):href[^>]*>(.*?)</(?:d|D):href>");
+    private static final Pattern MODIFIED_RE = Pattern.compile("(?is)<(?:d|D):getlastmodified[^>]*>(.*?)</(?:d|D):getlastmodified>");
+    private static final Pattern LENGTH_RE = Pattern.compile("(?is)<(?:d|D):getcontentlength[^>]*>(.*?)</(?:d|D):getcontentlength>");
 
     private WebDavClient() { }
 
@@ -92,6 +102,118 @@ public final class WebDavClient {
         } finally {
             if (conn != null) conn.disconnect();
         }
+    }
+
+    /** PROPFIND 列目录（Depth:1），返回 {ok,status,items:[{name,size,mtime,href}]}。 */
+    public static String list(String dirUrl, String user, String password) {
+        JSONObject result = new JSONObject();
+        HttpURLConnection conn = null;
+        try {
+            if (dirUrl == null || !(dirUrl.startsWith("http://") || dirUrl.startsWith("https://"))) {
+                result.put("ok", false); result.put("message", "只支持 http/https WebDAV 地址"); return result.toString();
+            }
+            String base = dirUrl.endsWith("/") ? dirUrl : dirUrl + "/";
+            conn = (HttpURLConnection) new URL(base).openConnection();
+            conn.setRequestMethod("PROPFIND");
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(30000);
+            conn.setRequestProperty("Depth", "1");
+            conn.setRequestProperty("Content-Type", "application/xml; charset=utf-8");
+            conn.setRequestProperty("Authorization", basicAuth(user, password));
+            conn.setDoOutput(true);
+            byte[] body = "<?xml version=\"1.0\" encoding=\"utf-8\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:getlastmodified/><d:getcontentlength/><d:resourcetype/></d:prop></d:propfind>".getBytes(StandardCharsets.UTF_8);
+            OutputStream os = conn.getOutputStream();
+            os.write(body);
+            os.flush();
+            os.close();
+            int code = conn.getResponseCode();
+            if (code != 207 && code != 200) {
+                drain(conn, code);
+                result.put("ok", false); result.put("status", code); result.put("message", "HTTP " + code);
+                return result.toString();
+            }
+            String xml = readLimited(conn.getInputStream(), MAX_LIST_BYTES);
+            JSONArray items = new JSONArray();
+            Matcher rm = RESPONSE_RE.matcher(xml);
+            while (rm.find()) {
+                String block = rm.group(1);
+                Matcher hm = HREF_RE.matcher(block);
+                if (!hm.find()) continue;
+                String href = xmlDecode(hm.group(1).trim());
+                if (href.endsWith("/")) continue;
+                String name = href;
+                int slash = name.lastIndexOf('/');
+                if (slash >= 0) name = name.substring(slash + 1);
+                try { name = URLDecoder.decode(name, "UTF-8"); } catch (Throwable ignored){ /* keep raw */ }
+                if (name.isEmpty()) continue;
+                JSONObject item = new JSONObject();
+                item.put("name", name);
+                item.put("href", href);
+                Matcher lm = LENGTH_RE.matcher(block);
+                item.put("size", lm.find() ? parseLong(lm.group(1).trim()) : 0L);
+                Matcher mm = MODIFIED_RE.matcher(block);
+                item.put("mtime", mm.find() ? mm.group(1).trim() : "");
+                items.put(item);
+            }
+            result.put("ok", true); result.put("status", code); result.put("items", items);
+            return result.toString();
+        } catch (Throwable e) {
+            try { result.put("ok", false); result.put("message", String.valueOf(e.getMessage())); } catch(Throwable ignored){ /* ignore */ }
+            return result.toString();
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    /** DELETE 远端单个文件；404 视为已不存在（ok=true,missing=true）。 */
+    public static String delete(String url, String user, String password) {
+        JSONObject result = new JSONObject();
+        HttpURLConnection conn = null;
+        try {
+            if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) {
+                result.put("ok", false); result.put("message", "只支持 http/https WebDAV 地址"); return result.toString();
+            }
+            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setRequestMethod("DELETE");
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(30000);
+            conn.setRequestProperty("Authorization", basicAuth(user, password));
+            int code = conn.getResponseCode();
+            drain(conn, code);
+            boolean missing = code == 404;
+            result.put("ok", (code >= 200 && code < 300) || missing);
+            result.put("status", code);
+            result.put("missing", missing);
+            result.put("message", missing ? "文件不存在" : (code >= 200 && code < 300 ? "已删除" : "HTTP " + code));
+            return result.toString();
+        } catch (Throwable e) {
+            try { result.put("ok", false); result.put("message", String.valueOf(e.getMessage())); } catch(Throwable ignored){ /* ignore */ }
+            return result.toString();
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    private static String readLimited(InputStream is, int max) throws IOException {
+        try {
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n, total = 0;
+            while ((n = is.read(buf)) > 0) {
+                total += n;
+                if (total > max) throw new IOException("目录列表过大");
+                bos.write(buf, 0, n);
+            }
+            return bos.toString("UTF-8");
+        } finally { try { is.close(); } catch(Throwable ignored){ /* ignore */ } }
+    }
+
+    private static String xmlDecode(String s) {
+        return s.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'");
+    }
+
+    private static long parseLong(String s) {
+        try { return Long.parseLong(s); } catch(Throwable e){ return 0L; }
     }
 
     private static String basicAuth(String user, String password) {

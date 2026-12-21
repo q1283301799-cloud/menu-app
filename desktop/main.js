@@ -12,8 +12,8 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { spawnSync } = require('child_process');
 
-const APP_VERSION = '3.144';
-const VERSION_CODE = '161';
+const APP_VERSION = '3.145';
+const VERSION_CODE = '162';
 const APP_ID = 'com.dsh.menu.desktop';
 
 let localOrigin = '';
@@ -1873,6 +1873,8 @@ async function handleAsync(action, args) {
         return { ok: false, error: 'SHA-256 mismatch' };
       }
       try { fs.renameSync(part, dest); } catch (_) { try { fs.copyFileSync(part, dest); fs.unlinkSync(part); } catch (_) { /* 更新下载失败时保留原文件 */ } }
+      notifyJs('onNativeUpdateProgress', ['100', String(done), String(total || done), 'verified']);
+      await new Promise(r => setTimeout(r, 120));
       notifyJs('onNativeDesktopUpdateReady', [dest, safe]);
       return { ok: true, path: dest, name: safe, sha256: digest };
     }

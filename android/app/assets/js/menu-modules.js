@@ -969,6 +969,7 @@
       bar.querySelectorAll('button').forEach((b, i)=> b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false'));
     });
   }
+  /* @deprecated v3.145: legacy window.mm* bridge aliases kept for compatibility; evaluate removal in next major (v4). Prefer Menu* module exports. */
   window.mmResetViewSubpanel = resetViewSubpanel;
 
   window.mmRenderAll = renderAll;

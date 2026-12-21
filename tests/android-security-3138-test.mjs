@@ -8,7 +8,7 @@ let pass = 0, fail = 0;
 const ok = (name, cond, detail) => { if (cond) { pass++; console.log('  [PASS] ' + name); } else { fail++; console.error('  [FAIL] ' + name + (detail ? ' :: ' + detail : '')); } };
 
 const man = read('android/app/AndroidManifest.xml');
-ok('manifest v3.144/161 targetSdk 35', /versionName="3\.144"/.test(man) && /versionCode="161"/.test(man) && /targetSdkVersion="35"/.test(man));
+ok('manifest v3.145/162 targetSdk 35', /versionName="3\.145"/.test(man) && /versionCode="162"/.test(man) && /targetSdkVersion="35"/.test(man));
 ok('backup disabled + extraction rules', /allowBackup="false"/.test(man) && /dataExtractionRules="@xml\/data_extraction_rules"/.test(man) && fs.existsSync(path.join(R, 'android/app/res/xml/data_extraction_rules.xml')));
 ok('ACTION_SEND share entry', /android\.intent\.action\.SEND/.test(man) && /text\/plain/.test(man) && /image\/\*/.test(man));
 ok('SimpleTimerService registered', /android:name="\.SimpleTimerService"/.test(man));
@@ -18,13 +18,13 @@ ok('preload uses contextBridge, no window.AndroidBridge assignment', /contextBri
 const dmain = read('desktop/main.js');
 ok('Electron contextIsolation + sandbox', /contextIsolation:\s*true/.test(dmain) && /sandbox:\s*true/.test(dmain) && /nodeIntegration:\s*false/.test(dmain));
 ok('desktop notifyJs executes in main world', /executeJavaScript/.test(dmain) && !/webContents\.send\('native-callback'/.test(dmain));
-ok('desktop version 3.144.0', JSON.parse(read('desktop/package.json')).version === '3.144.0');
+ok('desktop version 3.145.0', JSON.parse(read('desktop/package.json')).version === '3.145.0');
 
 const idx = read('android/app/assets/index.html');
 const core = read('android/app/assets/js/app-core.js');
 const idxAll = idx + '\n' + core;
 ok('index CSP meta present', /http-equiv="Content-Security-Policy"/.test(idx) && /script-src 'self' 'unsafe-inline'/.test(idx));
-ok('CSS extracted to css/app.css', fs.existsSync(path.join(R, 'android/app/assets/css/app.css')) && /href="\/css\/app\.css\?v=3\.144"/.test(idx) && !/<style>\n@font-face/.test(idx));
+ok('CSS extracted to css/app.css', fs.existsSync(path.join(R, 'android/app/assets/css/app.css')) && /href="\/css\/app\.css\?v=3\.145"/.test(idx) && !/<style>\n@font-face/.test(idx));
 ok('IndexedDB shadow save + recover', /scheduleIdbShadowSave\(json\)/.test(core) && /recoverStateFromIdb/.test(core) && /menu-app-state-v1/.test(core) && /IDB_VERSION = 2/.test(core) && /idbChecksum/.test(core));
 ok('frontend thumb + share text + native timers', /thumb=1/.test(read('android/app/assets/js/wall-module.js')) && /onSharedText/.test(idxAll) && /startSimpleTimers/.test(idxAll) && /menu-active-timers/.test(idxAll));
 ok('desktop update download + SHA verify UI', /downloadDesktopUpdate/.test(idxAll) && /onNativeDesktopUpdateReady/.test(idxAll) && /download-desktop-update/.test(dmain));

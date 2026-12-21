@@ -1,10 +1,10 @@
-/* Menu App v3.144 — MediaService
+/* Menu App v3.145 — MediaService
    统一媒体保存/回调等待队列与原生选图调度。v3.134 从 menu-modules.js 抽出成果墙/日记照片保存逻辑；
    v3.135 将共用原生 pickImage 调度（onNativeImagePickDone / __nativeImagePickSink）从 menu-modules.js 迁入，
    成果墙与烹饪日记拆出独立模块，回调名、串行队列、超时与失败快返行为保持不变。 */
 (function(){
   'use strict';
-  const VERSION = '3.144';
+  const VERSION = '3.145';
 
   function pb(){
     try{ return (typeof window !== 'undefined' && window.PlatformBridge) ? window.PlatformBridge : null; }

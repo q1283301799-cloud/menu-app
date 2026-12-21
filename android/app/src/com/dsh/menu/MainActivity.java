@@ -221,22 +221,7 @@ public class MainActivity extends Activity {
         final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
             public void uncaughtException(Thread thread, Throwable error) {
-                try {
-                    if (lastCrashFile != null) {
-                        StringWriter sw = new StringWriter();
-                        PrintWriter pw = new PrintWriter(sw);
-                        pw.println("time=" + new java.util.Date().toString());
-                        pw.println("thread=" + (thread == null ? "?" : thread.getName()));
-                        if (error != null) error.printStackTrace(pw);
-                        pw.flush();
-                        String text = sw.toString();
-                        if (text.length() > 16000) text = text.substring(0, 16000);
-                        FileOutputStream fos = new FileOutputStream(lastCrashFile);
-                        fos.write(text.getBytes("UTF-8"));
-                        fos.close();
-                    }
-                } catch (Throwable ignored) {
-                }
+                CrashReporter.write(lastCrashFile, MainActivity.this, thread, error);
                 if (previous != null) previous.uncaughtException(thread, error);
                 else System.exit(2);
             }
@@ -1465,141 +1450,35 @@ public class MainActivity extends Activity {
     }
 
     private void importPdfBook(final Uri uri) {
-        ParcelFileDescriptor pfd = null;
-        PdfRenderer renderer = null;
-        File outDir = null;
-        try {
-            String display = queryDisplayName(uri);
-            long sourceSize = -1;
-            Cursor c = null;
-            try {
-                c = getContentResolver().query(uri, new String[]{OpenableColumns.SIZE}, null, null, null);
-                if (c != null && c.moveToFirst()) {
-                    int idx = c.getColumnIndex(OpenableColumns.SIZE);
-                    if (idx >= 0 && !c.isNull(idx)) sourceSize = c.getLong(idx);
-                }
-            } finally {
-                if (c != null) c.close();
-            }
-            if (sourceSize > 500L * 1024 * 1024) throw new IOException("PDF 超过 500MB");
-            pfd = getContentResolver().openFileDescriptor(uri, "r");
-            if (pfd == null) throw new IOException("无法读取 PDF");
-            renderer = new PdfRenderer(pfd);
-            int total = Math.min(renderer.getPageCount(), 1000);
-            if (total <= 0) throw new IOException("PDF 没有页面");
-            String id = UUID.randomUUID().toString().replace("-", "").substring(0, 16);
-            outDir = new File(mediaDir, "pdfbooks/" + id);
-            if (!outDir.exists() && !outDir.mkdirs()) throw new IOException("无法创建 PDF 目录");
-            long rendered = 0;
-            int failedPages = 0;
-            for (int i = 0; i < total; i++) {
-                if (pdfBookCancelled) break;
-                boolean pageWritten = false;
-                try {
-                    PdfRenderer.Page page = renderer.openPage(i);
-                    try {
-                        int pw = Math.max(1, page.getWidth());
-                        int ph = Math.max(1, page.getHeight());
-                        double scale = Math.min(1.0, 1600.0 / pw);
-                        if (ph * scale > 3200) scale = 3200.0 / ph;
-                        int bw = Math.max(1, (int) Math.round(pw * scale));
-                        int bh = Math.max(1, (int) Math.round(ph * scale));
-                        Bitmap bitmap = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
-                        try {
-                            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
-                            File pageFile = new File(outDir, String.format(Locale.US, "page_%04d.jpg", i + 1));
-                            FileOutputStream fos = new FileOutputStream(pageFile);
-                            bitmap.compress(Bitmap.CompressFormat.JPEG, 82, fos);
-                            fos.close();
-                            rendered += pageFile.length();
-                            pageWritten = true;
-                        } finally {
-                            bitmap.recycle();
-                        }
-                    } finally {
-                        page.close();
-                    }
-                } catch (Throwable pageError) {
-                    failedPages++;
-                    try {
-                        File pageFile = new File(outDir, String.format(Locale.US, "page_%04d.jpg", i + 1));
-                        writePdfPlaceholder(pageFile, i + 1);
-                        rendered += pageFile.length();
-                        pageWritten = true;
-                    } catch (Throwable ignored) { }
-                }
-                final int done = i + 1;
+        PdfBookRenderer.render(this, uri, mediaDir, new PdfBookRenderer.Callback() {
+            public boolean isCancelled() { return pdfBookCancelled; }
+            public void onProgress(int done, int total) {
                 notifyJsOnUi("onNativePdfImportProgress", String.valueOf(done), String.valueOf(total));
-                if (!pageWritten) logPdfPageError(i + 1);
-                if ((i + 1) % 10 == 0) {
-                    File targetDir = mediaDir;
-                    long freeNow = new StatFs(targetDir.getAbsolutePath()).getAvailableBytes();
-                    if (freeNow < 100L * 1024 * 1024) {
-                        throw new IOException("存储空间不足，PDF 渲染已停止");
-                    }
-                }
             }
-            if (pdfBookCancelled) {
-                deleteRecursive(outDir);
+            public void onComplete(final String json) {
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        dismissImportDialog();
+                        notifyJs("onNativePdfBookImported", json);
+                        toast("PDF 已渲染为图片书籍");
+                    }
+                });
+            }
+            public void onCancel() {
                 notifyJsOnUi("onNativePdfImportCancelled", "");
                 runOnUiThread(new Runnable() {
                     public void run() { dismissImportDialog(); }
                 });
-                return;
             }
-            JSONObject result = new JSONObject();
-            result.put("id", id);
-            result.put("name", display == null || display.isEmpty() ? "PDF 书籍" : display);
-            result.put("pages", total);
-            result.put("size", rendered);
-            result.put("failed", failedPages);
-            result.put("format", "pdf");
-            final String json = result.toString();
-            runOnUiThread(new Runnable() {
-                public void run() {
-                    dismissImportDialog();
-                    notifyJs("onNativePdfBookImported", json);
-                    toast("PDF 已渲染为图片书籍");
-                }
-            });
-        } catch (final Throwable e) {
-            if (outDir != null) deleteRecursive(outDir);
-            runOnUiThread(new Runnable() {
-                public void run() {
-                    dismissImportDialog();
-                    toast("PDF 导入失败：" + (e.getMessage() == null ? "未知错误" : e.getMessage()));
-                }
-            });
-        } finally {
-            try { if (renderer != null) renderer.close(); } catch (Throwable ignored) { }
-            try { if (pfd != null) pfd.close(); } catch (Throwable ignored) { }
-        }
-    }
-
-    private void writePdfPlaceholder(File file, int pageNumber) throws IOException {
-        Bitmap bitmap = Bitmap.createBitmap(1000, 1400, Bitmap.Config.ARGB_8888);
-        try {
-            Canvas canvas = new Canvas(bitmap);
-            canvas.drawColor(Color.WHITE);
-            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            paint.setColor(Color.rgb(150, 150, 150));
-            paint.setTextSize(44);
-            paint.setTextAlign(Paint.Align.CENTER);
-            canvas.drawText("第 " + pageNumber + " 页渲染失败", 500, 680, paint);
-            paint.setTextSize(30);
-            canvas.drawText("可尝试重新导入 PDF", 500, 740, paint);
-            FileOutputStream fos = new FileOutputStream(file);
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 82, fos);
-            fos.close();
-        } finally {
-            bitmap.recycle();
-        }
-    }
-
-    private void logPdfPageError(int pageNumber) {
-        try {
-            Log.w("MenuApp", "PDF page render failed: " + pageNumber);
-        } catch (Throwable ignored) { }
+            public void onError(final String message) {
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        dismissImportDialog();
+                        toast("PDF 导入失败：" + message);
+                    }
+                });
+            }
+        });
     }
 
     private void deleteRecursive(File file) {
@@ -2177,6 +2056,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String webdavDownload(String url, String user, String password) {
             return WebDavClient.download(url, user, password);
+        }
+
+        @JavascriptInterface
+        public String webdavList(String url, String user, String password) {
+            return WebDavClient.list(url, user, password);
+        }
+
+        @JavascriptInterface
+        public String webdavDelete(String url, String user, String password) {
+            return WebDavClient.delete(url, user, password);
         }
 
         @JavascriptInterface
@@ -3318,6 +3207,18 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String getAudioAlertState() {
+            try {
+                android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+                int mode = am == null ? android.media.AudioManager.RINGER_MODE_NORMAL : am.getRingerMode();
+                android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                int filter = nm == null ? android.app.NotificationManager.INTERRUPTION_FILTER_ALL : nm.getCurrentInterruptionFilter();
+                boolean dnd = filter != android.app.NotificationManager.INTERRUPTION_FILTER_ALL;
+                return "{\"ringerMode\":" + mode + ",\"silent\":" + (mode != android.media.AudioManager.RINGER_MODE_NORMAL) + ",\"dnd\":" + dnd + "}";
+            } catch (Throwable ignored) { return "{}"; }
+        }
+
+        @JavascriptInterface
         public void vibrate(final int ms) {
             try {
                 android.os.Vibrator v = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
@@ -3687,6 +3588,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String baiduNetdiskDownload(String token, String remotePath) {
             return BaiduNetdiskClient.download(token, remotePath);
+        }
+
+        @JavascriptInterface
+        public String baiduNetdiskList(String token, String remoteDir) {
+            return BaiduNetdiskClient.list(token, remoteDir);
+        }
+
+        @JavascriptInterface
+        public String baiduNetdiskDelete(String token, String remotePath) {
+            return BaiduNetdiskClient.delete(token, remotePath);
         }
 
         @JavascriptInterface

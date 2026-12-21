@@ -33,7 +33,13 @@ jobs:
       - name: Source checks (JS / Java / version / assets)
         run: python3 scripts/ci_check.py
 
-      - name: v3.144 platform static contract
+      - name: Blocking static gates (MainActivity budget / bare save / README version / deprecated aliases)
+        run: |
+          python3 scripts/code_audit.py --check
+          python3 scripts/check_static_gates.py
+          python3 scripts/sync_version.py --check
+
+      - name: v3.145 platform static contract
         run: node tests/v3139-platform-test.mjs
 
       - name: Desktop migration native ZIP tests (Node + Java + Python)
@@ -93,7 +99,7 @@ jobs:
       - name: Build CI-only APK (ephemeral debug key, never used for release)
         run: bash android/ci-build.sh
 
-      - name: Raw ZIP entry + 16KB alignment checks
+      - name: APK entries no-backslash + 16KB alignment gate (blocking)
         run: |
           node tests/verify-apk-raw-assets.mjs android/ci-debug.apk
           LATEST_BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"

@@ -1,9 +1,9 @@
-/* Menu App v3.144 — NativeTask
+/* Menu App v3.145 — NativeTask
    统一 JS 侧原生异步任务协议：任务 ID 由 Android NativeTaskManager 生成（nt_*），
    支持完成/失败/取消/超时与快照；旧桥没有任务 API 时自动回退为不可用。 */
 (function(){
   'use strict';
-  const VERSION = '3.144';
+  const VERSION = '3.145';
   const tasks = new Map();
   function bridge(){ try{ return (typeof window !== 'undefined' && window.AndroidBridge) ? window.AndroidBridge : null; }catch(_){ return null; } }
   function available(){

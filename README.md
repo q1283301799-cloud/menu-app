@@ -8,14 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.138**（Android versionCode 155；Windows 桌面版 3.138.0）
+> 当前源码版本：**3.145**（Android versionCode 162；Windows 桌面版 3.145.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.138：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.145：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.138 升级：权限/隐私文档与实际声明对齐并关闭系统云备份；Electron 启用隔离、沙箱与 CSP；固定本地端口失败不再静默切到 file origin；新增 CI Android 构建/16KB 对齐/模拟器门禁；Android targetSdk 35、系统 Photo Picker、`.thumbs` 缩略图缓存、统一原生计时器前台服务、系统分享导入、小组件汇总行；IndexedDB 异步镜像、样式外置；桌面端支持校验 SHA-256 后下载新版 EXE（便携版不自动覆盖），代码签名缺失时明确未签名。模拟器与无头回归不等同真机验收，详见 [CHANGELOG.md](CHANGELOG.md)、`docs/PRIVACY.md` 与 `desktop/SIGNING.md`。
+> v3.145 升级：新增：百度网盘 access_token 改为 PBKDF2(250000)+AES-GCM 设备密文存储并支持清除已保存 token；百度网盘/WebDAV 远端备份快照列表、时间戳自动命名与保留最近 3 份轮转；WebDAV http:// 地址红色明文警示、保存/连接二次确认且密码不落盘不进日志；P2P/磁力下载每次启动前确认弹窗并说明上传流量约 32 KB/s 上限、下载完成停止任务与不做种；IndexedDB 分层损坏回退记录在运行诊断可见；Android 设置语言标注部分翻译 Beta；崩溃日志补充设备型号/Android/WebView/版本/ABI；PDF 渲染拆出 PdfBookRenderer，MainActivity 行数门禁收紧至 6320；NativeTaskManager 任务 ID 加入每进程 BOOT_ID 防重启碰撞；旧 window.mm* 别名标注 @deprecated v3.145；桌面更新下载在 SHA-256 校验通过后再提示就绪；计时器静音/勿扰模式提示与无障碍属性；新增 sync_version.py 自动同步 README 版本、check_static_gates.py 静态门禁（无参 save/行数/版本/废弃标注）并接入 CI；docs/PRIVACY.md 补齐联网行为逐项说明、释放说明标注未签名 EXE 与 SHA-256 指纹校验方式；版本 3.145（Android versionCode 162 / 桌面 3.145.0）。真机端到端验收清单见 docs/REAL-DEVICE-CHECKLIST.md，真机实测待执行。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.138；历史版本哈希见历史 Release 与 `release/README.md`。
-
+> 最新安装包与 SHA-256 见 GitHub Release v3.145；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

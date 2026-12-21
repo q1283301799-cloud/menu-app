@@ -1,5 +1,13 @@
 # 更新记录
 
+## v3.145 — 2026-12-21
+
+- **安全与隐私**：百度网盘 access_token 改为 PBKDF2(250000)+AES-GCM 设备密文存储（旧明文自动迁移并删除），设置页可“清除已保存 token”；WebDAV 密码仍不落盘、不进日志，`http://` 非本机地址显示红色“凭据将以明文在局域网传输”警示并在保存/连接前二次确认；P2P/磁力下载每次都弹确认框，说明 Tracker/DHT/Peer 可见 IP、上传流量约 32 KB/s 上限、下载完成停止任务且不做长期做种；`docs/PRIVACY.md` 新增联网行为逐项用途表（百度网盘/WebDAV/局域网/定位高度仪/P2P/更新检查/OCR），README 与 Release 补充未签名 EXE 的 SmartScreen 说明和 SHA-256 指纹校验方法；`desktop/SIGNING.md` 增加自签名内测方案与正式证书流程。
+- **数据可靠性**：百度网盘/WebDAV 备份改为时间戳自动命名，远端保留最近 3 份快照并支持列表查看、点选恢复版本与刷新；WebDAV 原生客户端新增 PROPFIND 列表与 DELETE，删除旧快照；IndexedDB chunk 校验失败、完整镜像回退、localStorage 缺失修复等事件记录在 `menu-idb-recovery-event-v1` 并在“数据 → 运行诊断”显示，诊断导出包含 `storage.idbRecovery`；新增旧版 120000 次 PBKDF2 备份解密回归测试。
+- **代码架构**：PDF 渲染从 MainActivity 拆出 `PdfBookRenderer.java`；崩溃处理器拆出 `CrashReporter.java`，`last-crash.txt` 记录设备型号、Android/SDK、ABI、应用版本/versionCode、WebView UA/版本、线程与堆栈；`NativeTaskManager` 任务 ID 加入每进程随机 `BOOT_ID`，10 分钟清理仅删已结束任务，不误杀大文件上传/P2P 长任务；旧 `window.mm*` 别名标注 `@deprecated v3.145`；新增 `scripts/check_static_gates.py`（禁止无参 `save()`/`scheduleSave()`、MainActivity 行数门禁 6320、CHANGELOG/README 版本一致、废弃别名标注）与 `scripts/sync_version.py`（自动同步 README 版本区），并作为阻塞步骤接入 `.github/workflows/ci.yml`。
+- **体验与功能**：设置语言页标注“非中文为部分翻译 Beta，深层页面仍保留中文”；桌面更新下载在 SHA-256 校验成功后显示“校验通过，正在准备校验结果…”再提示安装；计时器响铃在静音/勿扰模式下显示可能受系统限制的提示，横幅 `role="alert"`，CSS 增加高对比 `prefers-contrast` 与 `prefers-reduced-motion` 适配。
+- **发布工程**：版本 3.145（Android versionCode 162 / 桌面 3.145.0）；CI 阻塞门禁加入 MainActivity 行数、无参 save、README 版本同步、APK 条目无反斜杠与 16KB 对齐；新增 `docs/REAL-DEVICE-CHECKLIST.md` 真机验收勾选清单与端到端备份恢复演练步骤；Release 正文固定列出安装包/源码包/SHA256SUMS/说明文件用途与 SHA-256。当前环境无真机，真机链路与 Windows 正式签名需按清单人工复核，本版本不声称已完成真机实测。
+
 ## v3.144 — 2026-12-21
 
 ### 排版精简

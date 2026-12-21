@@ -477,6 +477,7 @@ async function checkStorageHealth(showToast){
   }
 }
 async function renderDiag(){
+  try{ renderIdbRecoveryInfo(); }catch(_){ /* ignore */ }
   const el = $('#diagStats');
   if(!el) return;
   try{
@@ -489,6 +490,7 @@ async function renderDiag(){
       ` · 错误 ${PERF.errors} · 保存 ${saveWriteCount} 次/失败 ${saveFailCount}` +
       (saveLastBytes ? ` · 最近保存 ${fmtSize(saveLastBytes)}/${saveLastDurationMs}ms` : '') +
       ` · 日志 ${logs.length} 条 · ${db}${mem}`;
+    renderIdbRecoveryInfo();
   }catch(e){
     el.textContent = '诊断收集失败：' + (e.message||e);
   }
@@ -505,7 +507,7 @@ async function exportDiagnostics(){
         memory: navigator.deviceMemory || 0, online: navigator.onLine,
         screen: `${screen.width}x${screen.height}`, dpr: window.devicePixelRatio || 1
       },
-      storage: { writes: saveWriteCount, fails: saveFailCount, lastError: safeLS.lastError || '', lastBytes: saveLastBytes, lastDurationMs: saveLastDurationMs },
+      storage: { writes: saveWriteCount, fails: saveFailCount, lastError: safeLS.lastError || '', lastBytes: saveLastBytes, lastDurationMs: saveLastDurationMs, idbRecovery: (typeof getIdbRecoveryEvent === 'function' ? getIdbRecoveryEvent() : null) },
       stateCounts: {
         dishes: state.dishes.length, memos: state.memos.length, logs: logs.length,
         books: (state.books||[]).length, music: (state.music||[]).length
@@ -1787,6 +1789,36 @@ const IDB_LAYER_MIN_DOMAIN_BYTES = 64 * 1024;
 const IDB_LAYER_META_KEY = 'layer-meta';
 let idbLayerActive = !!bootLayerMarker;
 let idbLayerBootPending = !!(bootLayerMarker && window.indexedDB);
+const IDB_RECOVERY_EVENT_KEY = 'menu-idb-recovery-event-v1';
+function recordIdbRecovery(type, detail){
+  try{
+    const ev = { type:String(type || ''), detail:String(detail || '').slice(0, 300), at:Date.now(), version:(typeof APP_VERSION_FALLBACK !== 'undefined' ? APP_VERSION_FALLBACK : '') };
+    localStorage.setItem(IDB_RECOVERY_EVENT_KEY, JSON.stringify(ev));
+  }catch(_){ /* ignore */ }
+}
+function getIdbRecoveryEvent(){
+  try{ const ev = JSON.parse(localStorage.getItem(IDB_RECOVERY_EVENT_KEY) || 'null'); return ev && ev.type ? ev : null; }catch(_){ return null; }
+}
+function idbRecoveryText(){
+  const ev = getIdbRecoveryEvent();
+  if(!ev) return '本次启动未触发 IndexedDB 回退或修复。';
+  const labels = {
+    'chunk-integrity-fallback': '分层 chunk 校验失败，已回退完整镜像',
+    'shadow-complete': '已从 IndexedDB 完整镜像恢复',
+    'shadow-recovered': 'localStorage 缺失，已从 IndexedDB 镜像恢复并重载',
+    'shadow-corrupt': 'IndexedDB 镜像校验失败，已重新初始化',
+    'write-fallback': '分层写入失败，已回退 localStorage 完整快照',
+    'recovery-failed': 'IndexedDB 恢复失败，保留 localStorage 现有数据'
+  };
+  let when = '';
+  try{ when = new Date(ev.at).toLocaleString(); }catch(_){ when = String(ev.at || ''); }
+  return '最近恢复记录：' + (labels[ev.type] || ev.type) + ' · ' + when + (ev.detail ? ' · ' + ev.detail : '');
+}
+function renderIdbRecoveryInfo(){
+  const el = $('#idbRecoveryInfo');
+  if(el) el.textContent = idbRecoveryText();
+}
+window.__menuIdbRecoveryInfo = ()=>({ event:getIdbRecoveryEvent(), text:idbRecoveryText() });
 let idbLayerSeq = 0;
 let idbLayerBusy = null;
 let idbLayerPending = null;
@@ -1840,6 +1872,7 @@ async function hydrateLayeredStateFromIdb(markerOverride){
     return true;
   }catch(e){
     log.warn('IndexedDB 分层数据恢复失败，尝试完整恢复镜像: ' + (e.message || e));
+    recordIdbRecovery('chunk-integrity-fallback', e.message || e);
     try{
       const db = await idbConn();
       const rec = await idbGetRecord(db, IDB_STORE, IDB_KEY);
@@ -1848,10 +1881,12 @@ async function hydrateLayeredStateFromIdb(markerOverride){
         idbLayerActive = false;
         idbLayerHydrationFailed = false;
         log.warn('已从 IndexedDB 完整镜像恢复全部数据');
+        recordIdbRecovery('shadow-complete', 'chunk 校验失败后回退');
         return true;
       }
     }catch(e2){ log.warn('IndexedDB 完整镜像恢复失败: ' + (e2.message || e2)); }
     idbLayerHydrationFailed = true;
+    recordIdbRecovery('recovery-failed', e.message || e);
     return false;
   }
 }
@@ -1912,6 +1947,7 @@ async function commitIdbLayer(json, seq){
     }
   }catch(e){
     log.warn('IndexedDB 分层写入失败，回退 localStorage 完整快照: ' + (e.message || e));
+    recordIdbRecovery('write-fallback', e.message || e);
     if(seq === idbLayerSeq && idbLayerActive){
       idbLayerActive = false;
       const ok = safeLS.set(KEY, json);
@@ -2012,10 +2048,13 @@ async function recoverStateFromIdb(){
         }
       }catch(e){ restoreJson = rec.json; }
       if(safeLS.set(KEY, restoreJson)){
+        recordIdbRecovery('shadow-recovered', 'localStorage 主数据缺失');
         log.warn('localStorage 主数据缺失，已从 IndexedDB 镜像恢复，即将重新加载');
         location.reload();
         return true;
       }
+    }else if(rec){
+      recordIdbRecovery('shadow-corrupt', 'IndexedDB 镜像校验失败');
     }
     // 无镜像时重新加载一次，让首启示例数据按原流程初始化（sessionStorage 防止循环）
     location.reload();
@@ -5849,6 +5888,17 @@ let ringingIds = [];
 let ringWebInterval = null;
 let ringWebCtx = null;
 
+function updateRingModeHint(){
+  const el = $('#ringHint');
+  if(!el) return;
+  el.textContent = '';
+  try{
+    if(window.AndroidBridge && typeof AndroidBridge.getAudioAlertState === 'function'){
+      const st = JSON.parse(AndroidBridge.getAudioAlertState() || '{}') || {};
+      if(st.silent || st.dnd) el.textContent = '当前为静音/勿扰模式：铃声可能被系统限制，横幅与振动仍会提示。';
+    }
+  }catch(_){ /* ignore */ }
+}
 function startRinging(name, id){
   const label = name || '计时器';
   if(id && !ringingIds.includes(id)) ringingIds.push(id);
@@ -5858,6 +5908,7 @@ function startRinging(name, id){
       ? `⏰ ${ringingIds.length} 个计时器时间到：${label}`
       : `⏰ ${label} 时间到`;
   }
+  updateRingModeHint();
   $('#ringBanner')?.classList.add('show');
 
   // 已经在响铃：只更新提示，不重复启动声音
@@ -6657,6 +6708,25 @@ async function verifyBackupIntegrity(data){
   await verifyBackupMediaManifest(data);
   return true;
 }
+let selectedWebdavFile = '';
+function webdavHttpDanger(url){
+  const u = String(url || '').trim();
+  return /^http:\/\//i.test(u) && !/^http:\/\/(localhost|127\.0\.0\.1)(:|\/)/i.test(u);
+}
+function updateWebdavHttpWarn(){
+  const warn = $('#webdavHttpWarn');
+  const url = $('#webdavUrl') ? $('#webdavUrl').value : (appCfg.webdavUrl || '');
+  const allow = $('#webdavAllowHttp') ? $('#webdavAllowHttp').checked : appCfg.webdavAllowHttp === true;
+  const danger = webdavHttpDanger(url);
+  if(warn){
+    warn.hidden = !danger;
+    warn.textContent = danger
+      ? (allow ? '⚠ 已允许明文 HTTP：凭据将以明文在局域网传输，备份内容也可能被窃听或篡改，请只在完全可信的局域网使用。' : '⚠ 当前为 http:// 地址：凭据将以明文在局域网传输。请改用 HTTPS；若坚持使用，必须勾选下方允许明文 HTTP。')
+      : '';
+  }
+  const input = $('#webdavUrl');
+  if(input) input.classList.toggle('http-danger-input', danger && allow);
+}
 function loadWebdavUI(){
   const url = $('#webdavUrl');
   const user = $('#webdavUser');
@@ -6666,6 +6736,7 @@ function loadWebdavUI(){
   if(allowHttp) allowHttp.checked = appCfg.webdavAllowHttp === true;
   const info = $('#webdavInfo');
   if(info) info.textContent = (appCfg.webdavUrl ? '已配置：' + appCfg.webdavUrl : '未配置 WebDAV。') + ' 密码只用于本次上传/恢复，不会保存。' + (appCfg.webdavAllowHttp === true ? ' 已开启明文 HTTP（不安全）。' : '');
+  updateWebdavHttpWarn();
 }
 $('#webdavAllowHttp') && ($('#webdavAllowHttp').onchange = ()=>{
   if($('#webdavAllowHttp').checked && !confirm('明文 HTTP 会让 WebDAV 密码和备份内容在局域网中明文传输，确定允许吗？')) {
@@ -6675,6 +6746,7 @@ $('#webdavAllowHttp') && ($('#webdavAllowHttp').onchange = ()=>{
   saveCfg();
   loadWebdavUI();
 });
+$('#webdavUrl') && $('#webdavUrl').addEventListener('input', updateWebdavHttpWarn);
 const WEBDAV_KDF_ITERATIONS = 250000;
 const WEBDAV_KDF_LEGACY_ITERATIONS = 120000;
 async function deriveWebdavKey(password, salt, iterations){
@@ -6720,13 +6792,23 @@ async function decryptTextWithPassword(pkg, password){
     return new TextDecoder().decode(plain);
   }catch(e){ throw new Error('密码错误或加密备份损坏'); }
 }
-function webdavTargetUrl(){
+function webdavBaseUrl(){
   const base = ($('#webdavUrl').value || '').trim();
-  const name = ($('#webdavRemote').value || 'menu-backup.enc.json').trim().replace(/[\\/:*?"<>|]/g,'_');
   if(!/^https?:\/\//i.test(base)) throw new Error('请输入 https WebDAV 地址');
   const isLocal = /^http:\/\/(localhost|127\.0\.0\.1)(:|\/)/i.test(base);
   if(/^http:\/\//i.test(base) && !isLocal && appCfg.webdavAllowHttp !== true) throw new Error('请使用 HTTPS 连接 WebDAV（HTTP 仅允许本机调试）');
-  return base.replace(/\/?$/,'/') + encodeURIComponent(name);
+  return base.replace(/\/?$/,'/');
+}
+function webdavSnapshotName(){
+  const d = new Date();
+  const p = n => String(n).padStart(2,'0');
+  return 'menu-backup-' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + '.enc.json';
+}
+function webdavTargetUrl(fileName){
+  const base = webdavBaseUrl();
+  const raw = fileName || ($('#webdavRemote') && $('#webdavRemote').value || '').trim() || 'menu-backup.enc.json';
+  const name = String(raw).replace(/[\\/:*?"<>|]/g,'_');
+  return base + encodeURIComponent(name);
 }
 function webdavParams(){
   const url = ($('#webdavUrl').value || '').trim();
@@ -6735,11 +6817,65 @@ function webdavParams(){
   if(!/^https?:\/\//i.test(url)) throw new Error('请输入 http/https WebDAV 地址');
   if(!user) throw new Error('请输入 WebDAV 用户名');
   if(!pass) throw new Error('请输入 WebDAV 密码');
+  if(webdavHttpDanger(url)){
+    if(appCfg.webdavAllowHttp !== true) throw new Error('HTTP 地址需要先勾选允许明文 HTTP');
+    if(!confirm('凭据将以明文在局域网传输（HTTP 不安全）\n用户名、密码和备份内容都可能被同网设备截获，确定继续保存并连接吗？')) throw new Error('已取消：未确认 HTTP 明文传输风险');
+  }
   appCfg.webdavUrl = url;
   appCfg.webdavUser = user;
   saveCfg();
   loadWebdavUI();
-  return { url:webdavTargetUrl(), user, pass };
+  return { base: webdavBaseUrl(), url: webdavTargetUrl(), user, pass };
+}
+function renderWebdavRemoteList(items){
+  const box = $('#webdavRemoteList');
+  if(!box) return;
+  if(!items || !items.length){ box.textContent = '远端暂无可恢复的加密备份（上传后自动保留最近 3 份）。'; return; }
+  box.innerHTML = items.map((it, i) => {
+    const name = String(it.name || '');
+    const esc = name.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const tm = it.mtime ? String(it.mtime) : (it.mtimeMs ? new Date(it.mtimeMs).toLocaleString() : '时间未知');
+    return '<div class="remote-item' + (selectedWebdavFile === name ? ' on' : '') + '" data-webdav-remote="' + esc + '"><b>' + esc + '</b><span>' + tm + (it.size ? ' · ' + fmtSize(Number(it.size)) : '') + (i === 0 ? ' · 最新' : '') + '</span></div>';
+  }).join('');
+  box.querySelectorAll('[data-webdav-remote]').forEach(el=>{
+    el.onclick = ()=>{ selectedWebdavFile = el.getAttribute('data-webdav-remote') || ''; if($('#webdavRemote')) $('#webdavRemote').value = selectedWebdavFile; renderWebdavRemoteList(items); };
+  });
+}
+async function refreshWebdavList(params, silent){
+  const info = $('#webdavInfo');
+  try{
+    const p = params || webdavParams();
+    if(!window.AndroidBridge || typeof AndroidBridge.webdavList !== 'function') throw new Error('当前环境不支持读取 WebDAV 列表');
+    const res = await webdavNativeWithRetry('WebDAV 列表', ()=>AndroidBridge.webdavList(p.base, p.user, p.pass));
+    if(!res.ok) throw new Error(res.message || '列表读取失败');
+    const items = (Array.isArray(res.items) ? res.items : [])
+      .filter(it => it && /^menu-backup.*\.enc\.json$/i.test(String(it.name || '')))
+      .sort((a,b)=> String(b.name).localeCompare(String(a.name)));
+    if(selectedWebdavFile && !items.some(it => it.name === selectedWebdavFile)) selectedWebdavFile = '';
+    renderWebdavRemoteList(items);
+    if(!silent && info) info.textContent = '远端共有 ' + items.length + ' 份加密备份（按名称时间倒序，保留最近 3 份）。';
+    return items;
+  }catch(e){
+    if(!silent && info) info.textContent = '读取远端列表失败：' + (e.message || e);
+    renderWebdavRemoteList([]);
+    return [];
+  }
+}
+async function pruneWebdavSnapshots(params, keepCount){
+  try{
+    const items = await refreshWebdavList(params, true);
+    const old = items.slice(Math.max(1, Number(keepCount) || 3));
+    let deleted = 0;
+    for(const it of old){
+      try{
+        const r = await webdavNativeWithRetry('WebDAV 清理', ()=>AndroidBridge.webdavDelete(params.base + encodeURIComponent(it.name), params.user, params.pass));
+        if(r && r.ok) deleted++;
+      }catch(_){ /* 单个旧快照清理失败不阻断上传 */ }
+    }
+    if(deleted) log.info('WebDAV 旧备份轮转清理 ' + deleted + ' 份，保留最近 3 份');
+    else await refreshWebdavList(params, true);
+    return deleted;
+  }catch(_){ return 0; }
 }
 function sleepMs(ms){ return new Promise(r=>setTimeout(r,ms)); }
 async function webdavNativeWithRetry(label, fn){
@@ -6770,18 +6906,24 @@ $('#webdavUploadBtn').onclick = async ()=>{
       if(typeof apiEnabled === 'function' && !apiEnabled('webdav')) throw new Error('WebDAV API 已停用，可在 API 管理中心启用');
       const pass = $('#webdavPass').value || '';
       if(pass.length < 6) throw new Error('备份密码至少 6 位');
-      const { url, user, pass: authPass } = webdavParams();
+      const params = webdavParams();
+      const authPass = params.pass;
       if(!window.AndroidBridge || !AndroidBridge.webdavUpload) throw new Error('当前环境不支持 WebDAV 上传');
+      const customName = ($('#webdavRemote').value || '').trim().replace(/[\\/:*?"<>|]/g,'_');
+      const name = customName || webdavSnapshotName();
+      const url = params.base + encodeURIComponent(name);
       const data = await buildFullBackupData();
       const pkg = await encryptTextWithPassword(JSON.stringify(data), pass);
       const bytes = new TextEncoder().encode(JSON.stringify(pkg));
       const b64 = arrayBufferToBase64(bytes.buffer);
-      const res = await webdavNativeWithRetry('WebDAV 上传', ()=>AndroidBridge.webdavUpload(url, user, authPass, b64));
+      const res = await webdavNativeWithRetry('WebDAV 上传', ()=>AndroidBridge.webdavUpload(url, params.user, authPass, b64));
       if(!res.ok) throw new Error(res.message || '上传失败');
+      let rotateNote = '';
+      if(/^menu-backup.*\.enc\.json$/i.test(name)) rotateNote = ' · 已清理旧快照 ' + (await pruneWebdavSnapshots(params, 3)) + ' 份';
       const info = $('#webdavInfo');
-      if(info) info.textContent = '已上传加密备份：' + url + ' · ' + fmtSize(bytes.length);
+      if(info) info.textContent = '已上传加密备份：' + name + ' · ' + fmtSize(bytes.length) + rotateNote + '（远端保留最近 3 份）';
       toast('WebDAV 加密备份已上传');
-      log.info('WebDAV 加密备份上传成功 · ' + fmtSize(bytes.length));
+      log.info('WebDAV 加密备份上传成功 · ' + name + ' · ' + fmtSize(bytes.length));
     }catch(e){
       toast('WebDAV 上传失败：' + (e.message || e));
       const info = $('#webdavInfo');
@@ -6795,14 +6937,22 @@ $('#webdavDownloadBtn').onclick = async ()=>{
     if(typeof apiEnabled === 'function' && !apiEnabled('webdav')) throw new Error('WebDAV API 已停用，可在 API 管理中心启用');
     const pass = $('#webdavPass').value || '';
     if(pass.length < 6) throw new Error('请输入备份密码（至少 6 位）');
-    const { url, user, pass: authPass } = webdavParams();
+    const params = webdavParams();
+    const authPass = params.pass;
     if(!window.AndroidBridge || !AndroidBridge.webdavDownload) throw new Error('当前环境不支持 WebDAV 下载');
-    const res = await webdavNativeWithRetry('WebDAV 下载', ()=>AndroidBridge.webdavDownload(url, user, authPass));
+    let targetName = selectedWebdavFile || ($('#webdavRemote').value || '').trim();
+    if(!targetName){
+      const items = await refreshWebdavList(params, true);
+      if(items.length) targetName = items[0].name;
+    }
+    if(!targetName) targetName = 'menu-backup.enc.json';
+    const url = params.base + encodeURIComponent(targetName);
+    const res = await webdavNativeWithRetry('WebDAV 下载', ()=>AndroidBridge.webdavDownload(url, params.user, authPass));
     if(!res.ok || !res.data) throw new Error(res.message || '下载失败');
     const text = new TextDecoder().decode(base64ToArrayBuffer(res.data));
     const data = JSON.parse(await decryptTextWithPassword(JSON.parse(text), pass));
     await verifyBackupIntegrity(data);
-    const ok = await confirmDanger('从 WebDAV 恢复', '将用网盘中的加密备份替换当前数据，确定继续？', '确认恢复');
+    const ok = await confirmDanger('从 WebDAV 恢复', '将用远端备份 ' + targetName + ' 替换当前数据，确定继续？', '确认恢复');
     if(!ok) return;
     await withLoading('正在恢复 WebDAV 备份…', async ()=>{ await applyFullBackup(data); });
   }catch(e){
@@ -6810,6 +6960,12 @@ $('#webdavDownloadBtn').onclick = async ()=>{
     log.error('WebDAV 恢复失败: ' + (e.message || e));
   }
 };
+$('#webdavListBtn') && ($('#webdavListBtn').onclick = async ()=>{
+  const btn = $('#webdavListBtn');
+  btn.disabled = true;
+  try{ await refreshWebdavList(null, false); }catch(e){ toast('读取 WebDAV 列表失败：' + (e.message || e)); }
+  finally{ btn.disabled = false; }
+});
 
 
 function cloudBackupFileName(){ return '菜单完整备份_' + TimeUtil.today() + '.json'; }
@@ -7851,8 +8007,9 @@ async function checkAppUpdate(){
   }catch(e){ updateStatus('检查失败：' + (e.message||e)); toast('检查更新失败'); if(typeof apiRecord === 'function') apiRecord('update', false, e.message||'检查失败'); }
   finally{ if(btn) btn.disabled=false; }
 }
-window.onNativeUpdateProgress = function(pct, done, total){
-  const p = Number(pct); updateStatus('正在下载安装包：' + (p >= 0 ? p + '%' : fmtSize(Number(done)||0)));
+window.onNativeUpdateProgress = function(pct, done, total, phase){
+  if(phase === 'verified'){ updateStatus('安装包下载完成，SHA-256 校验通过，正在准备校验结果…'); return; }
+  const p = Number(pct); updateStatus('正在下载安装包：' + (p >= 0 ? p + '%' : fmtSize(Number(done)||0)) + '（完成后校验 SHA-256）');
 };
 window.onNativeDesktopUpdateReady = function(file, name){
   updateStatus('桌面新版已下载：' + (name || '') + '（已校验 SHA-256）');
@@ -9661,14 +9818,11 @@ window.onNativeP2PError = function(message){
 };
 
 async function ensureP2PWarning(){
-  if(safeLS.get('p2p-warning-v1')) return true;
-  const ok = await confirmDanger(
-    'P2P 下载提示',
-    'P2P 会连接 Tracker、DHT 和 Peer，你的 IP 可能对对方可见；请只下载你有权获取的内容。P2P 使用前台服务保活，可切后台；强行停止 App 会中断。',
-    '我已了解，继续'
+  return await confirmDanger(
+    'P2P 下载确认',
+    'P2P 会连接 Tracker、DHT 和 Peer，你的 IP 可能对对方可见；请只下载你有权获取的内容。\n\n上传流量与带宽：下载期间会向其他节点上传分片（上传速率上限约 32 KB/s），因此会消耗上传流量；下载完成后自动停止任务、不做长期做种。P2P 使用前台服务保活，可切后台；强行停止 App 会中断。',
+    '我已了解上传流量，继续下载'
   );
-  if(ok) safeLS.set('p2p-warning-v1', '1');
-  return ok;
 }
 $('#btOpen').onclick = async ()=>{
   if(typeof apiEnabled === 'function' && !apiEnabled('p2p')){ toast('P2P 已在 API 管理中心停用'); if($('#btStatus')) $('#btStatus').textContent = 'P2P 已停用'; return; }
@@ -12007,7 +12161,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.144';
+const APP_VERSION_FALLBACK = '3.145';
 
 function getAppVersionKey(){
   let version = '';
@@ -12018,6 +12172,9 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+{ version:'3.145', date:'2026-12-21', requireReConsent:false, summary:[
+'新增：百度网盘 access_token 改为 PBKDF2(250000)+AES-GCM 设备密文存储并支持清除已保存 token；百度网盘/WebDAV 远端备份快照列表、时间戳自动命名与保留最近 3 份轮转；WebDAV http:// 地址红色明文警示、保存/连接二次确认且密码不落盘不进日志；P2P/磁力下载每次启动前确认弹窗并说明上传流量约 32 KB/s 上限、下载完成停止任务与不做种；IndexedDB 分层损坏回退记录在运行诊断可见；Android 设置语言标注部分翻译 Beta；崩溃日志补充设备型号/Android/WebView/版本/ABI；PDF 渲染拆出 PdfBookRenderer，MainActivity 行数门禁收紧至 6320；NativeTaskManager 任务 ID 加入每进程 BOOT_ID 防重启碰撞；旧 window.mm* 别名标注 @deprecated v3.145；桌面更新下载在 SHA-256 校验通过后再提示就绪；计时器静音/勿扰模式提示与无障碍属性；新增 sync_version.py 自动同步 README 版本、check_static_gates.py 静态门禁（无参 save/行数/版本/废弃标注）并接入 CI；docs/PRIVACY.md 补齐联网行为逐项说明、释放说明标注未签名 EXE 与 SHA-256 指纹校验方式；版本 3.145（Android versionCode 162 / 桌面 3.145.0）。真机端到端验收清单见 docs/REAL-DEVICE-CHECKLIST.md，真机实测待执行'
+]},
   { version:'3.144', date:'2026-12-21', requireReConsent:false, summary:[
     '排版精简：顶栏收束为主题/布局/更多/设置，游戏、推荐、选项卡固定与收起等低频入口收入“更多”菜单',
     '统一间距与视觉层级：紧凑头部与导航、下调卡片/输入框/按钮的圆角和留白，菜品分类与快捷筛选合并为单行横向滑动',
