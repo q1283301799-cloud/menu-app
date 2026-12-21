@@ -60,7 +60,7 @@ jobs:
         run: node tests/run-headless-tests.mjs
 
   android-gate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
 
@@ -103,6 +103,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_5
+          disable-linux-hw-accel: false
+          emulator-boot-timeout: 900
           disable-animations: true
           script: |
             adb install -r android/ci-debug.apk
