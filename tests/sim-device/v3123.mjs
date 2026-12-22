@@ -131,11 +131,12 @@ ok('DATA-01 empty data => 0 / —', empty.b.spend === 0 && empty.b.spendHas === 
 
 /* ---------- 4. DATA-01 perf: 500 dishes / 300 batches ---------- */
 const perf = await ev(`(()=>{ const M=MenuInventory; const d=TimeUtil.today();
+  const baseAt = new Date(d + 'T12:00:00').getTime();
   state.pantry=[]; state.pantryLog=[]; state.expenses=[]; state.leftoverLog=[]; state.cookHistory=[];
   state.dishes=[]; for(let i=0;i<500;i++) state.dishes.push({id:'pd'+i,name:'性能菜'+i,cat:'家常',ingredients:[{name:'食材'+(i%40),amount:'100g'}],steps:'1. 炒\\n2. 煮 3 分钟',tags:[],defaultServings:2});
   for(let i=0;i<300;i++){ state.pantry.push({id:'pb'+i,name:'食材'+(i%40),qty:500,unit:'g',amount:'500g',expiry:TimeUtil.addDays(d,(i%30)-2),price:5,priceUnit:'斤',source:'manual',boughtAt:Date.now(),createdAt:Date.now()});
-    state.pantryLog.push({id:'pl'+i,txId:'t'+i,type:'in',at:Date.now()-i*60000,name:'食材'+(i%40),qty:500,unit:'g',batchId:'pb'+i,expiry:TimeUtil.addDays(d,(i%30)-2),price:5,cost:5,source:'manual'}); }
-  for(let i=0;i<40;i++) state.cookHistory.push({id:'pc'+i,dishId:'pd'+(i*7),date:d,at:Date.now(),servings:2});
+    state.pantryLog.push({id:'pl'+i,txId:'t'+i,type:'in',at:baseAt-i*60000,name:'食材'+(i%40),qty:500,unit:'g',batchId:'pb'+i,expiry:TimeUtil.addDays(d,(i%30)-2),price:5,cost:5,source:'manual'}); }
+  for(let i=0;i<40;i++) state.cookHistory.push({id:'pc'+i,dishId:'pd'+(i*7),date:d,at:baseAt,servings:2});
   const t0=performance.now(); M.renderBoard(); const t1=performance.now();
   const t2=performance.now(); const b=M.boardStats('month'); const t3=performance.now();
   return { ms:Math.round((t1-t0)*100)/100, statsMs:Math.round((t3-t2)*100)/100, has:(document.querySelector('#kkBoard')&&document.querySelector('#kkBoard').querySelectorAll('[data-metric]').length)||0, ins:b.ins };
