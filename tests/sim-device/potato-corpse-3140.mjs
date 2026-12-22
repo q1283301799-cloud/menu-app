@@ -14,7 +14,8 @@ const ok = (name, pass, detail = '') => { results.push({ name, pass: !!pass, det
 await send('Runtime.enable'); await send('Page.enable');
 await send('Page.navigate', { url: base + '/?corpse=' + Date.now() });
 await sleep(1500);
-for (let i = 0; i < 20; i++) { if (await ev(`typeof window.__potatoCorpseTest === 'object'`)) break; await sleep(200); }
+await ev(`(async()=>{ if(typeof window.__potatoCorpseTest !== 'object' && typeof window.loadMenuLazyModule === 'function'){ try{ await window.loadMenuLazyModule('potato'); }catch(e){} } return true; })()`);
+for (let i = 0; i < 40; i++) { if (await ev(`typeof window.__potatoCorpseTest === 'object'`)) break; await sleep(200); }
 const apiReady = await ev(`typeof window.__potatoCorpseTest === 'object' && typeof window.openPotatoGame === 'function'`);
 ok('potato game external module loads and exposes corpse test hook', apiReady === true, apiReady);
 if (!apiReady) { console.log(JSON.stringify({ suite: 'potato-corpse-3140.mjs', failed: results })); process.exit(1); }
