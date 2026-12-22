@@ -103,9 +103,14 @@ def check_versions():
         problems.append('APP_VERSION_FALLBACK != ' + ver)
     if f"version:'{ver}'" not in src_all:
         problems.append('APP_CHANGELOG missing ' + ver)
-    for script_name in ('platform-bridge.js', 'native-task.js', 'cloud-adapters.js', 'media-service.js', 'diary-module.js', 'wall-module.js', 'menu-modules.js', 'menu-v3114.js', 'api-center.js', 'kitchen-v4.js', 'focus-v4.js', 'ocr-import.js'):
+    for script_name in ('platform-bridge.js', 'native-task.js', 'cloud-adapters.js', 'media-service.js', 'diary-module.js', 'wall-module.js', 'menu-modules.js', 'menu-v3114.js', 'api-center.js', 'kitchen-v4.js', 'focus-v4.js'):
         if f'{script_name}?v={ver}' not in idx:
             problems.append(f'{script_name} cache-buster != {ver}')
+    for lazy_name in ('ocr-import.js', 'potato-game.js'):
+        if f'{lazy_name}?v=' in idx:
+            problems.append(f'{lazy_name} 应保持懒加载，不应静态加载')
+        if lazy_name not in src_all:
+            problems.append(f'app-core 缺少懒加载模块路径 {lazy_name}')
     p_pos = idx.find('platform-bridge.js?v=')
     m_pos = idx.find('media-service.js?v=')
     d_pos = idx.find('diary-module.js?v=')
@@ -146,7 +151,7 @@ def check_desktop():
             pkg = json.load(open(pkg_path, encoding='utf-8'))
             man = open(os.path.join(ROOT, 'android/app/AndroidManifest.xml'), encoding='utf-8').read()
             mver = re.search(r'android:versionName="([0-9.]+)"', man)
-            expected = (mver.group(1) if mver else '3.145') + '.0'
+            expected = (mver.group(1) if mver else '3.146') + '.0'
             if pkg.get('version') != expected:
                 problems.append(f'desktop version != {expected}')
             bld = pkg.get('build') or {}
@@ -187,7 +192,7 @@ def check_desktop():
     if os.path.exists(core_path): index_src += '\n' + open(core_path, encoding='utf-8').read()
     if 'id="migrationCard"' not in index_src or 'MENU_MIGRATION_ARCHIVE' not in index_src:
         problems.append('frontend migration UI/format missing')
-    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.145.0')
+    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.146.0')
 
 
 def check_test_pipeline():

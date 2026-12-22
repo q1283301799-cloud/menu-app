@@ -119,26 +119,23 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE = 1001;
     private static final int REQ_DIR = 1002;
     private static final int REQ_VIDEO = 1003;
-    private static final int REQ_RINGTONE = 1004;
-    private static final int REQ_ALARM_FILE = 1005;
+    static final int REQ_RINGTONE = 1004;
+    static final int REQ_ALARM_FILE = 1005;
     private static final int REQ_IMAGE = 1006;
     private static final int REQ_TORRENT = 1007;
     private static final int REQ_LOCATION = 1008;
     private static final int REQ_AUDIO = 1009;
     private static final int REQ_NOTIFY = 1009;
     private static final int REQ_MUSIC_FOLDER = 1010;
-    private static final int REQ_CLOUD_BACKUP = 1011;
-    private static final int REQ_RESTORE_TREE = 1012;
-    private byte[] pendingCloudBackupBytes = null;
-    private String pendingCloudBackupName = null;
+    static final int REQ_CLOUD_BACKUP = 1011;
+    static final int REQ_RESTORE_TREE = 1012;
+    byte[] pendingCloudBackupBytes = null;
+    String pendingCloudBackupName = null;
     private static final int REQ_FONT_FOLDER = 1011;
     private static final int REQ_PDF_BOOK = 1012;
     private static final int REQ_MIGRATION_IMPORT = 1020;
     // v3.132: 成果墙专用原生选图请求码（1007 已被 REQ_TORRENT 占用，不能复用）
     private static final int REQ_WALL_IMAGE = 1021;
-    private final Map<String, File> migrationStaging = Collections.synchronizedMap(new HashMap<String, File>());
-    private final Map<String, MigrationSession> migrationSessions = Collections.synchronizedMap(new HashMap<String, MigrationSession>());
-    private volatile boolean musicImportCancelled = false;
     private volatile boolean fontScanning = false;
     private volatile boolean pdfBookCancelled = false;
     private static final String PREFS = "menu_prefs";
@@ -153,9 +150,9 @@ public class MainActivity extends Activity {
     private android.media.AudioManager audioManager;
     private android.content.BroadcastReceiver volumeReceiver;
     private ValueCallback<Uri[]> filePathCallback;
-    private SharedPreferences prefs;
+    SharedPreferences prefs;
     private Bridge bridge;
-    private P2PService.LocalBinder p2pBinder;
+    P2PService.LocalBinder p2pBinder;
     private boolean p2pBound = false;
     /** 用户因缺少「安装未知应用」权限被带去系统设置后，授权返回时自动继续安装已校验的 APK */
     private boolean pendingUpdateInstall = false;
@@ -191,25 +188,21 @@ public class MainActivity extends Activity {
         @Override
         public void onAccuracyChanged(Sensor sensor, int accuracy) { }
     };
-    private File mediaDir;
-    private File imagesDir;
-    private File memoDir;
-    private NativeMediaRestore mediaRestore;
-    private NativeTaskManager taskManager;
+    File mediaDir;
+    File imagesDir;
+    File memoDir;
+    NativeMediaRestore mediaRestore;
+    NativeTaskManager taskManager;
     private String pendingFolderKind;
-    private ProgressDialog importDialog;
-    private volatile MediaPlayer alarmPlayer;
-    private volatile boolean downloadCancelled = false;
-    private volatile long lastDownloadNotify = 0;
+    ProgressDialog importDialog;
+    MediaPlayer alarmPlayer;
     private volatile boolean videoImportCancelled = false;
     private volatile long videoImportTotalBytes = 0;
     private static boolean crashHandlerInstalled = false;
     private static File lastCrashFile = null;
-    private final List<HttpURLConnection> activeDownloads =
-            Collections.synchronizedList(new ArrayList<HttpURLConnection>());
     private volatile int alarmToken = 0;
-    private final Handler alarmHandler = new Handler(Looper.getMainLooper());
-    private final Runnable alarmStopRunnable = new Runnable() {
+    final Handler alarmHandler = new Handler(Looper.getMainLooper());
+    final Runnable alarmStopRunnable = new Runnable() {
         public void run() {
             stopAlarmInternal();
         }
@@ -740,75 +733,18 @@ public class MainActivity extends Activity {
     }
 
     private void openMagnetInternal(String magnet) {
-        String value = magnet == null ? "" : magnet.trim();
-        String lower = value.toLowerCase(Locale.ROOT);
-        if (value.length() < 20 || !lower.startsWith("magnet:?") || !lower.contains("xt=urn:btih:")) {
-            toast("请输入有效的磁力链接");
-            return;
-        }
-        try {
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(value));
-            intent.addCategory(Intent.CATEGORY_BROWSABLE);
-            startActivity(Intent.createChooser(intent, "选择 BT 下载器"));
-        } catch (Exception e) {
-            copyToClipboard("磁力链接", value);
-            toast("没有可用的 BT 下载器，磁力链接已复制");
-        }
+        p2p().openMagnetInternal(magnet);
     }
 
     private void openTorrentUri(Uri uri) {
-        try {
-            Intent intent = new Intent(Intent.ACTION_VIEW);
-            intent.setDataAndType(uri, "application/x-bittorrent");
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(Intent.createChooser(intent, "选择 BT 下载器"));
-        } catch (Exception e) {
-            toast("没有可打开 .torrent 的 BT 下载器");
-        }
+        p2p().openTorrentUri(uri);
     }
 
     private void importTorrentForP2P(final Uri uri) {
-        toast("正在读取种子…");
-        new Thread(new Runnable() {
-            public void run() {
-                InputStream in = null;
-                FileOutputStream out = null;
-                File temp = null;
-                try {
-                    temp = new File(getCacheDir(), "p2p_" + UUID.randomUUID().toString() + ".torrent");
-                    in = getContentResolver().openInputStream(uri);
-                    if (in == null) throw new IOException("无法打开种子文件");
-                    out = new FileOutputStream(temp);
-                    byte[] buf = new byte[32 * 1024];
-                    long total = 0;
-                    int n;
-                    while ((n = in.read(buf)) > 0) {
-                        total += n;
-                        if (total > 12 * 1024 * 1024) throw new IOException("种子文件超过 12MB");
-                        out.write(buf, 0, n);
-                    }
-                    out.close();
-                    out = null;
-                    in.close();
-                    in = null;
-                    final P2PService.LocalBinder binder = p2pBinder;
-                    if (binder == null) throw new IOException("P2P 服务未就绪");
-                    binder.startTorrent(temp, queryDisplayName(uri));
-                } catch (final Throwable e) {
-                    runOnUiThread(new Runnable() {
-                        public void run() {
-                            toast("种子读取失败：" + (e.getMessage() == null ? "未知错误" : e.getMessage()));
-                        }
-                    });
-                } finally {
-                    try { if (in != null) in.close(); } catch (Exception ignored) { }
-                    try { if (out != null) out.close(); } catch (Exception ignored) { }
-                }
-            }
-        }, "p2p-torrent-copy").start();
+        p2p().importTorrentForP2P(uri);
     }
 
-    private void copyToClipboard(String label, String text) {
+    void copyToClipboard(String label, String text) {
         try {
             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText(label, text));
@@ -1327,39 +1263,14 @@ public class MainActivity extends Activity {
     }
 
     private void importMusicFolder(final Uri treeUri) {
-        try {
-            musicImportCancelled = false;
-            notifyMusicProgress(0, "");
-            if (mediaDir == null) {
-                File base = getExternalFilesDir(Environment.DIRECTORY_MUSIC);
-                if (base == null) base = getFilesDir();
-                mediaDir = new File(base, "menu-media");
-            }
-            File outDir = new File(mediaDir, "imported-music");
-            if (!outDir.exists() && !outDir.mkdirs()) throw new IOException("无法创建音乐目录");
-            JSONArray result = new JSONArray();
-            String rootId = DocumentsContract.getTreeDocumentId(treeUri);
-            scanMusicChildren(treeUri, rootId, 0, outDir, result, new HashSet<String>());
-            if (musicImportCancelled) {
-                notifyJsOnUi("onNativeMusicImportCancelled", "");
-            } else {
-                final String json = result.toString();
-                notifyJsOnUi("onNativeMusicFolderImported", json);
-            }
-        } catch (final Throwable e) {
-            runOnUiThread(new Runnable() {
-                public void run() {
-                    toast("读取音乐文件夹失败：" + (e.getMessage() == null ? "未知错误" : e.getMessage()));
-                }
-            });
-        }
+        music().importMusicFolder(treeUri);
     }
 
     private void notifyMusicProgress(final int count, final String name) {
-        notifyJsOnUi("onNativeMusicImportProgress", String.valueOf(count), name == null ? "" : name);
+        music().notifyMusicProgress(count, name);
     }
 
-    private void notifyJsOnUi(final String function, final String... args) {
+    void notifyJsOnUi(final String function, final String... args) {
         runOnUiThread(new Runnable() {
             public void run() {
                 notifyJs(function, args);
@@ -1369,67 +1280,7 @@ public class MainActivity extends Activity {
 
     private void scanMusicChildren(Uri treeUri, String parentId, int depth, File outDir,
                                    JSONArray result, Set<String> seen) {
-        if (depth > 2 || result.length() >= 100 || parentId == null || seen.contains(parentId)) return;
-        seen.add(parentId);
-        Cursor cursor = null;
-        try {
-            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId);
-            cursor = getContentResolver().query(children, new String[]{
-                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                    DocumentsContract.Document.COLUMN_MIME_TYPE,
-                    DocumentsContract.Document.COLUMN_SIZE
-            }, null, null, null);
-            if (cursor == null) return;
-            while (cursor.moveToNext() && result.length() < 100 && !musicImportCancelled) {
-                String docId = cursor.getString(0);
-                String name = cursor.getString(1);
-                String mime = cursor.getString(2);
-                long size = cursor.getLong(3);
-                if (docId == null || name == null) continue;
-                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
-                    scanMusicChildren(treeUri, docId, depth + 1, outDir, result, seen);
-                    if (musicImportCancelled) break;
-                    continue;
-                }
-                if (!isAudioFile(name, mime)) continue;
-                if (size > 30L * 1024 * 1024) continue;
-                if (musicImportCancelled) break;
-                Uri docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId);
-                String ext = importMusicExtensionOf(name);
-                if (ext.isEmpty()) continue;
-                String outName = UUID.randomUUID().toString().replace("-", "") + "." + ext;
-                File target = new File(outDir, outName);
-                InputStream in = getContentResolver().openInputStream(docUri);
-                if (in == null) continue;
-                FileOutputStream out = new FileOutputStream(target);
-                byte[] buf = new byte[32768];
-                int n;
-                long total = 0;
-                while ((n = in.read(buf)) > 0) {
-                    if (musicImportCancelled) break;
-                    total += n;
-                    if (total > 30L * 1024 * 1024) throw new IOException("单文件超过 30MB");
-                    out.write(buf, 0, n);
-                }
-                in.close();
-                out.close();
-                if (musicImportCancelled || target.length() == 0) {
-                    target.delete();
-                    break;
-                }
-                JSONObject item = new JSONObject();
-                item.put("name", name);
-                item.put("url", "/media/imported-music/" + outName);
-                item.put("format", ext);
-                item.put("size", target.length());
-                result.put(item);
-                notifyMusicProgress(result.length(), name);
-            }
-        } catch (Throwable ignored) {
-        } finally {
-            if (cursor != null) cursor.close();
-        }
+        music().scanMusicChildren(treeUri, parentId, depth, outDir, result, seen);
     }
 
     /* ---------------- PDF 书籍：原生渲染为图片 ---------------- */
@@ -1481,7 +1332,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void deleteRecursive(File file) {
+    void deleteRecursive(File file) {
         try {
             if (file == null || !file.exists()) return;
             File[] children = file.listFiles();
@@ -1609,7 +1460,7 @@ public class MainActivity extends Activity {
         return out.toString();
     }
 
-    private boolean isAudioFile(String name, String mime) {
+    boolean isAudioFile(String name, String mime) {
         String lower = name == null ? "" : name.toLowerCase(Locale.US);
         if (lower.endsWith(".mp3") || lower.endsWith(".m4a") || lower.endsWith(".aac")
                 || lower.endsWith(".wav") || lower.endsWith(".ogg") || lower.endsWith(".oga")
@@ -1618,7 +1469,7 @@ public class MainActivity extends Activity {
         return m.startsWith("audio/");
     }
 
-    private String importMusicExtensionOf(String name) {
+    String importMusicExtensionOf(String name) {
         if (name == null) return "";
         int dot = name.lastIndexOf('.');
         if (dot < 0 || dot == name.length() - 1) return "";
@@ -1626,7 +1477,7 @@ public class MainActivity extends Activity {
         return ext;
     }
 
-    private void toast(String msg) {
+    void toast(String msg) {
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
     }
 
@@ -1704,7 +1555,7 @@ public class MainActivity extends Activity {
         toast("没有可用的文件管理器，请手动打开「下载」目录");
     }
 
-    private void copyToClipboard(String text) {
+    void copyToClipboard(String text) {
         try {
             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {
@@ -1993,13 +1844,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void cancelDownload() {
-            downloadCancelled = true;
-            synchronized (activeDownloads) {
-                for (HttpURLConnection conn : activeDownloads) {
-                    try { conn.disconnect(); } catch (Exception ignored) { }
-                }
-                activeDownloads.clear();
-            }
+            download().cancel();
         }
 
         @JavascriptInterface
@@ -2083,7 +1928,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void cancelMusicImport() {
-            musicImportCancelled = true;
+            music().cancelImport();
         }
 
         @JavascriptInterface
@@ -3300,285 +3145,119 @@ public class MainActivity extends Activity {
 
 
         @JavascriptInterface
-        public void saveBackupToDocument(final String json, final String name) {
-            try {
-                pendingCloudBackupBytes = (json == null ? "{}" : json).getBytes("UTF-8");
-                pendingCloudBackupName = name == null ? "menu-backup.json" : name;
-                runOnUiThread(new Runnable() { public void run() {
-                    try {
-                        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-                        i.addCategory(Intent.CATEGORY_OPENABLE);
-                        i.setType("application/json");
-                        i.putExtra(Intent.EXTRA_TITLE, pendingCloudBackupName);
-                        startActivityForResult(i, REQ_CLOUD_BACKUP);
-                    } catch (Throwable e) { notifyJs("onCloudBackupError", "无法打开文件选择器"); }
-                }});
-            } catch (Throwable e) { notifyJs("onCloudBackupError", "备份编码失败"); }
-        }
+    public void saveBackupToDocument(final String json, final String name) {
+        backupBridge().saveBackupToDocument(json, name);
+    }
 
         @JavascriptInterface
-        public void shareBackupToCloud(final String json, final String name, final String target) {
-            new Thread(new Runnable() { public void run() {
-                try {
-                    File f = BackupFileProvider.file(MainActivity.this);
-                    java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
-                    fos.write((json == null ? "{}" : json).getBytes("UTF-8"));
-                    fos.close();
-                    Uri uri = Uri.parse("content://" + BackupFileProvider.AUTHORITY + "/" + BackupFileProvider.FILE_NAME);
-                    Intent send = new Intent(Intent.ACTION_SEND);
-                    send.setType("application/json");
-                    send.putExtra(Intent.EXTRA_STREAM, uri);
-                    send.putExtra(Intent.EXTRA_SUBJECT, name == null ? "菜单备份" : name);
-                    send.putExtra(Intent.EXTRA_TEXT, "菜单 App 完整备份");
-                    send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    final Intent finalSend = send;
-                    runOnUiThread(new Runnable() { public void run() {
-                        try {
-                            String[] candidates;
-                            if ("baidu".equals(target)) candidates = new String[]{"com.baidu.netdisk", "com.baidu.netdisk.lite"};
-                            else if ("quark".equals(target)) candidates = new String[]{"com.quark.browser", "com.quark.quark", "com.quark.browser.lite"};
-                            else candidates = new String[]{};
-                            for (String pkg : candidates) {
-                                try {
-                                    Intent direct = new Intent(finalSend);
-                                    direct.setPackage(pkg);
-                                    startActivity(direct);
-                                    notifyJs("onCloudBackupShared", target);
-                                    return;
-                                } catch (Throwable ignored) { }
-                            }
-                            Intent chooser = Intent.createChooser(finalSend, "选择网盘或应用保存备份");
-                            startActivity(chooser);
-                            notifyJs("onCloudBackupShared", "chooser");
-                        } catch (Throwable e) { notifyJs("onCloudBackupError", "没有可用的分享应用"); }
-                    }});
-                } catch (Throwable e) { notifyJs("onCloudBackupError", "生成备份文件失败"); }
-            }}).start();
-        }
+    public void shareBackupToCloud(final String json, final String name, final String target) {
+        backupBridge().shareBackupToCloud(json, name, target);
+    }
 
 
         @JavascriptInterface
-        public void chooseRestoreTree() {
-            runOnUiThread(new Runnable() { public void run() {
-                try {
-                    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-                    startActivityForResult(i, REQ_RESTORE_TREE);
-                } catch (Throwable e) { notifyJs("onRestoreTreePicked", ""); }
-            }});
-        }
+    public void chooseRestoreTree() {
+        backupBridge().chooseRestoreTree();
+    }
 
         @JavascriptInterface
-        public String getRestoreTreeName() {
-            return prefs.getString("restore_tree_name", "");
-        }
+    public String getRestoreTreeName() {
+        return backupBridge().getRestoreTreeName();
+    }
 
         @JavascriptInterface
-        public String getRestoreTreeUri() {
-            return prefs.getString("restore_tree_uri", "");
-        }
+    public String getRestoreTreeUri() {
+        return backupBridge().getRestoreTreeUri();
+    }
 
         @JavascriptInterface
-        public void clearRestoreTree() {
-            String uri = prefs.getString("restore_tree_uri", "");
-            try {
-                if (!uri.isEmpty()) getContentResolver().releasePersistableUriPermission(Uri.parse(uri),
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-            } catch (Throwable ignored) { }
-            prefs.edit().remove("restore_tree_uri").remove("restore_tree_name").apply();
-        }
+    public void clearRestoreTree() {
+        backupBridge().clearRestoreTree();
+    }
 
-        private String findChildDoc(Uri tree, String parentDocId, String name, boolean wantDir) {
-            try {
-                Uri children = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentDocId);
-                android.database.Cursor c = getContentResolver().query(children, new String[]{
-                        android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                        android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                        android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE}, null, null, null);
-                if (c != null) {
-                    while (c.moveToNext()) {
-                        String n = c.getString(1);
-                        String mime = c.getString(2);
-                        boolean isDir = android.provider.DocumentsContract.Document.MIME_TYPE_DIR.equals(mime);
-                        if (name.equals(n) && (!wantDir || isDir)) { String id = c.getString(0); c.close(); return id; }
-                    }
-                    c.close();
-                }
-            } catch (Throwable ignored) { }
-            return null;
-        }
+    private String findChildDoc(Uri tree, String parentDocId, String name, boolean wantDir) {
+        return backupBridge().findChildDoc(tree, parentDocId, name, wantDir);
+    }
 
-        private boolean writeToRestoreTree(String relativePath, String base64) {
-            try {
-                String treeStr = prefs.getString("restore_tree_uri", "");
-                if (treeStr.isEmpty()) return false;
-                Uri tree = Uri.parse(treeStr);
-                if (!"content".equals(tree.getScheme())) return false;
-                String[] parts = relativePath.replace('\\', '/').split("/");
-                if (parts.length == 0 || parts.length > 8) return false;
-                for (String part : parts) {
-                    if (part.isEmpty() || part.equals(".") || part.equals("..") || part.contains("\\")) return false;
-                }
-                String parentId = android.provider.DocumentsContract.getTreeDocumentId(tree);
-                String safeName = parts[parts.length - 1];
-                for (int i = 0; i < parts.length - 1; i++) {
-                    String dir = parts[i];
-                    String found = findChildDoc(tree, parentId, dir, true);
-                    if (found == null) {
-                        Uri parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, parentId);
-                        Uri created = android.provider.DocumentsContract.createDocument(getContentResolver(), parent,
-                                android.provider.DocumentsContract.Document.MIME_TYPE_DIR, dir);
-                        if (created == null) return false;
-                        found = android.provider.DocumentsContract.getDocumentId(created);
-                    }
-                    if (found == null) return false;
-                    parentId = found;
-                }
-                Uri parentUri = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, parentId);
-                String old = findChildDoc(tree, parentId, safeName, false);
-                if (old != null) {
-                    try { android.provider.DocumentsContract.deleteDocument(getContentResolver(),
-                            android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, old)); } catch (Throwable ignored) { }
-                }
-                byte[] bytes = Base64.decode(base64 == null ? "" : base64, Base64.DEFAULT);
-                if (bytes.length <= 0 || bytes.length > 20 * 1024 * 1024) return false;
-                String mime = safeName.toLowerCase().endsWith(".png") ? "image/png" : safeName.toLowerCase().endsWith(".webp") ? "image/webp" : "image/jpeg";
-                Uri file = android.provider.DocumentsContract.createDocument(getContentResolver(), parentUri, mime, safeName);
-                if (file == null) return false;
-                java.io.OutputStream os = getContentResolver().openOutputStream(file);
-                if (os == null) return false;
-                os.write(bytes); os.flush(); os.close();
-                return true;
-            } catch (Throwable e) { return false; }
-        }
+    private boolean writeToRestoreTree(String relativePath, String base64) {
+        return backupBridge().writeToRestoreTree(relativePath, base64);
+    }
 
         @JavascriptInterface
-        public boolean saveRestoreFile(final String relativePath, final String base64) {
-            return writeToRestoreTree(relativePath, base64);
-        }
+    public boolean saveRestoreFile(final String relativePath, final String base64) {
+        return backupBridge().saveRestoreFile(relativePath, base64);
+    }
 
 
         @JavascriptInterface
-        public boolean restoreMediaFile(final String folder, final String name, final String base64) {
-            try {
-                if (mediaRestore == null) mediaRestore = new NativeMediaRestore(mediaDir);
-                return mediaRestore.restoreMedia(folder, name, base64, false);
-            } catch (Throwable e) { return false; }
-        }
+    public boolean restoreMediaFile(final String folder, final String name, final String base64) {
+        return backupBridge().restoreMediaFile(folder, name, base64);
+    }
 
         @JavascriptInterface
-        public boolean restoreImageFile(final String name, final String base64) {
-            try {
-                if (mediaRestore == null) mediaRestore = new NativeMediaRestore(mediaDir);
-                return mediaRestore.restoreMedia("images", name, base64, true);
-            } catch (Throwable e) { return false; }
-        }
+    public boolean restoreImageFile(final String name, final String base64) {
+        return backupBridge().restoreImageFile(name, base64);
+    }
 
         @JavascriptInterface
-        public boolean beginMediaRestore() {
-            try {
-                if (mediaRestore == null) mediaRestore = new NativeMediaRestore(mediaDir);
-                return mediaRestore.begin();
-            } catch (Throwable e) { return false; }
-        }
+    public boolean beginMediaRestore() {
+        return backupBridge().beginMediaRestore();
+    }
 
         @JavascriptInterface
-        public boolean commitMediaRestore() {
-            try { return mediaRestore != null && mediaRestore.commit(); } catch (Throwable e) { return false; }
-        }
+    public boolean commitMediaRestore() {
+        return backupBridge().commitMediaRestore();
+    }
 
         @JavascriptInterface
-        public boolean rollbackMediaRestore() {
-            try { return mediaRestore != null && mediaRestore.rollback(); } catch (Throwable e) { return false; }
-        }
+    public boolean rollbackMediaRestore() {
+        return backupBridge().rollbackMediaRestore();
+    }
 
         @JavascriptInterface
-        public String getMediaRestoreStatus() {
-            try {
-                JSONObject o = new JSONObject();
-                o.put("active", mediaRestore != null && mediaRestore.isActive());
-                o.put("committing", mediaRestore != null && mediaRestore.isCommitting());
-                return o.toString();
-            } catch (Throwable e) { return "{}"; }
-        }
+    public String getMediaRestoreStatus() {
+        return backupBridge().getMediaRestoreStatus();
+    }
 
         @JavascriptInterface
-        public String createNativeTask(String type, long timeoutMs) {
-            try { return taskManager == null ? "" : taskManager.startTask(type, timeoutMs); } catch (Throwable e) { return ""; }
-        }
+    public String createNativeTask(String type, long timeoutMs) {
+        return backupBridge().createNativeTask(type, timeoutMs);
+    }
 
         @JavascriptInterface
-        public boolean completeNativeTask(String id, boolean ok, String payload) {
-            try { return taskManager != null && taskManager.complete(id, ok, payload); } catch (Throwable e) { return false; }
-        }
+    public boolean completeNativeTask(String id, boolean ok, String payload) {
+        return backupBridge().completeNativeTask(id, ok, payload);
+    }
 
         @JavascriptInterface
-        public boolean failNativeTask(String id, String message) {
-            try { return taskManager != null && taskManager.complete(id, false, message); } catch (Throwable e) { return false; }
-        }
+    public boolean failNativeTask(String id, String message) {
+        return backupBridge().failNativeTask(id, message);
+    }
 
         @JavascriptInterface
-        public boolean cancelNativeTask(String id) {
-            try { return taskManager != null && taskManager.cancel(id); } catch (Throwable e) { return false; }
-        }
+    public boolean cancelNativeTask(String id) {
+        return backupBridge().cancelNativeTask(id);
+    }
 
         @JavascriptInterface
-        public String getNativeTask(String id) {
-            try { return taskManager == null ? "{}" : taskManager.getTaskJson(id); } catch (Throwable e) { return "{}"; }
-        }
+    public String getNativeTask(String id) {
+        return backupBridge().getNativeTask(id);
+    }
 
         @JavascriptInterface
-        public String getNativeTaskStats() {
-            try { return taskManager == null ? "{}" : taskManager.snapshotJson(); } catch (Throwable e) { return "{}"; }
-        }
+    public String getNativeTaskStats() {
+        return backupBridge().getNativeTaskStats();
+    }
 
         @JavascriptInterface
-        public void saveWallPhotoTask(final String taskId, final String dataUrl) {
-            new Thread(new Runnable() {
-                public void run() {
-                    String url = "";
-                    boolean ok = false;
-                    try {
-                        int comma = dataUrl == null ? -1 : dataUrl.indexOf(',');
-                        if (comma < 0) throw new IllegalArgumentException("无效图片");
-                        byte[] bytes = Base64.decode(dataUrl.substring(comma + 1), Base64.DEFAULT);
-                        if (bytes.length > 8 * 1024 * 1024) throw new IllegalArgumentException("图片太大");
-                        if (imagesDir == null || (!imagesDir.exists() && !imagesDir.mkdirs())) throw new IllegalArgumentException("图片目录不可用");
-                        String stored = "wall_" + System.currentTimeMillis() + "_" + UUID.randomUUID().toString().substring(0, 6) + ".jpg";
-                        File out = new File(imagesDir, stored);
-                        FileOutputStream fos = new FileOutputStream(out);
-                        fos.write(bytes); fos.close();
-                        url = mediaUrl("images/" + stored);
-                        ok = true;
-                    } catch (Throwable e) { url = String.valueOf(e.getMessage()); }
-                    if (taskManager != null) taskManager.complete(taskId, ok, url);
-                }
-            }).start();
-        }
+    public void saveWallPhotoTask(final String taskId, final String dataUrl) {
+        backupBridge().saveWallPhotoTask(taskId, dataUrl);
+    }
 
         @JavascriptInterface
-        public void saveDiaryPhotoTask(final String taskId, final String dataUrl) {
-            new Thread(new Runnable() {
-                public void run() {
-                    String url = "";
-                    boolean ok = false;
-                    try {
-                        int comma = dataUrl == null ? -1 : dataUrl.indexOf(',');
-                        if (comma < 0) throw new IllegalArgumentException("无效照片");
-                        byte[] bytes = Base64.decode(dataUrl.substring(comma + 1), Base64.DEFAULT);
-                        if (bytes.length > 8 * 1024 * 1024) throw new IllegalArgumentException("照片太大");
-                        if (imagesDir == null || (!imagesDir.exists() && !imagesDir.mkdirs())) throw new IllegalArgumentException("图片目录不可用");
-                        String stored = "diary_" + System.currentTimeMillis() + "_" + UUID.randomUUID().toString().substring(0, 6) + ".jpg";
-                        File out = new File(imagesDir, stored);
-                        FileOutputStream fos = new FileOutputStream(out);
-                        fos.write(bytes); fos.close();
-                        url = mediaUrl("images/" + stored);
-                        ok = true;
-                    } catch (Throwable e) { url = String.valueOf(e.getMessage()); }
-                    if (taskManager != null) taskManager.complete(taskId, ok, url);
-                }
-            }).start();
-        }
+    public void saveDiaryPhotoTask(final String taskId, final String dataUrl) {
+        backupBridge().saveDiaryPhotoTask(taskId, dataUrl);
+    }
 
         @JavascriptInterface
         public String baiduNetdiskUpload(String token, String remotePath, String base64Data) {
@@ -4568,418 +4247,74 @@ public class MainActivity extends Activity {
 
 
     private DownloadProbe probeDownload(String url) {
-        DownloadProbe probe = new DownloadProbe();
-        HttpURLConnection conn = null;
-        try {
-            conn = (HttpURLConnection) new URL(url).openConnection();
-            conn.setInstanceFollowRedirects(true);
-            conn.setConnectTimeout(15000);
-            conn.setReadTimeout(15000);
-            conn.setRequestProperty("User-Agent", "MenuApp/2.6");
-            conn.setRequestProperty("Accept-Encoding", "identity");
-            conn.setRequestProperty("Range", "bytes=0-0");
-            activeDownloads.add(conn);
-            int code = conn.getResponseCode();
-            if (code == 206) {
-                String cr = conn.getHeaderField("Content-Range");
-                if (cr != null && cr.lastIndexOf('/') >= 0) {
-                    probe.size = Long.parseLong(cr.substring(cr.lastIndexOf('/') + 1).trim());
-                    probe.range = probe.size > 0;
-                }
-            } else if (code == 200) {
-                probe.size = conn.getContentLengthLong();
-            }
-        } catch (Exception ignored) {
-        } finally {
-            if (conn != null) { conn.disconnect(); activeDownloads.remove(conn); }
-        }
-        return probe;
+        return download().probeDownload(url);
     }
 
     private void downloadFileInternal(final String url, final String name, final int threads) {
-        if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) {
-            notifyDownload(false, "", "", "只支持 http/https 地址");
-            return;
-        }
-        downloadCancelled = false;
-        lastDownloadNotify = 0;
-        try { DownloadService.start(this, name == null ? "文件" : name); } catch (Throwable ignored) { }
-        final int count = Math.max(1, Math.min(8, threads));
-        final String safe = sanitizeFileName(
-                (name == null || name.trim().isEmpty()) ? downloadNameFromUrl(url) : name,
-                ".bin");
-        new Thread(new Runnable() {
-            public void run() {
-                File temp = null;
-                try {
-                    DownloadProbe probe = probeDownload(url);
-                    temp = new File(getCacheDir(), "download_" + UUID.randomUUID().toString() + ".tmp");
-                    boolean segmented = probe.range && probe.size > 1024 * 1024 && count > 1;
-                    if (segmented) {
-                        try {
-                            downloadSegmented(url, temp, probe.size, count);
-                        } catch (Exception e) {
-                            if (downloadCancelled) throw e;
-                            // 服务器不支持并发 Range 时回退单线程
-                            if (temp.exists()) temp.delete();
-                            downloadSingle(url, temp, probe.size);
-                        }
-                    } else {
-                        downloadSingle(url, temp, probe.size);
-                    }
-                    if (downloadCancelled) throw new IOException("已取消");
-                    String path = saveDownloadedFile(temp, safe);
-                    temp = null;
-                    notifyDownload(true, path, safe, "");
-                } catch (Exception e) {
-                    String message = downloadCancelled ? "已取消" : (e.getMessage() == null ? "下载失败" : e.getMessage());
-                    notifyDownload(false, "", safe, message);
-                } finally {
-                    if (temp != null) temp.delete();
-                    try { DownloadService.stop(MainActivity.this); } catch (Throwable ignored) { }
-                }
-            }
-        }).start();
+        download().downloadFileInternal(url, name, threads);
     }
 
     private void downloadSingle(String url, File temp, long expectedSize) throws IOException {
-        HttpURLConnection conn = null;
-        InputStream in = null;
-        FileOutputStream out = null;
-        try {
-            conn = (HttpURLConnection) new URL(url).openConnection();
-            conn.setInstanceFollowRedirects(true);
-            conn.setConnectTimeout(30000);
-            conn.setReadTimeout(60000);
-            conn.setRequestProperty("User-Agent", "MenuApp/2.6");
-            conn.setRequestProperty("Accept-Encoding", "identity");
-            activeDownloads.add(conn);
-            int code = conn.getResponseCode();
-            if (code < 200 || code >= 300) throw new IOException("HTTP " + code);
-            long total = expectedSize > 0 ? expectedSize : conn.getContentLengthLong();
-            in = new BufferedInputStream(conn.getInputStream());
-            out = new FileOutputStream(temp);
-            byte[] buf = new byte[64 * 1024];
-            int n;
-            long done = 0;
-            while ((n = in.read(buf)) > 0) {
-                if (downloadCancelled) throw new IOException("已取消");
-                out.write(buf, 0, n);
-                done += n;
-                notifyDownloadProgress(done, total);
-            }
-            out.flush();
-            notifyDownloadProgress(total > 0 ? total : done, total > 0 ? total : done);
-        } finally {
-            try { if (in != null) in.close(); } catch (Exception ignored) { }
-            try { if (out != null) out.close(); } catch (Exception ignored) { }
-            if (conn != null) { conn.disconnect(); activeDownloads.remove(conn); }
-        }
+        download().downloadSingle(url, temp, expectedSize);
     }
 
     private void downloadSegmented(final String url, final File temp, final long size, final int count) throws Exception {
-        RandomAccessFile raf = new RandomAccessFile(temp, "rw");
-        raf.setLength(size);
-        raf.close();
-
-        final AtomicLong done = new AtomicLong(0);
-        final AtomicReference<String> error = new AtomicReference<>();
-        List<Thread> workers = new ArrayList<>();
-        long part = Math.max(1, size / count);
-
-        for (int i = 0; i < count; i++) {
-            final long start = i * part;
-            final long end = (i == count - 1) ? size - 1 : Math.min(size - 1, (i + 1) * part - 1);
-            if (start >= size) break;
-            Thread worker = new Thread(new Runnable() {
-                public void run() {
-                    HttpURLConnection conn = null;
-                    RandomAccessFile out = null;
-                    InputStream in = null;
-                    try {
-                        conn = (HttpURLConnection) new URL(url).openConnection();
-                        conn.setInstanceFollowRedirects(true);
-                        conn.setConnectTimeout(30000);
-                        conn.setReadTimeout(60000);
-                        conn.setRequestProperty("User-Agent", "MenuApp/2.6");
-                        conn.setRequestProperty("Accept-Encoding", "identity");
-                        conn.setRequestProperty("Range", "bytes=" + start + "-" + end);
-                        activeDownloads.add(conn);
-                        int code = conn.getResponseCode();
-                        if (code != 206) throw new IOException("服务器不支持分段下载 (HTTP " + code + ")");
-                        out = new RandomAccessFile(temp, "rw");
-                        out.seek(start);
-                        in = new BufferedInputStream(conn.getInputStream());
-                        byte[] buf = new byte[64 * 1024];
-                        int n;
-                        while ((n = in.read(buf)) > 0) {
-                            if (downloadCancelled) throw new IOException("已取消");
-                            out.write(buf, 0, n);
-                            notifyDownloadProgress(done.addAndGet(n), size);
-                        }
-                    } catch (Exception e) {
-                        if (!downloadCancelled) error.compareAndSet(null, e.getMessage());
-                    } finally {
-                        try { if (in != null) in.close(); } catch (Exception ignored) { }
-                        try { if (out != null) out.close(); } catch (Exception ignored) { }
-                        if (conn != null) { conn.disconnect(); activeDownloads.remove(conn); }
-                    }
-                }
-            });
-            workers.add(worker);
-            worker.start();
-        }
-
-        for (Thread worker : workers) worker.join();
-        if (downloadCancelled) throw new IOException("已取消");
-        if (error.get() != null) throw new IOException(error.get());
-        if (done.get() < size) throw new IOException("分段下载不完整");
-        notifyDownloadProgress(size, size);
+        download().downloadSegmented(url, temp, size, count);
     }
 
     private String saveDownloadedFile(File temp, String safe) throws IOException {
-        String folderUri = prefs.getString("folder_download", "");
-        if (!folderUri.isEmpty()) {
-            copyFileToTree(Uri.parse(folderUri), safe, temp);
-            return prefs.getString("folder_name_download", "所选文件夹") + "/" + safe;
-        }
-        File base = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
-        if (base == null) base = getFilesDir();
-        File dir = new File(base, "menu-downloads");
-        if (!dir.exists()) dir.mkdirs();
-        File dest = new File(dir, safe);
-        if (!temp.renameTo(dest)) {
-            FileInputStream fin = new FileInputStream(temp);
-            FileOutputStream fout = new FileOutputStream(dest);
-            byte[] copy = new byte[64 * 1024];
-            int m;
-            while ((m = fin.read(copy)) > 0) fout.write(copy, 0, m);
-            fin.close();
-            fout.close();
-        }
-        return dest.getAbsolutePath();
+        return download().saveDownloadedFile(temp, safe);
     }
 
     private void notifyDownloadProgress(long done, long total) {
-        long now = System.currentTimeMillis();
-        if (now - lastDownloadNotify < 350 && done < total) return;
-        lastDownloadNotify = now;
-        final String d = String.valueOf(done);
-        final String t = String.valueOf(total);
-        final String p = String.valueOf(total > 0 ? Math.min(100, done * 100 / total) : 0);
-        runOnUiThread(new Runnable() {
-            public void run() {
-                notifyJs("onNativeDownloadProgress", d, t, p);
-            }
-        });
+        download().notifyDownloadProgress(done, total);
     }
 
     private String downloadNameFromUrl(String url) {
-        try {
-            String path = new URL(url).getPath();
-            String name = path.substring(path.lastIndexOf('/') + 1);
-            name = URLDecoder.decode(name, "UTF-8");
-            if (name == null || name.trim().isEmpty()) name = "download_" + System.currentTimeMillis() + ".bin";
-            return name;
-        } catch (Exception e) {
-            return "download_" + System.currentTimeMillis() + ".bin";
-        }
+        return download().downloadNameFromUrl(url);
     }
 
     private void notifyDownload(final boolean ok, final String path, final String name, final String error) {
-        runOnUiThread(new Runnable() {
-            public void run() {
-                notifyJs("onNativeDownloadDone",
-                        ok ? "1" : "0", path == null ? "" : path,
-                        name == null ? "" : name, error == null ? "" : error);
-            }
-        });
+        download().notifyDownload(ok, path, name, error);
     }
 
     private void pickSystemAlarm() {
-        Intent intent = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);
-        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM);
-        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true);
-        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false);
-        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI,
-                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM));
-        String existing = prefs.getString("alarm_uri", "");
-        if (!existing.isEmpty()) {
-            try {
-                intent.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Uri.parse(existing));
-            } catch (Exception ignored) {
-            }
-        }
-        try {
-            startActivityForResult(intent, REQ_RINGTONE);
-        } catch (Exception e) {
-            toast("无法打开系统铃声选择器：" + e.getMessage());
-        }
+        alarm().pickSystemAlarm();
     }
 
     private void pickAlarmFileInternal() {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("audio/*");
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        try {
-            startActivityForResult(intent, REQ_ALARM_FILE);
-        } catch (Exception e) {
-            toast("无法打开音频选择器：" + e.getMessage());
-        }
+        alarm().pickAlarmFileInternal();
     }
 
     private void importAlarmFile(final Uri uri) {
-        importDialog = ProgressDialog.show(this, "导入铃声", "正在复制音频文件…", true, false);
-        new Thread(new Runnable() {
-            public void run() {
-                InputStream in = null;
-                FileOutputStream out = null;
-                try {
-                    String display = queryDisplayName(uri);
-                    String mime = getContentResolver().getType(uri);
-                    String ext = audioExtension(display, mime);
-                    File dest = new File(getFilesDir(), "alarm-sound" + ext);
-                    in = getContentResolver().openInputStream(uri);
-                    if (in == null) throw new IOException("无法读取音频");
-                    out = new FileOutputStream(dest);
-                    byte[] buf = new byte[64 * 1024];
-                    int n;
-                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                    out.close();
-                    out = null;
-                    in.close();
-                    in = null;
-                    prefs.edit()
-                            .putString("alarm_file", dest.getAbsolutePath())
-                            .putString("alarm_name", display)
-                            .remove("alarm_uri")
-                            .apply();
-                    final String name = display;
-                    runOnUiThread(new Runnable() {
-                        public void run() {
-                            dismissImportDialog();
-                            notifyJs("onAlarmSoundPicked", name);
-                            toast("铃声已设置：" + name);
-                        }
-                    });
-                } catch (final Exception e) {
-                    runOnUiThread(new Runnable() {
-                        public void run() {
-                            dismissImportDialog();
-                            toast("导入铃声失败：" + e.getMessage());
-                        }
-                    });
-                } finally {
-                    try { if (in != null) in.close(); } catch (Exception ignored) { }
-                    try { if (out != null) out.close(); } catch (Exception ignored) { }
-                }
-            }
-        }).start();
+        alarm().importAlarmFile(uri);
     }
 
     private String alarmTitle(Uri uri) {
-        try {
-            Ringtone ringtone = RingtoneManager.getRingtone(this, uri);
-            if (ringtone != null) {
-                String title = ringtone.getTitle(this);
-                if (title != null && !title.isEmpty()) return title;
-            }
-        } catch (Exception ignored) {
-        }
-        return "系统铃声";
+        return alarm().alarmTitle(uri);
     }
 
     private String alarmName() {
-        String name = prefs.getString("alarm_name", "");
-        return name == null || name.isEmpty() ? "系统默认闹钟" : name;
+        return alarm().alarmName();
     }
 
     private String audioExtension(String name, String mime) {
-        if (name != null) {
-            String lower = name.toLowerCase(Locale.US);
-            for (String ext : new String[]{".mp3", ".ogg", ".wav", ".m4a", ".aac", ".flac"}) {
-                if (lower.endsWith(ext)) return ext;
-            }
-        }
-        if (mime != null) {
-            if (mime.contains("mpeg")) return ".mp3";
-            if (mime.contains("ogg")) return ".ogg";
-            if (mime.contains("wav")) return ".wav";
-            if (mime.contains("mp4") || mime.contains("m4a")) return ".m4a";
-        }
-        return ".mp3";
+        return alarm().audioExtension(name, mime);
     }
 
     private void playAlarmInternal() {
-        stopAlarmInternal();
-        final int token = ++alarmToken;
-        new Thread(new Runnable() {
-            public void run() {
-                MediaPlayer mp = null;
-                try {
-                    mp = new MediaPlayer();
-                    mp.setAudioAttributes(new AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ALARM)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                            .build());
-                    String file = prefs.getString("alarm_file", "");
-                    String uri = prefs.getString("alarm_uri", "");
-                    if (!file.isEmpty() && new File(file).isFile()) {
-                        mp.setDataSource(file);
-                    } else if (!uri.isEmpty()) {
-                        mp.setDataSource(MainActivity.this, Uri.parse(uri));
-                    } else {
-                        mp.setDataSource(MainActivity.this,
-                                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM));
-                    }
-                    mp.setLooping(true);
-                    mp.prepare();
-                    if (token != alarmToken) {
-                        mp.release();
-                        return;
-                    }
-                    mp.start();
-                    alarmPlayer = mp;
-                    // 循环响铃直到用户在页面上点「停止铃声」或 Activity 销毁
-                } catch (final Exception e) {
-                    if (mp != null) {
-                        try { mp.release(); } catch (Exception ignored) { }
-                    }
-                    runOnUiThread(new Runnable() {
-                        public void run() {
-                            toast("播放铃声失败：" + e.getMessage());
-                        }
-                    });
-                }
-            }
-        }).start();
+        alarm().playAlarmInternal();
     }
 
     private void stopAlarmInternal() {
-        alarmToken++;
-        alarmHandler.removeCallbacks(alarmStopRunnable);
-        MediaPlayer mp = alarmPlayer;
-        alarmPlayer = null;
-        if (mp != null) {
-            try {
-                if (mp.isPlaying()) mp.stop();
-            } catch (Exception ignored) {
-            }
-            try { mp.release(); } catch (Exception ignored) { }
-        }
+        alarm().stopAlarmInternal();
     }
 
     private void clearAlarmInternal() {
-        stopAlarmInternal();
-        prefs.edit()
-                .remove("alarm_uri")
-                .remove("alarm_name")
-                .remove("alarm_file")
-                .apply();
+        alarm().clearAlarmInternal();
     }
 
-    private void dismissImportDialog() {
+    void dismissImportDialog() {
         if (importDialog != null) {
             try { importDialog.dismiss(); } catch (Exception ignored) { }
             importDialog = null;
@@ -4988,13 +4323,13 @@ public class MainActivity extends Activity {
 
 /* ---------------- 数据迁移 ZIP（手机/电脑通用，v3.125 起支持 100GB 级内容与 ZIP64） ---------------- */
 
-    private static final String MIGRATION_FORMAT = "MENU_MIGRATION_ARCHIVE";
-    private static final String[] MIGRATION_FOLDER_KINDS = new String[]{
+    static final String MIGRATION_FORMAT = "MENU_MIGRATION_ARCHIVE";
+    static final String[] MIGRATION_FOLDER_KINDS = new String[]{
             "backup", "export", "video", "image", "memo", "download", "books", "music", "font", "body", "restore"
     };
-    private static final int MIGRATION_MAX_FILES = 50000;
-    private static final long MIGRATION_MAX_TOTAL = 120L * 1024L * 1024L * 1024L;
-    private static final long MIGRATION_MAX_FILE = 100L * 1024L * 1024L * 1024L;
+    static final int MIGRATION_MAX_FILES = 50000;
+    static final long MIGRATION_MAX_TOTAL = 120L * 1024L * 1024L * 1024L;
+    static final long MIGRATION_MAX_FILE = 100L * 1024L * 1024L * 1024L;
 
 
     private long migrationScanLastNotify = 0;
@@ -5008,968 +4343,111 @@ public class MainActivity extends Activity {
 
 
     private String migrationErrorJson(boolean cancelled, String error) {
-        try {
-            JSONObject o = new JSONObject();
-            o.put("ok", false);
-            if (cancelled) o.put("cancelled", true);
-            else o.put("error", error == null ? "" : error);
-            return o.toString();
-        } catch (Throwable e) { return "{\"ok\":false,\"error\":\"json\"}"; }
+        return migration().migrationErrorJson(cancelled, error);
     }
 
     private String isoNowUtc() {
-        SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
-        f.setTimeZone(TimeZone.getTimeZone("UTC"));
-        return f.format(new Date());
+        return migration().isoNowUtc();
     }
 
     private void sendMigrationProgress(String phase, long done, long total, String current) {
-        try {
-            JSONObject o = new JSONObject();
-            o.put("phase", phase);
-            o.put("done", Math.max(0, done));
-            o.put("total", Math.max(0, total));
-            o.put("current", current == null ? "" : current);
-            notifyJsOnUi("onMigrationArchiveProgress", o.toString());
-        } catch (Throwable ignored) { }
+        migration().sendMigrationProgress(phase, done, total, current);
     }
 
     private boolean isMigrationArchiveName(String name) {
-        if (name == null) return false;
-        String lower = name.toLowerCase(Locale.US);
-        return lower.startsWith("菜单数据迁移_") && lower.endsWith(".zip")
-                || lower.startsWith("menu-migration-") && lower.endsWith(".zip")
-                || lower.endsWith(".tmp") || lower.endsWith(".part");
+        return migration().isMigrationArchiveName(name);
     }
 
     private Uri migrationFolderUri(String kind) {
-        if ("restore".equals(kind)) {
-            String u = prefs.getString("restore_tree_uri", "");
-            return u.isEmpty() ? null : Uri.parse(u);
-        }
-        String u = prefs.getString("folder_" + kind, "");
-        return u.isEmpty() ? null : Uri.parse(u);
+        return migration().migrationFolderUri(kind);
     }
 
     private String migrationFolderName(String kind) {
-        if ("restore".equals(kind)) {
-            String n = prefs.getString("restore_tree_name", "");
-            return n.isEmpty() ? "恢复目录" : n;
-        }
-        String n = prefs.getString("folder_name_" + kind, "");
-        return n.isEmpty() ? kind : n;
+        return migration().migrationFolderName(kind);
     }
 
     private boolean isSafeMigrationRel(String rel) {
-        if (rel == null || rel.isEmpty() || rel.length() > 4096) return false;
-        if (rel.indexOf('\\') >= 0) return false;
-        String[] parts = rel.split("/");
-        if (parts.length == 0 || parts.length > 9) return false;
-        for (String part : parts) {
-            if (part.isEmpty() || part.equals(".") || part.equals("..") || part.indexOf('\0') >= 0) return false;
-        }
-        return true;
+        return migration().isSafeMigrationRel(rel);
     }
 
     private void addMigrationSkipped(JSONArray skippedArr, int[] skippedCount, String path, String reason) throws Exception {
-        skippedCount[0]++;
-        if (skippedArr.length() < 300) {
-            JSONObject o = new JSONObject();
-            o.put("path", path == null ? "" : path);
-            o.put("reason", reason == null ? "" : reason);
-            skippedArr.put(o);
-        }
+        migration().addMigrationSkipped(skippedArr, skippedCount, path, reason);
     }
 
     private void collectDiskFilesForMigration(File dir, int depth, List<File> out) {
-        if (dir == null || depth > 8 || out.size() >= MIGRATION_MAX_FILES) return;
-        File[] files = dir.listFiles();
-        if (files == null) return;
-        Arrays.sort(files, new Comparator<File>() {
-            public int compare(File a, File b) { return a.getName().compareTo(b.getName()); }
-        });
-        for (File f : files) {
-            if (f == null || f.getName().startsWith(".menu-migration-tmp")) continue;
-            if (f.isDirectory()) collectDiskFilesForMigration(f, depth + 1, out);
-            else if (f.isFile()) out.add(f);
-            if (out.size() >= MIGRATION_MAX_FILES) return;
-        }
+        migration().collectDiskFilesForMigration(dir, depth, out);
     }
 
     private void collectTreeFilesForMigration(Uri tree, String parentId, String relPrefix, int depth,
                                               List<MigrationTreeFile> out, JSONArray skippedArr, int[] skippedCount,
                                               Set<String> seen) {
-        if (depth > 8 || out.size() >= MIGRATION_MAX_FILES || parentId == null || seen.contains(parentId)) return;
-        seen.add(parentId);
-        Cursor c = null;
-        try {
-            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId);
-            c = getContentResolver().query(children, new String[]{
-                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                    DocumentsContract.Document.COLUMN_MIME_TYPE,
-                    DocumentsContract.Document.COLUMN_SIZE
-            }, null, null, null);
-            if (c == null) return;
-            while (c.moveToNext()) {
-                notifyMigrationScanProgress("正在扫描 " + (relPrefix.isEmpty() ? "" : relPrefix + "/") + "…");
-                String docId = c.getString(0), name = c.getString(1), mime = c.getString(2);
-                long size = c.isNull(3) ? -1 : c.getLong(3);
-                if (docId == null || name == null) continue;
-                String safeSeg = name.replace('/', '_').replace('\\', '_').trim();
-                if (safeSeg.isEmpty() || safeSeg.equals(".") || safeSeg.equals("..")) continue;
-                String rel = relPrefix.isEmpty() ? safeSeg : relPrefix + "/" + safeSeg;
-                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
-                    collectTreeFilesForMigration(tree, docId, rel, depth + 1, out, skippedArr, skippedCount, seen);
-                } else if (!isMigrationArchiveName(name)) {
-                    MigrationTreeFile item = new MigrationTreeFile();
-                    item.docId = docId;
-                    item.rel = rel;
-                    item.size = size;
-                    out.add(item);
-                }
-                if (out.size() >= MIGRATION_MAX_FILES) {
-                    addMigrationSkipped(skippedArr, skippedCount, relPrefix.isEmpty() ? "." : relPrefix, "文件数量超过 " + MIGRATION_MAX_FILES + " 个上限");
-                    break;
-                }
-            }
-        } catch (Throwable e) {
-            try { addMigrationSkipped(skippedArr, skippedCount, relPrefix.isEmpty() ? "." : relPrefix, "无法读取文件夹：" + (e.getMessage() == null ? "" : e.getMessage())); } catch (Throwable ignored) { }
-        } finally {
-            if (c != null) c.close();
-        }
+        migration().collectTreeFilesForMigration(tree, parentId, relPrefix, depth, out, skippedArr, skippedCount, seen);
     }
 
     private String findTreeChildDoc(Uri tree, String parentDocId, String name, boolean wantDir) {
-        Cursor c = null;
-        try {
-            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentDocId);
-            c = getContentResolver().query(children, new String[]{
-                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                    DocumentsContract.Document.COLUMN_MIME_TYPE
-            }, null, null, null);
-            if (c != null) {
-                while (c.moveToNext()) {
-                    String n = c.getString(1);
-                    String mime = c.getString(2);
-                    boolean isDir = DocumentsContract.Document.MIME_TYPE_DIR.equals(mime);
-                    if (name.equals(n) && (!wantDir || isDir)) return c.getString(0);
-                }
-            }
-        } catch (Throwable ignored) {
-        } finally {
-            if (c != null) c.close();
-        }
-        return null;
+        return migration().findTreeChildDoc(tree, parentDocId, name, wantDir);
     }
 
     /** 直接打开自定义文件夹内目标文档的输出流（不落临时文件，100GB 级别也不会双倍占空间）。 */
     private OutputStream openTreeFileStream(Uri tree, String rel) throws Exception {
-        if (!isSafeMigrationRel(rel)) throw new IOException("路径不合法");
-        String[] parts = rel.split("/");
-        String parentId = DocumentsContract.getTreeDocumentId(tree);
-        for (int i = 0; i < parts.length - 1; i++) {
-            String dir = parts[i];
-            String found = findTreeChildDoc(tree, parentId, dir, true);
-            if (found == null) {
-                Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, parentId);
-                Uri created = DocumentsContract.createDocument(getContentResolver(), parent,
-                        DocumentsContract.Document.MIME_TYPE_DIR, dir);
-                if (created == null) throw new IOException("无法创建目录：" + dir);
-                found = DocumentsContract.getDocumentId(created);
-            }
-            if (found == null) throw new IOException("无法创建目录：" + dir);
-            parentId = found;
-        }
-        String safeName = parts[parts.length - 1];
-        String existing = findTreeChildDoc(tree, parentId, safeName, false);
-        if (existing != null) {
-            Uri existingUri = DocumentsContract.buildDocumentUriUsingTree(tree, existing);
-            try {
-                OutputStream os = getContentResolver().openOutputStream(existingUri, "wt");
-                if (os != null) return os;
-            } catch (Throwable ignored) { }
-            try { DocumentsContract.deleteDocument(getContentResolver(), existingUri); } catch (Throwable ignored) { }
-        }
-        Uri parentUri = DocumentsContract.buildDocumentUriUsingTree(tree, parentId);
-        Uri doc = DocumentsContract.createDocument(getContentResolver(), parentUri, mimeFor(safeName), safeName);
-        if (doc == null) throw new IOException("无法创建文件：" + safeName);
-        OutputStream os = getContentResolver().openOutputStream(doc, "w");
-        if (os == null) throw new IOException("无法写入文件：" + safeName);
-        return os;
+        return migration().openTreeFileStream(tree, rel);
     }
 
     private void writeFileToTreeRel(Uri tree, String rel, File src) throws Exception {
-        OutputStream os = openTreeFileStream(tree, rel);
-        InputStream in = new FileInputStream(src);
-        try {
-            byte[] buf = new byte[256 * 1024]; int n;
-            while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
-            os.flush();
-        } finally {
-            try { in.close(); } catch (Exception ignored) { }
-            try { os.close(); } catch (Exception ignored) { }
-        }
+        migration().writeFileToTreeRel(tree, rel, src);
     }
 
     private String saveMigrationZipToDownloads(File src, String fileName) throws Exception {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ContentValues cv = new ContentValues();
-            cv.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
-            cv.put(MediaStore.MediaColumns.MIME_TYPE, "application/zip");
-            cv.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/MenuMigration");
-            cv.put(MediaStore.MediaColumns.IS_PENDING, 1);
-            Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
-            if (uri == null) throw new IOException("无法在下载目录创建文件");
-            OutputStream os = null;
-            try {
-                os = getContentResolver().openOutputStream(uri);
-                if (os == null) throw new IOException("无法写入下载目录");
-                InputStream in = new FileInputStream(src);
-                try {
-                    byte[] buf = new byte[256 * 1024]; int n;
-                    while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
-                    os.flush();
-                } finally { try { in.close(); } catch (Exception ignored) { } }
-            } finally { if (os != null) try { os.close(); } catch (Exception ignored) { } }
-            ContentValues done = new ContentValues();
-            done.put(MediaStore.MediaColumns.IS_PENDING, 0);
-            getContentResolver().update(uri, done, null, null);
-            return uri.toString();
-        }
-        File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
-        if (dir == null) dir = new File(getFilesDir(), "downloads");
-        if (!dir.exists() && !dir.mkdirs()) throw new IOException("无法创建下载目录");
-        File out = new File(dir, fileName);
-        InputStream in = new FileInputStream(src);
-        FileOutputStream fos = new FileOutputStream(out);
-        try {
-            byte[] buf = new byte[256 * 1024]; int n;
-            while ((n = in.read(buf)) > 0) fos.write(buf, 0, n);
-            fos.flush();
-        } finally { try { in.close(); } catch (Exception ignored) { } try { fos.close(); } catch (Exception ignored) { } }
-        return out.getAbsolutePath();
+        return migration().saveMigrationZipToDownloads(src, fileName);
     }
 
     private File spoolUnknownSizeDocument(Uri docUri, List<File> cleanup) throws Exception {
-        File tmp = new File(getCacheDir(), "migration-unknown-" + System.currentTimeMillis() + "-" + UUID.randomUUID().toString().substring(0, 6) + ".tmp");
-        InputStream in = getContentResolver().openInputStream(docUri);
-        if (in == null) throw new IOException("无法打开文件");
-        FileOutputStream fos = new FileOutputStream(tmp);
-        long total = 0;
-        try {
-            byte[] buf = new byte[256 * 1024]; int n;
-            while ((n = in.read(buf)) > 0) {
-                total += n;
-                if (total > MIGRATION_MAX_FILE) throw new IOException("单文件超过 100GB 上限");
-                fos.write(buf, 0, n);
-            }
-            fos.flush();
-        } catch (Throwable e) {
-            try { fos.close(); } catch (Exception ignored) { }
-            try { tmp.delete(); } catch (Exception ignored) { }
-            throw e;
-        } finally { try { in.close(); } catch (Exception ignored) { } }
-        try { fos.close(); } catch (Exception ignored) { }
-        cleanup.add(tmp);
-        return tmp;
+        return migration().spoolUnknownSizeDocument(docUri, cleanup);
     }
 
     private String exportMigrationArchiveInternal(String backupJson, String metaJson) throws Exception {
-        migrationScanLastNotify = 0;
-        if (backupJson == null || !backupJson.contains("\"menu-full-backup\"")) throw new IOException("迁移备份数据格式无效");
-        JSONObject meta = new JSONObject();
-        try { if (metaJson != null && metaJson.trim().startsWith("{")) meta = new JSONObject(metaJson); } catch (Throwable ignored) { }
-        String fileName = meta.optString("fileName", "");
-        fileName = (fileName == null ? "" : fileName).replaceAll("[\\\\/:*?\"<>|\\x00-\\x1f]", "_").trim();
-        if (fileName.isEmpty()) fileName = "菜单数据迁移_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date()) + ".zip";
-        if (!fileName.toLowerCase(Locale.US).endsWith(".zip")) fileName += ".zip";
-        if (fileName.length() > 120) fileName = fileName.substring(0, 116) + ".zip";
-
-        File cacheFile = new File(getCacheDir(), "migration-export-" + System.currentTimeMillis() + "-" + UUID.randomUUID().toString().substring(0, 6) + ".zip");
-        JSONArray fileArr = new JSONArray();
-        JSONArray folderArr = new JSONArray();
-        JSONArray skippedArr = new JSONArray();
-        int[] counters = new int[]{0, 0, 0};
-        long[] totalBytes = new long[]{0};
-        int[] skippedCount = new int[]{0};
-        List<MigrationTask> tasks = new ArrayList<MigrationTask>();
-        List<File> spoolFiles = new ArrayList<File>();
-        JSONObject counts = new JSONObject();
-        MigrationZip.Writer writer = null;
-        try {
-            // 1) 扫描：应用媒体 + 默认备忘录
-            List<File> mediaList = new ArrayList<File>();
-            collectDiskFilesForMigration(mediaDir, 0, mediaList);
-            for (File f : mediaList) {
-                if (isMigrationArchiveName(f.getName())) continue;
-                String fullPath = f.getCanonicalPath();
-                String rootPath = mediaDir.getCanonicalPath();
-                if (!fullPath.startsWith(rootPath + File.separator)) continue;
-                String rel = fullPath.substring(rootPath.length() + 1).replace(File.separatorChar, '/');
-                String display = "应用媒体/" + rel;
-                long size = f.length();
-                String skip = null;
-                if (tasks.size() >= MIGRATION_MAX_FILES) skip = "文件数量超过 " + MIGRATION_MAX_FILES + " 个";
-                else if (size > MIGRATION_MAX_FILE) skip = "单文件超过 100GB 上限";
-                else if (totalBytes[0] + size > MIGRATION_MAX_TOTAL) skip = "打包总大小超过 120GB 上限";
-                if (skip != null) { addMigrationSkipped(skippedArr, skippedCount, display, skip); continue; }
-                MigrationTask t = new MigrationTask();
-                t.zipPath = "files/media/" + rel;
-                t.displayPath = display;
-                t.size = size;
-                t.file = f;
-                t.counterIndex = 0;
-                t.folderObj = null;
-                tasks.add(t);
-                totalBytes[0] += size;
-                counters[0]++;
-            }
-            List<File> memoList = new ArrayList<File>();
-            collectDiskFilesForMigration(memoDir, 0, memoList);
-            for (File f : memoList) {
-                if (isMigrationArchiveName(f.getName())) continue;
-                String fullPath = f.getCanonicalPath();
-                String rootPath = memoDir.getCanonicalPath();
-                if (!fullPath.startsWith(rootPath + File.separator)) continue;
-                String rel = fullPath.substring(rootPath.length() + 1).replace(File.separatorChar, '/');
-                String display = "默认备忘录/" + rel;
-                long size = f.length();
-                String skip = null;
-                if (tasks.size() >= MIGRATION_MAX_FILES) skip = "文件数量超过 " + MIGRATION_MAX_FILES + " 个";
-                else if (size > MIGRATION_MAX_FILE) skip = "单文件超过 100GB 上限";
-                else if (totalBytes[0] + size > MIGRATION_MAX_TOTAL) skip = "打包总大小超过 120GB 上限";
-                if (skip != null) { addMigrationSkipped(skippedArr, skippedCount, display, skip); continue; }
-                MigrationTask t = new MigrationTask();
-                t.zipPath = "files/memos/" + rel;
-                t.displayPath = display;
-                t.size = size;
-                t.file = f;
-                t.counterIndex = 1;
-                t.folderObj = null;
-                tasks.add(t);
-                totalBytes[0] += size;
-                counters[1]++;
-            }
-
-            // 2) 扫描：所有自定义文件夹（SAF）
-            for (String kind : MIGRATION_FOLDER_KINDS) {
-                Uri tree = migrationFolderUri(kind);
-                if (tree == null) continue;
-                String folderName = migrationFolderName(kind);
-                JSONObject fobj = new JSONObject();
-                fobj.put("kind", kind);
-                fobj.put("name", folderName);
-                fobj.put("files", 0);
-                fobj.put("bytes", 0);
-                fobj.put("truncated", false);
-                fobj.put("error", "");
-                List<MigrationTreeFile> list = new ArrayList<MigrationTreeFile>();
-                try {
-                    Set<String> seen = new HashSet<String>();
-                    collectTreeFilesForMigration(tree, DocumentsContract.getTreeDocumentId(tree), "", 0,
-                            list, skippedArr, skippedCount, seen);
-                } catch (Throwable e) {
-                    fobj.put("error", e.getMessage() == null ? "读取失败" : e.getMessage());
-                    folderArr.put(fobj);
-                    continue;
-                }
-                Collections.sort(list, new Comparator<MigrationTreeFile>() {
-                    public int compare(MigrationTreeFile a, MigrationTreeFile b) { return a.rel.compareTo(b.rel); }
-                });
-                for (MigrationTreeFile tf : list) {
-                    String display = folderName + "/" + tf.rel;
-                    String skip = null;
-                    if (tasks.size() >= MIGRATION_MAX_FILES) skip = "文件数量超过 " + MIGRATION_MAX_FILES + " 个";
-                    else if (tf.size > MIGRATION_MAX_FILE) skip = "单文件超过 100GB 上限";
-                    else if (tf.size >= 0 && totalBytes[0] + tf.size > MIGRATION_MAX_TOTAL) skip = "打包总大小超过 120GB 上限";
-                    if (skip != null) {
-                        addMigrationSkipped(skippedArr, skippedCount, display, skip);
-                        fobj.put("truncated", true);
-                        continue;
-                    }
-                    MigrationTask t = new MigrationTask();
-                    t.zipPath = "files/folders/" + kind + "/" + tf.rel;
-                    t.displayPath = display;
-                    t.size = tf.size;
-                    t.docUri = DocumentsContract.buildDocumentUriUsingTree(tree, tf.docId);
-                    t.folderObj = fobj;
-                    t.counterIndex = 2;
-                    if (tf.size < 0) {
-                        try {
-                            t.file = spoolUnknownSizeDocument(t.docUri, spoolFiles);
-                            t.docUri = null;
-                            t.size = t.file.length();
-                            if (totalBytes[0] + t.size > MIGRATION_MAX_TOTAL) {
-                                addMigrationSkipped(skippedArr, skippedCount, display, "打包总大小超过 120GB 上限");
-                                fobj.put("truncated", true);
-                                continue;
-                            }
-                        } catch (Throwable e) {
-                            addMigrationSkipped(skippedArr, skippedCount, display, "无法读取文件：" + (e.getMessage() == null ? "" : e.getMessage()));
-                            fobj.put("truncated", true);
-                            continue;
-                        }
-                    }
-                    tasks.add(t);
-                    totalBytes[0] += Math.max(0, t.size);
-                    counters[2]++;
-                }
-                folderArr.put(fobj);
-            }
-
-            // 3) 先检查缓存空间，避免写到一半才失败
-            if (totalBytes[0] > 0) {
-                long free = getCacheDir().getUsableSpace();
-                long margin = 256L * 1024L * 1024L;
-                if (free > 0 && free < totalBytes[0] + margin) {
-                    throw new IOException("手机可用空间不足：生成迁移包至少需要 " + formatBytes(totalBytes[0] + margin)
-                            + " 空闲空间，当前可用 " + formatBytes(free) + "。请清理空间后重试，或在电脑端完成打包");
-                }
-            }
-
-            // 4) 流式写入 ZIP（ZIP64 自动启用；不再使用内存压缩大文件）
-            writer = new MigrationZip.Writer(cacheFile);
-            MigrationZip.EntryResult backupInfo = writer.addBytes("backup.json", backupJson.getBytes(StandardCharsets.UTF_8));
-            long writtenTotal = 0;
-            long lastNotify = 0;
-            for (MigrationTask t : tasks) {
-                InputStream in = null;
-                try {
-                    if (t.file != null) in = new FileInputStream(t.file);
-                    else if (t.docUri != null) in = getContentResolver().openInputStream(t.docUri);
-                    if (in == null) throw new IOException("无法打开文件");
-                } catch (Throwable e) {
-                    if (in != null) try { in.close(); } catch (Exception ignored) { }
-                    addMigrationSkipped(skippedArr, skippedCount, t.displayPath, "无法打开文件：" + (e.getMessage() == null ? "" : e.getMessage()));
-                    counters[t.counterIndex]--;
-                    if (t.folderObj != null) t.folderObj.put("truncated", true);
-                    continue;
-                }
-                MigrationZip.EntryResult er;
-                try {
-                    er = writer.addStream(t.zipPath, Math.max(0, t.size), in);
-                } finally {
-                    try { in.close(); } catch (Exception ignored) { }
-                }
-                JSONObject entry = new JSONObject();
-                entry.put("path", t.zipPath);
-                entry.put("size", er.size);
-                entry.put("sha256", er.sha256);
-                fileArr.put(entry);
-                writtenTotal += er.size;
-                if (t.folderObj != null) {
-                    t.folderObj.put("files", t.folderObj.optInt("files", 0) + 1);
-                    t.folderObj.put("bytes", t.folderObj.optLong("bytes", 0) + er.size);
-                }
-                long now = System.currentTimeMillis();
-                if (now - lastNotify >= 400 || writtenTotal >= totalBytes[0]) {
-                    lastNotify = now;
-                    sendMigrationProgress("export", writtenTotal, totalBytes[0], t.zipPath);
-                }
-            }
-            totalBytes[0] = writtenTotal;
-            counts.put("mediaFiles", Math.max(0, counters[0]));
-            counts.put("memoFiles", Math.max(0, counters[1]));
-            counts.put("folderFiles", Math.max(0, counters[2]));
-            counts.put("totalFiles", fileArr.length());
-            counts.put("totalBytes", totalBytes[0]);
-            String appVer = "unknown";
-            long code = 0;
-            try {
-                PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
-                appVer = pi.versionName == null ? "unknown" : pi.versionName;
-                code = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ? pi.getLongVersionCode() : pi.versionCode;
-            } catch (Throwable ignored) { }
-            JSONObject manifest = new JSONObject();
-            manifest.put("magic", MIGRATION_FORMAT);
-            manifest.put("formatVersion", 1);
-            manifest.put("app", "MenuApp");
-            manifest.put("appVersion", appVer);
-            manifest.put("versionCode", String.valueOf(code));
-            manifest.put("platform", "android");
-            manifest.put("exportedAt", isoNowUtc());
-            manifest.put("archiveName", fileName);
-            manifest.put("backupFile", "backup.json");
-            JSONObject bobj = new JSONObject();
-            bobj.put("path", "backup.json");
-            bobj.put("size", backupInfo.size);
-            bobj.put("sha256", backupInfo.sha256);
-            manifest.put("backup", bobj);
-            manifest.put("counts", counts);
-            manifest.put("folders", folderArr);
-            manifest.put("skippedCount", skippedCount[0]);
-            manifest.put("skipped", skippedArr);
-            manifest.put("files", fileArr);
-            writer.addBytes("manifest.json", manifest.toString().getBytes(StandardCharsets.UTF_8));
-            writer.close();
-            writer = null;
-            sendMigrationProgress("export", totalBytes[0], totalBytes[0], "打包完成");
-
-            long size = cacheFile.length();
-            String savedName = fileName;
-            String location = "下载目录";
-            boolean saved = false;
-            Uri backupTree = migrationFolderUri("backup");
-            if (backupTree != null) {
-                try {
-                    writeFileToTreeRel(backupTree, fileName, cacheFile);
-                    saved = true;
-                    location = migrationFolderName("backup");
-                } catch (Throwable e) {
-                    Log.w("MenuApp", "save migration zip to backup folder failed: " + e);
-                }
-            }
-            if (!saved) {
-                try {
-                    saveMigrationZipToDownloads(cacheFile, fileName);
-                } catch (Throwable e) {
-                    throw new IOException("无法保存迁移包：" + (e.getMessage() == null ? "写入下载目录失败（可能空间不足）" : e.getMessage()));
-                }
-                if (backupTree != null) location = "下载目录（备份文件夹写入失败，已改存下载）";
-            }
-            String skipReason = "";
-            if (skippedCount[0] > 0) {
-                StringBuilder sb = new StringBuilder();
-                Set<String> seenReasons = new HashSet<String>();
-                for (int i = 0; i < skippedArr.length() && seenReasons.size() < 2; i++) {
-                    String r = skippedArr.optJSONObject(i) == null ? "" : skippedArr.optJSONObject(i).optString("reason", "");
-                    if (!r.isEmpty() && !seenReasons.contains(r)) {
-                        if (sb.length() > 0) sb.append("；");
-                        seenReasons.add(r);
-                        sb.append(r);
-                    }
-                }
-                skipReason = sb.toString();
-            }
-            JSONObject res = new JSONObject();
-            res.put("ok", true);
-            res.put("name", savedName);
-            res.put("location", location);
-            res.put("size", size);
-            res.put("counts", counts);
-            res.put("skippedCount", skippedCount[0]);
-            res.put("skipReason", skipReason);
-            return res.toString();
-        } finally {
-            if (writer != null) try { writer.close(); } catch (Exception ignored) { }
-            try { if (cacheFile.exists()) cacheFile.delete(); } catch (Exception ignored) { }
-            for (File f : spoolFiles) { try { if (f != null && f.exists()) f.delete(); } catch (Exception ignored) { } }
-        }
+        return migration().exportMigrationArchiveInternal(backupJson, metaJson);
     }
 
     private void cleanupMigrationSession(MigrationSession sess) {
-        if (sess == null) return;
-        try { if (sess.source != null) sess.source.close(); } catch (Throwable ignored) { }
-        try { if (sess.fis != null) sess.fis.close(); } catch (Throwable ignored) { }
-        try { if (sess.dupPfd != null) sess.dupPfd.close(); } catch (Throwable ignored) { }
-        try { if (sess.pfd != null) sess.pfd.close(); } catch (Throwable ignored) { }
-        try { if (sess.tempFile != null && sess.tempFile.exists()) sess.tempFile.delete(); } catch (Throwable ignored) { }
+        migration().cleanupMigrationSession(sess);
     }
 
     private void cleanupMigrationStaging(String token) {
-        try {
-            if (token == null || token.isEmpty()) return;
-            MigrationSession sess = null;
-            synchronized (migrationSessions) { sess = migrationSessions.remove(token); }
-            if (sess != null) cleanupMigrationSession(sess);
-            File dir = migrationStaging.remove(token);
-            if (dir != null) deleteRecursive(dir);
-            File alt = new File(getCacheDir(), "migration-import-" + token);
-            if (alt.exists()) deleteRecursive(alt);
-            File zipTmp = new File(getCacheDir(), "migration-import-" + token + ".zip");
-            if (zipTmp.exists()) zipTmp.delete();
-        } catch (Throwable ignored) { }
+        migration().cleanupMigrationStaging(token);
     }
 
     private void cleanupOldMigrationStagingDirs() {
-        try {
-            long cutoff = System.currentTimeMillis() - 2L * 60L * 60L * 1000L;
-            List<MigrationSession> oldSessions = new ArrayList<MigrationSession>();
-            Set<String> activeFiles = new HashSet<String>();
-            synchronized (migrationSessions) {
-                for (MigrationSession s : migrationSessions.values()) {
-                    if (s == null) continue;
-                    if (s.createdAt < cutoff) oldSessions.add(s);
-                    else if (s.tempFile != null) activeFiles.add(s.tempFile.getName());
-                }
-            }
-            for (MigrationSession s : oldSessions) {
-                synchronized (migrationSessions) { migrationSessions.remove(s.token); }
-                cleanupMigrationSession(s);
-            }
-            File[] files = getCacheDir().listFiles();
-            if (files == null) return;
-            for (File f : files) {
-                if (f == null) continue;
-                String n = f.getName();
-                if (!(n.startsWith("migration-import-") || n.startsWith("migration-export-") || n.startsWith("migration-unknown-"))) continue;
-                if (activeFiles.contains(n)) continue;
-                if (f.lastModified() < cutoff) deleteRecursive(f);
-            }
-        } catch (Throwable ignored) { }
+        migration().cleanupOldMigrationStagingDirs();
     }
 
     private void pickAndStageMigrationArchive(Uri uri) {
-        String token = UUID.randomUUID().toString().replace("-", "");
-        MigrationSession sess = new MigrationSession();
-        sess.token = token;
-        ParcelFileDescriptor pfd = null;
-        FileInputStream fis = null;
-        MigrationZip.RandomSource source = null;
-        try {
-            cleanupOldMigrationStagingDirs();
-            pfd = getContentResolver().openFileDescriptor(uri, "r");
-            if (pfd != null && pfd.getStatSize() > 0) {
-                ParcelFileDescriptor dup = null;
-                try {
-                    dup = pfd.dup();
-                    sess.dupPfd = dup;
-                    fis = new FileInputStream(dup.getFileDescriptor());
-                    source = new MigrationZip.ChannelSource(fis.getChannel());
-                } catch (Throwable e) {
-                    sess.dupPfd = null;
-                    if (dup != null) try { dup.close(); } catch (Exception ignored) { }
-                    if (fis != null) try { fis.close(); } catch (Exception ignored) { }
-                    fis = null;
-                    source = null;
-                }
-            }
-            if (source == null) {
-                // 某些网盘/内容提供器只给不可随机读取的流：流式复制到缓存文件后再解析（受可用空间限制）
-                if (pfd != null) { try { pfd.close(); } catch (Exception ignored) { } pfd = null; }
-                File tmp = new File(getCacheDir(), "migration-import-" + token + ".zip");
-                InputStream bin = getContentResolver().openInputStream(uri);
-                if (bin == null) throw new IOException("无法打开所选迁移包");
-                FileOutputStream fos = new FileOutputStream(tmp);
-                try {
-                    byte[] buf = new byte[1024 * 1024]; int n;
-                    while ((n = bin.read(buf)) > 0) fos.write(buf, 0, n);
-                    fos.flush();
-                } finally {
-                    try { bin.close(); } catch (Exception ignored) { }
-                    try { fos.close(); } catch (Exception ignored) { }
-                }
-                sess.tempFile = tmp;
-                source = new MigrationZip.RafSource(new RandomAccessFile(tmp, "r"));
-            }
-            List<MigrationZip.EntryInfo> entriesList = MigrationZip.readCentral(source);
-            Map<String, MigrationZip.EntryInfo> byName = new HashMap<String, MigrationZip.EntryInfo>();
-            for (MigrationZip.EntryInfo ei : entriesList) {
-                if (byName.put(ei.name, ei) != null) throw new IOException("迁移包目录存在重复条目");
-            }
-            MigrationZip.EntryInfo me = byName.get("manifest.json");
-            MigrationZip.EntryInfo be = byName.get("backup.json");
-            if (me == null || be == null) throw new IOException("不是 MenuApp 数据迁移包（缺少 manifest.json / backup.json）");
-            JSONObject manifest = new JSONObject(new String(MigrationZip.readEntryBytes(source, me, 32L * 1024L * 1024L), StandardCharsets.UTF_8));
-            if (!MIGRATION_FORMAT.equals(manifest.optString("magic", "")) || manifest.optInt("formatVersion", 0) != 1) {
-                throw new IOException("迁移包格式版本不受支持");
-            }
-            String backupStr = new String(MigrationZip.readEntryBytes(source, be, 256L * 1024L * 1024L), StandardCharsets.UTF_8);
-            JSONObject backupData = new JSONObject(backupStr);
-            if (!"menu-full-backup".equals(backupData.optString("type", "")) || backupData.optJSONArray("dishes") == null) {
-                throw new IOException("迁移包内备份数据无效");
-            }
-            JSONArray mfiles = manifest.optJSONArray("files");
-            if (mfiles == null) throw new IOException("迁移包清单缺少文件列表");
-            if (mfiles.length() > MIGRATION_MAX_FILES) throw new IOException("迁移包文件数量过多（超过 " + MIGRATION_MAX_FILES + " 个）");
-
-            Map<String, Long> listedSize = new LinkedHashMap<String, Long>();
-            Map<String, String> listedSha = new HashMap<String, String>();
-            Set<String> kinds = new HashSet<String>(Arrays.asList(MIGRATION_FOLDER_KINDS));
-            long listedTotal = 0;
-            for (int i = 0; i < mfiles.length(); i++) {
-                JSONObject fo = mfiles.getJSONObject(i);
-                String p = fo.optString("path", "").replace('\\', '/');
-                boolean valid = false;
-                if (p.startsWith("files/media/")) {
-                    valid = isSafeMigrationRel(p.substring(12));
-                } else if (p.startsWith("files/memos/")) {
-                    valid = isSafeMigrationRel(p.substring(12));
-                } else if (p.startsWith("files/folders/")) {
-                    String rest = p.substring(14);
-                    int slash = rest.indexOf('/');
-                    if (slash > 0) {
-                        String kind = rest.substring(0, slash);
-                        valid = kinds.contains(kind) && isSafeMigrationRel(rest.substring(slash + 1));
-                    }
-                }
-                if (!valid) throw new IOException("迁移包包含不安全或未知路径");
-                if (listedSize.containsKey(p)) throw new IOException("迁移包清单存在重复文件");
-                long sz = fo.optLong("size", -1);
-                if (sz < 0) throw new IOException("迁移包清单文件大小无效");
-                listedSize.put(p, sz);
-                listedSha.put(p, fo.optString("sha256", "").toLowerCase(Locale.US));
-                listedTotal += sz;
-                if (listedTotal > MIGRATION_MAX_TOTAL) throw new IOException("迁移包解压大小超过 120GB 上限");
-            }
-            for (Map.Entry<String, MigrationZip.EntryInfo> en : byName.entrySet()) {
-                String n = en.getKey();
-                if ("manifest.json".equals(n) || "backup.json".equals(n)) continue;
-                Long sz = listedSize.get(n);
-                if (sz == null) throw new IOException("迁移包包含清单外文件：" + n);
-                if (en.getValue().usize != sz) throw new IOException("迁移包文件大小与清单不符：" + n);
-            }
-            for (String rel : listedSize.keySet()) {
-                if (!byName.containsKey(rel)) throw new IOException("迁移包缺少清单文件：" + rel);
-            }
-
-            // v3.139 迁移磁盘预检：提交前先确认目标盘可容纳全部文件 + 64MB 工作余量，避免校验/恢复一半才失败
-            long usableTarget = mediaDir != null ? mediaDir.getUsableSpace() : 0;
-            long precheckNeed = listedTotal + 64L * 1024L * 1024L;
-            if (usableTarget > 0 && usableTarget < precheckNeed) {
-                throw new IOException("目标存储空间不足：迁移需要约 " + formatBytes(precheckNeed) + "，当前可用 " + formatBytes(usableTarget));
-            }
-            // 逐条流式校验（不把任何文件解到临时目录，100GB 也不会多占一份空间）
-            final long[] processed = new long[]{0};
-            final long[] lastNotify = new long[]{0};
-            final long listedTotalFinal = listedTotal;
-            final MigrationZip.RandomSource srcRef = source;
-            for (Map.Entry<String, Long> en : listedSize.entrySet()) {
-                final String rel = en.getKey();
-                MigrationZip.EntryInfo ei = byName.get(rel);
-                MigrationZip.EntryResult vr = MigrationZip.verifyEntry(srcRef, ei, new MigrationZip.Progress() {
-                    public void onBytes(long n) {
-                        processed[0] += n;
-                        long now = System.currentTimeMillis();
-                        if (now - lastNotify[0] >= 500) {
-                            lastNotify[0] = now;
-                            sendMigrationProgress("verify", processed[0], listedTotalFinal, "正在校验 " + rel);
-                        }
-                    }
-                });
-                if (vr.size != en.getValue() || !vr.sha256.equalsIgnoreCase(listedSha.get(rel))) {
-                    throw new IOException("文件校验失败：" + rel);
-                }
-            }
-            sendMigrationProgress("verify", listedTotal, listedTotal, "校验完成");
-
-            sess.source = source;
-            sess.pfd = pfd;
-            sess.fis = fis;
-            sess.entries = byName;
-            sess.listedSize = listedSize;
-            sess.listedSha = listedSha;
-            sess.totalBytes = listedTotal;
-            sess.manifest = manifest;
-            sess.backupStr = backupStr;
-            sess.createdAt = System.currentTimeMillis();
-            synchronized (migrationSessions) { migrationSessions.put(token, sess); }
-
-            JSONObject msum = new JSONObject();
-            String[] keys = new String[]{"magic", "formatVersion", "appVersion", "platform", "exportedAt", "counts", "folders", "skippedCount"};
-            for (String k : keys) if (manifest.has(k)) msum.put(k, manifest.get(k));
-            JSONObject out = new JSONObject();
-            out.put("ok", true);
-            out.put("token", token);
-            out.put("manifest", msum);
-            out.put("totalBytes", listedTotal);
-            notifyJsOnUi("onMigrationArchivePicked", out.toString(), backupStr);
-        } catch (Throwable e) {
-            try { if (source != null) source.close(); } catch (Throwable ignored) { }
-            if (fis != null) try { fis.close(); } catch (Throwable ignored) { }
-            try { if (sess.dupPfd != null) sess.dupPfd.close(); } catch (Throwable ignored) { }
-            if (pfd != null) try { pfd.close(); } catch (Throwable ignored) { }
-            if (sess.tempFile != null) { try { sess.tempFile.delete(); } catch (Throwable ignored) { } }
-            notifyJsOnUi("onMigrationArchivePicked", migrationErrorJson(false, e.getMessage() == null ? "读取迁移包失败" : e.getMessage()), "");
-        }
+        migration().pickAndStageMigrationArchive(uri);
     }
 
     private void copyFileReplace(File src, File dest) throws Exception {
-        File parent = dest.getParentFile();
-        if (parent != null && !parent.exists() && !parent.mkdirs()) throw new IOException("无法创建目录");
-        InputStream in = new FileInputStream(src);
-        FileOutputStream out = new FileOutputStream(dest);
-        try {
-            byte[] buf = new byte[256 * 1024]; int n;
-            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-            out.flush();
-        } finally {
-            try { in.close(); } catch (Exception ignored) { }
-            try { out.close(); } catch (Exception ignored) { }
-        }
+        migration().copyFileReplace(src, dest);
     }
 
     private void restoreEntryToFile(MigrationSession sess, MigrationZip.EntryInfo ei, long expected, String expectedSha,
                                     File dest, MigrationZip.Progress progress) throws Exception {
-        File parent = dest.getParentFile();
-        if (parent != null && !parent.exists() && !parent.mkdirs()) throw new IOException("无法创建目录");
-        if (parent != null) {
-            long usable = parent.getUsableSpace();
-            long need = expected + 32L * 1024L * 1024L;
-            if (usable > 0 && usable < need) throw new IOException("存储空间不足：需要 " + formatBytes(need) + "，可用 " + formatBytes(usable));
-        }
-        if (MigrationResume.matches(dest, expected, expectedSha)) {
-            progress.onBytes(expected);
-            return;
-        }
-        File tmp = new File(parent, ".menu-migrating-" + sess.token.substring(0, Math.min(8, sess.token.length())) + "-" + UUID.randomUUID().toString().substring(0, 6) + ".part");
-        try {
-            FileOutputStream fos = new FileOutputStream(tmp);
-            MigrationZip.EntryResult r;
-            try {
-                r = MigrationZip.extractEntry(sess.source, ei, fos, progress);
-                fos.flush();
-            } finally { try { fos.close(); } catch (Exception ignored) { } }
-            if (r.size != expected) throw new IOException("文件大小与清单不符");
-            if (!r.sha256.equalsIgnoreCase(expectedSha)) throw new IOException("文件 SHA-256 校验失败");
-            if (dest.exists() && !dest.delete()) {
-                // 覆盖写入也可成功；继续尝试 rename
-            }
-            if (!tmp.renameTo(dest)) {
-                copyFileReplace(tmp, dest);
-                try { tmp.delete(); } catch (Exception ignored) { }
-            }
-        } catch (Throwable e) {
-            try { if (tmp.exists()) tmp.delete(); } catch (Throwable ignored) { }
-            throw e;
-        }
+        migration().restoreEntryToFile(sess, ei, expected, expectedSha, dest, progress);
     }
 
     private void restoreEntryToTree(MigrationSession sess, MigrationZip.EntryInfo ei, long expected, String expectedSha,
                                     Uri tree, String rel, MigrationZip.Progress progress) throws Exception {
-        OutputStream os = openTreeFileStream(tree, rel);
-        MigrationZip.EntryResult r;
-        try {
-            r = MigrationZip.extractEntry(sess.source, ei, os, progress);
-            os.flush();
-        } finally { try { os.close(); } catch (Exception ignored) { } }
-        if (r.size != expected) throw new IOException("文件大小与清单不符");
-        if (!r.sha256.equalsIgnoreCase(expectedSha)) throw new IOException("文件 SHA-256 校验失败");
+        migration().restoreEntryToTree(sess, ei, expected, expectedSha, tree, rel, progress);
     }
 
     private String commitMigrationArchiveInternal(String token) {
-        MigrationSession sess = null;
-        synchronized (migrationSessions) { sess = migrationSessions.remove(token); }
-        if (sess == null) {
-            return migrationErrorJson(false, "迁移暂存已失效，请重新选择迁移包");
-        }
-        int restoredMedia = 0, restoredMemos = 0, restoredFolderFiles = 0;
-        JSONObject restoredFolders = new JSONObject();
-        JSONArray fallbackFolders = new JSONArray();
-        JSONArray errors = new JSONArray();
-        Set<String> fallbackSet = new HashSet<String>();
-        try {
-            final long total = sess.totalBytes;
-            final long[] done = new long[]{0};
-            final long[] cur = new long[]{0};
-            final long[] lastNotify = new long[]{System.currentTimeMillis()};
-            for (Map.Entry<String, Long> en : sess.listedSize.entrySet()) {
-                final String rel = en.getKey();
-                final long expected = en.getValue();
-                final String expectedSha = sess.listedSha.get(rel);
-                final MigrationZip.EntryInfo ei = sess.entries.get(rel);
-                cur[0] = 0;
-                MigrationZip.Progress prog = new MigrationZip.Progress() {
-                    public void onBytes(long n) {
-                        cur[0] += n;
-                        long now = System.currentTimeMillis();
-                        if (now - lastNotify[0] >= 500) {
-                            lastNotify[0] = now;
-                            sendMigrationProgress("restore", done[0] + cur[0], total, rel);
-                        }
-                    }
-                };
-                try {
-                    if (ei == null) throw new IOException("缺少文件条目");
-                    if (rel.startsWith("files/media/")) {
-                        String sub = rel.substring("files/media/".length());
-                        if (!isSafeMigrationRel(sub)) throw new IOException("路径不合法");
-                        File dest = new File(mediaDir, sub.replace('/', File.separatorChar));
-                        if (!dest.getCanonicalPath().startsWith(mediaDir.getCanonicalPath() + File.separator)) throw new IOException("目标路径越界");
-                        restoreEntryToFile(sess, ei, expected, expectedSha, dest, prog);
-                        restoredMedia++;
-                    } else if (rel.startsWith("files/memos/")) {
-                        String sub = rel.substring("files/memos/".length());
-                        if (!isSafeMigrationRel(sub)) throw new IOException("路径不合法");
-                        File dest = new File(memoDir, sub.replace('/', File.separatorChar));
-                        if (!dest.getCanonicalPath().startsWith(memoDir.getCanonicalPath() + File.separator)) throw new IOException("目标路径越界");
-                        restoreEntryToFile(sess, ei, expected, expectedSha, dest, prog);
-                        restoredMemos++;
-                    } else if (rel.startsWith("files/folders/")) {
-                        String rest = rel.substring("files/folders/".length());
-                        int slash = rest.indexOf('/');
-                        if (slash <= 0) throw new IOException("文件夹路径不合法");
-                        String kind = rest.substring(0, slash);
-                        String sub = rest.substring(slash + 1);
-                        if (!isSafeMigrationRel(sub)) throw new IOException("文件夹路径不合法");
-                        boolean ok = false;
-                        Uri tree = migrationFolderUri(kind);
-                        if (tree != null) {
-                            try {
-                                restoreEntryToTree(sess, ei, expected, expectedSha, tree, sub, prog);
-                                ok = true;
-                            } catch (Throwable te) {
-                                Log.w("MenuApp", "migration restore to custom folder failed: " + kind + " / " + te);
-                            }
-                        }
-                        if (!ok) {
-                            File root = "memo".equals(kind) ? memoDir : new File(mediaDir, "migrated-folders/" + kind);
-                            File dest = new File(root, sub.replace('/', File.separatorChar));
-                            String rootCanon = root.getCanonicalPath();
-                            if (!dest.getCanonicalPath().startsWith(rootCanon + File.separator)) throw new IOException("目标路径越界");
-                            restoreEntryToFile(sess, ei, expected, expectedSha, dest, prog);
-                            if (tree != null && fallbackSet.add(kind)) fallbackFolders.put(kind);
-                        }
-                        restoredFolderFiles++;
-                        restoredFolders.put(kind, restoredFolders.optInt(kind, 0) + 1);
-                    }
-                    done[0] += expected;
-                    cur[0] = 0;
-                    long now = System.currentTimeMillis();
-                    if (now - lastNotify[0] >= 400) {
-                        lastNotify[0] = now;
-                        sendMigrationProgress("restore", done[0], total, rel);
-                    }
-                } catch (Throwable e) {
-                    cur[0] = 0;
-                    if (errors.length() < 50) errors.put(rel + ": " + (e.getMessage() == null ? "写入失败" : e.getMessage()));
-                }
-            }
-            sendMigrationProgress("restore", total, total, "恢复完成");
-        } catch (Throwable e) {
-            if (errors.length() < 50) errors.put(e.getMessage() == null ? "提交失败" : e.getMessage());
-        } finally {
-            cleanupMigrationSession(sess);
-        }
-        int totalRestored = restoredMedia + restoredMemos + restoredFolderFiles;
-        boolean ok = errors.length() == 0 || totalRestored > 0;
-        try {
-            JSONObject res = new JSONObject();
-            res.put("ok", ok);
-            if (!ok) res.put("error", errors.optString(0, "迁移文件写入失败"));
-            res.put("restoredMedia", restoredMedia);
-            res.put("restoredMemos", restoredMemos);
-            res.put("restoredFolderFiles", restoredFolderFiles);
-            res.put("restoredFolders", restoredFolders);
-            res.put("fallbackFolders", fallbackFolders);
-            res.put("errors", errors);
-            return res.toString();
-        } catch (Throwable e) {
-            return migrationErrorJson(false, "结果生成失败");
-        }
+        return migration().commitMigrationArchiveInternal(token);
     }
 
     private String queryTreeName(Uri tree) {
-        Cursor c = null;
-        try {
-            String docId = DocumentsContract.getTreeDocumentId(tree);
-            Uri doc = DocumentsContract.buildDocumentUriUsingTree(tree, docId);
-            c = getContentResolver().query(doc,
-                    new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null);
-            if (c != null && c.moveToFirst()) {
-                String name = c.getString(0);
-                if (name != null && !name.isEmpty()) return name;
-            }
-        } catch (Exception ignored) {
-        } finally {
-            if (c != null) c.close();
-        }
-        return "已选择文件夹";
+        return migration().queryTreeName(tree);
     }
 
-    private Uri writeToTree(Uri tree, String name, byte[] bytes) throws IOException {
+    Uri writeToTree(Uri tree, String name, byte[] bytes) throws IOException {
         String docId = DocumentsContract.getTreeDocumentId(tree);
         Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, docId);
         Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
@@ -6014,7 +4492,7 @@ public class MainActivity extends Activity {
         return doc;
     }
 
-    private void copyFileToTree(Uri tree, String name, File src) throws IOException {
+    void copyFileToTree(Uri tree, String name, File src) throws IOException {
         String docId = DocumentsContract.getTreeDocumentId(tree);
         Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, docId);
         Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
@@ -6065,7 +4543,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private String queryDisplayName(Uri uri) {
+    String queryDisplayName(Uri uri) {
         Cursor c = null;
         try {
             c = getContentResolver().query(uri,
@@ -6082,7 +4560,7 @@ public class MainActivity extends Activity {
         return last == null ? "video.mp4" : last;
     }
 
-    private String extensionFor(String name, String mime) {
+    String extensionFor(String name, String mime) {
         if (name != null) {
             String lower = name.toLowerCase(Locale.US);
             if (lower.endsWith(".mp4")) return ".mp4";
@@ -6097,7 +4575,7 @@ public class MainActivity extends Activity {
         return ".mp4";
     }
 
-    private void decodeBase64ToFile(String base64, File out, long maxBytes) throws IOException {
+    void decodeBase64ToFile(String base64, File out, long maxBytes) throws IOException {
         java.io.BufferedOutputStream fos = null;
         try {
             fos = new java.io.BufferedOutputStream(new FileOutputStream(out), 64 * 1024);
@@ -6128,7 +4606,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void pruneVideoCache(File dir, long maxAgeMs, long maxTotalBytes) {
+    void pruneVideoCache(File dir, long maxAgeMs, long maxTotalBytes) {
         try {
             File[] files = dir.listFiles();
             if (files == null) return;
@@ -6156,7 +4634,7 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) { }
     }
 
-    private String formatBytes(long bytes) {
+    String formatBytes(long bytes) {
         if (bytes < 1024) return bytes + " B";
         double kb = bytes / 1024.0;
         if (kb < 1024) return String.format(Locale.US, "%.1f KB", kb);
@@ -6165,7 +4643,7 @@ public class MainActivity extends Activity {
         return String.format(Locale.US, "%.2f GB", mb / 1024.0);
     }
 
-    private String sanitizeFileName(String name, String fallbackExt) {
+    String sanitizeFileName(String name, String fallbackExt) {
         String safe = name == null ? "" : name.replaceAll("[\\\\/:*?\"<>|]", "_").trim();
         if (safe.isEmpty()) safe = "menu_" + System.currentTimeMillis() + fallbackExt;
         if (!safe.contains(".")) safe += fallbackExt;
@@ -6177,7 +4655,7 @@ public class MainActivity extends Activity {
         return safe;
     }
 
-    private String mimeFor(String name) {
+    String mimeFor(String name) {
         String s = name.toLowerCase(Locale.US);
         if (s.endsWith(".json")) return "application/json";
         if (s.endsWith(".txt")) return "text/plain";
@@ -6191,7 +4669,7 @@ public class MainActivity extends Activity {
         return "application/octet-stream";
     }
 
-    private String mediaUrl(String stored) {
+    String mediaUrl(String stored) {
         int port = server == null ? 18765 : server.getPort();
         return "http://127.0.0.1:" + port + "/media/" + Uri.encode(stored, "/");
     }
@@ -6259,7 +4737,7 @@ public class MainActivity extends Activity {
         speechRecognizer = null;
     }
 
-    private void notifyJs(String function, String... args) {
+    void notifyJs(String function, String... args) {
         if (web == null) return;
         StringBuilder js = new StringBuilder("window.")
                 .append(function)
@@ -6308,4 +4786,52 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {
         }
     }
+
+    /* v3.146 拆出的原生迁移管理器委托 */
+    private NativeMigrationManager migrationManager;
+    private NativeMigrationManager migration() {
+        if (migrationManager == null) migrationManager = new NativeMigrationManager(this);
+        return migrationManager;
+    }
+
+
+    /* v3.146 拆出的原生辅助类委托 */
+    private NativeDownloadManager downloadManager;
+    private NativeDownloadManager download() {
+        if (downloadManager == null) downloadManager = new NativeDownloadManager(this);
+        return downloadManager;
+    }
+
+
+    /* v3.146 拆出的原生辅助类委托 */
+    private NativeMusicManager musicManager;
+    private NativeMusicManager music() {
+        if (musicManager == null) musicManager = new NativeMusicManager(this);
+        return musicManager;
+    }
+
+
+    /* v3.146 拆出的原生辅助类委托 */
+    private NativeP2PManager p2pManager;
+    private NativeP2PManager p2p() {
+        if (p2pManager == null) p2pManager = new NativeP2PManager(this);
+        return p2pManager;
+    }
+
+
+    /* v3.146 拆出的原生辅助类委托 */
+    private NativeBackupBridge backupBridgeManager;
+    private NativeBackupBridge backupBridge() {
+        if (backupBridgeManager == null) backupBridgeManager = new NativeBackupBridge(this);
+        return backupBridgeManager;
+    }
+
+
+    /* v3.146 拆出的原生辅助类委托 */
+    private NativeAlarmManager alarmManager;
+    private NativeAlarmManager alarm() {
+        if (alarmManager == null) alarmManager = new NativeAlarmManager(this);
+        return alarmManager;
+    }
+
 }

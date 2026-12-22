@@ -23,6 +23,35 @@ public final class BaiduNetdiskClient {
     private static final String PCS = "https://d.pcs.baidu.com/rest/2.0/pcs/file";
     private static final String XPAN = "https://pan.baidu.com/rest/2.0/xpan/file";
 
+    /** v3.146 错误分类：认证/权限/不存在不重试，限流与 5xx/网络可重试。 */
+    private static String friendly(int code, int errno, String raw) {
+        String detail = raw == null || raw.isEmpty() ? "" : "：" + raw;
+        if (code == 401 || errno == -6) return "认证失败（access_token 无效或已过期，errno " + errno + "）" + detail + "，请重新获取并保存 token";
+        if (code == 403 || errno == -7 || errno == -9) return "无权限或目录不可访问（HTTP " + code + " / errno " + errno + "）" + detail;
+        if (code == 404 || errno == 31066 || errno == -9) return "远端文件或目录不存在（HTTP " + code + " / errno " + errno + "）";
+        if (code == 429 || errno == -62) return "请求过于频繁被限流（HTTP " + code + " / errno " + errno + "），可稍后重试";
+        if (code >= 500) return "百度网盘服务暂时不可用（HTTP " + code + " errno " + errno + "），可稍后重试";
+        return "HTTP " + code + (errno != 0 ? " errno " + errno : "") + detail;
+    }
+    private static String category(int code, int errno) {
+        if (code == 401 || errno == -6) return "auth";
+        if (code == 403 || errno == -7) return "forbidden";
+        if (code == 404 || errno == -9 || errno == 31066) return "not_found";
+        if (code == 429 || errno == -62) return "rate_limit";
+        if (code >= 500) return "server";
+        return "client";
+    }
+    private static boolean retryable(int code, int errno) {
+        return code == 429 || errno == -62 || code >= 500;
+    }
+    private static void failMeta(JSONObject r, int code, int errno, String raw) {
+        try {
+            r.put("errorCategory", category(code, errno));
+            r.put("retryable", retryable(code, errno));
+            r.put("message", friendly(code, errno, raw));
+        } catch (Throwable ignored) { /* ignore */ }
+    }
+
     private BaiduNetdiskClient() { }
 
     public static String upload(String token, String remotePath, String base64Data) {
@@ -71,12 +100,13 @@ public final class BaiduNetdiskClient {
                 result.put("size", parsed.optLong("size", data.length));
                 result.put("message", "上传成功");
             } else {
-                result.put("message", parsed != null ? parsed.optString("error_msg", "HTTP " + code) : "HTTP " + code);
-                if (parsed != null && parsed.has("error_code")) result.put("errorCode", parsed.optInt("error_code"));
+                int ec = parsed != null ? parsed.optInt("error_code", 0) : 0;
+                if (parsed != null && parsed.has("error_code")) result.put("errorCode", ec);
+                failMeta(result, code, ec, parsed != null ? parsed.optString("error_msg", "") : "");
             }
             return result.toString();
         } catch (Throwable e) {
-            try { result.put("ok", false); result.put("message", String.valueOf(e.getMessage())); } catch(Throwable ignored){ /* ignore */ }
+            try { result.put("ok", false); result.put("errorCategory", "network"); result.put("retryable", true); result.put("message", "网络异常：" + String.valueOf(e.getMessage())); } catch(Throwable ignored){ /* ignore */ }
             return result.toString();
         } finally {
             if (conn != null) conn.disconnect();
@@ -105,7 +135,8 @@ public final class BaiduNetdiskClient {
                 String body = readBody(conn, code);
                 String msg = "HTTP " + code;
                 try { JSONObject j = new JSONObject(body); msg = j.optString("error_msg", msg); } catch(Throwable ignored){ /* ignore */ }
-                result.put("ok", false); result.put("status", code); result.put("message", msg);
+                result.put("ok", false); result.put("status", code);
+                failMeta(result, code, 0, msg);
                 return result.toString();
             }
             byte[] bytes = readAll(conn.getInputStream());
@@ -117,7 +148,7 @@ public final class BaiduNetdiskClient {
             result.put("data", Base64.encodeToString(bytes, Base64.NO_WRAP));
             return result.toString();
         } catch (Throwable e) {
-            try { result.put("ok", false); result.put("message", String.valueOf(e.getMessage())); } catch(Throwable ignored){ /* ignore */ }
+            try { result.put("ok", false); result.put("errorCategory", "network"); result.put("retryable", true); result.put("message", "网络异常：" + String.valueOf(e.getMessage())); } catch(Throwable ignored){ /* ignore */ }
             return result.toString();
         } finally {
             if (conn != null) conn.disconnect();
@@ -145,7 +176,7 @@ public final class BaiduNetdiskClient {
             int errno = parsed.optInt("errno", 0);
             if (code < 200 || code >= 300 || errno != 0) {
                 result.put("ok", false); result.put("status", code); result.put("errno", errno);
-                result.put("message", parsed.optString("errmsg", "HTTP " + code));
+                failMeta(result, code, errno, parsed.optString("errmsg", ""));
                 return result.toString();
             }
             JSONArray list = parsed.optJSONArray("list");
@@ -167,7 +198,7 @@ public final class BaiduNetdiskClient {
             result.put("ok", true); result.put("status", code); result.put("items", items);
             return result.toString();
         } catch (Throwable e) {
-            try { result.put("ok", false); result.put("message", String.valueOf(e.getMessage())); } catch(Throwable ignored){ /* ignore */ }
+            try { result.put("ok", false); result.put("errorCategory", "network"); result.put("retryable", true); result.put("message", "网络异常：" + String.valueOf(e.getMessage())); } catch(Throwable ignored){ /* ignore */ }
             return result.toString();
         } finally {
             if (conn != null) conn.disconnect();
@@ -204,10 +235,10 @@ public final class BaiduNetdiskClient {
             int errno = parsed == null ? 0 : parsed.optInt("errno", 0);
             boolean ok = code >= 200 && code < 300 && (parsed == null || errno == 0 || errno == -9 || errno == 31066);
             result.put("ok", ok); result.put("status", code); result.put("errno", errno);
-            result.put("message", ok ? "已删除" : (parsed != null ? parsed.optString("errmsg", "HTTP " + code) : "HTTP " + code));
+            if (ok) { result.put("message", errno == -9 || errno == 31066 ? "文件不存在（已视为清理成功）" : "已删除"); } else { failMeta(result, code, errno, parsed != null ? parsed.optString("errmsg", "") : ""); }
             return result.toString();
         } catch (Throwable e) {
-            try { result.put("ok", false); result.put("message", String.valueOf(e.getMessage())); } catch(Throwable ignored){ /* ignore */ }
+            try { result.put("ok", false); result.put("errorCategory", "network"); result.put("retryable", true); result.put("message", "网络异常：" + String.valueOf(e.getMessage())); } catch(Throwable ignored){ /* ignore */ }
             return result.toString();
         } finally {
             if (conn != null) conn.disconnect();

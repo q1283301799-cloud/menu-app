@@ -51,6 +51,12 @@ if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#
 }
 
 /* ---------- 0. modules ---------- */
+/* v3.146: OCR 为按需懒加载，进入工具页并条件轮询等待卡片注入 */
+await ev(`(()=>{ const tb=document.querySelector('[data-view="tools"]'); if(tb) tb.click(); return true; })()`);
+for(let i = 0; i < 60; i++){
+  if(await ev(`!!(window.MenuOcr && document.querySelector('#ocrImportCard'))`)) break;
+  await sleep(150);
+}
 const boot = await ev(`({ inv: !!window.MenuInventory, ver: window.MenuInventory && window.MenuInventory._version, addT: typeof (window.MenuInventory||{}).addLeftoverToTonight, focus: !!window.MenuFocus, ocr: !!window.MenuOcr, card: !!document.querySelector('#ocrImportCard') })`);
 ok('v3.123 modules loaded (inventory 3.123 / MenuFocus / MenuOcr / ocr card)', boot.inv && boot.ver === '3.135' && boot.addT === 'function' && boot.focus && boot.ocr && boot.card, JSON.stringify(boot));
 

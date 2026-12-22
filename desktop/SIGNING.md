@@ -1,4 +1,4 @@
-# Windows 桌面版签名、校验与更新说明（v3.145）
+# Windows 桌面版签名、校验与更新说明（v3.146）
 
 ## 当前发布状态
 
@@ -10,7 +10,7 @@
 每个 Release 同时发布 `SHA256SUMS.txt`，Release 正文也会列出每个安装包的用途与 SHA-256。Windows PowerShell 校验命令：
 
 ```powershell
-Get-FileHash .\MenuApp-3.145.0-portable-x64.exe -Algorithm SHA256
+Get-FileHash .\MenuApp-3.146.0-portable-x64.exe -Algorithm SHA256
 # 将输出的 Hash 与 Release 正文 / SHA256SUMS.txt 中对应值逐字比对（不区分大小写）
 ```
 
@@ -24,7 +24,7 @@ Get-FileHash .\MenuApp-3.145.0-portable-x64.exe -Algorithm SHA256
 3. 构建后检查：
 
 ```powershell
-Get-AuthenticodeSignature .\dist-desktop\MenuApp-3.145.0-portable-x64.exe | Format-List Status,SignerCertificate
+Get-AuthenticodeSignature .\dist-desktop\MenuApp-3.146.0-portable-x64.exe | Format-List Status,SignerCertificate
 ```
 
 `Status` 应为 `Valid`，并在 Release 正文写明签名主体与证书指纹（SHA-1 或 SHA-256）。
@@ -43,3 +43,11 @@ cd desktop; npm run dist
 ```
 
 自签名不会让 SmartScreen 变绿；用户仍需按 Release 公布的 SHA-256 指纹核对 EXE 后再运行。正式公开分发建议尽快换成受信任证书。
+## v3.146 发布自动化与签名检测
+
+- 推荐使用 `powershell
+pwsh -NoProfile -File scripts/publish_release.ps1 -Version 3.146
+` 一条命令完成：源码/安全/i18n 门禁 → Android 与桌面构建 → 资产 staging → source zip 重生成 → SHA256SUMS → 生成 Release 正文（含每个资产 SHA-256、SHA256SUMS 自身哈希、签名状态、真机未测声明）→ API 推送/tag/Release 上传。
+- 若仅需本地 staging 与生成正文：`pwsh -NoProfile -File scripts/publish_release.ps1 -Version 3.146 -SkipBuild -SkipPublish`。
+- 脚本用 `Get-AuthenticodeSignature` 读取实际 EXE 签名：仅当 `Status = Valid` 才写“已签名（Valid）”；未设置 `CSC_LINK` / `CSC_KEY_PASSWORD` 时写入“未签名 + SmartScreen 提示 + SHA-256 指纹校验方式”，不会伪造受信任签名。
+- 设置 `CSC_LINK`（PFX 路径）与 `CSC_KEY_PASSWORD` 后重新运行发布脚本即可产出受信任签名 EXE；证书主体与指纹会自动写入 Release 正文。自签名证书状态通常为 `UnknownError` / 不受信任，仍需明确标注“自签名，仅内测”。

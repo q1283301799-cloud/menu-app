@@ -16,8 +16,36 @@ import java.nio.charset.StandardCharsets;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** v3.143 从 MainActivity 拆出的 WebDAV 原生网络客户端；v3.145 增加远端备份列表与删除（轮转清理）。 */
+/** v3.143 从 MainActivity 拆出的 WebDAV 原生网络客户端；v3.145 增加远端备份列表与删除（轮转清理）；v3.146 错误分类/retryable。 */
 public final class WebDavClient {
+    private static String category(int code) {
+        if (code == 401) return "auth";
+        if (code == 403) return "forbidden";
+        if (code == 404) return "not_found";
+        if (code == 409) return "conflict";
+        if (code == 429) return "rate_limit";
+        if (code >= 500) return "server";
+        if (code >= 400) return "client";
+        return "ok";
+    }
+    private static boolean retryable(int code) {
+        return code == 408 || code == 429 || code >= 500;
+    }
+    private static String friendlyHttp(int code) {
+        if (code == 401) return "认证失败（HTTP 401）：用户名或密码错误，已停止重试";
+        if (code == 403) return "无权限（HTTP 403）：服务器拒绝访问，已停止重试";
+        if (code == 404) return "地址或文件不存在（HTTP 404）：请检查 WebDAV 目录地址，已停止重试";
+        if (code == 409) return "目录不存在或冲突（HTTP 409）：请检查远端目录是否已创建";
+        if (code == 429) return "请求过于频繁（HTTP 429）：可稍后重试";
+        if (code >= 500) return "服务器错误（HTTP " + code + "）：可稍后重试";
+        return "HTTP " + code;
+    }
+    private static void putFailureMeta(JSONObject r, int code) {
+        try {
+            r.put("errorCategory", category(code));
+            r.put("retryable", retryable(code));
+        } catch (Throwable ignored) { /* ignore */ }
+    }
     private static final int MAX_BYTES = 100 * 1024 * 1024;
     private static final int MAX_LIST_BYTES = 2 * 1024 * 1024;
     private static final Pattern RESPONSE_RE = Pattern.compile("(?is)<(?:d|D):response[^>]*>(.*?)</(?:d|D):response>");
@@ -54,10 +82,11 @@ public final class WebDavClient {
             drain(conn, code);
             result.put("ok", code >= 200 && code < 300);
             result.put("status", code);
-            result.put("message", code >= 200 && code < 300 ? "上传成功" : "HTTP " + code);
+            result.put("message", code >= 200 && code < 300 ? "上传成功" : friendlyHttp(code));
+            if (code < 200 || code >= 300) putFailureMeta(result, code);
             return result.toString();
         } catch (Throwable e) {
-            try { result.put("ok", false); result.put("message", String.valueOf(e.getMessage())); } catch(Throwable ignored){ /* ignore */ }
+            try { result.put("ok", false); result.put("errorCategory", "network"); result.put("retryable", true); result.put("message", "网络异常：" + String.valueOf(e.getMessage())); } catch(Throwable ignored){ /* ignore */ }
             return result.toString();
         } finally {
             if (conn != null) conn.disconnect();
@@ -79,7 +108,7 @@ public final class WebDavClient {
             int code = conn.getResponseCode();
             if (code < 200 || code >= 300) {
                 drain(conn, code);
-                result.put("ok", false); result.put("status", code); result.put("message", "HTTP " + code);
+                result.put("ok", false); result.put("status", code); result.put("message", friendlyHttp(code)); putFailureMeta(result, code);
                 return result.toString();
             }
             InputStream is = conn.getInputStream();
@@ -97,7 +126,7 @@ public final class WebDavClient {
             result.put("data", Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP));
             return result.toString();
         } catch (Throwable e) {
-            try { result.put("ok", false); result.put("message", String.valueOf(e.getMessage())); } catch(Throwable ignored){ /* ignore */ }
+            try { result.put("ok", false); result.put("errorCategory", "network"); result.put("retryable", true); result.put("message", "网络异常：" + String.valueOf(e.getMessage())); } catch(Throwable ignored){ /* ignore */ }
             return result.toString();
         } finally {
             if (conn != null) conn.disconnect();
@@ -129,7 +158,7 @@ public final class WebDavClient {
             int code = conn.getResponseCode();
             if (code != 207 && code != 200) {
                 drain(conn, code);
-                result.put("ok", false); result.put("status", code); result.put("message", "HTTP " + code);
+                result.put("ok", false); result.put("status", code); result.put("message", friendlyHttp(code)); putFailureMeta(result, code);
                 return result.toString();
             }
             String xml = readLimited(conn.getInputStream(), MAX_LIST_BYTES);
@@ -158,7 +187,7 @@ public final class WebDavClient {
             result.put("ok", true); result.put("status", code); result.put("items", items);
             return result.toString();
         } catch (Throwable e) {
-            try { result.put("ok", false); result.put("message", String.valueOf(e.getMessage())); } catch(Throwable ignored){ /* ignore */ }
+            try { result.put("ok", false); result.put("errorCategory", "network"); result.put("retryable", true); result.put("message", "网络异常：" + String.valueOf(e.getMessage())); } catch(Throwable ignored){ /* ignore */ }
             return result.toString();
         } finally {
             if (conn != null) conn.disconnect();
@@ -184,10 +213,10 @@ public final class WebDavClient {
             result.put("ok", (code >= 200 && code < 300) || missing);
             result.put("status", code);
             result.put("missing", missing);
-            result.put("message", missing ? "文件不存在" : (code >= 200 && code < 300 ? "已删除" : "HTTP " + code));
+            if (!(code >= 200 && code < 300) && !missing) { result.put("message", friendlyHttp(code)); putFailureMeta(result, code); } else { result.put("message", missing ? "文件不存在（已视为清理成功）" : "已删除"); }
             return result.toString();
         } catch (Throwable e) {
-            try { result.put("ok", false); result.put("message", String.valueOf(e.getMessage())); } catch(Throwable ignored){ /* ignore */ }
+            try { result.put("ok", false); result.put("errorCategory", "network"); result.put("retryable", true); result.put("message", "网络异常：" + String.valueOf(e.getMessage())); } catch(Throwable ignored){ /* ignore */ }
             return result.toString();
         } finally {
             if (conn != null) conn.disconnect();

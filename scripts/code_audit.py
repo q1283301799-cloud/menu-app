@@ -26,7 +26,13 @@ JS_DIR = os.path.join(ASSETS, 'js')
 # 超过预算时 --check 失败；如确需调整，必须在 PR/变更记录中说明拆分计划。
 LINE_BUDGETS = {
     'android/app/assets/index.html': 15900,
-    'android/app/src/com/dsh/menu/MainActivity.java': 6320,
+    'android/app/src/com/dsh/menu/MainActivity.java': 4900,
+    'android/app/src/com/dsh/menu/NativeMigrationManager.java': 1500,
+    'android/app/src/com/dsh/menu/NativeDownloadManager.java': 1500,
+    'android/app/src/com/dsh/menu/NativeMusicManager.java': 1500,
+    'android/app/src/com/dsh/menu/NativeP2PManager.java': 1500,
+    'android/app/src/com/dsh/menu/NativeBackupBridge.java': 1500,
+    'android/app/src/com/dsh/menu/NativeAlarmManager.java': 1500,
     'android/app/assets/js/menu-modules.js': 1100,
     'android/app/assets/js/platform-bridge.js': 80,
     'android/app/assets/js/media-service.js': 160,

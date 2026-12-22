@@ -62,6 +62,12 @@ await ev(`(()=>{
   if(typeof window.__openMovedTool==='function') window.__openMovedTool('ocrImportCard');
   return true;
 })()`);
+/* v3.146: OCR 改为按需懒加载，用条件轮询等待模块与卡片就绪（不再依赖固定 sleep） */
+for(let i = 0; i < 60; i++){
+  const ready = await ev(`!!(window.MenuOcr && document.querySelector('#ocrImportCard') && document.querySelector('#ocrPickBtn'))`);
+  if(ready) break;
+  await sleep(150);
+}
 
 /* ---------- 0. boot ---------- */
 const boot = await ev(`({ ocr: !!window.MenuOcr, ver: window.MenuOcr && window.MenuOcr.version, card: !!document.querySelector('#ocrImportCard'), pick: !!document.querySelector('#ocrPickBtn'), pasteBtn: !!document.querySelector('#ocrPasteFallbackBtn'), tag: (document.querySelector('#ocrEngineTag')||{}).textContent || '', engine: MenuOcr.detectEngine() })`);

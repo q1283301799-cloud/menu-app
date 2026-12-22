@@ -1,5 +1,13 @@
 # 更新记录
 
+## v3.146 — 2026-12-22
+
+- **备份可靠性**：恢复完整备份 / WebDAV / 百度网盘前先生成“恢复预览与差异摘要”（菜品、日记、成果墙、书库、音乐、本地媒体、备忘的备份数量/当前数量/增减），确认后才执行；远端快照保留数量可在设置页选择 3/5/10 份，WebDAV/百度列表显示时间、大小与校验状态（恢复通过后标为“已验证”）；新增本地目录或 WebDAV 定时自动备份（15/30/60/240 分钟），WebDAV 密码不落盘，缺少本次会话密码或写入失败会在设置页以 `role="alert"` 红色状态和 toast 明确提示，不静默跳过。
+- **代码架构**：MainActivity 第二批拆分 `NativeMigrationManager`（数据迁移 ZIP，约 1090 行）、`NativeDownloadManager`（分段/单线程下载与取消，约 360 行）、`NativeMusicManager`（音乐导入扫描，约 220 行）、`NativeP2PManager`（磁力/种子入口，约 190 行）、`NativeBackupBridge`（备份/恢复/照片任务/原生任务桥，约 380 行）、`NativeAlarmManager`（铃声导入/播放，约 300 行）；主类从约 6311 行降至约 4837 行，门禁从 6320 收紧至 4900，新辅助类预算 1500 行并接入 `code_audit.py`。`app-core.js` 备份纯逻辑拆出 `js/backup-tools.js`；烧土豆与 OCR 脚本从 index 静态标签移除，OCR 进入工具页或打开 OCR 卡片时按需加载，烧土豆首次打开时加载。
+- **测试与工程质量**：WebDAV 原生/JS 客户端对 401/403/404/409/429/5xx/网络异常做错误分类与是否可重试提示，清理时 404 视为已不存在；百度网盘原生/JS 客户端增加 errno/HTTP 分类、`errorCategory`/`retryable` 字段与可重试临时错误最多 3 次退避重试（认证/权限/不存在不重试）；新增 `scripts/security_scan.py`（Electron/libtorrent4j/Android SDK/WebView 配置基线）与 `docs/SECURITY-SCAN.md`；新增 `scripts/i18n_audit.py` 扫描 index.html 与 app-core.js 未命中 EN 基础字典的中文条目并生成 `docs/I18N-TODO.md`（保留“部分翻译 Beta”标注）；OCR 测试改为条件轮询等待懒加载，不依赖固定 sleep。
+- **发布工程**：新增 `scripts/publish_release.ps1`，把源码门禁/安全扫描/i18n 检查、可选 Android/桌面构建、资产 staging、源码包重生成、SHA256SUMS、Release 正文（资产用途/哈希/SHA256SUMS 自身哈希/签名状态/真机未测声明）、API 推送、tag 与 `gh release create/edit/upload` 串成一条发布流程；通过 `Get-AuthenticodeSignature` 检测 EXE 实际签名状态，未配置 `CSC_LINK` 时明确输出“未签名 + SHA-256 指纹校验”，不伪造受信任签名；`desktop/SIGNING.md` 更新到 v3.146 并说明发布脚本签名流程。
+- **版本与验收**：Android versionName 3.146 / versionCode 163，桌面 3.146.0；新增 `tests/sim-device/audit-3146.mjs` 回归并注册到无头/模拟器测试清单；本版本无真实 Android 手机实测，大字体/深色对比/TalkBack、升级覆盖、百度网盘真实 OAuth 与恢复事务仍需按 `docs/REAL-DEVICE-CHECKLIST.md` 真机确认。
+
 ## v3.145 — 2026-12-21
 
 - **安全与隐私**：百度网盘 access_token 改为 PBKDF2(250000)+AES-GCM 设备密文存储（旧明文自动迁移并删除），设置页可“清除已保存 token”；WebDAV 密码仍不落盘、不进日志，`http://` 非本机地址显示红色“凭据将以明文在局域网传输”警示并在保存/连接前二次确认；P2P/磁力下载每次都弹确认框，说明 Tracker/DHT/Peer 可见 IP、上传流量约 32 KB/s 上限、下载完成停止任务且不做长期做种；`docs/PRIVACY.md` 新增联网行为逐项用途表（百度网盘/WebDAV/局域网/定位高度仪/P2P/更新检查/OCR），README 与 Release 补充未签名 EXE 的 SmartScreen 说明和 SHA-256 指纹校验方法；`desktop/SIGNING.md` 增加自签名内测方案与正式证书流程。

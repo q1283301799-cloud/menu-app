@@ -29,12 +29,12 @@ ok('v3.135 index.html loads platform-bridge in head and media -> diary -> wall -
   (() => {
     const headEnd = indexSrc.indexOf('</head>');
     const head = indexSrc.slice(0, headEnd);
-    const pPos = indexSrc.indexOf('/js/platform-bridge.js?v=3.145');
-    const mPos = indexSrc.indexOf('/js/media-service.js?v=3.145');
-    const dPos = indexSrc.indexOf('/js/diary-module.js?v=3.145');
-    const wPos = indexSrc.indexOf('/js/wall-module.js?v=3.145');
-    const mmPos = indexSrc.indexOf('/js/menu-modules.js?v=3.145');
-    return head.includes('/js/platform-bridge.js?v=3.145') && pPos >= 0 && pPos < mPos && mPos < dPos && dPos < wPos && wPos < mmPos;
+    const pPos = indexSrc.indexOf('/js/platform-bridge.js?v=3.146');
+    const mPos = indexSrc.indexOf('/js/media-service.js?v=3.146');
+    const dPos = indexSrc.indexOf('/js/diary-module.js?v=3.146');
+    const wPos = indexSrc.indexOf('/js/wall-module.js?v=3.146');
+    const mmPos = indexSrc.indexOf('/js/menu-modules.js?v=3.146');
+    return head.includes('/js/platform-bridge.js?v=3.146') && pPos >= 0 && pPos < mPos && mPos < dPos && dPos < wPos && wPos < mmPos;
   })());
 ok('v3.135 menu-modules.js no longer owns diary/wall functions or picker dispatcher',
   !/function renderDiaryPage\b|function openDiaryEditor\b|function createDiaryDraft\b|function renderAchievementWall\b|function collectAchievementItems\b|function beginNativeImagePick\b|window\.onNativeImagePickDone\s*=/.test(modulesSrc) &&
@@ -60,7 +60,7 @@ ok('v3.135 index.html inline media/file bridge calls migrated to PlatformBridge'
       inlineSrc.includes('window.onNativeImagePicked = function');
   })());
 ok('v3.135 PlatformBridge adds media capability helpers',
-  ['canDeleteImage', 'canPickFolder'].every(k => bridgeSrc.includes(k + ': ' + k)) && bridgeSrc.includes("const VERSION = '3.145'"));
+  ['canDeleteImage', 'canPickFolder'].every(k => bridgeSrc.includes(k + ': ' + k)) && bridgeSrc.includes("const VERSION = '3.146'"));
 ok('v3.135 MediaService owns native picker dispatcher API',
   ['nativeImagePickAvailable', 'hasNativeImagePickJob', 'beginNativeImagePick'].every(k => mediaSrc.includes(k + ': ' + k)) &&
   mediaSrc.includes('window.onNativeImagePickDone = function') && mediaSrc.includes('window.__nativeImagePickSink = function'));

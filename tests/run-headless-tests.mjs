@@ -127,7 +127,8 @@ const scripts = [
   ['potato-corpse-3140.mjs', 'v3.143 烧土豆夜间赶尸系统（任务/道具/小游戏/奖励/NPC/存档）'],
   ['audit-3142.mjs', 'v3.143 深度审计 P0（日记照片/备份轮转/媒体 SHA/同步/WebDAV）'],
   ['audit-3143.mjs', 'v3.143 遗留项（原生媒体恢复事务/IndexedDB 分层/任务ID/百度网盘/HTTP UI/save domain）'],
-  ['audit-3145.mjs', 'v3.145 安全与可靠性（百度 token 加密/远端轮转/WebDAV 警示/P2P 确认/IDB 回退/旧 KDF 兼容/静态门禁）']
+  ['audit-3145.mjs', 'v3.145 安全与可靠性（百度 token 加密/远端轮转/WebDAV 警示/P2P 确认/IDB 回退/旧 KDF 兼容/静态门禁）'],
+  ['audit-3146.mjs', 'v3.146 备份预览/远端保留 3-5-10/定时自动备份/OCR 懒加载/MainActivity 第二批拆分/错误分类与静态门禁']
 ].filter(([script]) => !onlySuites.length || onlySuites.includes(script));
 let failed = null;
 try {
