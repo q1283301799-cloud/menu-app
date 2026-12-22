@@ -30,7 +30,7 @@ function loadMenuLazyModule(key){
   if(window.__menuLazyModules[key]) return window.__menuLazyModules[key];
   window.__menuLazyModules[key] = new Promise((resolve, reject)=>{
     const sc = document.createElement('script');
-    sc.src = LAZY_MODULE_PATHS[key] + '?lazy=1&v=' + encodeURIComponent(window.APP_VERSION || '3.146');
+    sc.src = LAZY_MODULE_PATHS[key] + '?lazy=1&v=' + encodeURIComponent(window.APP_VERSION || '3.147');
     sc.async = true;
     sc.dataset.lazyModule = key;
     sc.onload = ()=>{ log.info('懒加载模块完成: ' + key); resolve(key === 'ocr' ? window.MenuOcr : true); };
@@ -1107,6 +1107,7 @@ const DEF = {
   expenses:[],
   banquets:[],
   drinks:[],
+  drinkLog:[],
   shop:{ budget:0, prices:{} }
 };
 
@@ -1321,6 +1322,7 @@ function migrateAndValidate(raw){
     expenses: [],
     banquets: [],
     drinks: [],
+    drinkLog: [],
     shop: { budget:0, prices:{} }
   };
 
@@ -1682,10 +1684,12 @@ function migrateAndValidate(raw){
           protein: drinkDec(p.protein, 100),
           fat: drinkDec(p.fat, 100),
           carbs: drinkDec(p.carbs, 100),
+          sugar: drinkDec(p.sugar, 100),
           sodiumMg: Number.isFinite(Number(p.sodiumMg)) ? Math.round(Math.min(200000, Math.max(0, Number(p.sodiumMg)))) : 0
         },
         recipe: sanitizeString(d.recipe || '', 2000),
         note: sanitizeString(d.note || '', 500),
+        imageUrl: /^https?:\/\/[^\s]+$/i.test(String(d.imageUrl || '')) ? String(d.imageUrl).slice(0, 500) : '',
         createdAt: Number.isFinite(Number(d.createdAt)) ? Number(d.createdAt) : 0,
         updatedAt: Number.isFinite(Number(d.updatedAt)) ? Number(d.updatedAt) : 0,
         syncAt: Number.isFinite(Number(d.syncAt)) ? Number(d.syncAt) : 0,
@@ -1693,6 +1697,31 @@ function migrateAndValidate(raw){
       });
     });
     out.drinks = out.drinks.slice(0, 2000);
+  }
+  /* v3.147 饮品摄入记录（「喝一杯」）：{id, drinkId, name, ml, kcal, sugar, at}，随备份与同步保存 */
+  if(Array.isArray(data.drinkLog)){
+    const seenLog = new Set();
+    data.drinkLog.forEach(e=>{
+      if(!e || typeof e !== 'object') return;
+      let lid = sanitizeString(e.id || '', 60).replace(/[^a-zA-Z0-9_-]/g,'');
+      if(!lid || seenLog.has(lid)) lid = 'dl_' + uid();
+      if(seenLog.has(lid)) return;
+      seenLog.add(lid);
+      const at = Number(e.at);
+      if(!Number.isFinite(at) || at <= 0) return;
+      const name = sanitizeString(e.name || '', 60).trim();
+      if(!name) return;
+      out.drinkLog.push({
+        id: lid,
+        drinkId: sanitizeString(e.drinkId || '', 60).slice(0, 60),
+        name,
+        ml: Number.isFinite(Number(e.ml)) ? Math.round(Math.min(5000, Math.max(1, Number(e.ml)))) : 250,
+        kcal: Number.isFinite(Number(e.kcal)) ? Math.round(Math.min(9000, Math.max(0, Number(e.kcal)))) : 0,
+        sugar: Number.isFinite(Number(e.sugar)) ? Math.round(Math.min(500, Math.max(0, Number(e.sugar))) * 10) / 10 : 0,
+        at: Math.round(at)
+      });
+    });
+    out.drinkLog = out.drinkLog.slice(-3000);
   }
   out.body = validateBody(data.body);
   out.dietEvents = Array.isArray(data.dietEvents) ? data.dietEvents.slice(-2000) : [];
@@ -6602,6 +6631,7 @@ function buildBackupData(){
     expenses: clone(state.expenses || []),
     banquets: clone(state.banquets || []),
     drinks: clone(state.drinks || []),
+    drinkLog: clone(state.drinkLog || []),
     diet: clone(state.diet || { allergens:[], avoid:[] })
   };
   if(backupCfg.includeMenu) data.plans = clone(state.plans);
@@ -6698,6 +6728,7 @@ async function buildFullBackupData(opts){
   data.expenses = clone(state.expenses || []);
   data.banquets = clone(state.banquets || []);
   data.drinks = clone(state.drinks || []);
+  data.drinkLog = clone(state.drinkLog || []);
   data.booksContent = [];
   for(const b of (state.books||[])){
     if(!b || b.kind === 'pdf-images') continue;
@@ -7335,6 +7366,7 @@ async function applyFullBackup(data, opts){
     if(Array.isArray(data.expenses)) state.expenses = data.expenses;
     if(Array.isArray(data.banquets)) state.banquets = data.banquets;
     if(Array.isArray(data.drinks)) state.drinks = data.drinks.filter(x=>x && typeof x === 'object' && x.id && x.name).slice(0, 2000);
+    if(Array.isArray(data.drinkLog)) state.drinkLog = data.drinkLog.filter(x=>x && typeof x === 'object' && x.id && x.name && Number.isFinite(Number(x.at))).slice(-3000);
     if(Array.isArray(data.nutritionLibrary)){
       const num = v=>{ const n = Number(v); return Number.isFinite(n) ? Math.max(0, n) : 0; };
       state.nutritionLibrary = data.nutritionLibrary
@@ -12254,7 +12286,125 @@ const EN = {
   '准备下载…':'Preparing…',
   '下载中…':'Downloading…',
   '取消中…':'Cancelling…',
-  '未分类':'Uncategorized'
+  '未分类':'Uncategorized',
+  /* v3.147 饮品库 / 搭配饮品 / 饮品摄入 EN 基础字典 */
+  '每100ml：{kcal} kcal · 蛋白 {protein} g · 脂肪 {fat} g · 碳水 {carbs} g · 糖 {sugar} g · 钠 {sodium} mg':'Per 100 ml: {kcal} kcal · protein {protein} g · fat {fat} g · carbs {carbs} g · sugar {sugar} g · sodium {sodium} mg',
+  '饮品摄入（来自饮品库「喝一杯」记录）：今日 {c} 杯 · {k} kcal · 糖 {s} g ｜ 近 7 天 {w} 杯 · {wk} kcal · 糖 {ws} g':'Drink intake (logged via "Log a drink"): today {c} drinks · {k} kcal · sugar {s} g | last 7 days {w} drinks · {wk} kcal · sugar {ws} g',
+  '每100ml：{kcal} kcal · 蛋白 {protein} g · 脂肪 {fat} g · 碳水 {carbs} g · 钠 {sodium} mg':'Per 100 ml: {kcal} kcal · protein {protein} g · fat {fat} g · carbs {carbs} g · sodium {sodium} mg',
+  '未从图片中识别出条形码：请让条形码清晰、完整、竖直并尽量占满画面中部后重拍；已连续 {n} 次未识别，建议改用手动输入条码或手动添加。':'No barcode found in the image. Keep the barcode clear, complete and upright, filling the middle of the frame, then retake. Failed {n} time(s) in a row — enter the barcode manually or add the drink by hand.',
+  '饮品摄入：还没有「喝一杯」记录。在「菜品 → 饮品库」或三餐页「搭配饮品」点「喝一杯」后会在这里汇总今日与近 7 天的热量和糖分。':'Drink intake: no drinks logged yet. Tap "Log a drink" in Dishes → Drink library or on the Dishes plan card to see today and last-7-days energy and sugar here.',
+  '已从 Open Food Facts 按条形码 {code} 查询到「{name}」，已预填，请核对规格与营养后保存。':'Found "{name}" on Open Food Facts for barcode {code}; prefilled. Check volume and nutrition, then save.',
+  'Open Food Facts 未收录条码 {code}：已预填条形码，请手动补全名称与营养信息后保存。':'Open Food Facts has no entry for barcode {code}; barcode prefilled. Complete name and nutrition manually, then save.',
+  '已从 Open Food Facts 填充：{info}。请核对包装规格与每 100ml 营养后保存。':'Prefilled from Open Food Facts: {info}. Check volume and nutrition per 100 ml, then save.',
+  '已记入饮品摄入：{name} {ml} ml（约 {kcal} kcal · 糖 {sugar} g）':'Drink intake logged: {name} {ml} ml (≈ {kcal} kcal · sugar {sugar} g)',
+  'Open Food Facts 未收录条码 {code}：请手动补全名称与营养信息后保存。':'Open Food Facts has no entry for barcode {code}: complete name and nutrition manually, then save.',
+  '识别到 {fmt} 码「{code}」：不是 8-14 位商品条码，请改用手动添加。':'Detected a {fmt} code "{code}", which is not an 8-14 digit retail barcode. Please add the drink manually.',
+  '饮品库还是空的：输入条形码后点「条码添加」或「拍照识别」，也可以点「＋ 手动添加」。':'Your drink library is empty. Enter a barcode and tap "Barcode add" or "Scan photo", or tap "+ Add manually".',
+  '推荐：{name}（{type}）· {desc} · 适合{period}':'Suggested: {name} ({type}) · {desc} · good for {period}',
+  '图片识别失败：{err}。请手动输入条码后点「条码添加」，或直接手动添加。':'Image recognition failed: {err}. Enter the barcode manually and tap "Barcode add", or add the drink by hand.',
+  '如 柠檬 1 个榨汁 + 气泡水 300ml + 蜂蜜 10g，加冰摇匀':'e.g. juice of 1 lemon + 300 ml sparkling water + 10 g honey, stir with ice',
+  '已从 Open Food Facts 搜索「{q}」填入：请核对后保存。':'Filled from the Open Food Facts search for "{q}": check the details, then save.',
+  '已识别条形码：{code}（{engine}），正在查询商品信息…':'Barcode found: {code} ({engine}); looking up the product…',
+  '条码查询失败（{err}）：已预填条形码，可直接手动填写后保存。':'Barcode lookup failed ({err}); the barcode is prefilled — fill in the rest manually and save.',
+  '条形码 {code} 已在饮品库中：{name}，已打开编辑。':'Barcode {code} is already in your library: {name} — opened for editing.',
+  '封面图片 URL 需以 http(s):// 开头（可留空）':'Cover image URL must start with http(s):// (or leave it empty)',
+  '共 {n} 条，仅显示最近 {m} 条，请用搜索缩小范围。':'{n} items in total, showing the latest {m}. Use search to narrow down.',
+  '带 * 为必填；条形码、规格与营养信息可按包装填写或留空。':'Fields marked * are required; barcode, volume and nutrition are optional.',
+  '配方 / 做法（自制饮料填写配料、比例、步骤；成品可留空）':'Recipe / method (ingredients, ratios, steps for homemade drinks; optional for packaged)',
+  '未找到「{q}」相关的成品饮料，可换个关键词或手动添加。':'No packaged drinks found for "{q}". Try another keyword or add manually.',
+  '已找到 {n} 款成品饮料，点「填入」打开预填编辑器。':'Found {n} packaged drinks. Tap "Use" to open the prefilled editor.',
+  '确定从饮品库删除「{name}」？删除后会立即保存。':'Delete "{name}" from the drink library? It is saved immediately.',
+  '营养为每 100g 数据（包装未提供每 100ml）':'nutrition is per 100 g (package has no per-100 ml values)',
+  '共 {n} 款 · 成品 {p} · 自制 {h}':'{n} drinks · {p} packaged · {h} homemade',
+  '每 100ml 营养（可选，按包装营养成分表填写）':'Nutrition per 100 ml (optional, from the package label)',
+  '条码查询失败（{err}）：可手动填写后保存。':'Barcode lookup failed ({err}); fill in manually and save.',
+  '正在搜索 Open Food Facts…':'Searching Open Food Facts…',
+  '已导出饮品库：{n} 款（{file}）':'Exported drink library: {n} drinks ({file})',
+  '暂无饮品，先添加饮品后会按时段推荐搭配。':'No drinks yet. Add some drinks and a pairing will be suggested by time of day.',
+  '该条形码已在饮品库中，可直接修改后保存。':'This barcode is already in your library; edit and save directly.',
+  '如 常买 / 咖啡因含量 / 购买渠道':'e.g. usual buy / caffeine / where to buy',
+  '条形码需为 8-14 位数字（可留空）':'Barcode must be 8-14 digits (or empty)',
+  '来源：Open Food Facts':'Source: Open Food Facts',
+  '正在查询条形码 {code} …':'Looking up barcode {code} …',
+  '如 6901234567892':'e.g. 6901234567892',
+  '如 无糖乌龙茶 / 柠檬气泡水':'e.g. unsweetened oolong tea / lemon sparkling water',
+  '把 {name} 加入购物清单':'Add {name} to shopping list',
+  '图片识别失败，请手动输入条码':'Recognition failed — enter the barcode manually',
+  '已加入购物清单：{name}':'Added to shopping list: {name}',
+  '已添加到饮品库：{name}':'Added to drink library: {name}',
+  '条形码（8-14 位，可选）':'Barcode (8-14 digits, optional)',
+  '未识别到条形码，请手动输入':'No barcode recognized — enter it manually',
+  '请输入 8-14 位条形码':'Enter an 8-14 digit barcode',
+  '封面图片 URL（可选）':'Cover image URL (optional)',
+  '已删除饮品：{name}':'Drink deleted: {name}',
+  '已更新饮品：{name}':'Drink updated: {name}',
+  '整瓶约 {n} kcal':'≈ {n} kcal per bottle',
+  '记录喝一杯 {name}':'Log a drink of {name}',
+  '如 330 / 500':'e.g. 330 / 500',
+  '糖 {sugar} g':'sugar {sugar} g',
+  '请输入要搜索的饮品名称':'Enter a drink name to search',
+  '导出失败：{err}':'Export failed: {err}',
+  '搜索失败：{err}':'Search failed: {err}',
+  '正在识别条形码图片…':'Reading the barcode image…',
+  '删除 {name}':'Delete {name}',
+  '填入 {name}':'Use {name}',
+  '条码 {code}':'Barcode {code}',
+  '条码查询服务未加载':'Barcode lookup service is not loaded',
+  '编辑 {name}':'Edit {name}',
+  '规格 ml（可选）':'Volume ml (optional)',
+  '饮品不存在或已删除':'Drink not found or already deleted',
+  '搜索服务未加载':'Search service is not loaded',
+  '没有匹配的饮品':'No matching drinks',
+  '热量 kcal':'Energy kcal',
+  '请输入饮品名称':'Enter a drink name',
+  '加入购物清单':'Add to shopping list',
+  '品牌（可选）':'Brand (optional)',
+  '图片无法解码':'Image could not be decoded',
+  '备注（可选）':'Note (optional)',
+  '备注：{n}':'Note: {n}',
+  '如 农夫山泉':'e.g. Nongfu Spring',
+  '读取图片失败':'Could not read the image',
+  '配方：{r}':'Recipe: {r}',
+  '饮品名称 *':'Drink name *',
+  '搜成品饮料':'Search drinks',
+  '查条码填充':'Fill from barcode',
+  '自定义饮品':'Custom drink',
+  '蛋白质 g':'Protein g',
+  '保存饮品':'Save drink',
+  '删除饮品':'Delete drink',
+  '成品饮料':'Packaged drink',
+  '搜索中…':'Searching…',
+  '未知错误':'unknown error',
+  '条码添加':'Barcode add',
+  '查询中…':'Looking up…',
+  '添加饮品':'Add drink',
+  '碳水 g':'Carbs g',
+  '编辑饮品':'Edit drink',
+  '网络错误':'network error',
+  '脂肪 g':'Fat g',
+  '自制饮料':'Homemade drink',
+  '钠 mg':'Sodium mg',
+  '0 款':'0 drinks',
+  '1 瓶':'1 bottle',
+  '下午茶':'afternoon tea',
+  '喝一杯':'Log a drink',
+  '糖 g':'Sugar g',
+  '可乐':'cola',
+  '咖啡':'coffee',
+  '啤酒':'beer',
+  '填入':'Use',
+  '夜宵':'late night',
+  '果汁':'juice',
+  '果酒':'fruit wine',
+  '柠檬':'lemon',
+  '气泡':'sparkling water',
+  '燕麦':'oat',
+  '米浆':'rice milk',
+  '类型':'Type',
+  '苏打':'soda',
+  '豆浆':'soy milk',
+  '酸奶':'yogurt',
+  '酸梅':'plum drink'
 };
 
 Object.assign(EN, {
@@ -12394,7 +12544,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.146';
+const APP_VERSION_FALLBACK = '3.147';
 
 function getAppVersionKey(){
   let version = '';
@@ -12405,6 +12555,12 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+{ version:'3.147', date:'2026-12-22', requireReConsent:false, summary:[
+'饮品库增强：Android 原生 ZXing 离线条码识别（NativeBarcodeScanner + zxing-core-3.5.3.jar，支持 EAN-13/EAN-8/UPC-A/UPC-E、QR、CODE_128、CODE_39/93、ITF、CODABAR；识别失败或扫到非商品码时提示重拍/手动）；Open Food Facts 优先每 100ml 字段并新增糖、封面图与「按名称搜成品饮料」；饮品新增「喝一杯」摄入记录（state.drinkLog，随备份与同步保存）并在统计页汇总今日/近 7 天热量与糖分，新增「加入购物清单」「导出 JSON」；三餐页新增「搭配饮品」按时段推荐卡片',
+'多语言与无障碍：i18n 审计扩展到 assets/js 全部独立模块并改为 JS 词法扫描（跳过注释与模板文本、保留 ${} 表达式内字符串），饮品库全部文案与按钮 aria-label 接入 EN 基础字典，docs/I18N-TODO.md 重新生成',
+'版本工程：新增 scripts/bump_version.py 一条命令升级版本（manifest / desktop / js 缓存串 / scripts 兜底 / tests 残留 → sync_version 同步 README）；测试改为从 tests/_version.mjs 读取版本号，不再硬编码 3.146/163',
+'发布与验证：Android versionName 3.147 / versionCode 164（桌面 3.147.0）重新构建发布；新增 tests/sim-device/feat-drinks-3147.mjs 覆盖原生扫描桥、模拟拍摄降质图片（旋转/透视/模糊/反光/JPEG 压缩）、OFF 100ml 解析与名称搜索、摄入统计、搭配推荐、购物清单、导出 JSON 与英文界面；真实手机拍摄低质量照片仍未实测（降质样本为程序模拟，非真实照片）'
+]},
 { version:'3.146', date:'2026-12-22', requireReConsent:false, summary:[
 '备份可靠性：恢复前新增恢复预览与差异摘要（菜品/日记/成果墙/书库/音乐/本地媒体/备忘数量与增减）；远端快照保留数量可配置 3/5/10 并在列表显示时间、大小、校验状态；新增本地/WebDAV 定时自动备份，缺少会话密码或写入失败在设置页明显提示且不静默跳过',
 '架构拆分：MainActivity 第二批拆出 NativeMigrationManager / NativeDownloadManager / NativeMusicManager / NativeP2PManager / NativeBackupBridge / NativeAlarmManager，主类行数门禁从 6320 收紧到 4900；备份纯逻辑拆到 backup-tools.js，烧土豆与 OCR 改为按需懒加载',

@@ -1,5 +1,12 @@
 # 更新记录
 
+## v3.147 — 2026-12-22
+
+- **饮品库增强**：Android 原生条码识别接入 ZXing（`android/libs/zxing-core-3.5.3.jar`，SHA-1 `ca1349214a356cd7958651b2d5a0e1f3811a9c4b` 与 Maven Central 校验一致；新增 `NativeBarcodeScanner.java`，桥方法 `scanBarcodeBase64`），优先于 WebView `BarcodeDetector` 与内置纯 JS EAN 解码器，支持 EAN-13/EAN-8/UPC-A/UPC-E、QR、CODE_128、CODE_39/93、ITF、CODABAR；QR 文本里含 8-14 位数字时提取为条码；连续识别失败提示“重拍”，扫到非商品码提示手动添加。Open Food Facts 解析优先 `*_100ml` 字段（无则回退 `*_100g` 并提示近似），新增糖（sugar）与封面图，新增按名称搜索成品饮料（`searchDrinkProducts`）。饮品新增“喝一杯”摄入记录（`state.drinkLog`，纳入校验/完整备份/同步/恢复预览），统计页显示今日与近 7 天杯数/热量/糖分汇总，支持“加入购物清单”和“导出 JSON”；三餐页新增“搭配饮品”卡片按时段推荐。
+- **多语言与无障碍**：`scripts/i18n_audit.py` 扩展扫描 `android/app/assets/js/*.js` 独立模块，并改为 JS 词法扫描（跳过注释、普通/模板字符串文本，保留 `${}` 内字符串），`docs/I18N-TODO.md` 重新生成；饮品库全部文案、列表按钮和新增控件补齐 aria-label / role / aria-live，英文界面走 EN 基础字典。
+- **版本工程**：新增 `scripts/bump_version.py`（`python scripts/bump_version.py 3.147 164 [--dry-run]`）一条命令同步 AndroidManifest、desktop package.json/package-lock、desktop/main.js、各 JS 模块 VERSION/APP_VERSION_FALLBACK、index.html `?v=` 缓存串、ci_check 兜底版本与 tests 残留字面量，并调用 `sync_version.py` 刷新 README 版本区；新增 `tests/_version.mjs`，测试改为从 manifest / desktop package.json 读取版本，不再硬编码。
+- **版本与验收**：Android versionName 3.147 / versionCode 164，桌面 3.147.0；新增 `tests/sim-device/feat-drinks-3147.mjs` 回归（原生扫描桥 mock、降质模拟图片、OFF 100ml/糖/图片/搜索、摄入统计、搭配推荐、购物清单、导出 JSON、英文界面、备份含 drinkLog、bump 脚本存在）。`docs/REAL-DEVICE-CHECKLIST.md` 补充真实瓶身拍照条码、二维码/Code128、原生 ZXing 与备份恢复演练项；`docs/PRIVACY.md` 补充条码识别离线说明。**真实手机拍摄瓶身条码仍未实测**，本版本降质样本是程序模拟（旋转/透视/模糊/反光/JPEG 压缩），非真实照片。
+
 ## v3.146 — 2026-12-22
 
 - **备份可靠性**：恢复完整备份 / WebDAV / 百度网盘前先生成“恢复预览与差异摘要”（菜品、日记、成果墙、书库、音乐、本地媒体、备忘的备份数量/当前数量/增减），确认后才执行；远端快照保留数量可在设置页选择 3/5/10 份，WebDAV/百度列表显示时间、大小与校验状态（恢复通过后标为“已验证”）；新增本地目录或 WebDAV 定时自动备份（15/30/60/240 分钟），WebDAV 密码不落盘，缺少本次会话密码或写入失败会在设置页以 `role="alert"` 红色状态和 toast 明确提示，不静默跳过。

@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.146**（Android versionCode 163；Windows 桌面版 3.146.0）
+> 当前源码版本：**3.147**（Android versionCode 164；Windows 桌面版 3.147.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.146：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.147：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.146 升级：备份可靠性：恢复前新增恢复预览与差异摘要（菜品/日记/成果墙/书库/音乐/本地媒体/备忘数量与增减）；远端快照保留数量可配置 3/5/10 并在列表显示时间、大小、校验状态；新增本地/WebDAV 定时自动备份，缺少会话密码或写入失败在设置页明显提示且不静默跳过；架构拆分：MainActivity 第二批拆出 NativeMigrationManager / NativeDownloadManager / NativeMusicManager / NativeP2PManager / NativeBackupBridge / NativeAlarmManager，主类行数门禁从 6320 收紧到 4900；备份纯逻辑拆到 backup-tools.js，烧土豆与 OCR 改为按需懒加载；工程质量与发布：WebDAV/Baidu 原生与 JS 客户端补充错误分类/retryable 提示与百度临时错误重试；新增发布自动化脚本 publish_release.ps1（门禁→资产/SHA256SUMS→Release 正文→tag/上传）；新增依赖安全扫描与 i18n 待翻译中文 key 清单并接入 CI；WebView 显式启用 Safe Browsing、混合内容收紧为 NEVER_ALLOW、外链导航按 scheme 白名单放行；多语言/无障碍：明确保留“部分翻译 Beta”标注，待翻译清单 docs/I18N-TODO.md；大字体/深色对比/TalkBack 等真机项继续列在验收清单，本版本未在真实手机逐项验证；饮品库与工具分组：菜品页新增子选项「饮品库」，支持输入 8-14 位条形码或拍照识别条码（EAN-13/EAN-8/UPC-A）后经 Open Food Facts 自动填充名称/品牌/规格/每 100 营养，也可手动添加，分成品饮料与自制饮料（自制可记配方）；饮品纳入备份/恢复预览/迁移校验/局域网与 WebDAV 同步；工具页按每张卡片显式 data-tool-group 分组：背景音乐→「背景音乐」、计算器→「实用」、P2P 下载与自定义下载→「网络」、硬件信息/内存与缓存→「设备」。
+> v3.147 升级：饮品库增强：Android 原生 ZXing 离线条码识别（NativeBarcodeScanner + zxing-core-3.5.3.jar，支持 EAN-13/EAN-8/UPC-A/UPC-E、QR、CODE_128、CODE_39/93、ITF、CODABAR；识别失败或扫到非商品码时提示重拍/手动）；Open Food Facts 优先每 100ml 字段并新增糖、封面图与「按名称搜成品饮料」；饮品新增「喝一杯」摄入记录（state.drinkLog，随备份与同步保存）并在统计页汇总今日/近 7 天热量与糖分，新增「加入购物清单」「导出 JSON」；三餐页新增「搭配饮品」按时段推荐卡片；多语言与无障碍：i18n 审计扩展到 assets/js 全部独立模块并改为 JS 词法扫描（跳过注释与模板文本、保留 ${} 表达式内字符串），饮品库全部文案与按钮 aria-label 接入 EN 基础字典，docs/I18N-TODO.md 重新生成；版本工程：新增 scripts/bump_version.py 一条命令升级版本（manifest / desktop / js 缓存串 / scripts 兜底 / tests 残留 → sync_version 同步 README）；测试改为从 tests/_version.mjs 读取版本号，不再硬编码 3.146/163；发布与验证：Android versionName 3.147 / versionCode 164（桌面 3.147.0）重新构建发布；新增 tests/sim-device/feat-drinks-3147.mjs 覆盖原生扫描桥、模拟拍摄降质图片（旋转/透视/模糊/反光/JPEG 压缩）、OFF 100ml 解析与名称搜索、摄入统计、搭配推荐、购物清单、导出 JSON 与英文界面；真实手机拍摄低质量照片仍未实测（降质样本为程序模拟，非真实照片）。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.146；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.147；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

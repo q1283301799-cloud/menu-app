@@ -27,12 +27,13 @@ echo "== aapt2 link"
   --min-sdk-version 24 --target-sdk-version 35 --version-code "$code" --version-name "$ver" "$out/res.zip"
 echo "== javac"
 mapfile -t java_files < <(find "$app/src" -name '*.java')
-cp_sep=":"; cp_jar="$jar"; cp_lib="$libs/libtorrent4j-2.1.0-39.jar"
-if [ -n "$exe" ]; then cp_sep=";"; cp_jar="$(cygpath -w "$cp_jar")"; cp_lib="$(cygpath -w "$cp_lib")"; fi
-"$JAVA_HOME/bin/javac$exe" -encoding UTF-8 -J-Duser.language=en --release 11 -nowarn -cp "$cp_jar$cp_sep$cp_lib" -d "$out/classes" "${java_files[@]}"
+cp_sep=":"; cp_jar="$jar"; cp_lib="$libs/libtorrent4j-2.1.0-39.jar"; cp_zxing="$libs/zxing-core-3.5.3.jar"
+if [ -n "$exe" ]; then cp_sep=";"; cp_jar="$(cygpath -w "$cp_jar")"; cp_lib="$(cygpath -w "$cp_lib")"; cp_zxing="$(cygpath -w "$cp_zxing")"; fi
+"$JAVA_HOME/bin/javac$exe" -encoding UTF-8 -J-Duser.language=en --release 11 -nowarn -cp "$cp_jar$cp_sep$cp_lib$cp_sep$cp_zxing" -d "$out/classes" "${java_files[@]}"
 echo "== d8"
 find "$out/classes" -name '*.class' > "$out/d8args.txt"
 echo "$libs/libtorrent4j-2.1.0-39.jar" >> "$out/d8args.txt"
+echo "$libs/zxing-core-3.5.3.jar" >> "$out/d8args.txt"
 "$d8bin" --lib "$jar" --min-api 24 --output "$out/dex" "@$out/d8args.txt"
 # CI smoke APK intentionally ships no native P2P .so: libtorrent4j only provides arm64/arm libs,
 # while GitHub's KVM emulator is x86_64. P2P is covered by release/device checks, not this gate.

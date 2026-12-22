@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Menu App v3.146 — i18n 待翻译中文 key 静态扫描。
-扫描 index.html 可见文本与 app-core.js 中 EN 基础字典，输出 docs/I18N-TODO.md。
-多语言仍为“部分翻译 Beta”：本脚本只生成待办清单，不伪造翻译。
+"""Menu App v3.147 — i18n 待翻译中文 key 静态扫描。
+扫描 index.html 可见文本、app-core.js 与 assets/js 下全部模块（含 drinks-module 等独立模块）中未命中 EN 基础字典的中文字符串，
+输出 docs/I18N-TODO.md。多语言仍为“部分翻译 Beta”：本脚本只生成待办清单，不伪造翻译。
 用法：
   python scripts/i18n_audit.py          # 重新生成 docs/I18N-TODO.md
   python scripts/i18n_audit.py --check  # CI 校验清单存在且含 Beta 标注
@@ -14,7 +14,8 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INDEX = os.path.join(ROOT, 'android', 'app', 'assets', 'index.html')
-CORE = os.path.join(ROOT, 'android', 'app', 'assets', 'js', 'app-core.js')
+JS_DIR = os.path.join(ROOT, 'android', 'app', 'assets', 'js')
+CORE = os.path.join(JS_DIR, 'app-core.js')
 OUT = os.path.join(ROOT, 'docs', 'I18N-TODO.md')
 CJK = re.compile(r'[\u4e00-\u9fff]')
 
@@ -22,6 +23,14 @@ CJK = re.compile(r'[\u4e00-\u9fff]')
 def read(p):
     with open(p, 'r', encoding='utf-8') as f:
         return f.read()
+
+
+def js_module_files():
+    if not os.path.isdir(JS_DIR):
+        return []
+    core = os.path.normcase(os.path.abspath(CORE))
+    return [os.path.join(JS_DIR, f) for f in sorted(os.listdir(JS_DIR))
+            if f.endswith('.js') and os.path.normcase(os.path.abspath(os.path.join(JS_DIR, f))) != core]
 
 
 def strip_html(src):
@@ -49,11 +58,79 @@ def en_keys(core):
     return keys
 
 
+def collect_js_strings(src):
+    """v3.147 轻量 JS 词法扫描：收集普通字符串字面量内容。
+    会跳过 // 与 /* */ 注释；模板字符串 `...` 的静态文本不收集（HTML 模板文案另见 index.html 扫描），
+    但模板里 ${...} 表达式内的普通字符串（如 T('中文')）仍会收集。"""
+    out = []
+    n = len(src)
+    i = 0
+    stack = [['code', 0]]  # ['code', braceDepth] 或 ['tpl', 0]
+    while i < n:
+        mode = stack[-1]
+        c = src[i]
+        if mode[0] == 'tpl':
+            if c == '\\':
+                i += 2
+                continue
+            if c == '`':
+                stack.pop()
+                i += 1
+                continue
+            if c == '$' and i + 1 < n and src[i + 1] == '{':
+                stack.append(['code', 0])
+                i += 2
+                continue
+            i += 1
+            continue
+        if c == '\\':
+            i += 2
+            continue
+        if c == '/' and i + 1 < n and src[i + 1] == '/':
+            j = src.find('\n', i)
+            i = n if j < 0 else j
+            continue
+        if c == '/' and i + 1 < n and src[i + 1] == '*':
+            j = src.find('*/', i + 2)
+            i = n if j < 0 else j + 2
+            continue
+        if c == '`':
+            stack.append(['tpl', 0])
+            i += 1
+            continue
+        if c == "'" or c == '"':
+            q = c
+            j = i + 1
+            buf = []
+            while j < n and src[j] != q and src[j] != '\n':
+                if src[j] == '\\' and j + 1 < n:
+                    buf.append(src[j])
+                    buf.append(src[j + 1])
+                    j += 2
+                    continue
+                buf.append(src[j])
+                j += 1
+            out.append(''.join(buf))
+            i = j + 1
+            continue
+        if c == '{':
+            stack[-1][1] += 1
+            i += 1
+            continue
+        if c == '}':
+            if mode[1] == 0 and len(stack) > 1:
+                stack.pop()
+            elif mode[1] > 0:
+                stack[-1][1] -= 1
+            i += 1
+            continue
+        i += 1
+    return out
+
+
 def js_chinese_literals(core):
-    s = core
     found = set()
-    for m in re.finditer(r"'((?:\\.|[^'\\])*)'|\"((?:\\.|[^\"\\])*)\"", s):
-        v = m.group(1) if m.group(1) is not None else m.group(2)
+    for v in collect_js_strings(core):
         if CJK.search(v) and 2 <= len(v) <= 160:
             v = v.replace('\\n', ' ').strip()
             if v and not re.match(r'^[\u4e00-\u9fff]{1,3}[:：]$', v):
@@ -83,6 +160,16 @@ def main():
     missing_html = sorted({t for t in texts if not covered(t, keys)}, key=lambda x: (-len(x), x))
     js_lits = js_chinese_literals(core)
     missing_js = sorted({t for t in js_lits if not covered(t, keys)}, key=lambda x: (-len(x), x))
+    # v3.147：独立模块（drinks-module / menu-modules / backup-tools 等）同样纳入扫描，避免只盯 app-core 漏掉新模块
+    module_missing = {}
+    module_total = {}
+    for path in js_module_files():
+        lits = js_chinese_literals(read(path))
+        module_total[os.path.basename(path)] = len(lits)
+        miss = sorted({t for t in lits if not covered(t, keys)}, key=lambda x: (-len(x), x))
+        if miss:
+            module_missing[os.path.basename(path)] = miss
+    module_missing_total = sum(len(v) for v in module_missing.values())
     lines = []
     lines.append('# I18N 待翻译清单（部分翻译 Beta）')
     lines.append('')
@@ -93,6 +180,7 @@ def main():
     lines.append(f'- EN 基础字典中文 key 数：{len(keys)}')
     lines.append(f'- index.html 未覆盖可见中文条目：{len(missing_html)}')
     lines.append(f'- app-core.js 未覆盖中文字符串字面量：{len(missing_js)}')
+    lines.append('- assets/js 独立模块未覆盖中文字符串字面量：' + str(module_missing_total) + '（' + '、'.join(f'{k} {len(v)}' for k, v in sorted(module_missing.items(), key=lambda kv: -len(kv[1]))) + '）' if module_missing else '- assets/js 独立模块未覆盖中文字符串字面量：0')
     lines.append('')
     lines.append('## 1. index.html 未翻译可见文本（优先补齐）')
     lines.append('')
@@ -108,10 +196,24 @@ def main():
     if len(missing_js) > 300:
         lines.append(f'- …其余 {len(missing_js) - 300} 条见脚本重新运行结果')
     lines.append('')
+    lines.append('## 3. assets/js 独立模块未翻译字符串字面量（v3.147 起纳入 drinks-module / menu-modules / backup-tools 等）')
+    lines.append('')
+    if not module_missing:
+        lines.append('- 全部独立模块均已命中 EN 基础字典。')
+    else:
+        budget = 300
+        for fname, miss in sorted(module_missing.items(), key=lambda kv: -len(kv[1])):
+            lines.append(f'### {fname}（{len(miss)} 条，共 {module_total.get(fname, 0)} 条中文串）')
+            lines.append('')
+            for t in miss[:budget]:
+                lines.append('- [ ] `' + t.replace('`', '\\`').replace('\n', ' ') + '`')
+            if len(miss) > budget:
+                lines.append(f'- …其余 {len(miss) - budget} 条见脚本重新运行结果')
+            lines.append('')
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines) + '\n')
-    print(f'i18n TODO 已生成：HTML {len(missing_html)} 条，JS {len(missing_js)} 条，EN key {len(keys)} 个')
+    print(f'i18n TODO 已生成：HTML {len(missing_html)} 条，app-core JS {len(missing_js)} 条，独立模块 {module_missing_total} 条，EN key {len(keys)} 个')
     return 0
 
 

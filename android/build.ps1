@@ -100,7 +100,7 @@ Check $LASTEXITCODE 'aapt2 link'
 Step '3/8 javac'
 New-Item -ItemType Directory -Path "$out\classes" | Out-Null
 $javaFiles = Get-ChildItem "$app\src" -Recurse -Filter *.java | ForEach-Object { $_.FullName }
-& "$jdk\bin\javac.exe" -encoding UTF-8 --release 11 -nowarn -cp "$jar;$libs\libtorrent4j-2.1.0-39.jar" -d "$out\classes" $javaFiles
+& "$jdk\bin\javac.exe" -encoding UTF-8 --release 11 -nowarn -cp "$jar;$libs\libtorrent4j-2.1.0-39.jar;$libs\zxing-core-3.5.3.jar" -d "$out\classes" $javaFiles
 Check $LASTEXITCODE 'javac'
 
 Step '4/8 d8 -> classes.dex'
@@ -110,6 +110,9 @@ $d8args = "$out\d8args.txt"
 $d8inputs = @()
 $d8inputs += $classFiles
 $d8inputs += (Join-Path $libs 'libtorrent4j-2.1.0-39.jar')
+$zxingJar = Join-Path $libs 'zxing-core-3.5.3.jar'
+if (-not (Test-Path $zxingJar)) { throw "missing $zxingJar" }
+$d8inputs += $zxingJar
 $d8inputs | Set-Content -Path $d8args -Encoding ASCII
 & "$bt\d8.bat" --lib $jar --min-api 24 --output "$out\dex" "@$d8args"
 Check $LASTEXITCODE 'd8'

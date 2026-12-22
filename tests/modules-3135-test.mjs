@@ -1,3 +1,4 @@
+import { APP_VERSION } from './_version.mjs';
 // v3.135 工程治理 Stage 3 单测：成果墙/日记模块拆分、MediaService 原生选图调度、index.html 媒体桥迁移。
 // 运行：node tests/modules-3135-test.mjs
 import fs from 'node:fs';
@@ -29,12 +30,12 @@ ok('v3.135 index.html loads platform-bridge in head and media -> diary -> wall -
   (() => {
     const headEnd = indexSrc.indexOf('</head>');
     const head = indexSrc.slice(0, headEnd);
-    const pPos = indexSrc.indexOf('/js/platform-bridge.js?v=3.146');
-    const mPos = indexSrc.indexOf('/js/media-service.js?v=3.146');
-    const dPos = indexSrc.indexOf('/js/diary-module.js?v=3.146');
-    const wPos = indexSrc.indexOf('/js/wall-module.js?v=3.146');
-    const mmPos = indexSrc.indexOf('/js/menu-modules.js?v=3.146');
-    return head.includes('/js/platform-bridge.js?v=3.146') && pPos >= 0 && pPos < mPos && mPos < dPos && dPos < wPos && wPos < mmPos;
+    const pPos = indexSrc.indexOf('/js/platform-bridge.js?v=' + APP_VERSION);
+    const mPos = indexSrc.indexOf('/js/media-service.js?v=' + APP_VERSION);
+    const dPos = indexSrc.indexOf('/js/diary-module.js?v=' + APP_VERSION);
+    const wPos = indexSrc.indexOf('/js/wall-module.js?v=' + APP_VERSION);
+    const mmPos = indexSrc.indexOf('/js/menu-modules.js?v=' + APP_VERSION);
+    return head.includes('/js/platform-bridge.js?v=' + APP_VERSION) && pPos >= 0 && pPos < mPos && mPos < dPos && dPos < wPos && wPos < mmPos;
   })());
 ok('v3.135 menu-modules.js no longer owns diary/wall functions or picker dispatcher',
   !/function renderDiaryPage\b|function openDiaryEditor\b|function createDiaryDraft\b|function renderAchievementWall\b|function collectAchievementItems\b|function beginNativeImagePick\b|window\.onNativeImagePickDone\s*=/.test(modulesSrc) &&
@@ -60,7 +61,7 @@ ok('v3.135 index.html inline media/file bridge calls migrated to PlatformBridge'
       inlineSrc.includes('window.onNativeImagePicked = function');
   })());
 ok('v3.135 PlatformBridge adds media capability helpers',
-  ['canDeleteImage', 'canPickFolder'].every(k => bridgeSrc.includes(k + ': ' + k)) && bridgeSrc.includes("const VERSION = '3.146'"));
+  ['canDeleteImage', 'canPickFolder'].every(k => bridgeSrc.includes(k + ': ' + k)) && bridgeSrc.includes("const VERSION = '" + APP_VERSION + "'"));
 ok('v3.135 MediaService owns native picker dispatcher API',
   ['nativeImagePickAvailable', 'hasNativeImagePickJob', 'beginNativeImagePick'].every(k => mediaSrc.includes(k + ': ' + k)) &&
   mediaSrc.includes('window.onNativeImagePickDone = function') && mediaSrc.includes('window.__nativeImagePickSink = function'));

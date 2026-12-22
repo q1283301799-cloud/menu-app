@@ -33,6 +33,7 @@ LINE_BUDGETS = {
     'android/app/src/com/dsh/menu/NativeP2PManager.java': 1500,
     'android/app/src/com/dsh/menu/NativeBackupBridge.java': 1500,
     'android/app/src/com/dsh/menu/NativeAlarmManager.java': 1500,
+    'android/app/src/com/dsh/menu/NativeBarcodeScanner.java': 400,
     'android/app/assets/js/menu-modules.js': 1100,
     'android/app/assets/js/platform-bridge.js': 80,
     'android/app/assets/js/media-service.js': 160,

@@ -4,7 +4,7 @@
    成果墙与烹饪日记拆出独立模块，回调名、串行队列、超时与失败快返行为保持不变。 */
 (function(){
   'use strict';
-  const VERSION = '3.146';
+  const VERSION = '3.147';
 
   function pb(){
     try{ return (typeof window !== 'undefined' && window.PlatformBridge) ? window.PlatformBridge : null; }

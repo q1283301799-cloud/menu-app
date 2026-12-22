@@ -361,7 +361,7 @@
 
   /* ---------------- LAN sync + tombstones ---------------- */
   /* v3.146：SYNC_ENTITIES新增 drinks（饮品库），在末尾追加以保持已有同步包字段顺序不变 */
-  const SYNC_ENTITIES = ['dishes','memos','diary','wallImages','pantry','pantryLog','leftovers','profiles','cookHistory','dietEvents','drinks'];
+  const SYNC_ENTITIES = ['dishes','memos','diary','wallImages','pantry','pantryLog','leftovers','profiles','cookHistory','dietEvents','drinks','drinkLog'];
   function ensureSyncState(){
     ensureState();
     if(!state.sync || typeof state.sync !== 'object') state.sync = { deviceId:'', tombstones:[] };
@@ -670,7 +670,7 @@
       }
       /* v3.139：WebDAV 合并也走统一冲突协议，不再对同 ID 远端修改静默忽略 */
       mergeConflicts = [];
-      ['dishes','memos','pantry','profiles','books','music','cookHistory','leftovers','nutritionLibrary','diary','wallImages','drinks'].forEach(k=>{
+      ['dishes','memos','pantry','profiles','books','music','cookHistory','leftovers','nutritionLibrary','diary','wallImages','drinks','drinkLog'].forEach(k=>{
         added += mergeArrayBySync(k, remote[k]);
       });
       if(remote.body && remote.body.records && state.body){
@@ -744,7 +744,7 @@
 
   /* ---------------- boot ---------------- */
   function renderAll(){
-    ensureState(); renderSchedPicker(); renderAnalytics(); renderMemoTodos(); renderMemoTags(); renderLeftovers(); if(window.MenuDiary && MenuDiary.renderDiaryPage) MenuDiary.renderDiaryPage(); if(window.MenuWall && MenuWall.renderAchievementWall) MenuWall.renderAchievementWall(); if(window.MenuDrinks && MenuDrinks.renderDrinkLibrary) MenuDrinks.renderDrinkLibrary(); renderDataSafety(); syncInfo(); if(typeof updateBackupHistoryUI === 'function') updateBackupHistoryUI(); if(typeof window.mm3114Refresh === 'function'){ try{ window.mm3114Refresh(); }catch(e){} }
+    ensureState(); renderSchedPicker(); renderAnalytics(); renderMemoTodos(); renderMemoTags(); renderLeftovers(); if(window.MenuDiary && MenuDiary.renderDiaryPage) MenuDiary.renderDiaryPage(); if(window.MenuWall && MenuWall.renderAchievementWall) MenuWall.renderAchievementWall(); if(window.MenuDrinks && MenuDrinks.renderDrinkLibrary) MenuDrinks.renderDrinkLibrary(); try{ if(window.MenuDrinks){ if(MenuDrinks.renderDrinkIntakeSummary) MenuDrinks.renderDrinkIntakeSummary(); if(MenuDrinks.renderPlanDrinkSuggestion) MenuDrinks.renderPlanDrinkSuggestion(); } }catch(e){ log.warn('drinks summary render: ' + (e && e.message)); } renderDataSafety(); syncInfo(); if(typeof updateBackupHistoryUI === 'function') updateBackupHistoryUI(); if(typeof window.mm3114Refresh === 'function'){ try{ window.mm3114Refresh(); }catch(e){} }
   }
 
   /* ---------------- restored UI modules ---------------- */

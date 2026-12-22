@@ -1,3 +1,4 @@
+import { APP_VERSION } from '../_version.mjs';
 // v3.135 工程治理 Stage 3 Android 模拟回归：日记/成果墙独立模块 + MediaService 选图调度 + 内联媒体桥迁移。
 // 注意：使用无头浏览器与模拟 AndroidBridge，不是 Android 真机验收。
 // Usage: node android-modules-3135.mjs <cdp-port> <base-url> <artifacts-dir>
@@ -80,7 +81,7 @@ const boot = await ev(`(()=>{
 })()`);
 ok('v3.135 page boots split modules in order with head PlatformBridge and legacy aliases',
   boot && !boot.__error && boot.p >= 0 && boot.p < boot.m && boot.m < boot.d && boot.d < boot.w && boot.w < boot.mm && boot.headHasBridge &&
-  boot.diaryVer === '3.146' && boot.wallVer === '3.146' && boot.mediaVer === '3.146' && boot.pbVer === '3.146' && boot.diaryFns && boot.wallFns && boot.legacy && boot.mediaPicker, JSON.stringify(boot));
+  boot.diaryVer === APP_VERSION && boot.wallVer === APP_VERSION && boot.mediaVer === APP_VERSION && boot.pbVer === APP_VERSION && boot.diaryFns && boot.wallFns && boot.legacy && boot.mediaPicker, JSON.stringify(boot));
 
 /* 2. 跨模块调用：mmCreateDiaryDraft / mmRenderDiary / collectAchievementItems / mmRenderWall */
 const integration = await ev(`(()=>{

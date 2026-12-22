@@ -3,7 +3,7 @@
    不直接读写 DOM/网络，便于单测与 app-core 复用。 */
 (function(){
   'use strict';
-  const VERSION = '3.146';
+  const VERSION = '3.147';
   const REMOTE_KEEP_OPTIONS = [3, 5, 10];
   const AUTO_INTERVAL_OPTIONS = [15, 30, 60, 240];
 
@@ -43,7 +43,8 @@
       books: (current.books || []).length,
       music: (current.music || []).length,
       memos: (current.memos || []).length,
-      drinks: (current.drinks || []).length
+      drinks: (current.drinks || []).length,
+      drinkLog: (current.drinkLog || []).length
     };
     const bak = {
       dishes: (data.dishes || []).length,
@@ -53,6 +54,7 @@
       music: (data.music || []).length,
       memos: (data.memos || []).length,
       drinks: (data.drinks || []).length,
+      drinkLog: (data.drinkLog || []).length,
       media: countMedia(data),
       booksContent: (data.booksContent || []).length,
       musicContent: (data.musicContent || []).length
@@ -87,6 +89,7 @@
     lines.push('本地媒体：' + p.backup.media + ' 个文件将被恢复');
     lines.push('备忘：备份 ' + p.backup.memos + ' 条（当前 ' + p.current.memos + '，' + signed(p.delta.memos) + '）');
     lines.push('饮品库：备份 ' + p.backup.drinks + ' 款（当前 ' + p.current.drinks + '，' + signed(p.delta.drinks) + '）');
+    lines.push('饮用记录：备份 ' + p.backup.drinkLog + ' 条（当前 ' + p.current.drinkLog + '，' + signed(p.delta.drinkLog) + '）');
     lines.push('恢复会覆盖当前同名字段；失败时回滚内存状态与已写入的书籍/音乐/媒体事务。');
     return lines.join('\n');
   }

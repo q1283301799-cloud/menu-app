@@ -1581,6 +1581,17 @@ public class MainActivity extends Activity {
     }
 
     public class Bridge {
+        /* v3.147 原生条码识别（ZXing core，离线）：入参为 dataURL/base64 图片，返回 JSON 字符串
+           {"code":"690...","format":"EAN_13"} 或 {"error":"not_found|decode_failed|empty|too_large|exception:*"} */
+        @JavascriptInterface
+        public String scanBarcodeBase64(final String base64) {
+            try {
+                return NativeBarcodeScanner.scanBase64(base64);
+            } catch (Throwable t) {
+                return "{\"error\":\"exception\"}";
+            }
+        }
+
         @JavascriptInterface
         public void scheduleReminder(final String json) {
             try { ReminderScheduler.schedule(MainActivity.this, json); } catch (Throwable ignored) { }

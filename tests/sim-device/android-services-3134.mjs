@@ -1,3 +1,4 @@
+import { APP_VERSION } from '../_version.mjs';
 // v3.135 工程治理 Stage 2 Android 模拟回归：统一 PlatformBridge / MediaService 接入真实页面链路。
 // 注意：使用无头模拟 AndroidBridge，不是 Android 真机验收。
 // Usage: node android-services-3134.mjs <cdp-port> <base-url> <artifacts-dir>
@@ -91,7 +92,7 @@ const boot = await ev(`(()=>{
   };
 })()`);
 ok('v3.135 page loads platform-bridge -> media-service -> diary -> wall -> menu-modules and keeps legacy callbacks',
-  boot && pOk(boot) && boot.pb && boot.pbVer === '3.146' && boot.mediaVer === '3.146' && boot.appVer === '3.146' && boot.wallCb === 'function' && boot.diaryCb === 'function' && boot.mmWall === 'function' && boot.mmDiary === 'function', JSON.stringify(boot));
+  boot && pOk(boot) && boot.pb && boot.pbVer === APP_VERSION && boot.mediaVer === APP_VERSION && boot.appVer === APP_VERSION && boot.wallCb === 'function' && boot.diaryCb === 'function' && boot.mmWall === 'function' && boot.mmDiary === 'function', JSON.stringify(boot));
 function pOk(b) { return b.p >= 0 && b.p < b.m && b.m < b.d && b.d < b.w && b.w < b.mm; }
 
 /* 2. 成果墙按钮经 PlatformBridge 调 pickWallImages，并能正常复位 */

@@ -166,6 +166,53 @@
       sodiumMg: Math.round(sodium * 1000)
     };
   }
+  /* v3.147 饮品营养换算：优先读取 Open Food Facts 的每 100ml 字段（*_100ml），缺失时回退每 100g 字段；
+     新增糖（sugars）字段用于饮品摄入统计。返回 { per100, basis }，basis 标明数据来自 100ml 还是 100g。 */
+  function drinkPer100FromProduct(p){
+    const n = (p && p.nutriments) || {};
+    const hasVal = k=> n[k] !== undefined && n[k] !== null && n[k] !== '' && Number.isFinite(Number(n[k]));
+    const pick = base=>{
+      if(hasVal(base + '_100ml')) return Number(n[base + '_100ml']);
+      if(hasVal(base + '_100g')) return Number(n[base + '_100g']);
+      return 0;
+    };
+    const has100ml = ['energy-kcal_100ml','energy-kj_100ml','energy_100ml','proteins_100ml','fat_100ml','carbohydrates_100ml','sugars_100ml','sodium_100ml','salt_100ml'].some(hasVal);
+    let kcal = pick('energy-kcal');
+    if(!kcal) kcal = pick('energy-kj') / 4.184;
+    if(!kcal) kcal = pick('energy') / 4.184;
+    let sodium = pick('sodium');
+    if(!sodium) sodium = pick('salt') / 2.5;
+    const per100 = {
+      kcal: Math.round(kcal),
+      protein: Math.round(pick('proteins') * 10) / 10,
+      fat: Math.round(pick('fat') * 10) / 10,
+      carbs: Math.round(pick('carbohydrates') * 10) / 10,
+      sugar: Math.round(pick('sugars') * 10) / 10,
+      sodiumMg: Math.round(sodium * 1000)
+    };
+    return { per100, basis: has100ml ? '100ml' : '100g' };
+  }
+  function drinkImageUrl(p){
+    const raw = String((p && (p.image_front_small_url || p.image_front_url || p.image_small_url || p.image_url)) || '').trim();
+    return /^https?:\/\/[^\s]+$/i.test(raw) ? raw.slice(0, 500) : '';
+  }
+  function mapDrinkProduct(p){
+    p = p || {};
+    const name = String(p.product_name_zh || p.product_name || '').trim();
+    const nut = drinkPer100FromProduct(p);
+    let code = String(p.code || '').replace(/\D/g, '');
+    if(code.length === 12) code = '0' + code;
+    return {
+      code: /^\d{8,14}$/.test(code) ? code : '',
+      name: name.slice(0, 60),
+      brand: String(p.brands || '').trim().slice(0, 60),
+      quantity: String(p.quantity || '').trim().slice(0, 40),
+      per100: nut.per100,
+      per100Basis: nut.basis,
+      imageUrl: drinkImageUrl(p),
+      source: 'openfoodfacts'
+    };
+  }
   /* Open Food Facts 查询结果缓存（localStorage，7 天有效，最多 40 条）：减少重复的外部请求与超时 */
   const OFF_CACHE_KEY = 'menu-off-cache-v1';
   const OFF_CACHE_TTL = 7 * 24 * 3600 * 1000;
@@ -278,7 +325,7 @@
     if(code.length === 12) code = '0' + code;
     if(!/^\d{8,14}$/.test(code)) throw new Error('请输入 8-14 位条形码');
     if(!apiEnabled('nutrition')) throw new Error('食材营养 API 已停用，可在 API 管理中心启用');
-    const url = 'https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(code) + '.json?fields=code,product_name,product_name_zh,brands,nutriments,quantity';
+    const url = 'https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(code) + '.json?fields=code,product_name,product_name_zh,brands,nutriments,quantity,image_front_small_url,image_front_url,image_small_url,image_url';
     let data = offCacheGet(url), fromCache = !!data;
     if(!data){
       data = await externalFetchJson(url, 25000);
@@ -289,17 +336,36 @@
       return null;
     }
     const p = data.product || {};
-    const name = String(p.product_name_zh || p.product_name || '').trim() || '未命名饮品';
+    const mapped = mapDrinkProduct(p);
+    const name = mapped.name || '未命名饮品';
     apiRecord('nutrition', true, '饮品条码：' + code + (fromCache ? '（缓存）' : ''));
     return {
       code,
       name: name.slice(0, 60),
-      brand: String(p.brands || '').trim().slice(0, 60),
-      quantity: String(p.quantity || '').trim().slice(0, 40),
-      per100: per100FromProduct(p)
+      brand: mapped.brand,
+      quantity: mapped.quantity,
+      per100: mapped.per100,
+      per100Basis: mapped.per100Basis,
+      imageUrl: mapped.imageUrl
     };
   }
   window.lookupBarcodeProduct = lookupBarcodeProduct;
+  /* v3.147 按名称搜索成品饮料（Open Food Facts）：返回与条码查询同结构的候选列表；失败抛出带原因的异常。 */
+  async function searchDrinkProducts(term){
+    term = String(term || '').trim();
+    if(!term) throw new Error('请输入饮品名称');
+    if(!apiEnabled('nutrition')) throw new Error('食材营养 API 已停用，可在 API 管理中心启用');
+    const url = 'https://world.openfoodfacts.org/cgi/search.pl?search_terms=' + encodeURIComponent(term) + '&search_simple=1&action=process&json=1&page_size=12&fields=code,product_name,product_name_zh,brands,nutriments,quantity,image_front_small_url,image_front_url';
+    let data = offCacheGet(url), fromCache = !!data;
+    if(!data){
+      data = await externalFetchJson(url, 25000);
+      if(data) offCacheSet(url, data);
+    }
+    const products = (Array.isArray(data && data.products) ? data.products : []).map(mapDrinkProduct).filter(x=>x.name);
+    apiRecord('nutrition', true, '饮品搜索：' + term + '（' + products.length + ' 条' + (fromCache ? '，缓存' : '') + '）');
+    return products;
+  }
+  window.searchDrinkProducts = searchDrinkProducts;
   async function nutritionBarcode(code){
     code = String(code || '').trim();
     if(!/^\d{6,14}$/.test(code)){ toast('请输入 6-14 位条码'); return; }

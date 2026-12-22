@@ -1,4 +1,5 @@
-// v3.146 新增回归：菜品子选项「饮品库」（条形码查询/输入、拍照图片条码识别、手动添加/编辑/删除、成品/自制分类、
+import { APP_VERSION } from '../_version.mjs';
+// v3.147 新增回归：菜品子选项「饮品库」（条形码查询/输入、拍照图片条码识别、手动添加/编辑/删除、成品/自制分类、
 // 备份/恢复预览/迁移校验/局域网与 WebDAV 同步字段）+ 工具页分组修正（设备/网络/实用/背景音乐）。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,8 +27,8 @@ ok('static: v-lib has 菜品/饮品库 subnav and drinkLibraryCard subpanel with
   libBlock.includes('class="card subpanel-card" id="drinkLibraryCard"') &&
   ['id="drinkBarcode"', 'id="drinkBarcodeAdd"', 'id="drinkScanPicBtn"', 'id="drinkScanFile"', 'id="drinkSearch"', 'id="drinkManualAdd"', 'id="drinkFilterChips"', 'data-drink-filter="packaged"', 'data-drink-filter="homemade"', 'id="drinkList"', 'id="drinkCount"'].every(x => libBlock.includes(x)),
   'lib block markers missing');
-ok('static: drinks-module.js loaded after api-center.js with v3.146 cache-buster',
-  indexSrc.includes('<script src="/js/drinks-module.js?v=3.146"></script>') && indexSrc.indexOf('api-center.js?v=3.146') < indexSrc.indexOf('drinks-module.js?v=3.146'));
+ok('static: drinks-module.js loaded after api-center.js with current version cache-buster',
+  indexSrc.includes('<script src="/js/drinks-module.js?v=' + APP_VERSION + '"></script>') && indexSrc.indexOf('api-center.js?v=' + APP_VERSION) < indexSrc.indexOf('drinks-module.js?v=' + APP_VERSION));
 ok('static: tools tabs renamed to 背景音乐 and every tool card declares its own data-tool-group',
   indexSrc.includes('data-tools-tab="music">背景音乐</button>') &&
   indexSrc.includes('id="hardwareCard"') && /data-tool-group="device"[^>]*id="hardwareCard"|id="hardwareCard"[^>]*data-tool-group="device"/.test(indexSrc) &&
@@ -43,7 +44,7 @@ ok('static: drinks state wired into DEF/migrate/backup/full-backup/apply and bac
   coreSrc.includes('out.drinks.push(') && coreSrc.includes('out.drinks = out.drinks.slice(0, 2000)') &&
   coreSrc.includes('drinks: clone(state.drinks || [])') && coreSrc.includes('data.drinks = clone(state.drinks || [])') && coreSrc.includes('state.drinks = data.drinks.filter(') &&
   btSrc.includes('饮品库：备份 ') && btSrc.includes('drinks: (data.drinks || []).length') &&
-  /SYNC_ENTITIES = \[[^\]]*'drinks'\]/.test(modulesSrc) && modulesSrc.includes("'wallImages','drinks'].forEach") &&
+  /SYNC_ENTITIES = \[[^\]]*'drinks'/.test(modulesSrc) && modulesSrc.includes("'wallImages','drinks'") &&
   modulesSrc.includes("id==='drinkLibraryCard'") && modulesSrc.includes('MenuDrinks.renderDrinkLibrary'));
 ok('static: api-center exposes lookupBarcodeProduct reusing Open Food Facts cache & apiRecord; drinks module uses window.lookupBarcodeProduct + save(\'drinks\')',
   /window\.lookupBarcodeProduct = lookupBarcodeProduct/.test(apiSrc) && apiSrc.includes('offCacheGet(url)') && apiSrc.includes("apiRecord('nutrition'") &&
@@ -70,8 +71,8 @@ if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#
   await sleep(400);
 }
 
-const boot = await ev(`({ menuDrinks: !!(window.MenuDrinks && window.MenuDrinks.version === '3.146'), lookup: typeof window.lookupBarcodeProduct === 'function', drinksIsArray: Array.isArray(state.drinks), autoBackup: (typeof backupCfg !== 'undefined' && backupCfg.auto) })`);
-ok('boot: MenuDrinks 3.146 + lookupBarcodeProduct loaded, state.drinks defaults to []', boot && boot.menuDrinks && boot.lookup && boot.drinksIsArray, JSON.stringify(boot));
+const boot = await ev(`({ menuDrinks: !!(window.MenuDrinks && window.MenuDrinks.version === '${APP_VERSION}'), lookup: typeof window.lookupBarcodeProduct === 'function', drinksIsArray: Array.isArray(state.drinks), autoBackup: (typeof backupCfg !== 'undefined' && backupCfg.auto) })`);
+ok('boot: MenuDrinks ' + APP_VERSION + ' + lookupBarcodeProduct loaded, state.drinks defaults to []', boot && boot.menuDrinks && boot.lookup && boot.drinksIsArray, JSON.stringify(boot));
 await ev(`backupCfg.auto = false; if(typeof window.stopAutoBackup === 'function'){ try{ stopAutoBackup(); }catch(e){} } true`);
 
 /* ---------------- 1. 工具页分组修正 ---------------- */
@@ -425,7 +426,7 @@ const backup = await ev(`(async()=>{
   };
 })()`);
 ok('backup: buildBackupData/buildFullBackupData carry drinks, restore preview lists 饮品库 count, __menuSync.entities includes drinks',
-  backup && backup.bdHas && Array.isArray(backup.full) && backup.full.length === 1 && backup.full[0].barcode === '6901234567892' && backup.prevDrinks === 1 && /饮品库：备份 1 款（当前 1，0）/.test(backup.prevText) && backup.sync.includes('drinks') && backup.version === '3.146', JSON.stringify(backup && { prevText: backup.prevText, prevDrinks: backup.prevDrinks, sync: backup.sync, bdHas: backup.bdHas }));
+  backup && backup.bdHas && Array.isArray(backup.full) && backup.full.length === 1 && backup.full[0].barcode === '6901234567892' && backup.prevDrinks === 1 && /饮品库：备份 1 款（当前 1，0）/.test(backup.prevText) && backup.sync.includes('drinks') && backup.version === APP_VERSION, JSON.stringify(backup && { prevText: backup.prevText, prevDrinks: backup.prevDrinks, sync: backup.sync, bdHas: backup.bdHas }));
 const migOk = backup && Array.isArray(backup.mig) && backup.mig.length === 3 &&
   backup.mig[0].id === 'd1' && backup.mig[0].name === 'A x' && backup.mig[0].type === 'homemade' && backup.mig[0].barcode === '0036000291452' && backup.mig[0].volumeMl === 5000 &&
   backup.mig[0].per100.kcal === 0 && backup.mig[0].per100.protein === 0 && backup.mig[0].per100.fat === 100 && backup.mig[0].per100.carbs === 1.2 && backup.mig[0].per100.sodiumMg === 10 &&
@@ -443,7 +444,7 @@ if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#
   await ev(`(()=>{ const c=document.querySelector('#termsAgree'); if(c && !c.checked) c.click(); const b=document.querySelector('#termsAccept'); if(b && !b.disabled) b.click(); return true; })()`);
   await sleep(400);
 }
-const reloaded = await ev(`({ drinks: (state.drinks||[]).map(d=>({ name:d.name, type:d.type, barcode:d.barcode, vol:d.volumeMl, kcal:d.per100 && d.per100.kcal, sodium:d.per100 && d.per100.sodiumMg })), countText: (document.getElementById('drinkCount')||{}).textContent || '', listHtml: (document.getElementById('drinkList')||{}).innerHTML || '', menuDrinks: !!(window.MenuDrinks && MenuDrinks.version === '3.146') })`);
+const reloaded = await ev(`({ drinks: (state.drinks||[]).map(d=>({ name:d.name, type:d.type, barcode:d.barcode, vol:d.volumeMl, kcal:d.per100 && d.per100.kcal, sodium:d.per100 && d.per100.sodiumMg })), countText: (document.getElementById('drinkCount')||{}).textContent || '', listHtml: (document.getElementById('drinkList')||{}).innerHTML || '', menuDrinks: !!(window.MenuDrinks && MenuDrinks.version === '${APP_VERSION}') })`);
 ok('reload: drinks persisted in localStorage and hydrated back into state.drinks + rendered list',
   reloaded && reloaded.menuDrinks && reloaded.drinks.length === 1 && reloaded.drinks[0].name === '可口可乐 零度' && reloaded.drinks[0].type === 'packaged' && reloaded.drinks[0].barcode === '6901234567892' && reloaded.drinks[0].vol === 330 && reloaded.drinks[0].sodium === 120 &&
   /共 1 款/.test(reloaded.countText) && reloaded.listHtml.includes('可口可乐 零度'), JSON.stringify(Object.assign({}, reloaded, { listHtml: reloaded && reloaded.listHtml ? reloaded.listHtml.slice(0, 200) : '' })));

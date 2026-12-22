@@ -1,4 +1,5 @@
-// v3.146 回归：备份工具拆分/恢复预览差异、远端保留 3/5/10 与校验标签、定时自动备份失败可见、
+import { APP_VERSION } from '../_version.mjs';
+// v3.147 回归：备份工具拆分/恢复预览差异、远端保留 3/5/10 与校验标签、定时自动备份失败可见、
 // OCR 懒加载（进入工具页/按需加载）、MainActivity 第二批拆分与门禁、云客户端错误分类、i18n/安全扫描清单。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -38,14 +39,14 @@ const bootLazy = await ev(`({
 })`);
 const indexSrc = read('android/app/assets/index.html');
 ok('first paint loads BackupTools split module and does not statically load potato/OCR',
-  bootLazy && !bootLazy.toolsLoaded && !bootLazy.potatoLoaded && bootLazy.lazyTags === 0 && bootLazy.backupTools === '3.146' && !/js\/potato-game\.js\?v=/.test(indexSrc) && !/js\/ocr-import\.js\?v=/.test(indexSrc) && /backup-tools\.js\?v=/.test(indexSrc) && indexSrc.indexOf('backup-tools.js') < indexSrc.indexOf('app-core.js'), JSON.stringify(bootLazy));
+  bootLazy && !bootLazy.toolsLoaded && !bootLazy.potatoLoaded && bootLazy.lazyTags === 0 && bootLazy.backupTools === APP_VERSION && !/js\/potato-game\.js\?v=/.test(indexSrc) && !/js\/ocr-import\.js\?v=/.test(indexSrc) && /backup-tools\.js\?v=/.test(indexSrc) && indexSrc.indexOf('backup-tools.js') < indexSrc.indexOf('app-core.js'), JSON.stringify(bootLazy));
 
 // 2. 备份预览/差异摘要（纯逻辑 + DOM 状态）
 const prev = await ev(`(()=>{
   const p = window.MenuBackupTools.buildBackupPreview({
     dishes:[1,2,3], diary:[1], wallImages:[1,2], books:[1], music:[1,2], memos:[1,2,3,4],
     mediaFiles:[1,2,3,4], booksContent:[1,2], musicContent:[1], checksum:'abc', createdAt:'2026-12-22T00:00:00Z',
-    manifest:{ appVersion:'3.146', backupVersion:2 }
+    manifest:{ appVersion:'3.147', backupVersion:2 }
   }, { dishes:[1], diary:[1,1], wallImages:[], books:[1,1], music:[], memos:[] });
   const text = window.MenuBackupTools.previewText(p);
   const r = buildRestorePreview({ dishes:[1,2], diary:[], mediaFiles:[1], checksum:'x' });
