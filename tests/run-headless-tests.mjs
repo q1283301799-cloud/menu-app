@@ -130,7 +130,8 @@ const scripts = [
   ['audit-3145.mjs', 'v3.145 安全与可靠性（百度 token 加密/远端轮转/WebDAV 警示/P2P 确认/IDB 回退/旧 KDF 兼容/静态门禁）'],
   ['audit-3146.mjs', 'v3.146 备份预览/远端保留 3-5-10/定时自动备份/OCR 懒加载/MainActivity 第二批拆分/错误分类与静态门禁'],
   ['feat-drinks-3146.mjs', 'v3.146 饮品库子选项（条码/拍照识别/手动/成品自制/备份同步）与工具页分组修正'],
-  ['feat-drinks-3147.mjs', 'v3.147 饮品库增强（原生 ZXing/OFF 100ml+糖+图片+名称搜索/摄入统计/搭配饮品/购物清单/导出/i18n/降质图片/版本解耦）']
+  ['feat-drinks-3147.mjs', 'v3.148 饮品库增强（原生 ZXing/OFF 100ml+糖+图片+名称搜索/摄入统计/搭配饮品/购物清单/导出/i18n/降质图片/版本解耦）'],
+  ['feat-growth-3148.mjs', 'v3.148 营养饮水总览/购物入库闭环/价格历史/临期优先/长图分享/书库搜索书签摘录/桌面托盘自启快捷键']
 ].filter(([script]) => !onlySuites.length || onlySuites.includes(script));
 let failed = null;
 try {

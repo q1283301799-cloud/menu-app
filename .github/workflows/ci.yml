@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  schedule:
+    # v3.148：每日 18:00 UTC（北京时间次日 02:00）夜跑一次，尽早发现回归
+    - cron: '0 18 * * *'
 
 permissions:
   contents: read

@@ -62,7 +62,7 @@ await ev(`(()=>{
   if(typeof window.__openMovedTool==='function') window.__openMovedTool('ocrImportCard');
   return true;
 })()`);
-/* v3.147: OCR 改为按需懒加载，用条件轮询等待模块与卡片就绪（不再依赖固定 sleep） */
+/* v3.148: OCR 改为按需懒加载，用条件轮询等待模块与卡片就绪（不再依赖固定 sleep） */
 for(let i = 0; i < 60; i++){
   const ready = await ev(`!!(window.MenuOcr && document.querySelector('#ocrImportCard') && document.querySelector('#ocrPickBtn'))`);
   if(ready) break;

@@ -678,7 +678,13 @@
     }
     let price = 0;
     try{ if(typeof shopPrice === 'function') price = Number(shopPrice(name)) || 0; }catch(e){}
-    const b = add({ name, qty, unit, price, priceUnit: defaultPriceUnit(unit), source:'shopping', shopKey:key, loose });
+    /* v3.148：采购入库时按食材分类给出默认保质期，供临期优先与到期提醒使用（可手动改） */
+    let expiry = '';
+    try{
+      const days = (window.MenuGrowth && typeof MenuGrowth.shelfDaysFor === 'function') ? MenuGrowth.shelfDaysFor(name) : 7;
+      if(typeof TimeUtil !== 'undefined' && TimeUtil && typeof TimeUtil.addDays === 'function') expiry = TimeUtil.addDays(todayStr(), days);
+    }catch(e){ console.warn('计算采购保质期失败', e); }
+    const b = add({ name, qty, unit, price, priceUnit: defaultPriceUnit(unit), source:'shopping', shopKey:key, loose, expiry });
     if(!b || b.full) return null;
     saveSafe();
     toastSafe('已入库：' + name + ' ' + fmtQty(b.qty) + b.unit);
@@ -935,6 +941,7 @@
             ${b.source === 'shopping' ? '<span class="pb-src">采购</span>' : ''}
           </div>
           <div class="pb-actions">
+            <button class="mini" data-pantry-use="${escH(b.id)}" type="button" title="用掉 1 ${escH(b.unit)}">用掉</button>
             <button class="mini" data-pantry-waste="${escH(b.id)}" type="button">丢弃</button>
             <button class="mini" data-pantry-del="${escH(b.id)}" type="button">删除</button>
           </div>
@@ -948,6 +955,12 @@
   document.addEventListener('click', e => {
     const t = e.target;
     if(!t || !t.closest) return;
+    const useBtn = t.closest('[data-pantry-use]');
+    if(useBtn){
+      const id = useBtn.getAttribute('data-pantry-use');
+      if(window.MenuGrowth && typeof MenuGrowth.consumePantry === 'function') MenuGrowth.consumePantry(id);
+      return;
+    }
     const wasteBtn = t.closest('[data-pantry-waste]');
     if(wasteBtn){
       const id = wasteBtn.getAttribute('data-pantry-waste');

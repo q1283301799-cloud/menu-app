@@ -1,5 +1,16 @@
 # 更新记录
 
+## v3.148 — 2026-12-22
+
+- **营养与饮水总览**：统计页新增「今日营养与饮水」（`js/v3148-module.js`）：汇总 `state.drinkLog` 今日/近 7 天杯数、饮水量、热量与糖分；按 `state.body.records` 最近体重 × 33 ml/kg 估算每日饮水目标（1200–4000 ml，未记录体重默认 1800 ml），显示进度条与剩余量。
+- **购物 → 库存 → 保质期闭环**：购物清单勾选购买时把当前价格记入 `state.priceHistory`（同一食材同一天去重，保留最近 30 条）；沿用并增强 kitchen-v4 的采购入库链路——勾选后按购物清单份量与价格加入 `state.pantry` 批次，并按分类保质期（蔬菜 3 天 / 肉海鲜 2 天 / 调料干货 180 天 / 主食蛋奶 14 天 / 其他 7 天）写入默认到期日（取消勾选仍自动撤回）；库存新增「用掉」按钮（数量减一，写完自动移除，写入 `state.pantryLog` 出库流水）；到期/临期提醒复用 `household.expiryReminder/expiryTime/soonDays` 控制并随库存变化自动增删。购物页新增「采购价格记录」显示最近价、均价、次数与涨跌。
+- **临期食材优先**：三餐与周计划面板新增「优先用临期库存食材」开关（`appCfg.preferExpiring`），`generateDayPlan` 先按临期/过期库存匹配菜品，再按分类权重补足。
+- **长图分享**：购物清单新增「生成图片」、三餐页新增「菜单长图」、周计划新增「本周长图」，Canvas 绘制后弹窗预览，可通过原生 `AndroidBridge.saveFile` 或浏览器下载保存 PNG。
+- **菜谱书库增强**：书库新增书名/正文搜索（命中片段与一键阅读）；阅读器新增「书签」（`state.bookBookmarks`，每本最多 50 个，书库卡片可跳转/删除）与「存为备忘」（当前页摘录写入 `state.memos`）。
+- **桌面端常驻**：Electron 主进程新增系统托盘（显示/退出）、关闭窗口最小化到托盘、开机自启、全局快捷键 `Ctrl/Cmd+Alt+M` 显示或隐藏主窗口；设置 → 通用新增桌面端常驻与快捷键开关（`shell-prefs.json`，桥接 `getDesktopShellPrefs`/`setDesktopShellPref`）。
+- **数据兼容**：`priceHistory`、`bookBookmarks` 纳入 DEF/migrate 校验、自动备份、完整备份与恢复。
+- **工程与验证**：新增 `scripts/adb-device-smoke.ps1` 真机冒烟脚本；CI 增加每日定时任务；新增 `tests/sim-device/feat-growth-3148.mjs` 回归。**真实 Android 手机与桌面托盘/开机自启/快捷键未实测**，仍需按 `docs/REAL-DEVICE-CHECKLIST.md` 真机勾选。
+
 ## v3.147 — 2026-12-22
 
 - **饮品库增强**：Android 原生条码识别接入 ZXing（`android/libs/zxing-core-3.5.3.jar`，SHA-1 `ca1349214a356cd7958651b2d5a0e1f3811a9c4b` 与 Maven Central 校验一致；新增 `NativeBarcodeScanner.java`，桥方法 `scanBarcodeBase64`），优先于 WebView `BarcodeDetector` 与内置纯 JS EAN 解码器，支持 EAN-13/EAN-8/UPC-A/UPC-E、QR、CODE_128、CODE_39/93、ITF、CODABAR；QR 文本里含 8-14 位数字时提取为条码；连续识别失败提示“重拍”，扫到非商品码提示手动添加。Open Food Facts 解析优先 `*_100ml` 字段（无则回退 `*_100g` 并提示近似），新增糖（sugar）与封面图，新增按名称搜索成品饮料（`searchDrinkProducts`）。饮品新增“喝一杯”摄入记录（`state.drinkLog`，纳入校验/完整备份/同步/恢复预览），统计页显示今日与近 7 天杯数/热量/糖分汇总，支持“加入购物清单”和“导出 JSON”；三餐页新增“搭配饮品”卡片按时段推荐。

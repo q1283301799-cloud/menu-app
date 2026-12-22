@@ -30,7 +30,7 @@ function loadMenuLazyModule(key){
   if(window.__menuLazyModules[key]) return window.__menuLazyModules[key];
   window.__menuLazyModules[key] = new Promise((resolve, reject)=>{
     const sc = document.createElement('script');
-    sc.src = LAZY_MODULE_PATHS[key] + '?lazy=1&v=' + encodeURIComponent(window.APP_VERSION || '3.147');
+    sc.src = LAZY_MODULE_PATHS[key] + '?lazy=1&v=' + encodeURIComponent(window.APP_VERSION || '3.148');
     sc.async = true;
     sc.dataset.lazyModule = key;
     sc.onload = ()=>{ log.info('懒加载模块完成: ' + key); resolve(key === 'ocr' ? window.MenuOcr : true); };
@@ -1108,6 +1108,8 @@ const DEF = {
   banquets:[],
   drinks:[],
   drinkLog:[],
+  priceHistory:{},
+  bookBookmarks:{},
   shop:{ budget:0, prices:{} }
 };
 
@@ -1323,6 +1325,8 @@ function migrateAndValidate(raw){
     banquets: [],
     drinks: [],
     drinkLog: [],
+    priceHistory: {},
+    bookBookmarks: {},
     shop: { budget:0, prices:{} }
   };
 
@@ -1722,6 +1726,41 @@ function migrateAndValidate(raw){
       });
     });
     out.drinkLog = out.drinkLog.slice(-3000);
+  }
+  /* v3.148 采购价格历史：{ 食材名: [{date:'YYYY-MM-DD', price, at}] }，每个食材最多 30 条 */
+  if(data.priceHistory && typeof data.priceHistory === 'object' && !Array.isArray(data.priceHistory)){
+    Object.keys(data.priceHistory).slice(0, 200).forEach(rawName=>{
+      const name = sanitizeString(rawName, 50).trim();
+      const list = data.priceHistory[rawName];
+      if(!name || !Array.isArray(list)) return;
+      const cleaned = [];
+      list.slice(-30).forEach(it=>{
+        if(!it || typeof it !== 'object') return;
+        const price = Number(it.price);
+        if(!Number.isFinite(price) || price <= 0 || price > 1000000) return;
+        const d = isRealDateStr(it.date) ? it.date : TimeUtil.today();
+        cleaned.push({ date: d, price: Math.round(price * 100) / 100, at: Number.isFinite(Number(it.at)) ? Math.round(Number(it.at)) : 0 });
+      });
+      if(cleaned.length) out.priceHistory[name] = cleaned.slice(-30);
+    });
+  }
+  /* v3.148 菜谱书签：{ bookId: [{page, at, scroll}] }，每本书最多 50 个书签 */
+  if(data.bookBookmarks && typeof data.bookBookmarks === 'object' && !Array.isArray(data.bookBookmarks)){
+    const bookIds = new Set((out.books || []).map(b=>b && b.id).filter(Boolean));
+    Object.keys(data.bookBookmarks).slice(0, 500).forEach(rawId=>{
+      const id = sanitizeString(rawId, 60).replace(/[^a-zA-Z0-9_-]/g, '');
+      const list = data.bookBookmarks[rawId];
+      if(!id || !bookIds.has(id) || !Array.isArray(list)) return;
+      const outList = [];
+      list.slice(0, 50).forEach(bm=>{
+        if(!bm || typeof bm !== 'object') return;
+        const page = Math.max(0, Math.round(Number(bm.page) || 0));
+        const scroll = Math.max(0, Math.round(Number(bm.scroll) || 0));
+        const at = Number.isFinite(Number(bm.at)) ? Math.round(Number(bm.at)) : Date.now();
+        outList.push({ page, scroll, at });
+      });
+      if(outList.length) out.bookBookmarks[id] = outList;
+    });
   }
   out.body = validateBody(data.body);
   out.dietEvents = Array.isArray(data.dietEvents) ? data.dietEvents.slice(-2000) : [];
@@ -5117,16 +5156,45 @@ function renderWeekSettings(){
   renderCatWeightBox('weekWeightBox');
 }
 
+/* v3.148 临期食材优先：返回快过期/已过期库存的归一化名称，用来优先安排含这些食材的菜 */
+function expiringPantryNames(soonDays){
+  const limit = Number.isFinite(Number(soonDays)) ? Number(soonDays) : 3;
+  return (state.pantry || []).filter(p=>{
+    const d = pantryDaysLeft(p && p.expiry);
+    return d !== null && d <= limit;
+  }).map(p=>pantryNormalize(p && p.name)).filter(Boolean);
+}
+function dishMatchesPantry(d, names){
+  if(!d || !Array.isArray(d.ingredients) || !names || !names.length) return false;
+  return d.ingredients.some(ing=>{
+    const n = pantryNormalize(ing && ing.name);
+    if(!n) return false;
+    return names.some(pn=> n === pn || n.includes(pn) || pn.includes(n));
+  });
+}
 function generateDayPlan(date, settings){
   const plan = { breakfast: [], lunch: [], dinner: [] };
   const used = new Set();
   let actual = 0;
+  const preferExpiring = !!(appCfg && appCfg.preferExpiring);
+  const expNames = preferExpiring ? expiringPantryNames((state.household && state.household.soonDays) || 3) : [];
   [['breakfast', settings.breakfast], ['lunch', settings.lunch], ['dinner', settings.dinner]]
     .forEach(([key, count])=>{
       if(count <= 0) return;
       const pool = state.dishes.filter(d=>!used.has(d.id));
       if(!pool.length) return;
-      const chosen = pickWeightedMenu(pool, count, appCfg.catWeights || {});
+      let chosen = [];
+      if(expNames.length){
+        const expPool = shuffle(pool.filter(d=>dishMatchesPantry(d, expNames)));
+        chosen = expPool.slice(0, count);
+      }
+      if(chosen.length < count){
+        const taken = new Set(chosen.map(d=>d.id));
+        const restPool = pool.filter(d=>!taken.has(d.id));
+        if(restPool.length){
+          chosen = chosen.concat(pickWeightedMenu(restPool, count - chosen.length, appCfg.catWeights || {}));
+        }
+      }
       plan[key] = chosen.map(d=>d.id);
       chosen.forEach(d=>used.add(d.id));
       actual += chosen.length;
@@ -5565,9 +5633,19 @@ function renderPantry(){
     }
     return `<div class="pantry-item">
       <div><b>${esc(p.name)}</b><span class="pantry-amount">${esc(p.amount||'')}</span>${badge}</div>
-      <button class="btn sm danger" data-pantry-del="${esc(p.id)}" type="button">删除</button>
+      <span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+        <button class="btn sm" data-pantry-use="${esc(p.id)}" type="button" aria-label="用掉一份库存">用掉</button>
+        <button class="btn sm danger" data-pantry-del="${esc(p.id)}" type="button">删除</button>
+      </span>
     </div>`;
   }).join('');
+  $$('#pantryList [data-pantry-use]').forEach(btn=>{
+    btn.onclick = ()=>{
+      if(window.MenuGrowth && typeof window.MenuGrowth.consumePantry === 'function'){
+        window.MenuGrowth.consumePantry(btn.dataset.pantryUse);
+      }
+    };
+  });
   $$('#pantryList [data-pantry-del]').forEach(btn=>{
     btn.onclick = ()=>{
       state.pantry = (state.pantry||[]).filter(p=>p.id!==btn.dataset.pantryDel);
@@ -5757,6 +5835,11 @@ function renderShopping(){
           shopChecked[name] = cb.checked;
           saveShopChecked();
           el.classList.toggle('checked', cb.checked);
+          try{
+            if(window.MenuGrowth && typeof window.MenuGrowth.onShopItemChecked === 'function'){
+              window.MenuGrowth.onShopItemChecked(name, cb.checked);
+            }
+          }catch(err){ log.warn('购物入库/价格历史处理失败: ' + (err.message||err)); }
         };
       }
       el.onclick = (e)=>{
@@ -6632,6 +6715,8 @@ function buildBackupData(){
     banquets: clone(state.banquets || []),
     drinks: clone(state.drinks || []),
     drinkLog: clone(state.drinkLog || []),
+    priceHistory: clone(state.priceHistory || {}),
+    bookBookmarks: clone(state.bookBookmarks || {}),
     diet: clone(state.diet || { allergens:[], avoid:[] })
   };
   if(backupCfg.includeMenu) data.plans = clone(state.plans);
@@ -6729,6 +6814,8 @@ async function buildFullBackupData(opts){
   data.banquets = clone(state.banquets || []);
   data.drinks = clone(state.drinks || []);
   data.drinkLog = clone(state.drinkLog || []);
+  data.priceHistory = clone(state.priceHistory || {});
+  data.bookBookmarks = clone(state.bookBookmarks || {});
   data.booksContent = [];
   for(const b of (state.books||[])){
     if(!b || b.kind === 'pdf-images') continue;
@@ -7367,6 +7454,8 @@ async function applyFullBackup(data, opts){
     if(Array.isArray(data.banquets)) state.banquets = data.banquets;
     if(Array.isArray(data.drinks)) state.drinks = data.drinks.filter(x=>x && typeof x === 'object' && x.id && x.name).slice(0, 2000);
     if(Array.isArray(data.drinkLog)) state.drinkLog = data.drinkLog.filter(x=>x && typeof x === 'object' && x.id && x.name && Number.isFinite(Number(x.at))).slice(-3000);
+    if(data.priceHistory && typeof data.priceHistory === 'object' && !Array.isArray(data.priceHistory)) state.priceHistory = data.priceHistory;
+    if(data.bookBookmarks && typeof data.bookBookmarks === 'object' && !Array.isArray(data.bookBookmarks)) state.bookBookmarks = data.bookBookmarks;
     if(Array.isArray(data.nutritionLibrary)){
       const num = v=>{ const n = Number(v); return Number.isFinite(n) ? Math.max(0, n) : 0; };
       state.nutritionLibrary = data.nutritionLibrary
@@ -12544,7 +12633,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.147';
+const APP_VERSION_FALLBACK = '3.148';
 
 function getAppVersionKey(){
   let version = '';
@@ -12555,6 +12644,13 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+{ version:'3.148', date:'2026-12-22', requireReConsent:false, summary:[
+'营养与饮水总览：统计页新增今日营养与饮水，汇总饮品记录今日与近 7 天杯数、饮水量、热量和糖分；按最近体重 × 33 ml/kg 估算饮水目标并显示进度条与剩余量',
+'购物入库闭环与价格历史：购物勾选购买时记录采购价（同日去重保留 30 条）并按分类保质期自动加入库存；库存新增「用掉」扣减与流水；按家庭设置生成到期与临期提醒；购物页显示采购价格记录与涨跌',
+'临期优先与长图分享：三餐与周计划新增「优先用临期库存食材」开关；购物清单、当日菜单、本周菜单可生成 PNG 长图预览并保存',
+'菜谱书库增强：支持书名与正文搜索、阅读器书签与跳转、当前页摘录存为备忘；priceHistory 与 bookBookmarks 纳入校验、备份与恢复',
+'桌面端常驻：系统托盘、关闭最小化到托盘、开机自启、全局快捷键 Ctrl/Cmd+Alt+M，设置通用页可开关；新增 adb 真机冒烟脚本与 CI 每日定时任务；真实手机与桌面托盘自启未实测'
+]},
 { version:'3.147', date:'2026-12-22', requireReConsent:false, summary:[
 '饮品库增强：Android 原生 ZXing 离线条码识别（NativeBarcodeScanner + zxing-core-3.5.3.jar，支持 EAN-13/EAN-8/UPC-A/UPC-E、QR、CODE_128、CODE_39/93、ITF、CODABAR；识别失败或扫到非商品码时提示重拍/手动）；Open Food Facts 优先每 100ml 字段并新增糖、封面图与「按名称搜成品饮料」；饮品新增「喝一杯」摄入记录（state.drinkLog，随备份与同步保存）并在统计页汇总今日/近 7 天热量与糖分，新增「加入购物清单」「导出 JSON」；三餐页新增「搭配饮品」按时段推荐卡片',
 '多语言与无障碍：i18n 审计扩展到 assets/js 全部独立模块并改为 JS 词法扫描（跳过注释与模板文本、保留 ${} 表达式内字符串），饮品库全部文案与按钮 aria-label 接入 EN 基础字典，docs/I18N-TODO.md 重新生成',

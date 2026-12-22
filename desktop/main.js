@@ -3,7 +3,7 @@
  * AndroidBridge-compatible desktop bridge used by the frontend. */
 'use strict';
 
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, session, screen, net, Notification, Tray, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, session, screen, net, Notification, Tray, nativeImage, globalShortcut } = require('electron');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -12,14 +12,51 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { spawnSync } = require('child_process');
 
-const APP_VERSION = '3.147';
-const VERSION_CODE = '164';
+const APP_VERSION = '3.148';
+const VERSION_CODE = '165';
 const APP_ID = 'com.dsh.menu.desktop';
 
 let localOrigin = '';
 let mainWindow = null;
 let server = null;
 let desktopState = { folders: {}, restoreTree: '', locale: { saved: '', chosen: false, followSystem: false } };
+let tray = null;
+let isQuitting = false;
+function shellPrefsPath() { return path.join(userDataDir(), 'shell-prefs.json'); }
+function shellPrefs() {
+  const def = { closeToTray: true, autoStart: false };
+  try { const o = JSON.parse(fs.readFileSync(shellPrefsPath(), 'utf8')); return Object.assign(def, o && typeof o === 'object' ? o : {}); } catch (_) { return def; }
+}
+function saveShellPrefs(p) { try { atomicWriteFileSync(shellPrefsPath(), JSON.stringify(p), 'utf8'); } catch (e) { console.warn('保存桌面常驻偏好失败', e && e.message); } }
+function applyShellPrefs(p) { try { app.setLoginItemSettings({ openAtLogin: !!p.autoStart }); } catch (e) { console.warn('应用开机自启失败', e && e.message); } }
+function showMainWindow() {
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show(); mainWindow.focus();
+}
+function setupDesktopShell() {
+  const iconPath = path.join(__dirname, 'build', 'icon.ico');
+  const prefs = shellPrefs();
+  applyShellPrefs(prefs);
+  if (fs.existsSync(iconPath) && !tray) {
+    try {
+      tray = new Tray(nativeImage.createFromPath(iconPath));
+      tray.setToolTip('菜单 MenuApp');
+      tray.setContextMenu(Menu.buildFromTemplate([
+        { label: '显示主窗口', click: () => showMainWindow() },
+        { type: 'separator' },
+        { label: '退出', click: () => { isQuitting = true; app.quit(); } }
+      ]));
+      tray.on('click', () => showMainWindow());
+      tray.on('double-click', () => showMainWindow());
+    } catch (_) { tray = null; }
+  }
+  const toggle = () => {
+    if (!mainWindow) { createWindow(); return; }
+    if (mainWindow.isVisible() && mainWindow.isFocused()) mainWindow.hide(); else showMainWindow();
+  };
+  try { globalShortcut.register('CommandOrControl+Alt+M', toggle); } catch (e) { console.warn('注册全局快捷键失败', e && e.message); }
+}
 
 function assetsDir() {
   if (app.isPackaged) return path.join(process.resourcesPath, 'assets');
@@ -1634,6 +1671,13 @@ function handleSync(action, args) {
     case 'get-app-version': return APP_VERSION + ' (' + VERSION_CODE + ') Desktop';
     case 'get-device-abi': return process.platform + '-' + process.arch;
     case 'get-platform': return process.platform;
+    case 'get-desktop-shell-prefs': return JSON.stringify(shellPrefs());
+    case 'set-desktop-shell-pref': {
+      const p = shellPrefs();
+      const key = String(args[0] || '');
+      if (key === 'closeToTray' || key === 'autoStart') { p[key] = !!args[1]; saveShellPrefs(p); applyShellPrefs(p); }
+      return JSON.stringify(p);
+    }
     case 'get-paths': {
       const kind = String(args[0] || '');
       if (kind === 'images') return imagesDir();
@@ -2189,6 +2233,10 @@ function createWindow() {
       event.preventDefault();
     }
   });
+  mainWindow.on('close', (event) => {
+    if (isQuitting) return;
+    if (tray && shellPrefs().closeToTray !== false) { event.preventDefault(); mainWindow.hide(); }
+  });
   mainWindow.on('closed', () => { mainWindow = null; });
 }
 
@@ -2211,6 +2259,7 @@ if (!gotLock) {
     registerIpc();
     await createLocalServer();
     createWindow();
+    setupDesktopShell();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
@@ -2224,5 +2273,7 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
 app.on('before-quit', () => {
+  isQuitting = true;
+  try { globalShortcut.unregisterAll(); } catch (e) { console.warn('注销快捷键失败', e && e.message); }
   if (server) { try { server.close(); } catch (_) { } }
 });
