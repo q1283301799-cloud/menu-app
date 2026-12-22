@@ -280,6 +280,10 @@
   </nav>
 
   <section class="view on" id="v-lib">
+    <div class="view-subnav">
+      <button data-panel="" class="on" type="button" aria-pressed="true">菜品</button>
+      <button data-panel="drinkLibraryCard" type="button" aria-pressed="false">饮品库</button>
+    </div>
     <div class="bar" id="libTop">
       <input type="search" id="search" placeholder="搜索菜名、标签或食材">
       <button class="btn primary icon" id="addBtn" title="添加菜品" aria-label="添加菜品">＋</button>
@@ -321,7 +325,32 @@
       </select>
     </div>
     <div class="grid" id="dishGrid"></div>
-  
+
+    <div class="card subpanel-card" id="drinkLibraryCard">
+      <div class="row" style="margin:0 0 8px">
+        <h4 style="margin:0;font-size:16px">饮品库</h4>
+        <span class="sp"></span>
+        <span class="memo-meta" id="drinkCount">0 款</span>
+      </div>
+      <div class="row" style="margin:0 0 8px;gap:6px">
+        <input type="search" id="drinkBarcode" inputmode="numeric" autocomplete="off" placeholder="输入条形码（8-14 位）" aria-label="饮品条形码" style="flex:1;min-width:0">
+        <button class="btn sm primary" id="drinkBarcodeAdd" type="button">条码添加</button>
+        <button class="btn sm" id="drinkScanPicBtn" type="button">拍照识别</button>
+        <input type="file" id="drinkScanFile" accept="image/*" capture="environment" hidden>
+      </div>
+      <div class="row" style="margin:0 0 8px;gap:6px">
+        <input type="search" id="drinkSearch" placeholder="搜索饮品名称、品牌或条码" aria-label="搜索饮品" style="flex:1;min-width:0">
+        <button class="btn sm" id="drinkManualAdd" type="button">＋ 手动添加</button>
+      </div>
+      <div class="chips" id="drinkFilterChips" style="margin:0 0 8px">
+        <button class="chip on" data-drink-filter="all" type="button" aria-pressed="true">全部</button>
+        <button class="chip" data-drink-filter="packaged" type="button" aria-pressed="false">成品饮料</button>
+        <button class="chip" data-drink-filter="homemade" type="button" aria-pressed="false">自制饮料</button>
+      </div>
+      <div class="backup-info" id="drinkScanStatus" hidden></div>
+      <div id="drinkList" class="body-history" style="max-height:none;overflow:visible"></div>
+      <p class="hint" style="display:block;margin:8px 0 0;line-height:1.6">条码添加：输入 8-14 位条形码或「拍照识别」条形码图片（支持 EAN-13 / EAN-8 / UPC-A，识别失败时可手动输入），会通过 Open Food Facts 查询并预填名称、品牌与每 100ml 营养（需在 API 管理中心启用「食材营养查询」，未收录或断网时可手动补全）。「成品饮料」记录包装规格与营养表；「自制饮料」可记录配方/做法，营养可留空。饮品库只保存在本机，并随完整备份、局域网/WebDAV 同步一起保存。</p>
+    </div>
   </section>
 
   <section class="view" id="v-rand">
@@ -617,7 +646,7 @@
         <button class="tools-tab" type="button" data-tools-tab="device">设备</button>
         <button class="tools-tab" type="button" data-tools-tab="network">网络</button>
         <button class="tools-tab" type="button" data-tools-tab="utility">实用</button>
-        <button class="tools-tab" type="button" data-tools-tab="music">音乐</button>
+        <button class="tools-tab" type="button" data-tools-tab="music">背景音乐</button>
       </div>
     </div>
     <div class="tools-subrow" id="toolsSubRow">
@@ -639,7 +668,7 @@
       <p class="hint" style="margin:8px 0 0">数据来自 Open Food Facts（ODbL），可能不完整；估算值仅供参考，可按需手动录入覆盖。查询失败不影响菜品管理和其他核心功能。</p>
     </div>
 
-    <div class="card tools-card" id="hardwareCard">
+    <div class="card tools-card" data-tool-group="device" id="hardwareCard">
       <div class="row" style="margin:0 0 8px">
         <h4 style="margin:0;font-size:16px">本机硬件信息</h4>
         <span class="sp"></span>
@@ -650,7 +679,7 @@
       </div>
     </div>
 
-    <div class="card" style="margin-bottom:12px">
+    <div class="card tools-card" data-tool-group="device" id="memCard" style="margin-bottom:12px">
       <div class="row" style="margin:0 0 4px">
         <h4 style="margin:0;font-size:16px">内存与缓存</h4>
         <span class="sp"></span>
@@ -671,7 +700,7 @@
       </p>
     </div>
 
-    <div class="card">
+    <div class="card tools-card" data-tool-group="network" id="customDownloadCard">
       <h4 style="margin-bottom:10px">自定义下载</h4>
       <label>下载地址
         <input type="url" id="dlUrl" placeholder="https://example.com/file.zip" autocomplete="off">
@@ -706,7 +735,7 @@
       </p>
     </div>
 
-    <div class="card">
+    <div class="card tools-card" data-tool-group="network" id="p2pCard">
       <h4 style="margin-bottom:10px">P2P 下载（内置引擎）</h4>
       <label>磁力链接
         <input type="text" id="btMagnet" placeholder="magnet:?xt=urn:btih:..." autocomplete="off">
@@ -726,7 +755,7 @@
       </p>
     </div>
 
-    <div class="card" style="margin-top:12px">
+    <div class="card tools-card" data-tool-group="utility" id="compassCard" style="margin-top:12px">
       <div class="row" style="margin:0 0 6px">
         <h4 style="margin:0;font-size:16px">指南针</h4>
         <span class="sp"></span>
@@ -747,7 +776,7 @@
       <p class="hint" style="margin:8px 0 0">使用手机磁力计和加速度计；远离磁铁和金属，必要时画 8 字校准。</p>
     </div>
 
-    <div class="card" style="margin-top:12px">
+    <div class="card tools-card" data-tool-group="utility" id="altitudeCard" style="margin-top:12px">
       <h4 style="margin-bottom:8px">高度仪</h4>
       <div class="altitude-value" id="altitudeValue">--</div>
       <div class="tool-status" id="altitudeMeta">GPS 海拔未启动</div>
@@ -770,7 +799,7 @@
       <p class="hint" style="margin:8px 0 0">优先使用 GPS 海拔；有气压计时自动与 GPS 校准融合，出结果更快、爬升更平稳。同时请求网络定位、最近定位和 A-GPS 辅助，并显示卫星数、预计等待时间和高度曲线。室内可能没有数据，首次使用会请求定位权限。</p>
     </div>
 
-    <div class="card" style="margin-top:12px">
+    <div class="card tools-card" data-tool-group="utility" id="calculatorCard" style="margin-top:12px">
       <h4 style="margin-bottom:8px">计算器</h4>
       <div class="calc-display" id="calcDisplay">0</div>
       <div class="calc-keys" id="calcKeys">
@@ -798,7 +827,7 @@
       <p class="hint" style="margin:8px 0 0">支持加减乘除和括号；不使用 eval，输入过长或除零会提示。</p>
     </div>
 
-    <div class="card" style="margin-top:12px">
+    <div class="card tools-card" data-tool-group="music" id="musicCard" style="margin-top:12px">
       <h4 style="margin-bottom:6px">背景音乐</h4>
       <div class="music-now" id="musicTitle">未选择音乐</div>
       <div class="tool-status" id="musicMeta" style="margin:2px 0 10px">未内置音乐，请导入</div>
@@ -1589,6 +1618,7 @@
 <script src="/js/menu-modules.js?v=3.146"></script>
 <script src="/js/menu-v3114.js?v=3.146"></script>
 <script src="/js/api-center.js?v=3.146"></script>
+<script src="/js/drinks-module.js?v=3.146"></script>
 <script src="/js/kitchen-v4.js?v=3.146"></script>
 <script src="/js/focus-v4.js?v=3.146"></script>
 <script>

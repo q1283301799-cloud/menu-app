@@ -42,7 +42,8 @@
       wall: (current.wallImages || []).length,
       books: (current.books || []).length,
       music: (current.music || []).length,
-      memos: (current.memos || []).length
+      memos: (current.memos || []).length,
+      drinks: (current.drinks || []).length
     };
     const bak = {
       dishes: (data.dishes || []).length,
@@ -51,6 +52,7 @@
       books: (data.books || []).length,
       music: (data.music || []).length,
       memos: (data.memos || []).length,
+      drinks: (data.drinks || []).length,
       media: countMedia(data),
       booksContent: (data.booksContent || []).length,
       musicContent: (data.musicContent || []).length
@@ -84,6 +86,7 @@
     lines.push('音乐：备份 ' + p.backup.music + ' 首，数据 ' + p.backup.musicContent + ' 份（当前 ' + p.current.music + ' 首）');
     lines.push('本地媒体：' + p.backup.media + ' 个文件将被恢复');
     lines.push('备忘：备份 ' + p.backup.memos + ' 条（当前 ' + p.current.memos + '，' + signed(p.delta.memos) + '）');
+    lines.push('饮品库：备份 ' + p.backup.drinks + ' 款（当前 ' + p.current.drinks + '，' + signed(p.delta.drinks) + '）');
     lines.push('恢复会覆盖当前同名字段；失败时回滚内存状态与已写入的书籍/音乐/媒体事务。');
     return lines.join('\n');
   }

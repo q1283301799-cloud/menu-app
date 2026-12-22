@@ -1106,6 +1106,7 @@ const DEF = {
   reminders:[],
   expenses:[],
   banquets:[],
+  drinks:[],
   shop:{ budget:0, prices:{} }
 };
 
@@ -1319,6 +1320,7 @@ function migrateAndValidate(raw){
     reminders: [],
     expenses: [],
     banquets: [],
+    drinks: [],
     shop: { budget:0, prices:{} }
   };
 
@@ -1653,6 +1655,44 @@ function migrateAndValidate(raw){
       });
     });
     out.banquets = out.banquets.slice(-100);
+  }
+  /* v3.146 饮品库：成品/自制饮料，支持条形码与每 100ml 营养；字段白名单 + 数值钳制 */
+  if(Array.isArray(data.drinks)){
+    const seenDrinks = new Set();
+    const drinkDec = (value, max)=>{ const n = Number(value); return Number.isFinite(n) ? Math.round(Math.min(max, Math.max(0, n)) * 10) / 10 : 0; };
+    data.drinks.forEach(d=>{
+      if(!d || typeof d !== 'object') return;
+      const name = sanitizeString(d.name || '', 60).trim();
+      if(!name) return;
+      let id = sanitizeString(d.id || '', 50).replace(/[^a-zA-Z0-9_-]/g,'');
+      if(!id || seenDrinks.has(id)) id = uid();
+      if(seenDrinks.has(id)) return;
+      seenDrinks.add(id);
+      const bc = String(d.barcode || '').replace(/\D/g,'');
+      const p = (d.per100 && typeof d.per100 === 'object') ? d.per100 : {};
+      out.drinks.push({
+        id,
+        name,
+        type: d.type === 'homemade' ? 'homemade' : 'packaged',
+        brand: sanitizeString(d.brand || '', 60).trim(),
+        barcode: /^\d{8,14}$/.test(bc) ? (bc.length === 12 ? '0' + bc : bc) : '',
+        volumeMl: Number.isFinite(Number(d.volumeMl)) ? Math.round(Math.min(5000, Math.max(0, Number(d.volumeMl)))) : 0,
+        per100: {
+          kcal: Number.isFinite(Number(p.kcal)) ? Math.round(Math.min(9000, Math.max(0, Number(p.kcal)))) : 0,
+          protein: drinkDec(p.protein, 100),
+          fat: drinkDec(p.fat, 100),
+          carbs: drinkDec(p.carbs, 100),
+          sodiumMg: Number.isFinite(Number(p.sodiumMg)) ? Math.round(Math.min(200000, Math.max(0, Number(p.sodiumMg)))) : 0
+        },
+        recipe: sanitizeString(d.recipe || '', 2000),
+        note: sanitizeString(d.note || '', 500),
+        createdAt: Number.isFinite(Number(d.createdAt)) ? Number(d.createdAt) : 0,
+        updatedAt: Number.isFinite(Number(d.updatedAt)) ? Number(d.updatedAt) : 0,
+        syncAt: Number.isFinite(Number(d.syncAt)) ? Number(d.syncAt) : 0,
+        syncDevice: sanitizeString(d.syncDevice || '', 40)
+      });
+    });
+    out.drinks = out.drinks.slice(0, 2000);
   }
   out.body = validateBody(data.body);
   out.dietEvents = Array.isArray(data.dietEvents) ? data.dietEvents.slice(-2000) : [];
@@ -6561,6 +6601,7 @@ function buildBackupData(){
     reminders: clone(state.reminders || []),
     expenses: clone(state.expenses || []),
     banquets: clone(state.banquets || []),
+    drinks: clone(state.drinks || []),
     diet: clone(state.diet || { allergens:[], avoid:[] })
   };
   if(backupCfg.includeMenu) data.plans = clone(state.plans);
@@ -6656,6 +6697,7 @@ async function buildFullBackupData(opts){
   data.reminders = clone(state.reminders || []);
   data.expenses = clone(state.expenses || []);
   data.banquets = clone(state.banquets || []);
+  data.drinks = clone(state.drinks || []);
   data.booksContent = [];
   for(const b of (state.books||[])){
     if(!b || b.kind === 'pdf-images') continue;
@@ -7292,6 +7334,7 @@ async function applyFullBackup(data, opts){
     if(Array.isArray(data.reminders)) state.reminders = data.reminders;
     if(Array.isArray(data.expenses)) state.expenses = data.expenses;
     if(Array.isArray(data.banquets)) state.banquets = data.banquets;
+    if(Array.isArray(data.drinks)) state.drinks = data.drinks.filter(x=>x && typeof x === 'object' && x.id && x.name).slice(0, 2000);
     if(Array.isArray(data.nutritionLibrary)){
       const num = v=>{ const n = Number(v); return Number.isFinite(n) ? Math.max(0, n) : 0; };
       state.nutritionLibrary = data.nutritionLibrary
@@ -11671,10 +11714,11 @@ updateUnitConverter();
 
 function initToolsGroups(){
   const cards = $$('#v-tools > .card');
-  const groups = ['device','device','network','network','utility','utility','utility','music'];
-  cards.forEach((card,i)=>{
+  /* v3.146：分组以每张卡片显式声明的 data-tool-group 为准（device/network/utility/music），
+     不再用固定的位置索引数组（新增卡片后索引会错位）；仅当卡片缺少声明时才兜底归入「实用」。 */
+  cards.forEach(card=>{
     card.classList.add('tools-card');
-    if(!card.dataset.toolGroup) card.dataset.toolGroup = groups[i] || 'utility';
+    if(!card.dataset.toolGroup) card.dataset.toolGroup = 'utility';
   });
 }
 function renderToolsSubTabs(active){
@@ -12365,7 +12409,8 @@ const APP_CHANGELOG = [
 '备份可靠性：恢复前新增恢复预览与差异摘要（菜品/日记/成果墙/书库/音乐/本地媒体/备忘数量与增减）；远端快照保留数量可配置 3/5/10 并在列表显示时间、大小、校验状态；新增本地/WebDAV 定时自动备份，缺少会话密码或写入失败在设置页明显提示且不静默跳过',
 '架构拆分：MainActivity 第二批拆出 NativeMigrationManager / NativeDownloadManager / NativeMusicManager / NativeP2PManager / NativeBackupBridge / NativeAlarmManager，主类行数门禁从 6320 收紧到 4900；备份纯逻辑拆到 backup-tools.js，烧土豆与 OCR 改为按需懒加载',
 '工程质量与发布：WebDAV/Baidu 原生与 JS 客户端补充错误分类/retryable 提示与百度临时错误重试；新增发布自动化脚本 publish_release.ps1（门禁→资产/SHA256SUMS→Release 正文→tag/上传）；新增依赖安全扫描与 i18n 待翻译中文 key 清单并接入 CI；WebView 显式启用 Safe Browsing、混合内容收紧为 NEVER_ALLOW、外链导航按 scheme 白名单放行',
-'多语言/无障碍：明确保留“部分翻译 Beta”标注，待翻译清单 docs/I18N-TODO.md；大字体/深色对比/TalkBack 等真机项继续列在验收清单，本版本未在真实手机逐项验证'
+'多语言/无障碍：明确保留“部分翻译 Beta”标注，待翻译清单 docs/I18N-TODO.md；大字体/深色对比/TalkBack 等真机项继续列在验收清单，本版本未在真实手机逐项验证',
+'饮品库与工具分组：菜品页新增子选项「饮品库」，支持输入 8-14 位条形码或拍照识别条码（EAN-13/EAN-8/UPC-A）后经 Open Food Facts 自动填充名称/品牌/规格/每 100 营养，也可手动添加，分成品饮料与自制饮料（自制可记配方）；饮品纳入备份/恢复预览/迁移校验/局域网与 WebDAV 同步；工具页按每张卡片显式 data-tool-group 分组：背景音乐→「背景音乐」、计算器→「实用」、P2P 下载与自定义下载→「网络」、硬件信息/内存与缓存→「设备」'
 ]},
 { version:'3.145', date:'2026-12-21', requireReConsent:false, summary:[
 '新增：百度网盘 access_token 改为 PBKDF2(250000)+AES-GCM 设备密文存储并支持清除已保存 token；百度网盘/WebDAV 远端备份快照列表、时间戳自动命名与保留最近 3 份轮转；WebDAV http:// 地址红色明文警示、保存/连接二次确认且密码不落盘不进日志；P2P/磁力下载每次启动前确认弹窗并说明上传流量约 32 KB/s 上限、下载完成停止任务与不做种；IndexedDB 分层损坏回退记录在运行诊断可见；Android 设置语言标注部分翻译 Beta；崩溃日志补充设备型号/Android/WebView/版本/ABI；PDF 渲染拆出 PdfBookRenderer，MainActivity 行数门禁收紧至 6320；NativeTaskManager 任务 ID 加入每进程 BOOT_ID 防重启碰撞；旧 window.mm* 别名标注 @deprecated v3.145；桌面更新下载在 SHA-256 校验通过后再提示就绪；计时器静音/勿扰模式提示与无障碍属性；新增 sync_version.py 自动同步 README 版本、check_static_gates.py 静态门禁（无参 save/行数/版本/废弃标注）并接入 CI；docs/PRIVACY.md 补齐联网行为逐项说明、释放说明标注未签名 EXE 与 SHA-256 指纹校验方式；版本 3.145（Android versionCode 162 / 桌面 3.145.0）。真机端到端验收清单见 docs/REAL-DEVICE-CHECKLIST.md，真机实测待执行'

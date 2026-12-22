@@ -271,6 +271,35 @@
     }
   }
   window.nutritionSearch = nutritionSearch;
+  /* v3.146 饮品库条码查询：复用 Open Food Facts 查询、7 天缓存与调用记录；返回结构化结果供饮品库预填，
+     未收录返回 null，停用或网络失败抛出带原因的错误由调用方提示并回退手动填写。12 位 UPC-A 补 0 转 EAN-13。 */
+  async function lookupBarcodeProduct(code){
+    code = String(code || '').replace(/\D/g, '');
+    if(code.length === 12) code = '0' + code;
+    if(!/^\d{8,14}$/.test(code)) throw new Error('请输入 8-14 位条形码');
+    if(!apiEnabled('nutrition')) throw new Error('食材营养 API 已停用，可在 API 管理中心启用');
+    const url = 'https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(code) + '.json?fields=code,product_name,product_name_zh,brands,nutriments,quantity';
+    let data = offCacheGet(url), fromCache = !!data;
+    if(!data){
+      data = await externalFetchJson(url, 25000);
+      if(data && Number(data.status) === 1 && data.product) offCacheSet(url, data);
+    }
+    if(!data || Number(data.status) !== 1 || !data.product){
+      apiRecord('nutrition', true, '条码未收录：' + code);
+      return null;
+    }
+    const p = data.product || {};
+    const name = String(p.product_name_zh || p.product_name || '').trim() || '未命名饮品';
+    apiRecord('nutrition', true, '饮品条码：' + code + (fromCache ? '（缓存）' : ''));
+    return {
+      code,
+      name: name.slice(0, 60),
+      brand: String(p.brands || '').trim().slice(0, 60),
+      quantity: String(p.quantity || '').trim().slice(0, 40),
+      per100: per100FromProduct(p)
+    };
+  }
+  window.lookupBarcodeProduct = lookupBarcodeProduct;
   async function nutritionBarcode(code){
     code = String(code || '').trim();
     if(!/^\d{6,14}$/.test(code)){ toast('请输入 6-14 位条码'); return; }
