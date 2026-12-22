@@ -138,7 +138,7 @@ if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#
 
 const repoRoot = path.resolve(__dirname, '../..');
 const indexSrc = fs.readFileSync(path.join(repoRoot, 'android/app/assets/index.html'), 'utf8') + '\n' + fs.readFileSync(path.join(repoRoot, 'android/app/assets/js/app-core.js'), 'utf8');
-const javaSrc = fs.readFileSync(path.join(repoRoot, 'android/app/src/com/dsh/menu/MainActivity.java'), 'utf8');
+const javaSrc = fs.readFileSync(path.join(repoRoot, 'android/app/src/com/dsh/menu/MainActivity.java'), 'utf8') + '\n' + fs.readFileSync(path.join(repoRoot, 'android/app/src/com/dsh/menu/NativeMigrationManager.java'), 'utf8') + '\n' + fs.readFileSync(path.join(repoRoot, 'android/app/src/com/dsh/menu/NativeBackupBridge.java'), 'utf8');
 const desktopSrc = fs.readFileSync(path.join(repoRoot, 'desktop/main.js'), 'utf8');
 const preloadSrc = fs.readFileSync(path.join(repoRoot, 'desktop/preload.js'), 'utf8');
 ok('migration UI card and buttons exist', /id="migrationCard"/.test(indexSrc) && /id="migrationExport"/.test(indexSrc) && /id="migrationImport"/.test(indexSrc) && /id="migrationInfo"/.test(indexSrc));
