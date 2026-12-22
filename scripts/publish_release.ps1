@@ -138,7 +138,16 @@ if (Test-Path 'D:\Android\push_via_api.py') {
   & $git push origin HEAD:main
   if ($LASTEXITCODE -ne 0) { throw 'git push failed' }
 }
-if (Test-Path 'D:\Android\sync_local_3141.py') { python D:\Android\sync_local_3141.py $head | Out-Null }
+$remoteSha = ''
+if (Test-Path 'D:\Android\remote_sha_3138.txt') { $remoteSha = (Get-Content 'D:\Android\remote_sha_3138.txt' -TotalCount 1).Trim() }
+if (-not $remoteSha) { $remoteSha = (& $gh api "repos/$repo/git/ref/heads/main" --jq .object.sha).Trim() }
+if ($remoteSha -notmatch '^[0-9a-f]{40}$') { throw "无法确认远端 main SHA: $remoteSha" }
+if (Test-Path 'D:\Android\sync_local_3141.py') {
+  python D:\Android\sync_local_3141.py $remoteSha
+  if ($LASTEXITCODE -ne 0) { throw 'sync_local_3141.py failed' }
+}
+$head = (& $git rev-parse HEAD).Trim()
+if ($head -ne $remoteSha) { throw "本地 HEAD ($head) 与远端 main ($remoteSha) 不一致" }
 $tag = "v$Version"
 & $gh api "repos/$repo/git/refs/tags/$tag" *> $null
 if ($LASTEXITCODE -ne 0) {
