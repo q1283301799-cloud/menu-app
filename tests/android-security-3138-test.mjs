@@ -35,6 +35,7 @@ const ma = read('android/app/src/com/dsh/menu/MainActivity.java');
 ok('no silent file:// fallback on port failure', !/web\.loadUrl\("file:\/\/\/android_asset\/index\.html"\)/.test(ma) && /固定端口 18765 被占用/.test(ma) && /setPositiveButton\("重试"/.test(ma));
 ok('Photo Picker and share + simple timers bridge', /ACTION_PICK_IMAGES/.test(ma) && /handleShareIntent/.test(ma) && /startSimpleTimers/.test(ma) && /stopSimpleTimers/.test(ma));
 ok('edge-to-edge inset handler for API 35', /Build\.VERSION\.SDK_INT >= 35/.test(ma) && /setOnApplyWindowInsetsListener/.test(ma));
+ok('WebView Safe Browsing enabled + mixed content NEVER + scheme allowlist', /setSafeBrowsingEnabled\(true\)/.test(ma) && /MIXED_CONTENT_NEVER_ALLOW/.test(ma) && !/MIXED_CONTENT_COMPATIBILITY_MODE/.test(ma) && /getScheme\(\)/.test(ma) && /mailto/.test(ma));
 ok('SimpleTimerService source included', fs.existsSync(path.join(R, 'android/app/src/com/dsh/menu/SimpleTimerService.java')) && /finishSession/.test(read('android/app/src/com/dsh/menu/SimpleTimerService.java')));
 
 const bp = read('android/build.ps1');

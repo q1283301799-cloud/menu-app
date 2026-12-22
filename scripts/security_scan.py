@@ -80,8 +80,8 @@ def main():
         ('WebView JavaScript 接口仅原生桥', bool(re.search(r'addJavascriptInterface\s*\(', all_java))),
         ('禁止 file URL 跨源访问', 'setAllowFileAccessFromFileURLs(false)' in all_java or 'setAllowFileAccessFromFileURLs' not in all_java),
         ('禁止 universal access from file URLs', 'setAllowUniversalAccessFromFileURLs(false)' in all_java or 'setAllowUniversalAccessFromFileURLs' not in all_java),
-        ('mixed content 默认禁止', 'setMixedContentMode' in all_java),
-        ('安全 Browsing 已启用', 'setSafeBrowsingEnabled' in all_java or 'SAFE_BROWSING' in all_java),
+        ('混合内容禁止（NEVER）', 'MIXED_CONTENT_NEVER_ALLOW' in all_java),
+        ('安全 Browsing 已启用', 'setSafeBrowsingEnabled(true)' in all_java),
     ]
     webview_ok = True
     for name, passed in checks:

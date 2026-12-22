@@ -13,8 +13,8 @@
 | WebView: WebView JavaScript 接口仅原生桥 | 通过 | 发布前复核 | 通过 |
 | WebView: 禁止 file URL 跨源访问 | 通过 | 发布前复核 | 通过 |
 | WebView: 禁止 universal access from file URLs | 通过 | 发布前复核 | 通过 |
-| WebView: mixed content 默认禁止 | 通过 | 发布前复核 | 通过 |
-| WebView: 安全 Browsing 已启用 | 未检测到 | 发布前复核 | 需复核 |
+| WebView: 混合内容禁止（NEVER） | 通过 | 发布前复核 | 通过 |
+| WebView: 安全 Browsing 已启用 | 通过 | 发布前复核 | 通过 |
 | desktop package-lock 包条目 | 285 | 信息项 | 通过 |
 
 ## 阻塞项
@@ -23,7 +23,7 @@
 
 ## 人工复核提醒
 
-- WebView 配置：安全 Browsing 已启用 未检测到，请人工复核
+- 无
 
 ## 发布前建议命令
 

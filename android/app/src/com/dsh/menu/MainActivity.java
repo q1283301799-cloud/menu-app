@@ -309,7 +309,13 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         s.setMediaPlaybackRequiresUserGesture(false);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+            // 本应用页面只来自本机 127.0.0.1:18765，不加载远程 HTTPS 页面；
+            // 采用 NEVER 模式，禁止在本机页面中混入 HTTP 子资源，关闭混合内容兜底。
+            s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        }
+        // 显式启用 WebView Safe Browsing（API 26+），拦截已知恶意/不安全导航；低版本由 WebView 默认策略兜底。
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            s.setSafeBrowsingEnabled(true);
         }
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         bridge = new Bridge();
@@ -320,6 +326,15 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 if (url != null && (url.startsWith("http://127.0.0.1") || url.startsWith("file:"))) {
                     return false;
+                }
+                if (url == null) return true;
+                // 外链导航守卫：仅放行常见安全 scheme，其余未知/可疑 scheme 不在 WebView 内打开，也不交给外部应用。
+                String scheme = Uri.parse(url).getScheme();
+                if (scheme == null) return true;
+                String lower = scheme.toLowerCase(java.util.Locale.ROOT);
+                if (!("http".equals(lower) || "https".equals(lower) || "mailto".equals(lower)
+                        || "tel".equals(lower) || "geo".equals(lower) || "intent".equals(lower))) {
+                    return true;
                 }
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
