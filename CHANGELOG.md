@@ -1,5 +1,14 @@
 # 更新记录
 
+## v3.150 — 2026-12-23
+
+- **ESLint + checkJs 门禁**：新增 `package.json`（`npm run qa` = `lint` + `typecheck`）、`eslint.config.mjs`（flat config，0 errors 门禁）、`tsconfig.checkjs.json` 与 `types/menu-globals.d.ts`；checkJs 先覆盖 12 个独立前端模块（menu-lan / platform-bridge / native-task / media-service / backup-tools / drinks / v3148 / diary / wall / ocr-import / potato-game 等），并修复校验发现的真实问题（函数重赋值、canvas 类型、多余参数、window 动态回调赋值等）。CI `source-check` 增跑 `npm ci` + `npm run qa`。
+- **增长/历史数据强制分层到 IndexedDB**：`priceHistory`、`bookBookmarks`、`drinkLog`、`pantryLog`、`cookHistory`、`dietEvents`、`body`、`expenses`、`reminders` 只要有数据就写入 IndexedDB chunks，不再等达到字节阈值；localStorage 只保留轻量 `__idbLayered` 元数据；IndexedDB 不可用或写入失败仍自动回退完整快照。
+- **字体子集化**：新增 `scripts/subset_fonts.py`，扫描页面/JS/CSS 实际字符（含自动多语言字典与拉丁补充）后用 fontTools 生成精简 woff2（`noto-sans-sc.woff2`、`lxgw-wen-kai.woff2`）；未覆盖的字符（用户自输生僻字、emoji、日/韩/俄字形）回退系统字体。CI 增加字体存在与 2MB 门禁检查。
+- **完整多语言字典（机器翻译初稿）**：新增 `scripts/build_i18n_auto.py` 与运行时 `js/i18n-auto.js`，覆盖 en / es / fr / de / ru / ja / ko 七种语言的界面中文文案（运行时仅补缺失 key，EN 与内置基础字典优先）；`drinks-module`、`v3148-module` 与 toast 均接入自动字典；`scripts/i18n_audit.py` 纳入自动字典统计并刷新 `docs/I18N-TODO.md`。**说明：自动字典由本地离线模型翻译生成，属于机器翻译初稿，个别短词/长句较生硬，需人工校对后迭代；不接入任何在线翻译服务或统计 SDK。**
+- **Windows EXE 自签名**：当前环境无商业代码签名证书，新增 `scripts/sign_windows_exe.ps1` 与 `docs/CODE-SIGNING.md`，对便携版 EXE 使用自签名证书（SHA-1 指纹 `BA3893E5EFA4E44FB651B71EAB4503E75104D92D`，公钥证书 `docs/menuapp-codesign-public.cer`）做 Authenticode 签名并校验签名者指纹。**自签名不会消除 SmartScreen 拦截，只提供完整性/指纹校验；要消除拦截仍需购买商业代码签名证书，私钥不进入仓库。**
+- **测试与文档**：新增 `tests/sim-device/feat-v3150-3150.mjs`（ESLint/TS/CI 门禁、IDB 强制域写入与重载恢复、多语言字典、字体大小、签名脚本与文档）并注册到无头测试；`docs/PRIVACY.md` 与 `docs/REAL-DEVICE-CHECKLIST.md` 追加 v3.150 说明与验收项。真机完整备份端到端演练、真实双机局域网与真机多语言逐页抽查仍未实测。
+
 ## v3.149 — 2026-12-23
 
 - **工具中心 → 独立工具子页**：「使用工具」页改为磁贴式工具中心（`#toolsHubGrid`），分组标签只筛选磁贴；点击工具磁贴进入独立子页，仅显示该工具卡片，顶部出现「← 返回工具」返回栏（`#toolsDetailHead`），`#tools/<卡片id>` 写入地址栏支持深链与浏览器前进/后退，Android 返回键优先回到工具中心。旧二级滚动条保留空容器兼容。

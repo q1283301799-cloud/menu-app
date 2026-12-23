@@ -159,3 +159,9 @@ v3.138 起 Manifest 设置 `android:allowBackup="false"`、`android:fullBackupCo
 
 - 定时自动备份到 WebDAV 时只使用本次会话内存中的 WebDAV 密码，不写入 localStorage/IndexedDB；应用重启后需重新输入密码才能继续 WebDAV 自动备份（失败会在设置页提示，不会静默跳过）。
 - 远端快照保留数量（3/5/10）保存在本机设置中；WebDAV/百度网盘的地址、目录、快照列表与 token 密文用途同前文表格，不新增第三方统计或上传行为。
+
+## v3.150 补充：离线多语言字典与增长数据分层存储
+
+- **自动翻译字典完全离线**：`android/app/assets/js/i18n-auto.js` 是构建阶段使用本地离线翻译模型生成的机器翻译初稿，随安装包一起分发；App 运行时不会调用任何在线翻译接口，也不会上传界面文本、菜品名或用户输入。
+- **增长/历史数据分层存储**：价格历史、菜谱书签、饮水记录、库存流水、做饭历史、饮食事件、体重记录、支出与提醒等域一旦有数据，就始终拆分保存到本机 IndexedDB（`localStorage` 只保留轻量元数据与 `__idbLayered` 标记）；IndexedDB 不可用或写入失败时自动回退完整快照，数据不会离开本机，也不会上传。
+- **Windows EXE 自签名**：v3.150 的便携版 EXE 使用本地自签名代码签名证书（公钥见 `docs/menuapp-codesign-public.cer`），用于校验文件来源与完整性；证书私钥不随安装包分发，签名过程不涉及联网上传用户数据。详见 `docs/CODE-SIGNING.md`。

@@ -1,0 +1,17 @@
+{
+  "name": "menu-app",
+  "version": "3.150.0",
+  "private": true,
+  "description": "MenuApp 本地静态 JS 质量门禁（ESLint + TypeScript checkJs）",
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.checkjs.json",
+    "qa": "npm run lint && npm run typecheck"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "typescript": "7.1.2"
+  }
+}

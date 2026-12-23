@@ -11,7 +11,7 @@
    多语言：T(zh) 读取 app-core 的 EN 基础字典（非中文界面返回英文，缺省回退中文）。 */
 (function(){
   'use strict';
-  const VERSION = '3.149';
+  const VERSION = '3.150';
   const MAX_DRINKS = 2000;
   const MAX_LOG = 3000;
   const MAX_RENDER = 300;
@@ -25,7 +25,12 @@
   }
   function T(zh){
     if(isZhLang()) return zh;
-    try{ if(typeof EN !== 'undefined' && EN && typeof EN[zh] === 'string') return EN[zh]; }catch(e){ /* 回退中文 */ }
+    try{
+      const lang = (typeof appCfg !== 'undefined' && appCfg && appCfg.lang) || 'en';
+      const dict = (typeof LANG_DICTS !== 'undefined' && LANG_DICTS[lang]) || null;
+      if(dict && typeof dict[zh] === 'string') return dict[zh];
+      if(typeof EN !== 'undefined' && EN && typeof EN[zh] === 'string') return EN[zh];
+    }catch(e){ /* 回退中文 */ }
     return zh;
   }
   function fmt(tpl, vars){
@@ -1025,9 +1030,9 @@
     const planGo = $('#planDrinkGo');
     if(planGo) planGo.onclick = ()=>{
       const nav = document.querySelector('[data-view="lib"]');
-      if(nav) nav.click();
+      if(nav instanceof HTMLElement) nav.click();
       const sub = document.querySelector('#v-lib .view-subnav [data-panel="drinkLibraryCard"]');
-      if(sub) sub.click();
+      if(sub instanceof HTMLElement) sub.click();
     };
     const analyticsRefresh = $('#analyticsRefresh');
     if(analyticsRefresh) analyticsRefresh.addEventListener('click', ()=>{ setTimeout(renderDrinkIntakeSummary, 0); });

@@ -8,7 +8,7 @@ function diaryThumbUrl(url){
    平台能力：原生选图经 MenuMedia（PlatformBridge），照片保存经 MenuMedia 队列。 */
 (function(){
   'use strict';
-  const VERSION = '3.149';
+  const VERSION = '3.150';
   const $ = (sel, root)=> (root || document).querySelector(sel);
   const esc = (v)=> (typeof escapeHtml === 'function' ? escapeHtml(v) : String(v == null ? '' : v).replace(/[&<>"']/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])));
   const today = ()=> (window.TimeUtil && TimeUtil.today) ? TimeUtil.today() : (typeof localDateStr === 'function' ? localDateStr() : new Date().toISOString().slice(0,10));

@@ -8,6 +8,7 @@
   python scripts/i18n_audit.py --check  # CI 校验清单存在且含 Beta 标注
 """
 import html
+import json
 import os
 import re
 import sys
@@ -16,6 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INDEX = os.path.join(ROOT, 'android', 'app', 'assets', 'index.html')
 JS_DIR = os.path.join(ROOT, 'android', 'app', 'assets', 'js')
 CORE = os.path.join(JS_DIR, 'app-core.js')
+AUTO = os.path.join(JS_DIR, 'i18n-auto.js')
 OUT = os.path.join(ROOT, 'docs', 'I18N-TODO.md')
 CJK = re.compile(r'[\u4e00-\u9fff]')
 
@@ -30,7 +32,7 @@ def js_module_files():
         return []
     core = os.path.normcase(os.path.abspath(CORE))
     return [os.path.join(JS_DIR, f) for f in sorted(os.listdir(JS_DIR))
-            if f.endswith('.js') and os.path.normcase(os.path.abspath(os.path.join(JS_DIR, f))) != core]
+            if f.endswith('.js') and f != 'i18n-auto.js' and os.path.normcase(os.path.abspath(os.path.join(JS_DIR, f))) != core]
 
 
 def strip_html(src):
@@ -46,13 +48,49 @@ def strip_html(src):
     return out
 
 
-def en_keys(core):
-    m = re.search(r'const EN\s*=\s*\{(.*?)\n\};', core, flags=re.S)
+def auto_dicts():
+    """v3.150：读取 i18n-auto.js 的自动补全字典（数据来自本地离线翻译模型初稿）。"""
+    if not os.path.exists(AUTO):
+        return {}
+    txt = read(AUTO)
+    m = re.search(r'__menuMergeI18n\(\s*(\{.*\})\s*\);', txt, flags=re.S)
     if not m:
-        return set()
+        return {}
+    try:
+        data = json.loads(m.group(1))
+    except Exception:
+        return {}
+    return {k: v for k, v in data.items() if isinstance(v, dict)}
+
+
+def parse_dict_body(body):
     keys = set()
-    for km in re.finditer(r"(?:'((?:\\.|[^'\\])*)'|\"((?:\\.|[^\"\\])*)\")\s*:", m.group(1)):
+    for km in re.finditer(r"(?:'((?:\\.|[^'\\])*)'|\"((?:\\.|[^\"\\])*)\")\s*:", body):
         k = km.group(1) if km.group(1) is not None else km.group(2)
+        if CJK.search(k):
+            keys.add(k.strip())
+    return keys
+
+
+def base_lang_keys(core):
+    """基础人工校对字典（EN + LANG_DICTS 内 ja/ko/es/fr/de/ru）的 key 集合。"""
+    out = {lang: set() for lang in ('en', 'ja', 'ko', 'es', 'fr', 'de', 'ru')}
+    m = re.search(r'const EN\s*=\s*\{(.*?)\n\};', core, flags=re.S)
+    if m:
+        out['en'] = parse_dict_body(m.group(1))
+    lm = re.search(r'const LANG_DICTS\s*=\s*\{(.*?)\n\};', core, flags=re.S)
+    if lm:
+        body = lm.group(1)
+        for lang in ('ja', 'ko', 'es', 'fr', 'de', 'ru'):
+            mm = re.search(r'\n  ' + lang + r':\s*\{(.*?)\n  \}', body, flags=re.S)
+            if mm:
+                out[lang] = parse_dict_body(mm.group(1))
+    return out
+
+
+def en_keys(core):
+    keys = base_lang_keys(core).get('en', set())
+    for k in auto_dicts().get('en', {}):
         if CJK.search(k):
             keys.add(k.strip())
     return keys
@@ -173,11 +211,20 @@ def main():
     lines = []
     lines.append('# I18N 待翻译清单（部分翻译 Beta）')
     lines.append('')
+    base = base_lang_keys(core)
+    auto = auto_dicts()
+    langs = ('en', 'ja', 'ko', 'es', 'fr', 'de', 'ru')
+    cover = {}
+    for lang in langs:
+        d = set(base.get(lang, set())) | set(auto.get(lang, {}).keys())
+        cover[lang] = sum(1 for k in keys if k in d)
     lines.append('> 由 `python scripts/i18n_audit.py` 自动生成。当前 English / 日本語 / 한국어 / Español / Français / Deutsch / Русский 为**部分翻译 Beta**：')
-    lines.append('> 深层页面仍可能保留中文原文；以下为静态扫描出未命中 EN 基础字典的中文文案（按长度倒序）。')
+    lines.append('> v3.150 起已通过 `i18n-auto.js`（本地离线翻译模型生成的机器翻译初稿）补齐全部可静态提取的中文文案；')
+    lines.append('> 少数含运行时拼接/模板表达式的动态文案仍需逐页人工校对，以下列出静态扫描中未命中自动/基础字典的条目（按长度倒序）。')
     lines.append('> 这些中文回退不是功能 Bug；逐页补齐后重新运行脚本即可看到数量下降。')
     lines.append('')
-    lines.append(f'- EN 基础字典中文 key 数：{len(keys)}')
+    lines.append(f'- 中文文案 key 总数（EN 基础 + 自动字典）：{len(keys)}')
+    lines.append('- 各语言字典覆盖：' + '、'.join(f'{lang} {cover[lang]}/{len(keys)}' for lang in langs))
     lines.append(f'- index.html 未覆盖可见中文条目：{len(missing_html)}')
     lines.append(f'- app-core.js 未覆盖中文字符串字面量：{len(missing_js)}')
     lines.append('- assets/js 独立模块未覆盖中文字符串字面量：' + str(module_missing_total) + '（' + '、'.join(f'{k} {len(v)}' for k, v in sorted(module_missing.items(), key=lambda kv: -len(kv[1]))) + '）' if module_missing else '- assets/js 独立模块未覆盖中文字符串字面量：0')

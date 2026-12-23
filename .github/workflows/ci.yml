@@ -33,6 +33,15 @@ jobs:
       - name: Install Java parser
         run: pip install javalang
 
+      - name: Install JS QA dependencies (v3.150 ESLint + checkJs)
+        run: npm ci --no-audit --no-fund
+
+      - name: ESLint + TypeScript checkJs gate (v3.150)
+        run: npm run qa
+
+      - name: Font subset + v3.150 static gates
+        run: python3 scripts/subset_fonts.py --check
+
       - name: Source checks (JS / Java / version / assets)
         run: python3 scripts/ci_check.py
 

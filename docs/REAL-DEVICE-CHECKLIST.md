@@ -121,3 +121,12 @@
 - [ ] 扫码配对：主机设置页二维码可被另一台设备「扫描配对码」识别并自动填入 IP/端口/配对码，点「连接并同步」成功；主机点「停止」后二维码隐藏、广播停止。
 - [ ] 双机连通性（真机验证）：以上自动发现与扫码在真实双机、路由器隔离/AP 隔离环境下是否可用需按本清单实测（模拟测试使用模拟桥）。
 - [ ] 崩溃日志：崩溃后重启弹出「上次异常退出」，日志包含设备型号/Android 版本/WebView 版本/App 版本，点「复制日志」可复制完整文本。
+
+## v3.150 追加勾选（ESLint/checkJs / 增长数据 IndexedDB / 字体子集 / 全语言字典 / EXE 自签名）
+
+- [ ] 多语言抽查：设置切换到 English / 日本語 / 한국어 / Español / Français / Deutsch / Русский，逐页打开饮品库、菜谱书库、使用工具子页、设置、备份/恢复等深层页面，确认自动翻译字典生效且不再大段残留中文；机器翻译初稿如有个别生硬译法，记录到 `docs/I18N-TODO.md` 迭代校对（含 `${...}` 的动态拼接文案仍需人工校对）。
+- [ ] 增长数据强制 IndexedDB：添加采购价格记录、菜谱书签、饮水记录后等待保存，重启 App 确认数据仍在；开发者工具查看 `localStorage` 中 `menu-app-v6` 只剩 `__idbLayered` 元数据，数据域位于 IndexedDB；禁用 IndexedDB/模拟写入失败时确认自动回退完整快照且不丢数据。
+- [ ] 字体子集：中文、英文、日文、韩文、俄文界面数字/标点/标题无方块；在菜品名、备注中输入生僻字或 emoji，确认由系统字体回退正常显示。
+- [ ] EXE 签名：运行 `Get-AuthenticodeSignature .\MenuApp-3.150.0-portable-x64.exe`，确认 `SignerCertificate` 存在且指纹为 `BA3893E5EFA4E44FB651B71EAB4503E75104D92D`（状态为自签名不受信任的 `UnknownError`）；用 `docs/menuapp-codesign-public.cer` 校验指纹一致；确认 SmartScreen 仍可能提示“更多信息 → 仍要运行”（自签名不能消除拦截，需商业证书，详见 `docs/CODE-SIGNING.md`）。
+- [ ] 完整备份端到端演练（遗留项）：真机做一次完整备份（含书库、音乐、日记照片、成果墙、饮品库/饮水记录）→ 卸载重装 → 恢复，核对文件数量、SHA-256、图片字节数一致，并确认增长数据从 IndexedDB 正常恢复。
+- [ ] CI 门禁：推送后 GitHub Actions `source-check` 中 `npm run qa`（ESLint + TypeScript checkJs）、`subset_fonts.py --check`、`ci_check.py`、`code_audit.py --check`、`check_static_gates.py`、`sync_version.py --check`、`security_scan.py --check`、`i18n_audit.py --check` 全部通过。

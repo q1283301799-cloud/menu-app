@@ -30,7 +30,7 @@ function loadMenuLazyModule(key){
   if(window.__menuLazyModules[key]) return window.__menuLazyModules[key];
   window.__menuLazyModules[key] = new Promise((resolve, reject)=>{
     const sc = document.createElement('script');
-    sc.src = LAZY_MODULE_PATHS[key] + '?lazy=1&v=' + encodeURIComponent(window.APP_VERSION || '3.149');
+    sc.src = LAZY_MODULE_PATHS[key] + '?lazy=1&v=' + encodeURIComponent(window.APP_VERSION || '3.150');
     sc.async = true;
     sc.dataset.lazyModule = key;
     sc.onload = ()=>{ log.info('懒加载模块完成: ' + key); resolve(key === 'ocr' ? window.MenuOcr : true); };
@@ -617,10 +617,20 @@ window.addEventListener('pagehide', ()=>{
 /* =========================================================
    toast / 弹窗 / 复制
    ========================================================= */
+/* v3.150：非中文界面把精确匹配的提示文案转成当前语言字典（未命中保留原文，不中断功能） */
+function i18nText(text){
+  try{
+    const lang = (typeof appCfg !== 'undefined' && appCfg && appCfg.lang) || 'zh-CN';
+    if(lang === 'zh-CN') return text;
+    const dict = (typeof LANG_DICTS !== 'undefined' && LANG_DICTS[lang]) || (typeof EN !== 'undefined' ? EN : null);
+    if(dict && typeof dict[text] === 'string') return dict[text];
+  }catch(e){ /* 回退原文 */ }
+  return text;
+}
 function toast(msg){
   document.querySelectorAll('.toast').forEach(el=>el.remove());
   const el=document.createElement('div');
-  el.className='toast'; el.textContent=msg;
+  el.className='toast'; el.textContent=i18nText(msg);
   document.body.appendChild(el);
   setTimeout(()=>el.remove(),1800);
 }
@@ -1921,6 +1931,26 @@ function idbConn(){
    - 启动时先读 localStorage 元数据，再异步水合大字段；分层数据损坏/缺失自动回退完整镜像。 */
 const IDB_LAYER_THRESHOLD = 3 * 1024 * 1024;
 const IDB_LAYER_MIN_DOMAIN_BYTES = 64 * 1024;
+/* v3.150 增长/历史数据全面迁 IndexedDB：这些域不再按 64KB 阈值等待，只要存在就始终拆分写入 IndexedDB chunks，
+   localStorage 只保留轻量元数据（__idbLayered）；是否可写仍受 IDB 可用性约束，失败自动回退完整快照不丢数据。 */
+const IDB_LAYER_FORCED_DOMAINS = ['priceHistory','bookBookmarks','drinkLog','pantryLog','cookHistory','dietEvents','body','expenses','reminders'];
+function idbDomainHasData(d, v){
+  if(v == null) return false;
+  if(d === 'body') return !!((Array.isArray(v.records) && v.records.length) || (v.profiles && typeof v.profiles === 'object' && Object.keys(v.profiles).length));
+  if(Array.isArray(v)) return v.length > 0;
+  if(typeof v === 'object') return Object.keys(v).length > 0;
+  return true;
+}
+function idbHasForcedDomain(full){
+  try{
+    if(!full || typeof full !== 'object') return false;
+    for(const d of IDB_LAYER_FORCED_DOMAINS){
+      if(!Object.prototype.hasOwnProperty.call(full, d)) continue;
+      if(idbDomainHasData(d, full[d])) return true;
+    }
+  }catch(e){ /* ignore */ }
+  return false;
+}
 const IDB_LAYER_META_KEY = 'layer-meta';
 let idbLayerActive = !!bootLayerMarker;
 let idbLayerBootPending = !!(bootLayerMarker && window.indexedDB);
@@ -2036,7 +2066,8 @@ async function commitIdbLayer(json, seq){
       if(!v || typeof v !== 'object') continue;
       let part = '';
       try{ part = JSON.stringify(v); }catch(e){ continue; }
-      if(part && part.length >= IDB_LAYER_MIN_DOMAIN_BYTES) sizes.push([k, part.length]);
+      const forced = IDB_LAYER_FORCED_DOMAINS.indexOf(k) >= 0;
+      if(part && (part.length >= IDB_LAYER_MIN_DOMAIN_BYTES || (forced && idbDomainHasData(k, v)))) sizes.push([k, part.length]);
     }
     sizes.sort((a,b)=>b[1]-a[1]);
     const domains = sizes.map(x=>x[0]);
@@ -2355,7 +2386,7 @@ function saveNow(){
     const json = JSON.stringify(compactStateForStorage(state));
     saveLastBytes = json.length;
     idbLayerLastFullJson = json;
-    const shouldLayer = !!window.indexedDB && json.length >= idbLayerThreshold();
+    const shouldLayer = !!window.indexedDB && (json.length >= idbLayerThreshold() || idbHasForcedDomain(state));
     if(shouldLayer){
       scheduleIdbLayeredSave(json);
       if(!idbLayerActive && safeLS.available){
@@ -12674,6 +12705,16 @@ Object.assign(LANG_DICTS.es, {'通用':'General'});
 Object.assign(LANG_DICTS.fr, {'通用':'Général'});
 Object.assign(LANG_DICTS.de, {'通用':'Allgemein'});
 Object.assign(LANG_DICTS.ru, {'通用':'Общие'});
+/* v3.150：接收 i18n-auto.js 的自动补全字典（只填基础字典缺失的 key，基础字典优先） */
+window.__menuMergeI18n = function(map){
+  if(!map || typeof map !== 'object') return;
+  Object.keys(map).forEach(function(lang){
+    const target = lang === 'en' ? EN : LANG_DICTS[lang];
+    const src = map[lang];
+    if(!target || !src || typeof src !== 'object') return;
+    Object.keys(src).forEach(function(k){ if(!Object.prototype.hasOwnProperty.call(target, k)) target[k] = src[k]; });
+  });
+};
 let langObserver = null;
 let i18nOriginalNodes = [];
 let i18nOriginalAttrs = [];
@@ -12746,7 +12787,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.149';
+const APP_VERSION_FALLBACK = '3.150';
 
 function getAppVersionKey(){
   let version = '';
@@ -12757,6 +12798,14 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+{ version:'3.150', date:'2026-12-23', requireReConsent:false, summary:[
+'工程质量门禁：新增 ESLint 与 TypeScript checkJs 校验（npm run qa），覆盖 12 个独立前端模块及全局类型声明；修复校验发现的真实问题；CI source-check 增跑 npm ci 与 npm run qa，并检查字体子集存在与大小',
+'增长与历史数据强制迁入 IndexedDB：采购价格记录、菜谱书签、饮水记录、库存流水、烹饪历史、饮食事件、身体数据、支出与提醒只要有数据就直接分层写入 IndexedDB，localStorage 仅保留轻量元数据；IndexedDB 不可用或写入失败自动回退完整快照',
+'字体子集化：新增可复现脚本扫描页面实际用到的字符（含自动多语言字典）裁剪 Noto Sans SC 与霞鹜文楷 woff2，显著减小安装包体积；未覆盖字符回退系统字体',
+'完整多语言覆盖（机器翻译初稿）：新增离线生成的自动字典 i18n-auto.js，覆盖英/西/法/德/俄/日/韩七种语言的全部界面中文 key，运行时仅补缺失项且内置基础字典优先；审计脚本纳入自动字典并刷新 I18N-TODO。自动字典为机器翻译初稿，个别短词或长句较生硬，需人工校对；不接入任何在线翻译或统计服务',
+'Windows EXE 自签名：无商业证书情况下用本地自签名证书对便携版 EXE 做 Authenticode 签名并校验指纹，公钥证书与验证说明见 docs/CODE-SIGNING.md。自签名不消除 SmartScreen 提示，仅用于校验完整性与发布者指纹；要消除拦截仍需商业代码签名证书',
+'测试与说明：新增 v3.150 回归测试覆盖门禁脚本、IndexedDB 强制域持久化、多语言字典、字体大小与签名文档；更新隐私说明与真机验收清单。真机完整备份恢复演练、真实双机局域网与真机多语言逐页抽查仍未实测'
+]},
 { version:'3.149', date:'2026-12-23', requireReConsent:false, summary:[
 '工具中心改为跳转式子页：使用工具页不再是所有卡片堆在一页，而是按分组显示工具磁贴；点击任一工具进入独立子页，顶部有返回工具按钮，Android 返回键与浏览器后退键先回工具中心；支持 #tools/<工具id> 深链',
 '工具页按需初始化：硬件信息、数据概览、体重图表在对应子页打开时才刷新；OCR 懒加载完成后自动重建磁贴并保留当前子页',
@@ -13680,6 +13729,11 @@ async function __menuBootInit(){
     log.error('IndexedDB 分层恢复失败且无可用完整镜像，请检查数据或从备份恢复');
   }
   initApp();
+  if(ok){
+    // v3.150：IndexedDB 分层水合是异步的，页面脚本首次 renderAll 可能早于水合完成；水合后统一刷新各模块视图
+    try{ if(typeof window.mmRenderAll === 'function') window.mmRenderAll(); }catch(e){ log.warn('hydrate refresh failed: ' + (e.message||e)); }
+    try{ document.dispatchEvent(new CustomEvent('menu-state-hydrated')); }catch(e){ /* ignore */ }
+  }
   if(idbLayerHydrationFailed){
     try{ toast('IndexedDB 分层数据异常，当前显示可用回退数据'); }catch(e){ /* ignore */ }
   }

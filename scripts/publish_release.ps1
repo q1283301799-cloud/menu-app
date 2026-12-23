@@ -29,6 +29,8 @@ if (-not $SkipChecks) {
       @('python', 'scripts\sync_version.py', '--check'),
       @('python', 'scripts\security_scan.py', '--check'),
       @('python', 'scripts\i18n_audit.py', '--check'),
+      @('python', 'scripts\subset_fonts.py', '--check'),
+      @('npm.cmd', 'run', 'qa'),
       @('node', 'tests\v3139-platform-test.mjs')
     )) {
     & $cmd[0] @($cmd | Select-Object -Skip 1)
@@ -61,12 +63,18 @@ $sigLine = '未配置受信任代码签名证书（CSC_LINK），本 EXE 为未�
 $exePath = Join-Path $stage $exe
 try {
   $sig = Get-AuthenticodeSignature -FilePath $exePath
-  if ($sig.Status -eq 'Valid' -and $sig.SignerCertificate) {
-    $sigStatus = '已签名（Valid）'
-    $sigLine = '已签名：' + $sig.SignerCertificate.Subject + ' · 证书 SHA-1 ' + $sig.SignerCertificate.Thumbprint
-  } elseif ($sig.Status -ne 'NotSigned') {
-    $sigStatus = '签名状态异常：' + $sig.Status
-    $sigLine = '检测到签名但状态不是 Valid：' + $sig.Status + '；请勿据此当作受信任签名。'
+  if ($sig.SignerCertificate) {
+    $thumb = $sig.SignerCertificate.Thumbprint
+    if ($sig.Status -eq 'Valid') {
+      $sigStatus = '已签名（Valid）'
+      $sigLine = '已签名：' + $sig.SignerCertificate.Subject + ' · 证书 SHA-1 ' + $thumb
+    } elseif ($thumb -eq 'BA3893E5EFA4E44FB651B71EAB4503E75104D92D') {
+      $sigStatus = '已自签名（本地证书不受系统信任，Status=' + $sig.Status + '）'
+      $sigLine = '已使用本地自签名代码签名证书签名：' + $sig.SignerCertificate.Subject + ' · 证书 SHA-1 ' + $thumb + '；校验公钥见 docs/menuapp-codesign-public.cer（SHA-256 5BCF61C3C0FF9C4F34BDEADE9F4AFFB7F9217C9FB50F20045D0090E0552CC813）。自签名不会消除 SmartScreen 拦截，仅用于校验文件来源与完整性。'
+    } else {
+      $sigStatus = '签名状态异常：' + $sig.Status + '（证书 SHA-1 ' + $thumb + '）'
+      $sigLine = '检测到签名但状态不是 Valid：' + $sig.Status + '；请勿据此当作受信任签名。'
+    }
   }
 } catch { }
 
@@ -89,11 +97,13 @@ $notes.Add('')
 $notes.Add("发布日期：$([DateTime]::Now.ToString('yyyy-MM-dd'))")
 $notes.Add('')
 $notes.Add('## 本版重点')
-$notes.Add('- 工具中心改为跳转式子页：「使用工具」不再把所有卡片堆在一页；分组标签只筛选磁贴，点击任一工具进入独立子页（仅显示该工具，顶部有「← 返回工具」），Android 返回键与浏览器后退先回到工具中心；地址栏写入 #tools/<工具id> 支持深链；硬件信息/数据概览/体重图表进入对应子页才刷新；OCR 懒加载完成后自动重建磁贴。')
-$notes.Add('- 局域网同步增强：主机开启时同网 UDP 广播可被发现，并展示含一次性配对码的二维码（LanDiscovery / LanPairing，停止即关闭广播并失效）；客户端可点「发现附近主机」或「扫描配对码」自动填入 IP、端口与配对码，扫码复用原生 ZXing，图片自动缩放到 1600px 内。')
-$notes.Add('- 稳定性与安全：崩溃处理器安装与上次崩溃弹窗迁入 CrashReporter，MainActivity 降到 4838 行并把行数预算下调为 4850；CSP 增加 object-src none 与 base-uri none。')
-$notes.Add('- 工程与验证：新增 tests/sim-device/feat-tools-lan-3149.mjs（10 项）并更新 feat-drinks-3146 / desktop-smoke 对工具页的断言；完整无头测试套件 ALL SUITES PASSED。')
-$notes.Add('- 如实说明：Windows EXE 仍未代码签名（没有证书，SmartScreen 可能提示）；ESLint/checkJs、增长数据全面迁 IndexedDB、字体子集、完整多语言未在本版完成；局域网发现与扫码配对在真实双机上的连通性未实测。')
+$notes.Add('- ESLint + checkJs 质量门禁：新增 npm run qa（ESLint flat config + TypeScript checkJs，覆盖 12 个独立前端模块与全局类型声明），修复校验发现的真实问题，CI source-check 增跑 npm ci 与 npm run qa 并检查字体子集存在与大小。')
+$notes.Add('- 增长/历史数据强制分层到 IndexedDB：priceHistory、bookBookmarks、drinkLog、pantryLog、cookHistory、dietEvents、body、expenses、reminders 只要有数据就写入 IndexedDB chunks，localStorage 只留轻量元数据；IndexedDB 不可用或写入失败自动回退完整快照。')
+$notes.Add('- 字体子集化：新增 scripts/subset_fonts.py，按页面实际字符集（含自动多语言字典）裁剪 noto-sans-sc.woff2 与 lxgw-wen-kai.woff2，未覆盖字符回退系统字体。')
+$notes.Add('- 完整多语言覆盖（机器翻译初稿）：新增 js/i18n-auto.js，覆盖 en/es/fr/de/ru/ja/ko 七种语言的全部界面中文 key，运行时仅补缺失项且 EN 与内置基础字典优先；审计脚本纳入自动字典并刷新 docs/I18N-TODO.md。注意：自动字典由本地离线模型翻译生成，属于机器翻译初稿，个别短词/长句较生硬，需人工校对；不接入任何在线翻译服务或统计 SDK。')
+$notes.Add('- Windows EXE 自签名：当前环境没有商业代码签名证书，使用本地自签名证书对便携版 EXE 做 Authenticode 签名并校验签名者指纹（详见 docs/CODE-SIGNING.md 与 docs/menuapp-codesign-public.cer）。自签名不会消除 SmartScreen 拦截，仅用于校验完整性与发布者指纹；要消除拦截仍需购买商业代码签名证书。')
+$notes.Add('- 工程与验证：新增 tests/sim-device/feat-v3150-3150.mjs 并注册到无头测试，覆盖 ESLint/TS/CI 门禁、IndexedDB 强制域写入与重载恢复、多语言字典、字体大小与签名文档；完整无头测试套件结果见正文验收说明。')
+$notes.Add('- 如实说明：真机完整备份端到端演练、真实双机局域网发现/扫码、真机多语言逐页抽查、大字体/深色对比仍未实测；app-core.js、kitchen-v4.js、menu-modules.js、cloud-adapters.js、api-center.js 尚未纳入 checkJs 范围。')
 
 $notes.Add('')
 $notes.Add('## 资产清单、用途与 SHA-256')
@@ -111,12 +121,12 @@ $notes.Add('## 签名与 SmartScreen')
 $notes.Add('')
 $notes.Add("- 签名状态：$sigStatus")
 $notes.Add("- $sigLine")
-$notes.Add('- 校验命令（PowerShell）：`Get-FileHash .\' + $exe + ' -Algorithm SHA256`，与上表逐字比对（不区分大小写）。详细流程见 `desktop/SIGNING.md`。')
+$notes.Add('- 校验命令（PowerShell）：`Get-FileHash .\' + $exe + ' -Algorithm SHA256`，与上表逐字比对（不区分大小写）；签名校验与自签名说明见 `docs/CODE-SIGNING.md` 与 `desktop/SIGNING.md`。')
 $notes.Add('')
 $notes.Add('## 验收范围与限制')
 $notes.Add('')
-$notes.Add('- 本版本通过了完整无头浏览器测试套件（ALL SUITES PASSED）与 Windows 桌面构建；**未在真实 Android 手机上逐项验证**，**桌面托盘/关闭到托盘/开机自启/全局快捷键也未在真实桌面实测**；以下项目仍需按 docs/REAL-DEVICE-CHECKLIST.md 真机或真机桌面环境确认：营养总览与体重目标、购物勾选入库与取消撤回、分类保质期、库存「用掉」、每日聚合到期提醒在系统通知栏实际弹出、临期优先生成、长图保存到相册/文件、书库搜索与书签摘录、adb 冒烟脚本连接真机。')
-$notes.Add('- 本版未做（建议清单里仍待办）：局域网扫码配对/自动发现新交互、MainActivity 继续拆分与下调行数门禁、增长数据迁 IndexedDB/工具页懒加载/缩略图缓存、字体子集与 EXE 代码签名、ESLint/checkJs、CSP nonce 收紧、多语言更深覆盖。凡建议清单中已有既有实现覆盖的（如 Android 小组件 MenuWidgetProvider、语音指令/朗读、自动备份与 SAF 目录、局域网迁移、库存采购批次流水）本版未重复造轮子，只补齐缺口。')
+$notes.Add('- 本版本通过了完整无头浏览器测试套件与 Windows 桌面构建；**未在真实 Android 手机上逐项验证**，**桌面托盘/关闭到托盘/开机自启/全局快捷键也未在真实桌面实测**；以下项目仍需按 docs/REAL-DEVICE-CHECKLIST.md 真机确认：完整备份→卸载重装→恢复端到端演练与文件数量/SHA-256/图片字节核对、多语言逐页抽查（机器翻译初稿校对）、增长数据在真实 WebView 的 IndexedDB 持久化与禁用回退、字体子集在真机的生僻字/emoji 回退显示、EXE 自签名指纹与 SmartScreen 行为、大字体/深色对比度、局域网发现与扫码在真实双机上的连通性。')
+$notes.Add('- 仍未做/待办：商业代码签名证书（当前仅自签名，不消除 SmartScreen）；app-core/kitchen-v4/menu-modules/cloud-adapters/api-center 的 checkJs 纳入；自动字典机器翻译的人工校对；MainActivity 进一步拆分。')
 $notes.Add('- 百度网盘 token 仍为设备级 PBKDF2(250000)+AES-GCM 加密保存；WebDAV HTTP 明文模式仍有红色警示与二次确认。')
 $notes.Add('- P2P/磁力下载前有确认弹窗与上传带宽上限（32KB/s），完成停止做种；下载内容合法性由用户自行负责。')
 $notes.Add('')

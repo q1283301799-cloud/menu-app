@@ -2,7 +2,7 @@
 /* 烧土豆 — 轻量 Canvas 小游戏（无外部图片/音频，本地存档） */
 (function(){
   const overlay = document.getElementById('potatoGame');
-  const canvas = document.getElementById('potatoCanvas');
+  const canvas = /** @type {HTMLCanvasElement|null} */ (document.getElementById('potatoCanvas'));
   if(!overlay || !canvas) return;
   const ctx = canvas.getContext('2d');
   const W = 360, H = 640;
@@ -500,7 +500,7 @@
   }
 
   function drawDishIcon(id,x,y,s){
-    const r=restRecipe(id)||{name:'?'};
+    const r=restRecipe(id)||{name:'?', machine:''};
     ctx.save(); ctx.translate(x,y); ctx.scale(s,s);
     ctx.fillStyle='#e8d2b2'; ctx.beginPath(); ctx.ellipse(0,6,18,6,0,0,Math.PI*2); ctx.fill();
     if(r.machine==='steamer'){
@@ -621,7 +621,7 @@
     button('cleartray','清空',300,206,48,24,'#4a3930');
     REST_ING.forEach((ing,i)=>{
       const x=20+(i%4)*82, y=234+Math.floor(i/4)*46;
-      button('ing:'+ing.id, ing.name, x,y,76,38,'#33251b',ing.color);
+      button('ing:'+ing.id, ing.name, x,y,76,38,'#33251b');
     });
     // message
     if(rest.msgT>0){ drawText(rest.msg, W/2, 335, 11, '#e8d2b2'); }
@@ -1148,7 +1148,7 @@
     button('menu','主菜单',70,590,220,34,'#4a3930');
   }
 
-  function render(){
+  function renderBase(){
     if(screen === 'menu') drawMenu();
     else if(screen === 'play') drawGame();
     else if(screen === 'rest') drawRestaurant();
@@ -1434,14 +1434,13 @@
   let toastText = '', toastUntil = 0;
   function setToast(text){ toastText = text; toastUntil = performance.now() + 1400; }
   // draw toast overlay after render
-  const baseRender = render;
-  render = function(){
-    baseRender();
+  function render(){
+    renderBase();
     if(toastText && performance.now() < toastUntil){
       roundRect(60, H/2-24, W-120, 48, 12, 'rgba(0,0,0,.78)', '#ffd98a');
       drawText(toastText, W/2, H/2, 15, '#ffe2a8');
     }
-  };
+  }
 
 
   // v3.142 夜间赶尸测试钩子（仅内存/存档操作，不依赖真实点击）
@@ -1453,6 +1452,7 @@
     grant:(item, n)=>{ const c=ensureCorpse(); c.inventory[item]=Math.max(0,(c.inventory[item]||0)+(Number(n)||1)); persist(); return c.inventory[item]; },
     start:(id, rope)=>startEscort(id, !!rope),
     step:(dt)=>{ const before=screen; updateEscort(dt); return { screen, active:ensureCorpse().active, result:ensureCorpse().result }; },
+    refill:(n)=>{ const c=ensureCorpse(); if(c.active && c.active.charges){ ['talisman','bell','lantern'].forEach(k=>{ c.active.charges[k]=Number(n)||9; }); } return true; },
     bell:()=>escortTool('bell'),
     tool:(k)=>escortTool(k),
     event:(kind)=>{ const c=ensureCorpse(); if(c.active){ c.active.event={kind:kind||'lost', ttl:5}; } return c.active; },

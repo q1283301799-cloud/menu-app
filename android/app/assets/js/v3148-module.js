@@ -9,7 +9,7 @@
    ⑥ 桌面端（Electron）：托盘常驻 / 关闭最小化到托盘 / 开机自启 / 全局快捷键由主进程提供，桥接方法见 platform-bridge。 */
 (function(){
   'use strict';
-  const VERSION = '3.149';
+  const VERSION = '3.150';
   const $ = (sel, root)=> (root || document).querySelector(sel);
   const $$ = (sel, root)=> Array.prototype.slice.call((root || document).querySelectorAll(sel));
   const escHtml = (v)=> String(v == null ? '' : v).replace(/[&<>"']/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -25,7 +25,12 @@
   }
   function T(zh){
     if(isZhLang()) return zh;
-    try{ if(typeof EN !== 'undefined' && EN && typeof EN[zh] === 'string') return EN[zh]; }catch(e){ /* 回退中文 */ }
+    try{
+      const lang = (typeof appCfg !== 'undefined' && appCfg && appCfg.lang) || 'en';
+      const dict = (typeof LANG_DICTS !== 'undefined' && LANG_DICTS[lang]) || null;
+      if(dict && typeof dict[zh] === 'string') return dict[zh];
+      if(typeof EN !== 'undefined' && EN && typeof EN[zh] === 'string') return EN[zh];
+    }catch(e){ /* 回退中文 */ }
     return zh;
   }
   function saveDomain(domain){
@@ -439,7 +444,7 @@
           if(dish){ items.push({ text: dish.name, sub: T(label) }); count++; }
         });
       });
-      let wd = '';
+      let wd = 0;
       try{ wd = new Date(date + 'T00:00:00').getDay(); }catch(e){ wd = 0; }
       sections.push({ heading: (wdNames[wd] || '') + ' ' + date.slice(5) + '（' + items.length + ' ' + T('道') + '）', items: items.length ? items : [{ text: T('未安排'), sub: '' }] });
     }
