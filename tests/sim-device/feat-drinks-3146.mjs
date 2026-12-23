@@ -1,5 +1,5 @@
 import { APP_VERSION } from '../_version.mjs';
-// v3.148 新增回归：菜品子选项「饮品库」（条形码查询/输入、拍照图片条码识别、手动添加/编辑/删除、成品/自制分类、
+// v3.149 新增回归：菜品子选项「饮品库」（条形码查询/输入、拍照图片条码识别、手动添加/编辑/删除、成品/自制分类、
 // 备份/恢复预览/迁移校验/局域网与 WebDAV 同步字段）+ 工具页分组修正（设备/网络/实用/背景音乐）。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -75,46 +75,70 @@ const boot = await ev(`({ menuDrinks: !!(window.MenuDrinks && window.MenuDrinks.
 ok('boot: MenuDrinks ' + APP_VERSION + ' + lookupBarcodeProduct loaded, state.drinks defaults to []', boot && boot.menuDrinks && boot.lookup && boot.drinksIsArray, JSON.stringify(boot));
 await ev(`backupCfg.auto = false; if(typeof window.stopAutoBackup === 'function'){ try{ stopAutoBackup(); }catch(e){} } true`);
 
-/* ---------------- 1. 工具页分组修正 ---------------- */
-const grouping = await ev(`(()=>{
+/* ---------------- 1. 工具页分组 + v3.149 工具中心/独立子页 ---------------- */
+const grouping = await ev(`(async()=>{
   document.querySelector('[data-view="tools"]').click();
+  const wait = ms => new Promise(r=>setTimeout(r, ms));
   const tab = id => { const b = document.querySelector('#toolsTabs [data-tools-tab="' + id + '"]'); if (b) b.click(); };
   const grp = id => { const el=document.getElementById(id); return el ? (el.dataset.toolGroup || '') : null; };
-  const visible = ()=>Array.from(document.querySelectorAll('#v-tools > .card')).filter(c=>!c.hidden).map(c=>c.id || ((c.querySelector('h4')||{}).textContent||'').trim());
-  const subs = ()=>Array.from(document.querySelectorAll('#toolsSubTabs .tools-subtab')).map(b=>b.textContent.trim());
-  const snap = ()=>({ visible: visible(), subs: subs() });
-  return new Promise(resolve=>setTimeout(()=>{
-    try{
-      const groups = {
-        hardwareCard: grp('hardwareCard'), memCard: grp('memCard'), customDownloadCard: grp('customDownloadCard'), p2pCard: grp('p2pCard'),
-        compassCard: grp('compassCard'), altitudeCard: grp('altitudeCard'), calculatorCard: grp('calculatorCard'), musicCard: grp('musicCard'),
-        nutritionCard: grp('nutritionCard'), bodyCard: grp('bodyCard')
-      };
-      const tabLabel = ((document.querySelector('#toolsTabs [data-tools-tab="music"]')||{}).textContent || '').trim();
-      const all = snap();
-      const allHaveGroup = Array.from(document.querySelectorAll('#v-tools > .card')).every(c=>['device','network','utility','music'].includes(c.dataset.toolGroup));
-      tab('music');
-      const music = Object.assign(snap(), { calcHidden: document.getElementById('calculatorCard').hidden, p2pHidden: document.getElementById('p2pCard').hidden, musicShown: !document.getElementById('musicCard').hidden });
-      tab('network'); const network = snap();
-      tab('utility'); const utility = snap();
-      tab('device'); const device = snap();
-      tab('all');
-      resolve({ groups, tabLabel, all, allHaveGroup, music, network, utility, device, subBarHiddenInAll: document.getElementById('toolsSubTabs').hidden, switchFn: typeof window.switchToolsTab });
-    }catch(e){ resolve({ __error: String(e && e.stack || e) }); }
-  }, 140));
+  const visibleCards = ()=>Array.from(document.querySelectorAll('#v-tools > .card')).filter(c=>!c.hidden).map(c=>c.id);
+  const tiles = ()=>Array.from(document.querySelectorAll('#toolsHubGrid .tool-tile')).map(b=>({ id: b.dataset.toolOpen, name: ((b.querySelector('.tt-name')||{}).textContent||'').trim() }));
+  try{
+    await wait(160);
+    const groups = {
+      hardwareCard: grp('hardwareCard'), memCard: grp('memCard'), customDownloadCard: grp('customDownloadCard'), p2pCard: grp('p2pCard'),
+      compassCard: grp('compassCard'), altitudeCard: grp('altitudeCard'), calculatorCard: grp('calculatorCard'), musicCard: grp('musicCard'),
+      nutritionCard: grp('nutritionCard'), bodyCard: grp('bodyCard')
+    };
+    const tabLabel = ((document.querySelector('#toolsTabs [data-tools-tab="music"]')||{}).textContent || '').trim();
+    const allHaveGroup = Array.from(document.querySelectorAll('#v-tools > .card')).every(c=>['device','network','utility','music'].includes(c.dataset.toolGroup));
+    const hubVisible = !document.getElementById('toolsHub').hidden;
+    const allTiles = tiles();
+    const allVisibleCards = visibleCards();
+    tab('music'); await wait(60);
+    const musicTiles = tiles();
+    const musicWhileHub = { hubVisible: !document.getElementById('toolsHub').hidden, visibleCards: visibleCards() };
+    const musicTile = document.querySelector('#toolsHubGrid [data-tool-open="musicCard"]');
+    if (musicTile) musicTile.click();
+    await wait(80);
+    const musicDetail = {
+      hubHidden: document.getElementById('toolsHub').hidden, headShown: !document.getElementById('toolsDetailHead').hidden,
+      title: (document.getElementById('toolsDetailTitle')||{}).textContent||'', visibleCards: visibleCards(), hash: location.hash
+    };
+    const backRet = window.onAndroidBack ? window.onAndroidBack() : null;
+    await wait(60);
+    const musicAfterBack = { hubVisible: !document.getElementById('toolsHub').hidden, visibleCards: visibleCards(), hash: location.hash, detailHidden: document.getElementById('toolsDetailHead').hidden };
+    tab('network'); await wait(50); const networkTiles = tiles().map(t=>t.id);
+    tab('utility'); await wait(50); const utilityTiles = tiles();
+    const calcTile = document.querySelector('#toolsHubGrid [data-tool-open="calculatorCard"]');
+    if (calcTile) calcTile.click();
+    await wait(60);
+    const calcDetail = { title: (document.getElementById('toolsDetailTitle')||{}).textContent||'', visibleCards: visibleCards(), hash: location.hash };
+    const calcBackBtn = document.getElementById('toolsBack'); if (calcBackBtn) calcBackBtn.click();
+    await wait(60);
+    const calcAfterBack = { hubVisible: !document.getElementById('toolsHub').hidden, hash: location.hash };
+    tab('device'); await wait(50); const deviceTiles = tiles().map(t=>t.id);
+    tab('all'); await wait(50);
+    return { groups, tabLabel, allHaveGroup, hubVisible, allTiles, allVisibleCards, musicTiles, musicWhileHub, musicDetail, backRet, musicAfterBack, networkTiles, utilityTiles, calcDetail, calcAfterBack, deviceTiles, subBarHiddenInAll: document.getElementById('toolsSubTabs').hidden, switchFn: typeof window.switchToolsTab };
+  }catch(e){ return { __error: String(e && e.stack || e) }; }
 })()`);
 ok('tools grouping: hardware/memory -> device, custom download/P2P -> network, compass/altitude/calculator/nutrition/body -> utility, background music -> music',
   grouping && grouping.groups && grouping.groups.hardwareCard === 'device' && grouping.groups.memCard === 'device' &&
   grouping.groups.customDownloadCard === 'network' && grouping.groups.p2pCard === 'network' &&
   grouping.groups.compassCard === 'utility' && grouping.groups.altitudeCard === 'utility' && grouping.groups.calculatorCard === 'utility' && grouping.groups.nutritionCard === 'utility' && grouping.groups.bodyCard === 'utility' &&
   grouping.groups.musicCard === 'music' && grouping.allHaveGroup, JSON.stringify(grouping));
-ok('tools tabs: 背景音乐 tab shows only background music card with 背景音乐 subtab; 音乐/实用/网络/设备 no longer cross-show cards',
-  grouping && grouping.tabLabel === '背景音乐' &&
-  grouping.music.visible.length === 1 && grouping.music.visible[0] === 'musicCard' && grouping.music.subs.join('|') === '背景音乐' && grouping.music.calcHidden && grouping.music.p2pHidden && grouping.music.musicShown &&
-  grouping.network.visible.includes('customDownloadCard') && grouping.network.visible.includes('p2pCard') && !grouping.network.visible.includes('musicCard') && !grouping.network.visible.includes('calculatorCard') &&
-  grouping.utility.visible.includes('calculatorCard') && grouping.utility.subs.includes('计算器') && !grouping.utility.visible.includes('musicCard') && !grouping.utility.visible.includes('p2pCard') &&
-  grouping.device.visible.includes('hardwareCard') && grouping.device.visible.includes('memCard') && !grouping.device.visible.includes('calculatorCard') &&
-  grouping.all.visible.length >= 10, JSON.stringify(grouping));
+ok('tools hub v3.149: tiles only in hub, group tabs filter tiles, clicking a tile opens an isolated subpage and back returns to hub',
+  grouping && grouping.hubVisible && grouping.allTiles.length >= 10 && grouping.allVisibleCards.length === 0 &&
+  grouping.tabLabel === '背景音乐' && grouping.musicTiles.length === 1 && grouping.musicTiles[0].id === 'musicCard' && grouping.musicTiles[0].name === '背景音乐' &&
+  grouping.musicWhileHub.hubVisible && grouping.musicWhileHub.visibleCards.length === 0 &&
+  grouping.musicDetail.hubHidden && grouping.musicDetail.headShown && grouping.musicDetail.title === '背景音乐' && grouping.musicDetail.visibleCards.join('|') === 'musicCard' && /#tools\/musicCard$/.test(grouping.musicDetail.hash) &&
+  grouping.backRet === true && grouping.musicAfterBack.hubVisible && grouping.musicAfterBack.visibleCards.length === 0 && grouping.musicAfterBack.hash.indexOf('#tools/') < 0 && grouping.musicAfterBack.detailHidden &&
+  grouping.networkTiles.includes('customDownloadCard') && grouping.networkTiles.includes('p2pCard') && !grouping.networkTiles.includes('musicCard') &&
+  grouping.utilityTiles.some(t=>t.id==='calculatorCard' && t.name==='计算器') && !grouping.utilityTiles.some(t=>t.id==='musicCard') &&
+  grouping.calcDetail.title === '计算器' && grouping.calcDetail.visibleCards.join('|') === 'calculatorCard' && /#tools\/calculatorCard$/.test(grouping.calcDetail.hash) &&
+  grouping.calcAfterBack.hubVisible && grouping.calcAfterBack.hash.indexOf('#tools/') < 0 &&
+  grouping.deviceTiles.includes('hardwareCard') && grouping.deviceTiles.includes('memCard') && !grouping.deviceTiles.includes('calculatorCard') &&
+  grouping.subBarHiddenInAll === true, JSON.stringify(grouping));
 
 /* ---------------- 2. 菜品子选项切换 ---------------- */
 const subnav = await ev(`(()=>{

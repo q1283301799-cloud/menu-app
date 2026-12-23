@@ -1,5 +1,15 @@
 # 更新记录
 
+## v3.149 — 2026-12-23
+
+- **工具中心 → 独立工具子页**：「使用工具」页改为磁贴式工具中心（`#toolsHubGrid`），分组标签只筛选磁贴；点击工具磁贴进入独立子页，仅显示该工具卡片，顶部出现「← 返回工具」返回栏（`#toolsDetailHead`），`#tools/<卡片id>` 写入地址栏支持深链与浏览器前进/后退，Android 返回键优先回到工具中心。旧二级滚动条保留空容器兼容。
+- **工具按需初始化**：硬件信息、数据概览、体重图表在子页打开时才调用刷新；OCR 模块懒加载完成后通过 MutationObserver 自动重建磁贴，不再重置用户所在子页。
+- **局域网自动发现 + 扫码配对**：新增 `LanDiscovery.java`（UDP 47821 广播探测/主机应答，只交换设备名/IP/端口）与 `LanPairing.java`（ZXing 生成 PNG 二维码、解析 `menuapp-lan://pair?ip=&port=&token=&name=` 配对口令）；主机开启同步时返回二维码 dataURL 并展示，停止时关闭广播与二维码；客户端设置页新增「发现附近主机」「扫描配对码」按钮与主机列表（复用原生 `scanBarcodeBase64`，照片自动缩放至 1600px 内再识别）。
+- **MainActivity 继续拆分**：崩溃处理器安装与上次崩溃弹窗迁入 `CrashReporter.install()` / `CrashReporter.showLastCrashIfAny()`，MainActivity 由 4863 行降至 4838 行，行数预算由 4900 下调为 4850（`check_static_gates.py` / `code_audit.py` / `audit-3146.mjs` 同步）。
+- **安全收紧**：index.html 的 CSP 增加 `object-src 'none'; base-uri 'none'`。
+- **测试更新**：`feat-drinks-3146.mjs` 工具分组断言改写为工具中心/独立子页/返回行为；`desktop-smoke.mjs` 改为校验工具磁贴网格。新增 `feat-tools-lan-3149.mjs` 覆盖工具子页路由、i18n 与 LAN 静态契约。
+- **未完成/未验证**：EXE 仍未代码签名（无证书）；ESLint/checkJs、增长数据全面迁 IndexedDB、字体子集、完整多语言未在本版完成；LAN 自动发现与二维码扫码在真实双机上的连通性未实测。
+
 ## v3.148 — 2026-12-22
 
 - **营养与饮水总览**：统计页新增「今日营养与饮水」（`js/v3148-module.js`）：汇总 `state.drinkLog` 今日/近 7 天杯数、饮水量、热量与糖分；按 `state.body.records` 最近体重 × 33 ml/kg 估算每日饮水目标（1200–4000 ml，未记录体重默认 1800 ml），显示进度条与剩余量。

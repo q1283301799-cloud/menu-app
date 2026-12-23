@@ -1,11 +1,18 @@
 package com.dsh.menu;
 
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.pm.PackageInfo;
 import android.os.Build;
 import android.webkit.WebSettings;
+import android.widget.Toast;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -22,6 +29,59 @@ public final class CrashReporter {
     private static final int MAX_CHARS = 24000;
 
     private CrashReporter() { }
+
+    private static boolean installed = false;
+
+    /** v3.149 从 MainActivity 迁出的安装入口：写入带设备/系统/WebView/版本信息的 last-crash.txt。 */
+    public static synchronized void install(final Context context) {
+        if (installed || context == null) return;
+        installed = true;
+        final Context app = context.getApplicationContext() == null ? context : context.getApplicationContext();
+        final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            public void uncaughtException(Thread thread, Throwable error) {
+                write(crashFile(app), app, thread, error);
+                if (previous != null) previous.uncaughtException(thread, error);
+                else System.exit(2);
+            }
+        });
+    }
+
+    public static File crashFile(Context context) {
+        return new File(context.getFilesDir(), "last-crash.txt");
+    }
+
+    /** v3.149 从 MainActivity 迁出的崩溃弹窗：读取后删除文件，支持一键复制完整日志。 */
+    public static void showLastCrashIfAny(final Activity activity, final Runnable onCopied) {
+        if (activity == null) return;
+        try {
+            final File file = crashFile(activity);
+            if (!file.isFile()) return;
+            byte[] data = new byte[(int) Math.min(file.length(), 40000)];
+            FileInputStream in = new FileInputStream(file);
+            int read = in.read(data);
+            in.close();
+            file.delete();
+            if (read <= 0) return;
+            final String text = new String(data, 0, read, StandardCharsets.UTF_8);
+            String preview = text.length() > 3500 ? text.substring(0, 3500) + "\n…" : text;
+            new AlertDialog.Builder(activity)
+                    .setTitle("上次异常退出")
+                    .setMessage(preview)
+                    .setPositiveButton("复制日志", new DialogInterface.OnClickListener() {
+                        public void onClick(DialogInterface dialog, int which) {
+                            try {
+                                ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+                                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("崩溃日志", text));
+                                if (onCopied != null) onCopied.run();
+                                else Toast.makeText(activity, "日志已复制", Toast.LENGTH_SHORT).show();
+                            } catch (Throwable ignored) { /* ignore */ }
+                        }
+                    })
+                    .setNegativeButton("关闭", null)
+                    .show();
+        } catch (Throwable ignored) { /* ignore */ }
+    }
 
     public static void write(File target, Context context, Thread thread, Throwable error) {
         if (target == null || context == null) return;

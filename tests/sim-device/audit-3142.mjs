@@ -107,7 +107,7 @@ ok('WebDAV encryption roundtrip uses v2 KDF parameters', cryptoRes && cryptoRes.
 ok('WebDAV wrong password and tampered ciphertext fail distinctly', cryptoRes && /密码错误|损坏/.test(cryptoRes.wrong) && /密码错误|损坏/.test(cryptoRes.corrupt), JSON.stringify(cryptoRes));
 
 // 5. static checks for sync token/cursor, conflict retention, redaction, versions
-const modSrc = fs.readFileSync(path.join(root, 'android/app/assets/js/menu-modules.js'), 'utf8');
+const modSrc = fs.readFileSync(path.join(root, 'android/app/assets/js/menu-modules.js'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'android/app/assets/js/menu-lan.js'), 'utf8');
 ok('LAN sync sends token via header and checks HTTP/business ack before cursor', !/\/sync\?token=/.test(modSrc) && /X-Menu-Token/.test(modSrc) && /if\(!pushRes\.ok\) throw/.test(modSrc) && /pushAck\.ok !== true/.test(modSrc));
 const javaSrc = fs.readFileSync(path.join(root, 'android/app/src/com/dsh/menu/LanSyncServer.java'), 'utf8');
 ok('LAN server reads X-Menu-Token header, validates type/batchId and returns commit ack', /X-Menu-Token/.test(javaSrc) && /lastBatchId/.test(javaSrc) && /put\(\"committed\", true\)/.test(javaSrc) && /menu-lan-sync/.test(javaSrc));

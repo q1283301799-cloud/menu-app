@@ -112,15 +112,17 @@ const desktopTools = await ev(`(()=>{
   const st=getComputedStyle(tools);
   const cols=st.gridTemplateColumns.split(' ').filter(Boolean).length;
   const visibleCards=[...tools.querySelectorAll(':scope > .card')].filter(c=>!c.hidden && getComputedStyle(c).display!=='none');
-  const lefts=new Set(visibleCards.slice(0,6).map(c=>Math.round(c.getBoundingClientRect().left)));
+  /* v3.149 工具中心：工具以磁贴呈现，点击后进入独立子页 */
+  const tiles=[...tools.querySelectorAll('#toolsHubGrid .tool-tile')].filter(c=>c.offsetParent!==null);
+  const lefts=new Set(tiles.slice(0,8).map(c=>Math.round(c.getBoundingClientRect().left)));
   return { rail:document.body.classList.contains('layout-rail'), navCols:getComputedStyle(seg).flexDirection,
     wrapMax:getComputedStyle(wrap).maxWidth, wrapW:Math.round(wrap.getBoundingClientRect().width), navRows:rows,
-    display:st.display, cols, visibleCards:visibleCards.length, distinctLefts:lefts.size,
+    display:st.display, cols, visibleCards:visibleCards.length, tiles:tiles.length, distinctLefts:lefts.size,
     overflow:document.documentElement.scrollWidth-window.innerWidth,
     trashCard:!!document.querySelector('#trashCard'), versionCard:!!document.querySelector('#versionCard') };
 })()`);
 add('desktop nav is single row or vertical rail', desktopTools && (desktopTools.navRows === 1 || (desktopTools.rail === true && desktopTools.navCols === 'column')), JSON.stringify(desktopTools).slice(0,400));
-add('desktop layout is wide and tools use 2-column grid', desktopTools && desktopTools.display === 'grid' && desktopTools.cols === 2 && desktopTools.visibleCards >= 10 && desktopTools.distinctLefts >= 2 && parseFloat(desktopTools.wrapMax) >= 1150 && desktopTools.overflow <= 1, JSON.stringify(desktopTools).slice(0,400));
+add('desktop layout is wide and tools use 2-column grid', desktopTools && desktopTools.display === 'grid' && desktopTools.cols === 2 && desktopTools.tiles >= 10 && desktopTools.distinctLefts >= 2 && parseFloat(desktopTools.wrapMax) >= 1150 && desktopTools.overflow <= 1, JSON.stringify(desktopTools).slice(0,400));
 add('trash/version-history cards absent', desktopTools && !desktopTools.trashCard && !desktopTools.versionCard, JSON.stringify({ trash: desktopTools && desktopTools.trashCard, version: desktopTools && desktopTools.versionCard }));
 await shot('stress-desktop-tools');
 

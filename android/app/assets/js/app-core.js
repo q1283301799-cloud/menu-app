@@ -30,7 +30,7 @@ function loadMenuLazyModule(key){
   if(window.__menuLazyModules[key]) return window.__menuLazyModules[key];
   window.__menuLazyModules[key] = new Promise((resolve, reject)=>{
     const sc = document.createElement('script');
-    sc.src = LAZY_MODULE_PATHS[key] + '?lazy=1&v=' + encodeURIComponent(window.APP_VERSION || '3.148');
+    sc.src = LAZY_MODULE_PATHS[key] + '?lazy=1&v=' + encodeURIComponent(window.APP_VERSION || '3.149');
     sc.async = true;
     sc.dataset.lazyModule = key;
     sc.onload = ()=>{ log.info('懒加载模块完成: ' + key); resolve(key === 'ocr' ? window.MenuOcr : true); };
@@ -3319,6 +3319,7 @@ $$('.seg button[data-view]').forEach(btn=>{
     if(currentPage === 'tools' && btn.dataset.view !== 'tools'){
       stopCompass();
       stopAltimeter();
+      if(toolsDetailId) closeToolPage({ silent:true });
     }
     if(typeof window.closeToolPanel==='function') window.closeToolPanel();
     $$('.view').forEach(v=>{ if(v.id !== 'v-'+btn.dataset.view && typeof window.mmResetViewSubpanel==='function') window.mmResetViewSubpanel(v.id.slice(2)); });
@@ -3338,6 +3339,8 @@ $$('.seg button[data-view]').forEach(btn=>{
       refreshToolInfo();
       initToolsGroups();
       switchToolsTab(appCfg.toolsTab || 'all');
+      const __toolDeep = toolsHashId();
+      if(__toolDeep && toolsAllCards().some(c=> c.id === __toolDeep)) openToolPage(__toolDeep, { fromHistory:true });
       updateDownloadDirInfo();
       updateMusicDirInfo();
       updateBodyDirInfo();
@@ -3345,7 +3348,7 @@ $$('.seg button[data-view]').forEach(btn=>{
       if(!window.MenuOcr){
         ensureOcrModuleLoaded().then(mod=>{
           if(!mod) return;
-          try{ initToolsGroups(); switchToolsTab(appCfg.toolsTab || 'all'); }catch(_e){}
+          try{ initToolsGroups(); }catch(_e){}
         });
       }
       /* v3.124：体重卡片含 Canvas，隐藏状态下切到工具页时立刻测量会触发整页强制回流（大 DOM 下 ~60ms）。
@@ -3372,6 +3375,7 @@ window.onAndroidBack = function(){
     }
     if(typeof window.closeToolPanel==='function' && window.closeToolPanel()) return true;
     if(window.memoTagFilter){ window.memoTagFilter = ''; if(typeof renderMemos==='function') renderMemos(); if(typeof window.mmRenderMemoTags==='function') window.mmRenderMemoTags(); return true; }
+    if(currentPage === 'tools' && toolsDetailId){ closeToolPage(); return true; }
     if(currentPage === 'tools' && appCfg.toolsTab && appCfg.toolsTab !== 'all'){ switchToolsTab('all'); return true; }
     if(navHistory.length){ goView(navHistory.pop()); return true; }
     if(currentPage && currentPage !== 'lib'){ goView('lib'); return true; }
@@ -11833,67 +11837,174 @@ function updateUnitConverter(){
 });
 updateUnitConverter();
 
+/* ===== v3.149 工具中心：列表磁贴 + 独立工具子页（#tools/<卡片id>） ===== */
+const TOOL_ICONS = {
+  nutritionCard:'🥗', hardwareCard:'📱', memCard:'🧹', customDownloadCard:'⬇️', p2pCard:'🔗', compassCard:'🧭', altitudeCard:'⛰️',
+  calculatorCard:'🧮', musicCard:'🎵', bodyCard:'⚖️', analyticsCard:'📊', recommendCard:'🎮', unitCard:'🥄', exportCard:'📤',
+  leftoverCard:'🍱', schedCard:'📅', memoTodoCard:'✅', reminderCard:'⏰', banquetCard:'🍽️', monthlyCard:'📈', recipeImportCard:'📥', ocrImportCard:'🔍'
+};
+const TOOL_GROUP_LABELS = { all:'全部', device:'设备', network:'网络', utility:'实用', music:'背景音乐' };
+let toolsDetailId = '';
+let toolsHubBound = false;
+let toolsHubRebuildTimer = null;
+function toolsAllCards(){ return $$('#v-tools > .tools-card'); }
+function toolCardGroup(card){ return card.dataset.toolGroup || 'utility'; }
+function toolCardTitle(card){
+  const h = card.querySelector('h4');
+  const t = h ? h.textContent.trim() : '';
+  return t || card.dataset.toolTitle || card.id || '工具';
+}
+function toolsHashId(){
+  try{
+    const m = /^#tools\/([^/?#]+)$/.exec(String(location.hash || ''));
+    return m ? decodeURIComponent(m[1]) : '';
+  }catch(e){ return ''; }
+}
 function initToolsGroups(){
-  const cards = $$('#v-tools > .card');
-  /* v3.146：分组以每张卡片显式声明的 data-tool-group 为准（device/network/utility/music），
-     不再用固定的位置索引数组（新增卡片后索引会错位）；仅当卡片缺少声明时才兜底归入「实用」。 */
-  cards.forEach(card=>{
+  $$('#v-tools > .card').forEach((card, i)=>{
     card.classList.add('tools-card');
     if(!card.dataset.toolGroup) card.dataset.toolGroup = 'utility';
+    if(!card.id) card.id = 'toolCard_' + i;
   });
+  bindToolsHubOnce();
+  renderToolsRoute();
+}
+function bindToolsHubOnce(){
+  if(toolsHubBound) return;
+  toolsHubBound = true;
+  const grid = $('#toolsHubGrid');
+  if(grid) grid.addEventListener('click', e=>{
+    const tile = e.target.closest('[data-tool-open]');
+    if(tile) openToolPage(tile.dataset.toolOpen);
+  });
+  const back = $('#toolsBack');
+  if(back) back.addEventListener('click', ()=> closeToolPage());
+  window.addEventListener('popstate', ()=>{
+    if(currentPage !== 'tools') return;
+    const id = toolsHashId();
+    if(id && id !== toolsDetailId) openToolPage(id, { fromHistory:true });
+    else if(!id && toolsDetailId){ toolsDetailId = ''; renderToolsRoute(); }
+  });
+  try{
+    const host = document.getElementById('v-tools');
+    if(host && typeof MutationObserver === 'function'){
+      new MutationObserver(muts=>{
+        if(!muts.some(m=> Array.from(m.addedNodes || []).some(n=> n.nodeType === 1 && (n.classList.contains('tools-card') || (n.querySelector && n.querySelector('.tools-card')))) || Array.from(m.removedNodes || []).some(n=> n.nodeType === 1 && n.classList && n.classList.contains('tools-card')))) return;
+        if(toolsHubRebuildTimer) clearTimeout(toolsHubRebuildTimer);
+        toolsHubRebuildTimer = setTimeout(()=>{ toolsHubRebuildTimer = null; try{ initToolsGroups(); }catch(e){ console.warn(e); } }, 40);
+      }).observe(host, { childList:true });
+    }
+  }catch(e){ console.warn('工具中心观察器初始化失败', e); }
 }
 function renderToolsSubTabs(active){
-  const bar = $('#toolsSubTabs');
-  if(!bar) return;
-  const pin = $('#toolsSubPin'); const row = $('#toolsSubRow'); const collapse = $('#toolsSubCollapse');
-  if(active === 'all'){ bar.hidden = true; bar.innerHTML = ''; if(pin) pin.hidden = true; if(collapse) collapse.hidden = true; if(row){ row.classList.remove('sub-pinned'); row.classList.remove('sub-collapsed'); } return; }
-  const cards = $$('#v-tools > .tools-card').filter(c=>!c.hidden && c.dataset.toolGroup === active);
-  if(!cards.length){ bar.hidden = true; bar.innerHTML = ''; if(pin) pin.hidden = true; if(collapse) collapse.hidden = true; if(row){ row.classList.remove('sub-pinned'); row.classList.remove('sub-collapsed'); } return; }
-  bar.hidden = false;
-  if(pin) pin.hidden = false;
-  if(collapse) collapse.hidden = false;
-  if(row){ row.classList.toggle('sub-pinned', !!appCfg.toolsSubPinned); row.classList.toggle('sub-collapsed', !!appCfg.toolsSubCollapsed); }
-  if(pin) pin.classList.toggle('on', !!appCfg.toolsSubPinned);
-  if(collapse){ collapse.textContent = appCfg.toolsSubCollapsed ? '▸' : '▾'; collapse.title = appCfg.toolsSubCollapsed ? '展开二级工具菜单' : '收起二级工具菜单'; collapse.classList.toggle('on', !!appCfg.toolsSubCollapsed); }
-  bar.innerHTML = cards.map((c,i)=>{
-    const title = c.querySelector('h4') ? c.querySelector('h4').textContent.trim() : '功能';
-    return `<button class="tools-subtab ${i===0?'on':''}" type="button" data-tool-sub="${i}">${esc(title)}</button>`;
-  }).join('');
-  bar.querySelectorAll('[data-tool-sub]').forEach(btn=>{
-    btn.onclick = ()=>{
-      bar.querySelectorAll('.tools-subtab').forEach(b=>b.classList.toggle('on', b===btn));
-      const card = cards[Number(btn.dataset.toolSub)];
-      if(card) card.scrollIntoView({behavior:'smooth',block:'start'});
-    };
-  });
+  /* 旧二级滚动菜单已由独立子页取代；保留空容器与函数名兼容旧调用。 */
+  const bar = $('#toolsSubTabs'); const row = $('#toolsSubRow');
+  if(row) row.hidden = true;
+  if(bar){ bar.hidden = true; bar.innerHTML = ''; }
+  const pin = $('#toolsSubPin'); const collapse = $('#toolsSubCollapse');
+  if(pin) pin.hidden = true;
+  if(collapse) collapse.hidden = true;
+}
+function renderToolsHub(){
+  const grid = $('#toolsHubGrid');
+  if(!grid) return;
+  const active = appCfg.toolsTab || 'all';
+  const cards = toolsAllCards().filter(c=> active === 'all' || toolCardGroup(c) === active);
+  const title = $('#toolsHubTitle');
+  if(title) title.textContent = active === 'all' ? '工具' : (TOOL_GROUP_LABELS[active] || '工具');
+  const count = $('#toolsHubCount');
+  if(count) count.textContent = cards.length ? ('共 ' + cards.length + ' 个工具') : '';
+  grid.innerHTML = cards.length ? cards.map(card=>{
+    const id = card.id;
+    const name = toolCardTitle(card);
+    const ico = TOOL_ICONS[id] || '🛠️';
+    const grp = TOOL_GROUP_LABELS[toolCardGroup(card)] || '实用';
+    return `<button class="tool-tile" type="button" role="listitem" data-tool-open="${esc(id)}" aria-label="打开${esc(name)}">
+      <span class="tt-ico" aria-hidden="true">${ico}</span>
+      <span class="tt-name">${esc(name)}</span>
+      <span class="tt-meta">${esc(grp)}</span>
+    </button>`;
+  }).join('') : '<p class="hint">该分类暂无可用的工具。</p>';
+}
+function ensureToolReady(card){
+  if(!card) return;
+  try{
+    if(card.id === 'hardwareCard' && !card.dataset.loaded && typeof refreshHardwareInfo === 'function') refreshHardwareInfo();
+    else if(card.id === 'analyticsCard' && typeof window.mmRenderAnalytics === 'function') window.mmRenderAnalytics();
+    else if(card.id === 'bodyCard' && typeof renderBody === 'function') renderBody();
+  }catch(e){ console.warn('工具子页初始化失败: ' + (e.message || e)); }
+}
+function renderToolsRoute(){
+  if(!$('#toolsHub')) return;
+  const cards = toolsAllCards();
+  let detail = null;
+  if(toolsDetailId){
+    detail = cards.find(c=> c.id === toolsDetailId) || null;
+    if(!detail) toolsDetailId = '';
+  }
+  const hub = $('#toolsHub'), head = $('#toolsDetailHead');
+  const view = document.getElementById('v-tools');
+  if(hub) hub.hidden = !!detail;
+  if(head) head.hidden = !detail;
+  if(view) view.classList.toggle('tools-detail', !!detail);
+  if(detail){
+    const title = toolCardTitle(detail);
+    const dt = $('#toolsDetailTitle'), dg = $('#toolsDetailGroup');
+    if(dt) dt.textContent = title;
+    if(dg) dg.textContent = (TOOL_GROUP_LABELS[toolCardGroup(detail)] || '工具') + ' · 独立子页';
+  }
+  cards.forEach(c=>{ c.hidden = detail ? c.id !== toolsDetailId : true; });
+  renderToolsSubTabs(appCfg.toolsTab || 'all');
+  if(detail) ensureToolReady(detail);
+  else renderToolsHub();
+}
+function openToolPage(id, opts){
+  if(!id) return false;
+  const card = toolsAllCards().find(c=> c.id === id);
+  if(!card){ toast('未找到该工具'); return false; }
+  toolsDetailId = id;
+  if(appCfg.toolsTab && appCfg.toolsTab !== 'all' && toolCardGroup(card) !== appCfg.toolsTab){
+    appCfg.toolsTab = 'all';
+    saveCfg();
+    $$('#toolsTabs [data-tools-tab]').forEach(btn=> btn.classList.toggle('on', btn.dataset.toolsTab === 'all'));
+  }
+  renderToolsRoute();
+  if(!(opts && opts.fromHistory)){
+    try{ history.pushState({ toolsTool:id }, '', '#tools/' + encodeURIComponent(id)); }catch(e){ console.warn(e); }
+  }else{
+    try{ history.replaceState({ toolsTool:id }, '', '#tools/' + encodeURIComponent(id)); }catch(e){ console.warn(e); }
+  }
+  try{ if(typeof window.scrollTo === 'function') window.scrollTo(0, 0); const wrap = document.querySelector('.wrap'); if(wrap) wrap.scrollTop = 0; }catch(e){}
+  try{ window.dispatchEvent(new CustomEvent('menu-tool-open', { detail:{ id } })); }catch(e){}
+  return true;
+}
+function closeToolPage(opts){
+  if(!toolsDetailId) return false;
+  const closing = toolsDetailId;
+  toolsDetailId = '';
+  if(closing === 'compassCard' && typeof stopCompass === 'function'){ try{ stopCompass(); }catch(e){ console.warn(e); } }
+  if(closing === 'altitudeCard' && typeof stopAltimeter === 'function'){ try{ stopAltimeter(); }catch(e){ console.warn(e); } }
+  renderToolsRoute();
+  const url = location.pathname + location.search;
+  try{
+    if(opts && (opts.fromHistory || opts.silent)) history.replaceState({}, '', url);
+    else history.pushState({}, '', url);
+  }catch(e){ console.warn(e); }
+  return true;
 }
 function switchToolsTab(tab){
   const active = tab || 'all';
   appCfg.toolsTab = active;
   saveCfg();
   $$('#toolsTabs [data-tools-tab]').forEach(btn=>btn.classList.toggle('on', btn.dataset.toolsTab === active));
-  $$('#v-tools > .tools-card').forEach(card=>{
-    card.hidden = active !== 'all' && card.dataset.toolGroup !== active;
-  });
-  renderToolsSubTabs(active);
-  const hw = $('#hardwareCard');
-  if(hw && !hw.hidden && (!hw.dataset.loaded)) refreshHardwareInfo();
+  if(toolsDetailId) toolsDetailId = '';
+  renderToolsRoute();
 }
+window.openToolPage = openToolPage;
+window.closeToolPage = closeToolPage;
 $('#toolsTabs').addEventListener('click', e=>{
   const btn = e.target.closest('[data-tools-tab]');
   if(btn) switchToolsTab(btn.dataset.toolsTab);
-});
-$('#toolsSubPin') && ($('#toolsSubPin').onclick = ()=>{
-  appCfg.toolsSubPinned = !appCfg.toolsSubPinned;
-  saveCfg();
-  renderToolsSubTabs(appCfg.toolsTab || 'all');
-  toast(appCfg.toolsSubPinned ? '已固定工具二级菜单' : '已取消固定');
-});
-$('#toolsSubCollapse') && ($('#toolsSubCollapse').onclick = ()=>{
-  appCfg.toolsSubCollapsed = !appCfg.toolsSubCollapsed;
-  saveCfg();
-  renderToolsSubTabs(appCfg.toolsTab || 'all');
-  toast(appCfg.toolsSubCollapsed ? '已收起工具二级菜单' : '已展开工具二级菜单');
 });
 function initSettingsOverlay(){
   const lang = $('#settingsLang');
@@ -12502,7 +12613,9 @@ Object.assign(EN, {
   '关闭':'Close','开始做饭':'Start cooking','做饭历史':'Cooking history','家庭库存与保质期':'Pantry & expiry',
   '完整备份':'Full backup','睡眠定时':'Sleep timer','添加库存':'Add pantry item',
   '内存与缓存':'Memory & cache','自定义下载':'Custom download','指南针':'Compass','高度仪':'Altimeter',
-  '计算器':'Calculator','背景音乐':'Background music','数据概览':'Overview','自动备份':'Auto backup'
+  '计算器':'Calculator','背景音乐':'Background music','数据概览':'Overview','自动备份':'Auto backup',
+  '返回工具':'Back to tools','独立子页':'Standalone page','未找到该工具':'Tool not found','发现附近主机':'Discover nearby hosts',
+  '扫描配对码':'Scan pairing code','正在发现…':'Discovering…','已填入配对信息':'Pairing info filled','开启本机为主机':'Start as host'
 });
 const LANG_OPTIONS = [
   ['zh-CN','简体中文'], ['en','English'], ['ja','日本語'], ['ko','한국어'],
@@ -12633,7 +12746,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.148';
+const APP_VERSION_FALLBACK = '3.149';
 
 function getAppVersionKey(){
   let version = '';
@@ -12644,6 +12757,13 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+{ version:'3.149', date:'2026-12-23', requireReConsent:false, summary:[
+'工具中心改为跳转式子页：使用工具页不再是所有卡片堆在一页，而是按分组显示工具磁贴；点击任一工具进入独立子页，顶部有返回工具按钮，Android 返回键与浏览器后退键先回工具中心；支持 #tools/<工具id> 深链',
+'工具页按需初始化：硬件信息、数据概览、体重图表在对应子页打开时才刷新；OCR 懒加载完成后自动重建磁贴并保留当前子页',
+'局域网同步增强：主机开启时同网广播可被发现，并生成含一次性配对码的二维码；客户端可「发现附近主机」或「扫描配对码」自动填入 IP、端口和配对码（扫码复用原生 ZXing）；停止主机即关闭广播',
+'崩溃处理迁出 MainActivity：CrashReporter 负责安装未捕获异常处理器与读取/复制上次崩溃弹窗，MainActivity 行数预算下调到 4850；CSP 增加 object-src none 与 base-uri none',
+'说明：EXE 仍未做代码签名（没有证书）；ESLint、增长数据全面迁 IndexedDB、字体子集与完整多语言未在本版完成；局域网发现与扫码、二维码在真实双机上的连通性未实测'
+]},
 { version:'3.148', date:'2026-12-22', requireReConsent:false, summary:[
 '营养与饮水总览：统计页新增今日营养与饮水，汇总饮品记录今日与近 7 天杯数、饮水量、热量和糖分；按最近体重 × 33 ml/kg 估算饮水目标并显示进度条与剩余量',
 '购物入库闭环与价格历史：购物勾选购买时记录采购价（同日去重保留 30 条）并按分类保质期自动加入库存；库存新增「用掉」扣减与流水；按家庭设置生成到期与临期提醒；购物页显示采购价格记录与涨跌',

@@ -1,4 +1,4 @@
-# v3.146 一键发布自动化：源码门禁 -> 可选构建 -> 资产收集/源码包/SHA256SUMS -> 生成 Release 正文（含每个资产用途/哈希/签名状态/真机未测声明）-> 可选推送/tag/Release 上传。
+﻿# v3.146 一键发布自动化：源码门禁 -> 可选构建 -> 资产收集/源码包/SHA256SUMS -> 生成 Release 正文（含每个资产用途/哈希/签名状态/真机未测声明）-> 可选推送/tag/Release 上传。
 # 用法：
 #   pwsh -NoProfile -File scripts/publish_release.ps1 -Version 3.146 -SkipBuild -SkipPublish   # 只做校验与 staging + 生成 notes（不联网）
 #   pwsh -NoProfile -File scripts/publish_release.ps1 -Version 3.146                          # 完整构建并推送/tag/发布
@@ -89,13 +89,12 @@ $notes.Add('')
 $notes.Add("发布日期：$([DateTime]::Now.ToString('yyyy-MM-dd'))")
 $notes.Add('')
 $notes.Add('## 本版重点')
-$notes.Add('- 营养与饮水总览：统计页新增「今日营养与饮水」，汇总 state.drinkLog 今日/近 7 天杯数、饮水量、热量与糖分，并按最近体重 × 33 ml/kg 估算每日饮水目标（1200–4000 ml，未记录体重默认 1800 ml），带进度条与剩余量。')
-$notes.Add('- 购物 → 库存 → 保质期闭环 + 采购价格历史：勾选购买记录 state.priceHistory（同日去重、保留 30 条，显示最近价/均价/次数/涨跌）；沿用 kitchen-v4 采购批次入库并在勾选时按分类写入默认保质期（蔬菜 3 天 / 肉海鲜 2 天 / 调料干货 180 天 / 主食蛋奶 14 天 / 其他 7 天，取消勾选仍自动撤回）；库存新增「用掉」（扣 1 个单位、用完移除、写入统一 pantryLog）；到期/临期提醒复用 kitchen-v4 每日聚合提醒 __expiry__。')
-$notes.Add('- 临期优先与长图分享：三餐/周计划新增「优先用临期库存食材」开关（appCfg.preferExpiring）；购物清单、当日菜单、本周菜单可经 Canvas 生成 900px 宽长图，弹窗预览后原生 saveFile 或浏览器下载。')
-$notes.Add('- 菜谱书库增强：书名+正文搜索（命中片段与一键阅读）、阅读器书签（state.bookBookmarks，每本最多 50 个，可在书库跳转/删除）、当前页摘录存为备忘。')
-$notes.Add('- 桌面端常驻：Electron 主进程新增托盘（显示主窗口/退出）、关闭窗口最小化到托盘、开机自启、全局快捷键 Ctrl/Cmd+Alt+M；设置 → 通用新增开关（shell-prefs.json，桥接 getDesktopShellPrefs/setDesktopShellPref）。**托盘/自启/快捷键未在真实桌面环境逐项实测。**')
-$notes.Add('- 数据与隐私：priceHistory、bookBookmarks 纳入默认值、迁移/备份/完整备份/恢复；docs/PRIVACY.md 增补采购价格/库存提醒/书签摘录的本机存储说明；docs/REAL-DEVICE-CHECKLIST.md 增补 v3.148 勾选项。')
-$notes.Add('- 工程与验证：新增 scripts/adb-device-smoke.ps1（安装/启动/存活/logcat 崩溃/run-as last-crash 检查，无 adb 或无设备自动跳过）、CI 增加每日 02:00（北京时间）定时夜跑、新增 tests/sim-device/feat-growth-3148.mjs（16 项）并注册到全套件；完整无头测试套件 ALL SUITES PASSED。')
+$notes.Add('- 工具中心改为跳转式子页：「使用工具」不再把所有卡片堆在一页；分组标签只筛选磁贴，点击任一工具进入独立子页（仅显示该工具，顶部有「← 返回工具」），Android 返回键与浏览器后退先回到工具中心；地址栏写入 #tools/<工具id> 支持深链；硬件信息/数据概览/体重图表进入对应子页才刷新；OCR 懒加载完成后自动重建磁贴。')
+$notes.Add('- 局域网同步增强：主机开启时同网 UDP 广播可被发现，并展示含一次性配对码的二维码（LanDiscovery / LanPairing，停止即关闭广播并失效）；客户端可点「发现附近主机」或「扫描配对码」自动填入 IP、端口与配对码，扫码复用原生 ZXing，图片自动缩放到 1600px 内。')
+$notes.Add('- 稳定性与安全：崩溃处理器安装与上次崩溃弹窗迁入 CrashReporter，MainActivity 降到 4838 行并把行数预算下调为 4850；CSP 增加 object-src none 与 base-uri none。')
+$notes.Add('- 工程与验证：新增 tests/sim-device/feat-tools-lan-3149.mjs（10 项）并更新 feat-drinks-3146 / desktop-smoke 对工具页的断言；完整无头测试套件 ALL SUITES PASSED。')
+$notes.Add('- 如实说明：Windows EXE 仍未代码签名（没有证书，SmartScreen 可能提示）；ESLint/checkJs、增长数据全面迁 IndexedDB、字体子集、完整多语言未在本版完成；局域网发现与扫码配对在真实双机上的连通性未实测。')
+
 $notes.Add('')
 $notes.Add('## 资产清单、用途与 SHA-256')
 $notes.Add('')

@@ -1,4 +1,4 @@
-// v3.148 回归：百度 token 设备级加密/旧明文迁移/清除、WebDAV HTTP 警示与远端轮转、P2P 每次确认、
+// v3.149 回归：百度 token 设备级加密/旧明文迁移/清除、WebDAV HTTP 警示与远端轮转、P2P 每次确认、
 // IndexedDB 回退记录、旧版 PBKDF2 120000 备份解密兼容、CrashReporter/PdfBookRenderer/BootId 门禁。
 import fs from 'node:fs';
 import path from 'node:path';

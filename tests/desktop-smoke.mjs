@@ -79,9 +79,9 @@ check('desktop nav layout valid for auto rail (vertical) or tabs (single row)', 
 check('desktop window is wide layout (rail 1180px or tabs >=1200px)', res.viewport && res.viewport.w >= 1100 && res.layout && res.layout.wrapW >= 1000 && parseFloat(res.layout.wrapMax) >= (railLayout ? 1180 : 1200) && res.layout.overflow <= 1, { viewport: res.viewport, layout: res.layout, railLayout });
 check('trash & version-history removed in packaged app', res.removed && !res.removed.trashCard && !res.removed.versionCard && !res.removed.versionDish && res.removed.stateTrash === false && res.removed.stateVersions === false && res.removed.mmTrash === 'undefined' && res.removed.mmVersion === 'undefined', res.removed);
 
-await ev(`document.querySelector('[data-view="tools"]').click()`); await sleep(300);
-const toolsLayout = await ev(`(()=>{ const t=document.querySelector('#v-tools'); const st=getComputedStyle(t); const cards=[...t.querySelectorAll(':scope > .card')].filter(c=>!c.hidden && getComputedStyle(c).display!=='none'); return { display:st.display, cols:st.gridTemplateColumns.split(' ').filter(Boolean).length, cards:cards.length, lefts:new Set(cards.slice(0,6).map(c=>Math.round(c.getBoundingClientRect().left))).size }; })()`);
-check('desktop tools view is 2-column grid', toolsLayout && toolsLayout.display === 'grid' && toolsLayout.cols === 2 && toolsLayout.cards >= 10 && toolsLayout.lefts >= 2, toolsLayout);
+await ev(`document.querySelector('[data-view="tools"]').click()`); await sleep(350);
+const toolsLayout = await ev(`(()=>{ const t=document.querySelector('#v-tools'); const st=getComputedStyle(t); const tiles=[...t.querySelectorAll('#toolsHubGrid .tool-tile')].filter(c=>c.offsetParent!==null); const hub=document.getElementById('toolsHub'); const grid=document.getElementById('toolsHubGrid'); return { display:st.display, cols:st.gridTemplateColumns.split(' ').filter(Boolean).length, hubVisible: !!hub && !hub.hidden, tiles:tiles.length, tileCols: grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length : 0 }; })()`);
+check('desktop tools hub renders tool tiles in a multi-column grid', toolsLayout && toolsLayout.display === 'grid' && toolsLayout.cols === 2 && toolsLayout.hubVisible && toolsLayout.tiles >= 10 && toolsLayout.tileCols >= 2, toolsLayout);
 await shot('desktop-exe-tools');
 
 await ev(`openSettings('data')`); await sleep(350);

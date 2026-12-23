@@ -57,7 +57,7 @@ const javaSrc = ['MainActivity.java','NativeMediaRestore.java','WebDavClient.jav
 ok('cross-device restore: public tree picker + categorized writer', /ACTION_OPEN_DOCUMENT_TREE/.test(javaSrc) && /saveRestoreFile/.test(javaSrc) && /writeToRestoreTree/.test(javaSrc) && /restoreMediaFile/.test(javaSrc));
 const localServerSrc = fs.readFileSync(path.join(repoRoot, 'android/app/src/com/dsh/menu/LocalServer.java'), 'utf8');
 const apiSrc = fs.readFileSync(path.join(repoRoot, 'android/app/assets/js/api-center.js'), 'utf8');
-const moduleSrc = fs.readFileSync(path.join(repoRoot, 'android/app/assets/js/menu-modules.js'), 'utf8');
+const moduleSrc = fs.readFileSync(path.join(repoRoot, 'android/app/assets/js/menu-modules.js'), 'utf8') + '\n' + fs.readFileSync(path.join(repoRoot, 'android/app/assets/js/menu-lan.js'), 'utf8');
 const featureSrc = ['diary-module.js', 'wall-module.js', 'media-service.js'].map(f => fs.readFileSync(path.join(repoRoot, 'android/app/assets/js', f), 'utf8')).join('\n');
 ok('v3.104 update download cleanup + 2MB cap + resume install', /pendingUpdateInstall/.test(javaSrc) && /onResume\(\)/.test(javaSrc) && /更新信息响应过大/.test(javaSrc) && /fos = null/.test(javaSrc) && /out\.delete\(\)/.test(javaSrc));
 ok('v3.104 LocalServer retry and plus-safe decoding', /for \(int attempt = 0; attempt < 5/.test(localServerSrc) && /path\.replace\("\+", "%2B"\)/.test(localServerSrc) && /(端口被占用|固定端口 18765 被占用)/.test(javaSrc));
@@ -107,7 +107,7 @@ ok('backup manifest has stable file identity/hash/path', backupRes && backupRes.
 const removedUi = await ev(`(()=>{ const nav=document.querySelector('[data-view="lib"]'); if(nav) nav.click(); return { graphCard:!!document.querySelector('#graphCard'), tagCard:!!document.querySelector('#tagCard'), graphBtn:!!document.querySelector('.view-subnav [data-panel="graphCard"]'), tagBtn:!!document.querySelector('.view-subnav [data-panel="tagCard"]'), explore:!!document.querySelector('#graphExplore'), graphDish:!!document.querySelector('#graphDish'), tagBox:!!document.querySelector('#tagGroupsBox'), tagDish:!!document.querySelector('#tagDish'), openToolPanel: typeof window.openToolPanel==='function', stateFields: ('graphEdges' in state) || ('tagGroups' in state), libSubnav: !!document.querySelector('#v-lib .view-subnav'), libSubnavPanels: Array.from(document.querySelectorAll('#v-lib .view-subnav [data-panel]')).map(b=>b.dataset.panel || '') }; })()`);
 ok('v3.107 recipe explorer removed from UI/state', removedUi && !removedUi.graphCard && !removedUi.graphBtn && !removedUi.explore && !removedUi.graphDish && !removedUi.stateFields, JSON.stringify(removedUi));
 ok('v3.107 two-level tag tool removed from UI/state', removedUi && !removedUi.tagCard && !removedUi.tagBtn && !removedUi.tagBox && !removedUi.tagDish && !removedUi.stateFields, JSON.stringify(removedUi));
-// v3.148：菜品页新增「菜品 / 饮品库」子选项导航；只允许这两个入口，已移除的图谱/标签子面板不得回归。
+// v3.149：菜品页新增「菜品 / 饮品库」子选项导航；只允许这两个入口，已移除的图谱/标签子面板不得回归。
 ok('v3.107 remaining secondary panel opener & lib view intact', removedUi && removedUi.openToolPanel && removedUi.libSubnav && Array.isArray(removedUi.libSubnavPanels) && removedUi.libSubnavPanels.length === 2 && removedUi.libSubnavPanels[0] === '' && removedUi.libSubnavPanels[1] === 'drinkLibraryCard', JSON.stringify(removedUi));
 
 // v3.108: unified appearance image wall keeps dish images + background only; cook wall/diary gone.

@@ -1,5 +1,5 @@
 import { APP_VERSION } from '../_version.mjs';
-// v3.148 回归：备份工具拆分/恢复预览差异、远端保留 3/5/10 与校验标签、定时自动备份失败可见、
+// v3.149 回归：备份工具拆分/恢复预览差异、远端保留 3/5/10 与校验标签、定时自动备份失败可见、
 // OCR 懒加载（进入工具页/按需加载）、MainActivity 第二批拆分与门禁、云客户端错误分类、i18n/安全扫描清单。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -46,7 +46,7 @@ const prev = await ev(`(()=>{
   const p = window.MenuBackupTools.buildBackupPreview({
     dishes:[1,2,3], diary:[1], wallImages:[1,2], books:[1], music:[1,2], memos:[1,2,3,4],
     mediaFiles:[1,2,3,4], booksContent:[1,2], musicContent:[1], checksum:'abc', createdAt:'2026-12-22T00:00:00Z',
-    manifest:{ appVersion:'3.148', backupVersion:2 }
+    manifest:{ appVersion:'3.149', backupVersion:2 }
   }, { dishes:[1], diary:[1,1], wallImages:[], books:[1,1], music:[], memos:[] });
   const text = window.MenuBackupTools.previewText(p);
   const r = buildRestorePreview({ dishes:[1,2], diary:[], mediaFiles:[1], checksum:'x' });
@@ -127,8 +127,8 @@ const splits = {
   main: lineCount('android/app/src/com/dsh/menu/MainActivity.java'),
 };
 const helperSrc = ['NativeMigrationManager','NativeDownloadManager','NativeMusicManager','NativeP2PManager','NativeBackupBridge','NativeAlarmManager'].map(n => read(`android/app/src/com/dsh/menu/${n}.java`)).join('\n');
-ok('MainActivity batch-2 split keeps main <= 4900 and each helper < 1500 with bridge methods intact',
-  splits.main <= 4900 && splits.migration < 1500 && splits.download < 1500 && splits.music < 1500 && splits.p2p < 1500 && splits.backup < 1500 && splits.alarm < 1500 && /@JavascriptInterface\s+public void saveBackupToDocument/.test(mainSrc) && /@JavascriptInterface\s+public void saveWallPhotoTask/.test(mainSrc) && /@JavascriptInterface\s+public void downloadFile/.test(mainSrc) && /@JavascriptInterface\s+public void startP2PMagnet/.test(mainSrc) && /class NativeMigrationManager/.test(helperSrc) && /class NativeDownloadManager/.test(helperSrc) && /class NativeMusicManager/.test(helperSrc) && /class NativeP2PManager/.test(helperSrc) && /class NativeBackupBridge/.test(helperSrc) && /class NativeAlarmManager/.test(helperSrc), JSON.stringify(splits));
+ok('MainActivity batch-2 split keeps main <= 4850 and each helper < 1500 with bridge methods intact',
+  splits.main <= 4850 && splits.migration < 1500 && splits.download < 1500 && splits.music < 1500 && splits.p2p < 1500 && splits.backup < 1500 && splits.alarm < 1500 && /@JavascriptInterface\s+public void saveBackupToDocument/.test(mainSrc) && /@JavascriptInterface\s+public void saveWallPhotoTask/.test(mainSrc) && /@JavascriptInterface\s+public void downloadFile/.test(mainSrc) && /@JavascriptInterface\s+public void startP2PMagnet/.test(mainSrc) && /class NativeMigrationManager/.test(helperSrc) && /class NativeDownloadManager/.test(helperSrc) && /class NativeMusicManager/.test(helperSrc) && /class NativeP2PManager/.test(helperSrc) && /class NativeBackupBridge/.test(helperSrc) && /class NativeAlarmManager/.test(helperSrc), JSON.stringify(splits));
 
 // 8. 静态门禁、i18n 清单、安全扫描、发布自动化/签名文档
 const gates = read('scripts/check_static_gates.py');
@@ -137,8 +137,8 @@ const ci = read('.github/workflows/ci.yml');
 const i18nDoc = fs.existsSync(path.join(root, 'docs/I18N-TODO.md')) ? read('docs/I18N-TODO.md') : '';
 const secDoc = fs.existsSync(path.join(root, 'docs/SECURITY-SCAN.md')) ? read('docs/SECURITY-SCAN.md') : '';
 const releaseScript = fs.existsSync(path.join(root, 'scripts/publish_release.ps1')) ? read('scripts/publish_release.ps1') : '';
-ok('static gates lower MainActivity budget to 4900, helper budgets wired, i18n/security docs exist',
-  /MAIN_BUDGET = 4900/.test(gates) && /MainActivity\.java': 4900/.test(audit) && /NativeMigrationManager\.java': 1500/.test(audit) && /部分翻译/.test(i18nDoc) && /未覆盖可见中文条目/.test(i18nDoc) && /依赖与安全扫描报告/.test(secDoc) && /Electron/.test(secDoc) && /libtorrent4j/.test(secDoc) && fs.existsSync(path.join(root, 'scripts/i18n_audit.py')) && fs.existsSync(path.join(root, 'scripts/security_scan.py')), JSON.stringify({ gates: /MAIN_BUDGET = 4900/.test(gates), i18n: i18nDoc.length, sec: secDoc.length }));
+ok('static gates lower MainActivity budget to 4850, helper budgets wired, i18n/security docs exist',
+  /MAIN_BUDGET = 4850/.test(gates) && /MainActivity\.java': 4850/.test(audit) && /NativeMigrationManager\.java': 1500/.test(audit) && /部分翻译/.test(i18nDoc) && /未覆盖可见中文条目/.test(i18nDoc) && /依赖与安全扫描报告/.test(secDoc) && /Electron/.test(secDoc) && /libtorrent4j/.test(secDoc) && fs.existsSync(path.join(root, 'scripts/i18n_audit.py')) && fs.existsSync(path.join(root, 'scripts/security_scan.py')), JSON.stringify({ gates: /MAIN_BUDGET = 4850/.test(gates), i18n: i18nDoc.length, sec: secDoc.length }));
 
 ok('release automation + signed-build documentation scripts present', /publish_release\.ps1/.test(releaseScript) || fs.existsSync(path.join(root, 'scripts/publish_release.ps1')), releaseScript.length);
 

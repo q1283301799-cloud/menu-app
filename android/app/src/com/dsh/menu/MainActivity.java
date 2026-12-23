@@ -183,7 +183,7 @@ public class MainActivity extends Activity {
                 if (event.sensor.getType() == Sensor.TYPE_PRESSURE) {
                     notifyJs("onNativePressure", String.valueOf(event.values[0]), String.valueOf(System.currentTimeMillis()));
                 }
-            } catch (Throwable ignored) { }
+            } catch (Throwable ignored) { /* ignore */ }
         }
         @Override
         public void onAccuracyChanged(Sensor sensor, int accuracy) { }
@@ -198,8 +198,6 @@ public class MainActivity extends Activity {
     MediaPlayer alarmPlayer;
     private volatile boolean videoImportCancelled = false;
     private volatile long videoImportTotalBytes = 0;
-    private static boolean crashHandlerInstalled = false;
-    private static File lastCrashFile = null;
     private volatile int alarmToken = 0;
     final Handler alarmHandler = new Handler(Looper.getMainLooper());
     final Runnable alarmStopRunnable = new Runnable() {
@@ -207,50 +205,6 @@ public class MainActivity extends Activity {
             stopAlarmInternal();
         }
     };
-
-    private void installCrashHandler() {
-        if (crashHandlerInstalled) return;
-        crashHandlerInstalled = true;
-        final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
-        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
-            public void uncaughtException(Thread thread, Throwable error) {
-                CrashReporter.write(lastCrashFile, MainActivity.this, thread, error);
-                if (previous != null) previous.uncaughtException(thread, error);
-                else System.exit(2);
-            }
-        });
-    }
-
-    private void showLastCrashIfAny() {
-        try {
-            File file = new File(getFilesDir(), "last-crash.txt");
-            if (!file.isFile()) return;
-            byte[] data = new byte[(int) Math.min(file.length(), 40000)];
-            FileInputStream in = new FileInputStream(file);
-            int read = in.read(data);
-            in.close();
-            file.delete();
-            if (read <= 0) return;
-            final String text = new String(data, 0, read, "UTF-8");
-            String preview = text.length() > 3500 ? text.substring(0, 3500) + "\n…" : text;
-            new AlertDialog.Builder(this)
-                    .setTitle("上次异常退出")
-                    .setMessage(preview)
-                    .setPositiveButton("复制日志", new DialogInterface.OnClickListener() {
-                        public void onClick(DialogInterface dialog, int which) {
-                            try {
-                                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("崩溃日志", text));
-                                toast("日志已复制");
-                            } catch (Exception ignored) {
-                            }
-                        }
-                    })
-                    .setNegativeButton("关闭", null)
-                    .show();
-        } catch (Throwable ignored) {
-        }
-    }
 
     private int mediaVolumePercent() {
         try {
@@ -263,8 +217,7 @@ public class MainActivity extends Activity {
 
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        lastCrashFile = new File(getFilesDir(), "last-crash.txt");
-        installCrashHandler();
+        CrashReporter.install(this);
         try {
             audioManager = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
             volumeReceiver = new android.content.BroadcastReceiver() {
@@ -278,7 +231,7 @@ public class MainActivity extends Activity {
             } else {
                 registerReceiver(volumeReceiver, filter);
             }
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { /* ignore */ }
         web = new WebView(this);
         web.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -338,15 +291,14 @@ public class MainActivity extends Activity {
                 }
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { /* ignore */ }
                 return true;
             }
             @Override
             public void onPageFinished(WebView view, String url) {
                 // 下载钩子已经移到页面内联脚本中（同源，错误可追踪），
                 // 不再通过 evaluateJavascript 注入，避免 Android WebView 报无来源的 Script error。
-                try { handleShareIntent(getIntent()); } catch (Throwable ignored) { }
+                try { handleShareIntent(getIntent()); } catch (Throwable ignored) { /* ignore */ }
             }
             @Override
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
@@ -384,7 +336,7 @@ public class MainActivity extends Activity {
                                 .show();
                     }
                 } catch (Throwable ignored) {
-                    try { recreate(); } catch (Throwable ignored2) { }
+                    try { recreate(); } catch (Throwable ignored2) { /* ignore */ }
                 }
                 return true;
             }
@@ -467,7 +419,7 @@ public class MainActivity extends Activity {
         }
         web.postDelayed(new Runnable() {
             public void run() {
-                showLastCrashIfAny();
+                CrashReporter.showLastCrashIfAny(MainActivity.this, new Runnable() { public void run() { toast("日志已复制"); } });
                 handleShortcutIntent(getIntent());
             }
         }, 1200);
@@ -515,8 +467,7 @@ public class MainActivity extends Activity {
                     != android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_NOTIFY);
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { /* ignore */ }
     }
 
     private void stopP2PServiceIfIdle() {
@@ -524,8 +475,7 @@ public class MainActivity extends Activity {
             if (p2pBinder != null && !p2pBinder.isRunning()) {
                 stopService(new Intent(this, P2PService.class));
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { /* ignore */ }
     }
 
     /** blob: downloads never reach DownloadListener inside a WebView, so hand them to Java. */
@@ -540,12 +490,12 @@ public class MainActivity extends Activity {
             "  fetch(this.href).then(function(r){return r.blob();}).then(function(b){" +
             "   var fr=new FileReader();" +
             "   fr.onload=function(){var b64=String(fr.result);b64=b64.substring(b64.indexOf(',')+1);" +
-            "    try{AndroidBridge.saveFile(self.download,b64);}catch(e){}}" +
+            "    try{AndroidBridge.saveFile(self.download,b64);}catch (e) { /* ignore */ }}" +
             "   fr.readAsDataURL(b);" +
             "  }).catch(function(){orig.call(self);});" +
             "  return;" +
-            " } }catch(e){} return orig.call(this); };" +
-            "}catch(e){}})();";
+            " } }catch (e) { /* ignore */ } return orig.call(this); };" +
+            "}catch (e) { /* ignore */ }})();";
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
             web.evaluateJavascript(js, null);
         }
@@ -602,8 +552,7 @@ public class MainActivity extends Activity {
                 try {
                     getContentResolver().takePersistableUriPermission(tree,
                             Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { /* ignore */ }
                 String name = queryTreeName(tree);
                 prefs.edit()
                         .putString("folder_" + pendingFolderKind, tree.toString())
@@ -667,8 +616,7 @@ public class MainActivity extends Activity {
                 Uri uri = data.getData();
                 try {
                     getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { /* ignore */ }
                 importTorrentForP2P(uri);
             } else {
                 notifyJs("onNativeP2PState", "已取消");
@@ -680,8 +628,7 @@ public class MainActivity extends Activity {
                 final Uri tree = data.getData();
                 try {
                     getContentResolver().takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { /* ignore */ }
                 new Thread(new Runnable() {
                     public void run() {
                         importMusicFolder(tree);
@@ -705,8 +652,7 @@ public class MainActivity extends Activity {
                 final Uri tree = data.getData();
                 try {
                     getContentResolver().takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { /* ignore */ }
                 new Thread(new Runnable() {
                     public void run() {
                         if (fontScanning) return;
@@ -763,8 +709,7 @@ public class MainActivity extends Activity {
         try {
             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText(label, text));
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { /* ignore */ }
     }
 
     private final SensorEventListener compassListener = new SensorEventListener() {
@@ -819,8 +764,7 @@ public class MainActivity extends Activity {
         compassRunning = false;
         try {
             if (sensorManager != null) sensorManager.unregisterListener(compassListener);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { /* ignore */ }
     }
 
     private final LocationListener altitudeListener = new LocationListener() {
@@ -839,8 +783,8 @@ public class MainActivity extends Activity {
             if (locationManager == null) locationManager = (LocationManager) getSystemService(LOCATION_SERVICE);
             if (locationManager == null) throw new IllegalStateException("定位服务不可用");
             boolean gps = false, network = false;
-            try { gps = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER); } catch (Throwable ignored) { }
-            try { network = locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER); } catch (Throwable ignored) { }
+            try { gps = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER); } catch (Throwable ignored) { /* ignore */ }
+            try { network = locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER); } catch (Throwable ignored) { /* ignore */ }
             if (!gps && !network) {
                 notifyJs("onNativeAltitudeError", "请开启 GPS 或网络定位");
                 return;
@@ -856,11 +800,11 @@ public class MainActivity extends Activity {
             if (best != null && best.hasAltitude()) sendAltitude(best);
             altimeterRunning = true;
             if (gps) {
-                try { locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 0, 0, altitudeListener, Looper.getMainLooper()); } catch (Throwable ignored) { }
+                try { locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 0, 0, altitudeListener, Looper.getMainLooper()); } catch (Throwable ignored) { /* ignore */ }
                 try {
                     locationManager.sendExtraCommand(LocationManager.GPS_PROVIDER, "force_xtra_injection", null);
                     locationManager.sendExtraCommand(LocationManager.GPS_PROVIDER, "force_time_injection", null);
-                } catch (Throwable ignored) { }
+                } catch (Throwable ignored) { /* ignore */ }
                 if (Build.VERSION.SDK_INT >= 24) {
                     try {
                         gnssCallback = new GnssStatus.Callback() {
@@ -874,7 +818,7 @@ public class MainActivity extends Activity {
                                     }
                                     altitudeSatsUsed = used;
                                     sendAltitudeStatus();
-                                } catch (Throwable ignored) { }
+                                } catch (Throwable ignored) { /* ignore */ }
                             }
                         };
                         locationManager.registerGnssStatusCallback(gnssCallback, altitudeHandler);
@@ -882,7 +826,7 @@ public class MainActivity extends Activity {
                 }
             }
             if (network) {
-                try { locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 0, 0, altitudeListener, Looper.getMainLooper()); } catch (Throwable ignored) { }
+                try { locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 0, 0, altitudeListener, Looper.getMainLooper()); } catch (Throwable ignored) { /* ignore */ }
             }
             requestSingleAltitudeFix(gps ? LocationManager.GPS_PROVIDER : LocationManager.NETWORK_PROVIDER);
             startBarometer();
@@ -912,7 +856,7 @@ public class MainActivity extends Activity {
                     if (loc == null || !loc.hasAltitude()) continue;
                     if (System.currentTimeMillis() - loc.getTime() > 30L * 60 * 1000) continue;
                     if (best == null || loc.getTime() > best.getTime()) best = loc;
-                } catch (Throwable ignored) { }
+                } catch (Throwable ignored) { /* ignore */ }
             }
             return best;
         } catch (Throwable e) {
@@ -934,7 +878,7 @@ public class MainActivity extends Activity {
             } else {
                 locationManager.requestSingleUpdate(provider, altitudeListener, Looper.getMainLooper());
             }
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { /* ignore */ }
     }
 
     private void refreshAltitudeInternal() {
@@ -953,7 +897,7 @@ public class MainActivity extends Activity {
                 return;
             }
             if (!altimeterRunning) {
-                try { locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 0, 0, altitudeListener, Looper.getMainLooper()); } catch (Throwable ignored) { }
+                try { locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 0, 0, altitudeListener, Looper.getMainLooper()); } catch (Throwable ignored) { /* ignore */ }
             }
             requestSingleAltitudeFix(LocationManager.GPS_PROVIDER);
             notifyJs("onNativeAltitudeStatus", altitudeStatusJson());
@@ -997,7 +941,7 @@ public class MainActivity extends Activity {
     }
 
     private void sendAltitudeStatus() {
-        try { notifyJs("onNativeAltitudeStatus", altitudeStatusJson()); } catch (Throwable ignored) { }
+        try { notifyJs("onNativeAltitudeStatus", altitudeStatusJson()); } catch (Throwable ignored) { /* ignore */ }
     }
 
     private void sendAltitude(Location location) {
@@ -1044,7 +988,7 @@ public class MainActivity extends Activity {
     private void stopBarometer() {
         try {
             if (sensorManager != null) sensorManager.unregisterListener(pressureListener);
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { /* ignore */ }
         pressureSensor = null;
     }
 
@@ -1060,7 +1004,7 @@ public class MainActivity extends Activity {
             o.put("provider", location.getProvider() == null ? "" : location.getProvider());
             o.put("time", location.getTime());
             notifyJs("onNativeLocationInfo", o.toString());
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { /* ignore */ }
     }
 
     private void stopAltimeterInternal() {
@@ -1078,8 +1022,7 @@ public class MainActivity extends Activity {
                     gnssCallback = null;
                 }
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { /* ignore */ }
     }
 
     @Override
@@ -1115,7 +1058,7 @@ public class MainActivity extends Activity {
                 public void run() {
                     try {
                         notifyJs("onNativeVolumeChanged", String.valueOf(mediaVolumePercent()));
-                    } catch (Throwable ignored) { }
+                    } catch (Throwable ignored) { /* ignore */ }
                 }
             }, 120);
         }
@@ -1161,7 +1104,7 @@ public class MainActivity extends Activity {
             if (bridge != null && UpdateFileProvider.file(this).isFile()) {
                 bridge.installUpdateApk();
             }
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { /* ignore */ }
     }
 
     @Override
@@ -1171,13 +1114,13 @@ public class MainActivity extends Activity {
             if (level >= TRIM_MEMORY_RUNNING_LOW) {
                 notifyJs("onNativeMemoryPressure", String.valueOf(level));
             }
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { /* ignore */ }
     }
 
     @Override
     public void onLowMemory() {
         super.onLowMemory();
-        try { notifyJs("onNativeMemoryPressure", "80"); } catch (Throwable ignored) { }
+        try { notifyJs("onNativeMemoryPressure", "80"); } catch (Throwable ignored) { /* ignore */ }
     }
 
     private void handleShortcutIntent(Intent intent) {
@@ -1188,7 +1131,7 @@ public class MainActivity extends Activity {
                 notifyJs("onNativeShortcut", s);
                 intent.removeExtra("menu_shortcut");
             }
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { /* ignore */ }
     }
 
     @Override
@@ -1229,19 +1172,19 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        try { if (volumeReceiver != null) unregisterReceiver(volumeReceiver); } catch (Throwable ignored) { }
+        try { if (volumeReceiver != null) unregisterReceiver(volumeReceiver); } catch (Throwable ignored) { /* ignore */ }
         volumeReceiver = null;
-        try { if (tts != null) { tts.stop(); tts.shutdown(); tts = null; } } catch (Throwable ignored) { }
+        try { if (tts != null) { tts.stop(); tts.shutdown(); tts = null; } } catch (Throwable ignored) { /* ignore */ }
         dismissImportDialog();
         stopAlarmInternal();
         stopCompassInternal();
         stopAltimeterInternal();
         if (p2pBinder != null) {
-            try { p2pBinder.setListener(null); } catch (Throwable ignored) { }
+            try { p2pBinder.setListener(null); } catch (Throwable ignored) { /* ignore */ }
         }
         stopP2PServiceIfIdle();
         if (p2pBound) {
-            try { unbindService(p2pConnection); } catch (Throwable ignored) { }
+            try { unbindService(p2pConnection); } catch (Throwable ignored) { /* ignore */ }
             p2pBound = false;
         }
         p2pBinder = null;
@@ -1355,7 +1298,7 @@ public class MainActivity extends Activity {
                 for (File child : children) deleteRecursive(child);
             }
             file.delete();
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { /* ignore */ }
     }
 
     /* ---------------- 字体文件夹 ---------------- */
@@ -1430,8 +1373,7 @@ public class MainActivity extends Activity {
                 item.put("size", target.length());
                 result.put(item);
             }
-        } catch (Throwable ignored) {
-        } finally {
+        } catch (Throwable ignored) { /* ignore */ } finally {
             if (cursor != null) cursor.close();
         }
     }
@@ -1470,8 +1412,7 @@ public class MainActivity extends Activity {
             }
             out.put("fonts", fonts);
             out.put("folder", folderName == null ? "" : folderName);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { /* ignore */ }
         return out.toString();
     }
 
@@ -1556,8 +1497,7 @@ public class MainActivity extends Activity {
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(i);
                 return;
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { /* ignore */ }
         }
         // 2) 退而求其次：调起文件管理器
         try {
@@ -1565,8 +1505,7 @@ public class MainActivity extends Activity {
             i.setType("*/*");
             startActivity(Intent.createChooser(i, "在文件管理器中查看「下载」"));
             return;
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { /* ignore */ }
         toast("没有可用的文件管理器，请手动打开「下载」目录");
     }
 
@@ -1576,8 +1515,7 @@ public class MainActivity extends Activity {
             if (cm != null) {
                 cm.setPrimaryClip(ClipData.newPlainText("路径", text));
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { /* ignore */ }
     }
 
     public class Bridge {
@@ -1594,12 +1532,12 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void scheduleReminder(final String json) {
-            try { ReminderScheduler.schedule(MainActivity.this, json); } catch (Throwable ignored) { }
+            try { ReminderScheduler.schedule(MainActivity.this, json); } catch (Throwable ignored) { /* ignore */ }
         }
 
         @JavascriptInterface
         public void cancelAllReminders() {
-            try { ReminderScheduler.cancelAll(MainActivity.this); } catch (Throwable ignored) { }
+            try { ReminderScheduler.cancelAll(MainActivity.this); } catch (Throwable ignored) { /* ignore */ }
         }
 
         @JavascriptInterface
@@ -1611,14 +1549,14 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void testReminderNotification(final String title, final String body) {
-            try { ReminderScheduler.showNotification(MainActivity.this, "test_" + System.currentTimeMillis(), title, body); } catch (Throwable ignored) { }
+            try { ReminderScheduler.showNotification(MainActivity.this, "test_" + System.currentTimeMillis(), title, body); } catch (Throwable ignored) { /* ignore */ }
         }
 
         @JavascriptInterface
         public void updateWidget(final String json) {
             runOnUiThread(new Runnable() {
                 public void run() {
-                    try { MenuWidgetProvider.updateAll(MainActivity.this, json); } catch (Throwable ignored) { }
+                    try { MenuWidgetProvider.updateAll(MainActivity.this, json); } catch (Throwable ignored) { /* ignore */ }
                 }
             });
         }
@@ -1674,8 +1612,7 @@ public class MainActivity extends Activity {
                             }
                             c.close();
                         }
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) { /* ignore */ }
                 } else {
                     File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
                     if (dir == null) dir = new File(getFilesDir(), "downloads");
@@ -1720,8 +1657,7 @@ public class MainActivity extends Activity {
                                     | Intent.FLAG_GRANT_READ_URI_PERMISSION);
                             startActivity(intent);
                             return;
-                        } catch (Exception ignored) {
-                        }
+                        } catch (Exception ignored) { /* ignore */ }
                     }
                     openFolder();
                 }
@@ -1949,7 +1885,7 @@ public class MainActivity extends Activity {
                 String root = dir.getCanonicalPath();
                 if (!file.getPath().startsWith(root + File.separator)) return;
                 if (file.isFile()) file.delete();
-            } catch (Throwable ignored) { }
+            } catch (Throwable ignored) { /* ignore */ }
         }
 
         @JavascriptInterface
@@ -2052,7 +1988,7 @@ public class MainActivity extends Activity {
                         if (id != null && id.matches("[A-Za-z0-9_-]{1,80}")) {
                             deleteRecursive(new File(mediaDir, "pdfbooks/" + id));
                         }
-                    } catch (Throwable ignored) { }
+                    } catch (Throwable ignored) { /* ignore */ }
                 }
             }).start();
         }
@@ -2146,7 +2082,7 @@ public class MainActivity extends Activity {
                 if (tracked.remove(name)) {
                     prefs.edit().putStringSet("book_files", tracked).apply();
                 }
-            } catch (Throwable ignored) { }
+            } catch (Throwable ignored) { /* ignore */ }
         }
 
         @JavascriptInterface
@@ -2190,7 +2126,7 @@ public class MainActivity extends Activity {
                         android.content.pm.PackageInfo wp = WebView.getCurrentWebViewPackage();
                         if (wp != null) o.put("webview", wp.versionName);
                     }
-                } catch (Throwable ignored) { }
+                } catch (Throwable ignored) { /* ignore */ }
 
                 try {
                     Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
@@ -2202,7 +2138,7 @@ public class MainActivity extends Activity {
                         int temp = battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1);
                         if (temp > 0) o.put("batteryTemp", temp / 10.0);
                     }
-                } catch (Throwable ignored) { }
+                } catch (Throwable ignored) { /* ignore */ }
 
                 try {
                     SensorManager sm = (SensorManager) getSystemService(SENSOR_SERVICE);
@@ -2214,12 +2150,12 @@ public class MainActivity extends Activity {
                         }
                     }
                     o.put("sensors", arr);
-                } catch (Throwable ignored) { }
+                } catch (Throwable ignored) { /* ignore */ }
 
                 o.put("appVersion", getAppVersionName());
                 o.put("packageName", getPackageName());
             } catch (Throwable e) {
-                try { o.put("error", String.valueOf(e.getMessage())); } catch (Throwable ignored) { }
+                try { o.put("error", String.valueOf(e.getMessage())); } catch (Throwable ignored) { /* ignore */ }
             }
             return o.toString();
         }
@@ -2323,8 +2259,7 @@ public class MainActivity extends Activity {
                                     | Intent.FLAG_GRANT_READ_URI_PERMISSION);
                             startActivity(intent);
                             return;
-                        } catch (Exception ignored) {
-                        }
+                        } catch (Exception ignored) { /* ignore */ }
                     }
                     toast("下载目录：" + getDownloadDir());
                 }
@@ -2383,8 +2318,7 @@ public class MainActivity extends Activity {
             try {
                 File file = resolveImage(url);
                 if (file != null && file.isFile()) file.delete();
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { /* ignore */ }
         }
 
         /**
@@ -2451,7 +2385,7 @@ public class MainActivity extends Activity {
                                         prefs.getStringSet("book_files", new java.util.HashSet<String>()));
                                 tracked.add(safe);
                                 prefs.edit().putStringSet("book_files", tracked).apply();
-                            } catch (Throwable ignored) { }
+                            } catch (Throwable ignored) { /* ignore */ }
                         }
                         String folderUri = prefs.getString("folder_" + kind, "");
                         if (folderUri.isEmpty()) {
@@ -2497,7 +2431,7 @@ public class MainActivity extends Activity {
                 o.put("total", stat.getTotalBytes());
                 o.put("dir", dir.getAbsolutePath());
             } catch (Throwable e) {
-                try { o.put("ok", false); o.put("message", String.valueOf(e.getMessage())); } catch (Throwable ignored) { }
+                try { o.put("ok", false); o.put("message", String.valueOf(e.getMessage())); } catch (Throwable ignored) { /* ignore */ }
             }
             return o.toString();
         }
@@ -2572,7 +2506,7 @@ public class MainActivity extends Activity {
                     budget[0]--;
                     budget[1]--;
                     long len = 0;
-                    try { len = f.length(); } catch (Throwable ignored) { }
+                    try { len = f.length(); } catch (Throwable ignored) { /* ignore */ }
                     String key = fixedKey != null ? fixedKey : classifyStorageRel(rel);
                     addStorageStat(map, key, 1L, len);
                 }
@@ -2617,9 +2551,8 @@ public class MainActivity extends Activity {
                         if (size > 0) fc[1] += size;
                     }
                 }
-            } catch (Throwable ignored) {
-            } finally {
-                if (c != null) { try { c.close(); } catch (Throwable ignored) { } }
+            } catch (Throwable ignored) { /* ignore */ } finally {
+                if (c != null) { try { c.close(); } catch (Throwable ignored) { /* ignore */ } }
             }
         }
 
@@ -2654,7 +2587,7 @@ public class MainActivity extends Activity {
                     if (seq != storageBreakdownSeq.get()) return null;
                     if (budget[0] <= 0 || budget[1] <= 0) { truncated[0] = true; break; }
                     String uriStr = "";
-                    try { uriStr = prefs.getString("folder_" + kind, ""); } catch (Throwable ignored) { }
+                    try { uriStr = prefs.getString("folder_" + kind, ""); } catch (Throwable ignored) { /* ignore */ }
                     if (uriStr == null || uriStr.isEmpty()) continue;
                     try {
                         Uri tree = Uri.parse(uriStr);
@@ -2665,7 +2598,7 @@ public class MainActivity extends Activity {
                         measureSavTreeStorage(tree, authority, rootId, 0, budget, fc, t2, scannedDirs, countedDocs, seq);
                         if (t2[0]) truncated[0] = true;
                         if (fc[0] > 0) addStorageStat(map, "folder:" + kind, fc[0], fc[1]);
-                    } catch (Throwable ignored) { }
+                    } catch (Throwable ignored) { /* ignore */ }
                 }
                 if (seq != storageBreakdownSeq.get()) return null;
                 JSONArray arr = new JSONArray();
@@ -2682,7 +2615,7 @@ public class MainActivity extends Activity {
                     StatFs stat = new StatFs(mediaRoot.getAbsolutePath());
                     total = stat.getTotalBytes();
                     free = stat.getAvailableBytes();
-                } catch (Throwable ignored) { }
+                } catch (Throwable ignored) { /* ignore */ }
                 out.put("ok", true);
                 out.put("source", "android");
                 out.put("total", total);
@@ -2691,7 +2624,7 @@ public class MainActivity extends Activity {
                 if (requestId != null && !requestId.isEmpty()) out.put("requestId", requestId);
                 out.put("categories", arr);
             } catch (Throwable e) {
-                try { out.put("ok", false); out.put("message", String.valueOf(e.getMessage())); } catch (Throwable ignored) { }
+                try { out.put("ok", false); out.put("message", String.valueOf(e.getMessage())); } catch (Throwable ignored) { /* ignore */ }
             }
             return out.toString();
         }
@@ -2729,8 +2662,7 @@ public class MainActivity extends Activity {
                         if (!archive.isEmpty()) {
                             try {
                                 copyFileToTree(Uri.parse(archive), stored, out);
-                            } catch (Exception ignored) {
-                            }
+                            } catch (Exception ignored) { /* ignore */ }
                         }
                         String url = mediaUrl(stored);
                         final String vUrl = url;
@@ -2763,8 +2695,7 @@ public class MainActivity extends Activity {
                 File f = new File(mediaDir, name);
                 if (!f.exists()) f = new File(new File(mediaDir, "videos"), name);
                 f.delete();
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { /* ignore */ }
         }
 
         @JavascriptInterface
@@ -2805,7 +2736,7 @@ public class MainActivity extends Activity {
                             }
                             o.put("appLocales", appList);
                         }
-                    } catch (Throwable ignored) { }
+                    } catch (Throwable ignored) { /* ignore */ }
                 }
                 return o.toString();
             } catch (Throwable e) {
@@ -2832,11 +2763,11 @@ public class MainActivity extends Activity {
                                             : new LocaleList(Locale.forLanguageTag(tag));
                                     lm.setApplicationLocales(locales);
                                 }
-                            } catch (Throwable ignored) { }
+                            } catch (Throwable ignored) { /* ignore */ }
                         }
                     });
                 }
-            } catch (Throwable ignored) { }
+            } catch (Throwable ignored) { /* ignore */ }
         }
 
         private int getMediaVolumePercent() {
@@ -2856,7 +2787,7 @@ public class MainActivity extends Activity {
                         int v = Math.round(Math.max(0, Math.min(100, percent)) * max / 100f);
                         audioManager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, v, 0);
                         notifyJs("onNativeVolumeChanged", String.valueOf(getMediaVolumePercent()));
-                    } catch (Throwable ignored) { }
+                    } catch (Throwable ignored) { /* ignore */ }
                 }
             });
         }
@@ -3011,10 +2942,10 @@ public class MainActivity extends Activity {
                         installUpdateApk();
                     } catch (final Throwable e) {
                         // 下载中断/校验失败：关闭流并删除半截 APK，避免残留损坏文件与文件描述符泄漏
-                        try { if (fos != null) fos.close(); } catch (Throwable ignored) { }
-                        try { if (is != null) is.close(); } catch (Throwable ignored) { }
-                        try { if (c != null) c.disconnect(); } catch (Throwable ignored) { }
-                        if (out != null) { try { out.delete(); } catch (Throwable ignored) { } }
+                        try { if (fos != null) fos.close(); } catch (Throwable ignored) { /* ignore */ }
+                        try { if (is != null) is.close(); } catch (Throwable ignored) { /* ignore */ }
+                        try { if (c != null) c.disconnect(); } catch (Throwable ignored) { /* ignore */ }
+                        if (out != null) { try { out.delete(); } catch (Throwable ignored) { /* ignore */ } }
                         DownloadService.stop(MainActivity.this);
                         runOnUiThread(new Runnable(){public void run(){notifyJs("onNativeUpdateError", e.getMessage() == null ? "下载失败" : e.getMessage());}});
                     }
@@ -3099,7 +3030,7 @@ public class MainActivity extends Activity {
                 } else {
                     v.vibrate(Math.max(10, Math.min(300, ms)));
                 }
-            } catch (Throwable ignored) { }
+            } catch (Throwable ignored) { /* ignore */ }
         }
 
         @JavascriptInterface
@@ -3115,7 +3046,7 @@ public class MainActivity extends Activity {
                                             tts.setLanguage(java.util.Locale.CHINA);
                                             tts.speak(text == null ? "" : text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "menu-cook");
                                         }
-                                    } catch (Throwable ignored) { }
+                                    } catch (Throwable ignored) { /* ignore */ }
                                 }
                             });
                         } else {
@@ -3128,7 +3059,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void stopSpeakText() {
-            try { if (tts != null) tts.stop(); } catch (Throwable ignored) { }
+            try { if (tts != null) tts.stop(); } catch (Throwable ignored) { /* ignore */ }
         }
 
         @JavascriptInterface
@@ -3165,7 +3096,7 @@ public class MainActivity extends Activity {
                 java.lang.reflect.Method m = c.getMethod("recognize", String.class);
                 Object r = m.invoke(null, dataUrl == null ? "" : dataUrl);
                 if (r != null) return String.valueOf(r);
-            } catch (Throwable ignored) { }
+            } catch (Throwable ignored) { /* ignore */ }
             return "{\"ok\":false,\"reason\":\"engine_missing\"}";
         }
 
@@ -3411,25 +3342,47 @@ public class MainActivity extends Activity {
                     try {
                         if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                         else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                    } catch (Throwable ignored) { }
+                    } catch (Throwable ignored) { /* ignore */ }
                 }
             });
         }
 
         @JavascriptInterface
         public String startLanSync() {
-            try { return LanSyncServer.get().start().toString(); }
-            catch (Throwable e) { return "{\"ok\":false,\"error\":\"" + e.getMessage() + "\"}"; }
+            try {
+                JSONObject r = LanSyncServer.get().start();
+                try {
+                    String ip = r.optString("ip", "");
+                    int port = r.optInt("port", 0);
+                    String token = r.optString("token", "");
+                    LanDiscovery.startAnnounce(ip, port);
+                    String uri = LanPairing.buildPairUri(ip, port, token, Build.MODEL);
+                    r.put("pairUri", uri);
+                    r.put("qr", LanPairing.qrDataUrl(uri, 300));
+                } catch (Throwable ignored) { /* ignore */ }
+                return r.toString();
+            } catch (Throwable e) { return "{\"ok\":false,\"error\":\"" + e.getMessage() + "\"}"; }
         }
 
         @JavascriptInterface
         public void stopLanSync() {
-            try { LanSyncServer.get().stop(); } catch (Throwable ignored) { }
+            try { LanDiscovery.stopAnnounce(); } catch (Throwable ignored) { /* ignore */ }
+            try { LanSyncServer.get().stop(); } catch (Throwable ignored) { /* ignore */ }
+        }
+
+        @JavascriptInterface
+        public String lanDiscoverHosts(final int timeoutMs) {
+            return LanDiscovery.discover(timeoutMs);
+        }
+
+        @JavascriptInterface
+        public String lanParsePair(final String raw) {
+            return LanPairing.parse(raw);
         }
 
         @JavascriptInterface
         public void updateLanSyncData(final String json) {
-            try { LanSyncServer.get().setHostData(json); } catch (Throwable ignored) { }
+            try { LanSyncServer.get().setHostData(json); } catch (Throwable ignored) { /* ignore */ }
         }
 
         @JavascriptInterface
@@ -3458,7 +3411,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void stopCookingAlarm() {
             try { stopService(new Intent(MainActivity.this, CookingTimerService.class)); }
-            catch (Throwable ignored) { }
+            catch (Throwable ignored) { /* ignore */ }
         }
 
         @JavascriptInterface
@@ -3617,8 +3570,7 @@ public class MainActivity extends Activity {
                             int idx = sizeCursor.getColumnIndex(OpenableColumns.SIZE);
                             if (idx >= 0 && !sizeCursor.isNull(idx)) sourceSize = sizeCursor.getLong(idx);
                         }
-                    } catch (Throwable ignored) {
-                    } finally {
+                    } catch (Throwable ignored) { /* ignore */ } finally {
                         if (sizeCursor != null) sizeCursor.close();
                     }
                     if (sourceSize > 0) {
@@ -3677,8 +3629,7 @@ public class MainActivity extends Activity {
                         } else if (afterFree > total + 200L * 1024 * 1024) {
                             try {
                                 copyFileToTree(Uri.parse(archive), stored, file);
-                            } catch (Exception ignored) {
-                            }
+                            } catch (Exception ignored) { /* ignore */ }
                         }
                     }
                     final String url = mediaUrl(stored);
@@ -3701,8 +3652,8 @@ public class MainActivity extends Activity {
                         }
                     });
                 } finally {
-                    try { if (in != null) in.close(); } catch (Exception ignored) { }
-                    try { if (out != null) out.close(); } catch (Exception ignored) { }
+                    try { if (in != null) in.close(); } catch (Exception ignored) { /* ignore */ }
+                    try { if (out != null) out.close(); } catch (Exception ignored) { /* ignore */ }
                 }
             }
         }).start();
@@ -3778,7 +3729,7 @@ public class MainActivity extends Activity {
                 String lastError = "";
                 try {
                     if (imagesDir != null && !imagesDir.exists()) imagesDir.mkdirs();
-                } catch (Exception ignored) { }
+                } catch (Exception ignored) { /* ignore */ }
                 for (Uri uri : uris) {
                     InputStream in = null;
                     FileOutputStream out = null;
@@ -3824,9 +3775,9 @@ public class MainActivity extends Activity {
                         String em = e.getMessage();
                         lastError = (em == null || em.trim().isEmpty()) ? "图片保存失败" : em;
                     } finally {
-                        try { if (out != null) out.close(); } catch (Exception ignored) { }
-                        try { if (in != null) in.close(); } catch (Exception ignored) { }
-                        if (part != null) { try { if (part.exists()) part.delete(); } catch (Exception ignored) { } }
+                        try { if (out != null) out.close(); } catch (Exception ignored) { /* ignore */ }
+                        try { if (in != null) in.close(); } catch (Exception ignored) { /* ignore */ }
+                        if (part != null) { try { if (part.exists()) part.delete(); } catch (Exception ignored) { /* ignore */ } }
                     }
                 }
                 notifyJsOnUi("onNativeImagePickDone", String.valueOf(okCount), String.valueOf(failCount),
@@ -3865,7 +3816,7 @@ public class MainActivity extends Activity {
                 String lastError = "";
                 try {
                     if (imagesDir != null && !imagesDir.exists()) imagesDir.mkdirs();
-                } catch (Exception ignored) { }
+                } catch (Exception ignored) { /* ignore */ }
                 for (Uri uri : uris) {
                     try {
                         if (imagesDir == null || (!imagesDir.exists() && !imagesDir.mkdirs()))
@@ -3945,9 +3896,9 @@ public class MainActivity extends Activity {
             if (e instanceof IOException) throw (IOException) e;
             throw new IOException(e.getMessage() == null ? "图片读取失败" : e.getMessage());
         } finally {
-            try { if (out != null) out.close(); } catch (Exception ignored) { }
-            try { if (in != null) in.close(); } catch (Exception ignored) { }
-            if (part != null) { try { if (part.exists()) part.delete(); } catch (Exception ignored) { } }
+            try { if (out != null) out.close(); } catch (Exception ignored) { /* ignore */ }
+            try { if (in != null) in.close(); } catch (Exception ignored) { /* ignore */ }
+            if (part != null) { try { if (part.exists()) part.delete(); } catch (Exception ignored) { /* ignore */ } }
         }
     }
 
@@ -3957,7 +3908,7 @@ public class MainActivity extends Activity {
         InputStream in = getContentResolver().openInputStream(uri);
         if (in == null) throw new IOException("无法读取所选图片");
         try { BitmapFactory.decodeStream(in, null, bounds); }
-        finally { try { in.close(); } catch (Exception ignored) { } }
+        finally { try { in.close(); } catch (Exception ignored) { /* ignore */ } }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw new IOException("图片解码失败");
 
         int maxDim = Math.max(bounds.outWidth, bounds.outHeight);
@@ -3971,7 +3922,7 @@ public class MainActivity extends Activity {
         if (in2 == null) throw new IOException("无法读取所选图片");
         Bitmap bmp;
         try { bmp = BitmapFactory.decodeStream(in2, null, opts); }
-        finally { try { in2.close(); } catch (Exception ignored) { } }
+        finally { try { in2.close(); } catch (Exception ignored) { /* ignore */ } }
         if (bmp == null) throw new IOException("图片解码失败");
 
         Bitmap outBmp = bmp;
@@ -3992,18 +3943,18 @@ public class MainActivity extends Activity {
                 wrote = outBmp.compress(Bitmap.CompressFormat.JPEG, 82, out);
                 out.flush();
             } finally {
-                try { if (out != null) out.close(); } catch (Exception ignored) { }
+                try { if (out != null) out.close(); } catch (Exception ignored) { /* ignore */ }
             }
             if (!wrote || !part.exists() || part.length() <= 0) throw new IOException("图片压缩失败");
             if (!part.renameTo(dest)) throw new IOException("图片写入存储失败");
             return dest.getName();
         } catch (Throwable e) {
-            try { if (part.exists()) part.delete(); } catch (Exception ignored) { }
+            try { if (part.exists()) part.delete(); } catch (Exception ignored) { /* ignore */ }
             if (e instanceof IOException) throw (IOException) e;
             throw new IOException(e.getMessage() == null ? "图片压缩失败" : e.getMessage());
         } finally {
-            if (outBmp != bmp) { try { outBmp.recycle(); } catch (Exception ignored) { } }
-            try { bmp.recycle(); } catch (Exception ignored) { }
+            if (outBmp != bmp) { try { outBmp.recycle(); } catch (Exception ignored) { /* ignore */ } }
+            try { bmp.recycle(); } catch (Exception ignored) { /* ignore */ }
         }
     }
 
@@ -4123,8 +4074,7 @@ public class MainActivity extends Activity {
                     if (DocumentsContract.deleteDocument(getContentResolver(), Uri.parse(uri))) {
                         return memoDeleteResult(true, true, "");
                     }
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { /* ignore */ }
             }
             if (path != null && path.startsWith("/")) {
                 File file = new File(path).getCanonicalFile();
@@ -4164,8 +4114,7 @@ public class MainActivity extends Activity {
                     }
                 }
             }
-        } catch (Exception ignored) {
-        } finally {
+        } catch (Exception ignored) { /* ignore */ } finally {
             if (c != null) c.close();
         }
         return false;
@@ -4251,8 +4200,7 @@ public class MainActivity extends Activity {
                     web.clearCache(true);
                     web.clearHistory();
                     web.clearFormData();
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { /* ignore */ }
             }
         });
         new Thread(new Runnable() {
@@ -4342,7 +4290,7 @@ public class MainActivity extends Activity {
 
     void dismissImportDialog() {
         if (importDialog != null) {
-            try { importDialog.dismiss(); } catch (Exception ignored) { }
+            try { importDialog.dismiss(); } catch (Exception ignored) { /* ignore */ }
             importDialog = null;
         }
     }
@@ -4493,16 +4441,14 @@ public class MainActivity extends Activity {
                     }
                 }
             }
-        } catch (Exception ignored) {
-        } finally {
+        } catch (Exception ignored) { /* ignore */ } finally {
             if (c != null) c.close();
         }
         if (existing != null) {
             try {
                 DocumentsContract.deleteDocument(getContentResolver(),
                         DocumentsContract.buildDocumentUriUsingTree(tree, existing));
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { /* ignore */ }
         }
 
         Uri doc = DocumentsContract.createDocument(getContentResolver(), parent, mimeFor(name), name);
@@ -4538,16 +4484,14 @@ public class MainActivity extends Activity {
                     }
                 }
             }
-        } catch (Exception ignored) {
-        } finally {
+        } catch (Exception ignored) { /* ignore */ } finally {
             if (c != null) c.close();
         }
         if (existing != null) {
             try {
                 DocumentsContract.deleteDocument(getContentResolver(),
                         DocumentsContract.buildDocumentUriUsingTree(tree, existing));
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { /* ignore */ }
         }
 
         Uri doc = DocumentsContract.createDocument(getContentResolver(), parent, mimeFor(name), name);
@@ -4564,8 +4508,8 @@ public class MainActivity extends Activity {
             while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
             os.flush();
         } finally {
-            try { in.close(); } catch (Exception ignored) { }
-            try { os.close(); } catch (Exception ignored) { }
+            try { in.close(); } catch (Exception ignored) { /* ignore */ }
+            try { os.close(); } catch (Exception ignored) { /* ignore */ }
         }
     }
 
@@ -4578,8 +4522,7 @@ public class MainActivity extends Activity {
                 String name = c.getString(0);
                 if (name != null && !name.isEmpty()) return name;
             }
-        } catch (Exception ignored) {
-        } finally {
+        } catch (Exception ignored) { /* ignore */ } finally {
             if (c != null) c.close();
         }
         String last = uri.getLastPathSegment();
@@ -4628,7 +4571,7 @@ public class MainActivity extends Activity {
             fos.flush();
             if (out.length() <= 0) throw new IOException("视频解码为空");
         } finally {
-            if (fos != null) try { fos.close(); } catch (Throwable ignored) { }
+            if (fos != null) try { fos.close(); } catch (Throwable ignored) { /* ignore */ }
         }
     }
 
@@ -4657,7 +4600,7 @@ public class MainActivity extends Activity {
                 long size = f.length();
                 if (f.delete()) total -= size;
             }
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { /* ignore */ }
     }
 
     String formatBytes(long bytes) {
@@ -4733,7 +4676,7 @@ public class MainActivity extends Activity {
                         java.util.ArrayList<String> list = results == null ? null
                                 : results.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
                         if (list != null && !list.isEmpty() && list.get(0) != null) text = list.get(0);
-                    } catch (Throwable ignored) { }
+                    } catch (Throwable ignored) { /* ignore */ }
                     notifyJs("onVoiceResult", text);
                 }
                 public void onError(int error) {
@@ -4759,7 +4702,7 @@ public class MainActivity extends Activity {
                 speechRecognizer.stopListening();
                 speechRecognizer.destroy();
             }
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { /* ignore */ }
         speechRecognizer = null;
     }
 
@@ -4792,8 +4735,7 @@ public class MainActivity extends Activity {
                         Uri item = ContentUris.withAppendedId(col, id);
                         try {
                             getContentResolver().delete(item, null, null);
-                        } catch (Exception ignored) {
-                        }
+                        } catch (Exception ignored) { /* ignore */ }
                     }
                     c.close();
                 }
@@ -4809,8 +4751,7 @@ public class MainActivity extends Activity {
                     }
                 }
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { /* ignore */ }
     }
 
     /* v3.146 拆出的原生迁移管理器委托 */
