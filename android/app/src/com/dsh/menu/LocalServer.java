@@ -22,6 +22,8 @@ import java.security.MessageDigest;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.Arrays;
+import java.util.Comparator;
 
 /**
  * Serves the bundled web assets on 127.0.0.1 so the page runs on a real http origin.
@@ -390,7 +392,7 @@ final class LocalServer implements Runnable {
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < 12; i++) sb.append(String.format(Locale.US, "%02x", d[i]));
             File dest = new File(dir, sb.toString() + ".jpg");
-            if (dest.isFile() && dest.length() > 0) return dest;
+            if (dest.isFile() && dest.length() > 0) { dest.setLastModified(System.currentTimeMillis()); return dest; }
             BitmapFactory.Options bounds = new BitmapFactory.Options();
             bounds.inJustDecodeBounds = true;
             BitmapFactory.decodeFile(src.getAbsolutePath(), bounds);
@@ -418,6 +420,7 @@ final class LocalServer implements Runnable {
                 finally { try { fo.close(); } catch (Exception ignored) { /* 缩略图回退原图 */ } }
                 if (!ok || part.length() <= 0) { try { part.delete(); } catch (Exception ignored) { /* 缩略图回退原图 */ } return null; }
                 if (!part.renameTo(dest)) { try { part.delete(); } catch (Exception ignored) { /* 缩略图回退原图 */ } return dest.isFile() ? dest : null; }
+                pruneThumbs(dir);
                 return dest;
             } finally {
                 if (outBmp != bmp) { try { outBmp.recycle(); } catch (Exception ignored) { /* 缩略图回退原图 */ } }
@@ -426,6 +429,33 @@ final class LocalServer implements Runnable {
         } catch (Throwable e) {
             return null;
         }
+    }
+
+    /** v3.154 缩略图缓存容量上限 + LRU 淘汰：最多 240 个 / 约 24MB，超出按最后访问时间清理最旧项。 */
+    private static final int THUMB_MAX_FILES = 240;
+    private static final long THUMB_MAX_BYTES = 24L * 1024L * 1024L;
+    private static void pruneThumbs(File dir) {
+        try {
+            File[] files = dir.listFiles();
+            if (files == null || files.length <= THUMB_MAX_FILES) {
+                long total = 0L;
+                if (files != null) for (File f : files) if (f.isFile() && f.getName().endsWith(".jpg")) total += f.length();
+                if (total <= THUMB_MAX_BYTES) return;
+            }
+            Arrays.sort(files, new Comparator<File>() {
+                public int compare(File a, File b) { return Long.compare(a.lastModified(), b.lastModified()); }
+            });
+            long total = 0L;
+            for (File f : files) if (f.isFile() && f.getName().endsWith(".jpg")) total += f.length();
+            int count = 0;
+            for (File f : files) if (f.isFile() && f.getName().endsWith(".jpg")) count++;
+            for (File f : files) {
+                if (!(f.isFile() && f.getName().endsWith(".jpg"))) continue;
+                if (count <= THUMB_MAX_FILES && total <= THUMB_MAX_BYTES) break;
+                long len = f.length();
+                if (f.delete()) { count--; total -= len; }
+            }
+        } catch (Throwable ignored) { /* 清理失败不影响缩略图返回 */ }
     }
 
     private static String mime(String p) {

@@ -1,5 +1,14 @@
 # 更新记录
 
+## v3.154 — 2026-12-23
+
+- **P0 数据安全**：自动备份失败增加 30s / 2min / 8min 指数退避重试、最近 20 条尝试历史与下次重试时间（数据安全页可见）；同步合并前自动快照，冲突列表支持逐条选择本机/远端并一键回滚到合并前；设备时钟漂移超过 10 分钟时钳制远端时间戳；迁移改为可回放版本步骤链（v2 同步安全 / v3 锁定与最近搜索 / v4 只读菜谱包与无障碍）并保存迁移前后快照（>2MB 跳过）和历史。
+- **P0 发布与依赖**：`dependency-audit` 每次 push/PR/定时运行，新增 `dependency_gate.py` 对 npm/pip high+critical 阻塞；新增 `build_env_manifest.py` 记录 Node/Python/JDK/Android build-tools 与锁文件 SHA-256 并上传 CI artifact；`a11y_audit.py` 接入 CI；真机/真实账号清单与代码签名现状在文档中如实标注（商业证书仍缺、真机项未勾选）。
+- **P1 架构与维护**：`app-core.js` 再拆出 `core-utils.js` 与 `pantry-extras.js`，行数 10980 → 约 10900，预算下调至 10960（`state-migration.js` 850）；7 个新模块（core-utils/sanitize-utils/search-utils/sync-safety/pantry-extras/menu-pack/recipe-import）纳入 `tsconfig.core.checkjs.json`；MainActivity 新增离线二维码桥接 `generateQrDataUrl`（4643/4680 行）；统一净化工具 `MenuSanitize` 接管云适配器文件名转义，WebDAV 会话密码与百度 token 内存缓存支持显式清除和 pagehide 清理。
+- **P1 性能与搜索**：缩略图缓存加 240 个 / 24MB LRU 淘汰；Android 下载改为复用线程池（顶层 2 并发、分段 4 并发）；成果墙/书库/饮品列表改为 `content-visibility:auto` 窗口化渲染；菜品/书库搜索支持拼音首字母、别名、错别字容错、最近搜索，菜品筛选条件持久化（食材/忌口/收藏/耗时/难度/评分）。
+- **P2 功能**：只读 `.menu-pack` 导出/导入与 Android 二维码生成/扫描导入（不含库存/日记/成果墙/备份）；CSV / Markdown / JSON 通用导入与字段映射预览、重复跳过、失败行报告；周计划拖拽换菜与每日锁定；采购清单按库存净需求扣除、分类小计、超预算警示、分享文本同步，临期食材推荐并把缺料加入购物清单；采购勾选后自动更新库存与价格历史、一键清库存按临期推荐；新增多语言键按 7 语言补齐生成；家庭看板/桌面增强沿用现有能力并补充说明。
+- **仍待完成/客观限制**：真机与真实账号验收（全量备份恢复/SHA-256、真实 WebDAV/百度网盘、双机局域网/P2P、TalkBack/大字体/深色/计时器静音）未实测；商业代码签名证书未购买，自签名不消除 SmartScreen；`MainActivity` 与 `desktop/main.js` 尚未继续迁移剩余域；手动人工校对长句机翻仍需逐条进行。
+
 ## v3.153 — 2026-12-23
 
 - **修复 v3.152 CI 两个失败作业**：补齐 `android/settings.gradle`（pluginManagement/dependencyResolutionManagement 仓库 + include ':app'），使真实 Gradle `assembleDebug lintDebug` 可以定位工程；桌面 Linux 打包启动 smoke 改为排除 `chrome-*`/`chrome_*`/`*.so*` 后选取真实应用可执行文件，并已在本地 `xvfb-run` 实测输出 `DESKTOP_SMOKE_OK`（exit 0）。

@@ -122,6 +122,8 @@ def check_versions():
     idx = open(os.path.join(ASSETS, 'index.html'), encoding='utf-8').read()
     core_path = os.path.join(ASSETS, 'js', 'app-core.js')
     src_all = idx + ('\n' + open(core_path, encoding='utf-8').read() if os.path.exists(core_path) else '')
+    utils_path = os.path.join(ASSETS, 'js', 'core-utils.js')
+    if os.path.exists(utils_path): src_all += '\n' + open(utils_path, encoding='utf-8').read()
     bld = open(os.path.join(ROOT, 'android', 'build.ps1'), encoding='utf-8-sig').read()
     chg = open(os.path.join(ROOT, 'CHANGELOG.md'), encoding='utf-8-sig').read()
     m_ver = re.search(r'android:versionName="([^"]+)"', man)
@@ -187,7 +189,7 @@ def check_desktop():
             pkg = json.load(open(pkg_path, encoding='utf-8'))
             man = open(os.path.join(ROOT, 'android/app/AndroidManifest.xml'), encoding='utf-8').read()
             mver = re.search(r'android:versionName="([0-9.]+)"', man)
-            expected = (mver.group(1) if mver else '3.153') + '.0'
+            expected = (mver.group(1) if mver else '3.154') + '.0'
             if pkg.get('version') != expected:
                 problems.append(f'desktop version != {expected}')
             bld = pkg.get('build') or {}
@@ -228,7 +230,7 @@ def check_desktop():
     if os.path.exists(core_path): index_src += '\n' + open(core_path, encoding='utf-8').read()
     if 'id="migrationCard"' not in index_src or 'MENU_MIGRATION_ARCHIVE' not in index_src:
         problems.append('frontend migration UI/format missing')
-    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.153.0')
+    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.154.0')
 
 
 def check_test_pipeline():

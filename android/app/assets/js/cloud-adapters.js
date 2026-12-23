@@ -4,7 +4,7 @@
    不伪造授权；未填写 token 或接口返回错误时明确失败。 */
 (function(){
   'use strict';
-  const VERSION = '3.153';
+  const VERSION = '3.154';
   const PCS = 'https://d.pcs.baidu.com/rest/2.0/pcs/file';
   const XPAN = 'https://pan.baidu.com/rest/2.0/xpan/file';
   const DEVICE_SECRET_KEY = 'menu-device-secret-v1';
@@ -62,10 +62,11 @@
     return d;
   }
   function safeName(name){
-    const s = String(name || '').replace(/[\\/:*?"<>|]/g, '_').slice(0, 120);
+    const s = (window.MenuSanitize && window.MenuSanitize.safeFileName) ? window.MenuSanitize.safeFileName(name, '') : String(name || '').replace(/[\\/:*?"<>|]/g, '_').slice(0, 120);
     if(!s) throw new Error('文件名不能为空');
     return s;
   }
+  function clearTokenMemory(){ tokenCache = ''; }
   function remotePath(fileName){
     const c = cfg();
     return normalizeDir(c.baiduRemoteDir) + '/' + safeName(fileName);
@@ -156,11 +157,11 @@
   }
   async function getToken(tokenOverride){
     if(tokenOverride != null) return String(tokenOverride).trim();
-    if(tokenCache) return tokenCache;
     const c = cfg();
     if(c.baiduTokenEnc){
-      tokenCache = String(await decryptDeviceText(c.baiduTokenEnc) || '').trim();
-      return tokenCache;
+      const tok = String(await decryptDeviceText(c.baiduTokenEnc) || '').trim();
+      tokenCache = ''; /* 每次操作解密临时使用，不长期驻留内存 */
+      return tok;
     }
     return String(c.baiduAccessToken || '').trim();
   }
@@ -174,7 +175,7 @@
     const plain = String(c.baiduAccessToken || '').trim();
     if(plain){
       c.baiduTokenEnc = await encryptDeviceText(plain);
-      tokenCache = plain;
+      tokenCache = '';
     }
     delete c.baiduAccessToken;
     emit();
@@ -334,7 +335,7 @@
         c.baiduRemoteDir = normalizeDir(($('baiduDir') || {}).value || '/apps/MenuApp');
         if(raw){
           c.baiduTokenEnc = await encryptDeviceText(raw);
-          tokenCache = raw;
+          tokenCache = '';
           delete c.baiduAccessToken;
         }
         if(!c.baiduTokenEnc && c.baiduAccessToken){
@@ -425,7 +426,7 @@
       upload, download, list, delete: deleteFile, prune: pruneSnapshots,
       snapshotName, isSnapshotName, remotePath, normalizeDir, loadUI, remoteKeep,
       encryptToken: encryptDeviceText, decryptToken: decryptDeviceText,
-      hasSavedToken, refreshRemoteList, migrateLegacyToken
+      hasSavedToken, refreshRemoteList, migrateLegacyToken, clearTokenMemory
     }
   };
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind, { once:true });

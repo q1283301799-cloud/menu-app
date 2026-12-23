@@ -370,6 +370,7 @@
     }
     if(!Array.isArray(state.sync.tombstones)) state.sync.tombstones = [];
     if(!Array.isArray(state.sync.conflicts)) state.sync.conflicts = [];
+    else state.sync.conflicts = window.MenuSyncSafety.normalizeConflictList(state.sync.conflicts);
   }
   function entityMap(list){
     const map = {};
@@ -468,20 +469,22 @@
   }
   /* v3.139 同步冲突协议：同 ID 双方都改过时按 syncAt 新者胜出，同时完整保留双方版本为冲突副本；
      本机较新也不静默忽略远端（记录 kept:'local'）；时间戳相同的不同设备修改保留本机并记录冲突。 */
-  function mergeArrayBySync(key, remoteList){
+  function mergeArrayBySync(key, remoteList, clockSkewMs){
     if(!Array.isArray(remoteList)) return 0;
     if(!Array.isArray(state[key])) state[key] = [];
     const map = new Map(state[key].map(x=>[x && x.id, x]));
+    const skew = Number(clockSkewMs) || 0;
     let n = 0;
     remoteList.forEach(r=>{
       if(!r || !r.id) return;
       const local = map.get(r.id);
-      if(!local){ state[key].push(Object.assign({}, r)); n++; return; }
-      const rs = Number(r.syncAt)||0, ls = Number(local.syncAt)||0;
+      if(!local){ const copy = Object.assign({}, r); if(skew) copy.syncAt = window.MenuSyncSafety.adjustSyncAt(r.syncAt, skew); state[key].push(copy); n++; return; }
+      const rs = window.MenuSyncSafety.adjustSyncAt(r.syncAt, skew), ls = Number(local.syncAt)||0;
       const bothDevices = local.syncDevice && r.syncDevice && local.syncDevice !== r.syncDevice;
       if(rs > ls){
         if(bothDevices){ mergeConflicts.push({entity:key,id:r.id}); pushSyncConflict(key, local, r, 'remote'); }
-        Object.assign(local, r); n++;
+        const adjusted = Object.assign({}, r, { syncAt: rs || r.syncAt });
+        Object.assign(local, adjusted); n++;
       } else if(bothDevices && (rs > 0 || ls > 0)){
         let differs = rs !== ls;
         if(!differs){ try{ differs = JSON.stringify(local) !== JSON.stringify(r); }catch(e){ differs = true; } }
@@ -493,8 +496,11 @@
   function mergeSyncPackage(pkg){
     if(!pkg || pkg.type !== 'menu-lan-sync') throw new Error('不是局域网同步数据');
     ensureSyncState();
+    const clockSkewMs = window.MenuSyncSafety.computeClockSkew(pkg.sentAt, Date.now());
+    state.sync.lastClockSkewMs = clockSkewMs;
     let removed = 0, added = 0;
     mergeConflicts = [];
+    try{ if(typeof pushSnapshot === 'function') pushSnapshot('同步合并前'); }catch(_e){}
     (pkg.tombstones || []).forEach(t=>{
       const list = state[t.entity];
       if(!Array.isArray(list)) return;
@@ -513,7 +519,7 @@
         const t = (state.sync.tombstones || []).concat(pkg.tombstones || []).find(x=>x.entity === key && x.id === r.id);
         return !t || (Number(r.syncAt)||0) > Number(t.at);
       });
-      added += mergeArrayBySync(key, filtered);
+      added += mergeArrayBySync(key, filtered, clockSkewMs);
     });
     if(pkg.settings){
       if(pkg.settings.body && state.body){
@@ -535,9 +541,86 @@
     buildPackage: buildSyncPackage,
     mergePackage: mergeSyncPackage,
     mergeArray: mergeArrayBySync,
-    ensure: ensureSyncState
+    ensure: ensureSyncState,
+    conflicts: ()=>(state.sync && state.sync.conflicts) ? state.sync.conflicts.slice() : [],
+    lastClockSkewMs: ()=>Number(state.sync && state.sync.lastClockSkewMs) || 0,
+    resolveConflict: resolveSyncConflict,
+    restorePreMergeSnapshot: restorePreMergeSnapshot
   };
+  function renderSyncConflicts(){
+    const box = document.getElementById('syncConflictList');
+    if(!box) return;
+    const list = (state.sync && Array.isArray(state.sync.conflicts)) ? state.sync.conflicts : [];
+    const pending = list.filter(c=>c && !c.resolved);
+    if(!pending.length){
+      box.textContent = '冲突副本：暂无未解决项' + (list.length ? '（已解决 ' + list.length + ' 条）' : '');
+      return;
+    }
+    const entityLabel = { dishes:'菜品', memos:'备忘', pantry:'库存', profiles:'家庭档案', books:'书库', music:'音乐', cookHistory:'做饭历史', leftovers:'剩菜', nutritionLibrary:'营养库', diary:'日记', wallImages:'成果墙', drinks:'饮品', drinkLog:'饮用记录' };
+    box.innerHTML = `<div style="margin-bottom:6px"><b>冲突副本 ${pending.length} 条</b><span class="hint"> · 可逐条保留本机/远端版本，或回滚合并前快照</span></div>` + pending.slice(-20).reverse().map(c=>{
+      const l = c.local || {}, r = c.remote || {};
+      const name = l.name || r.name || l.title || r.title || c.origId || c.id;
+      const when = c.at ? new Date(c.at).toLocaleString('zh-CN',{hour12:false}) : '';
+      return `<div class="conflict-item" data-conflict-id="${esc(c.id)}" style="border-top:1px solid var(--line);padding:6px 0">
+        <div><b>${esc(entityLabel[c.entity] || c.entity || '记录')} · ${esc(name)}</b><span class="hint"> · 按${c.kept === 'remote' ? '远端' : '本机'}合并 · ${esc(when)}</span></div>
+        <div class="row" style="gap:6px;margin-top:4px;flex-wrap:wrap">
+          <button class="mini" type="button" data-conflict-keep="local" data-conflict-target="${esc(c.id)}">保留本机版本</button>
+          <button class="mini" type="button" data-conflict-keep="remote" data-conflict-target="${esc(c.id)}">保留远端版本</button>
+        </div>
+      </div>`;
+    }).join('') + `<div class="row" style="margin-top:8px"><button class="btn sm" id="syncConflictRollback" type="button">回滚到合并前快照</button></div>`;
+    const rollback = box.querySelector('#syncConflictRollback');
+    if(rollback) rollback.onclick = ()=>restorePreMergeSnapshot();
+    box.querySelectorAll('[data-conflict-keep]').forEach(btn=>{
+      btn.onclick = ()=>resolveSyncConflict(btn.getAttribute('data-conflict-target'), btn.getAttribute('data-conflict-keep'));
+    });
+  }
+  async function resolveSyncConflict(id, choice){
+    const c = (state.sync && state.sync.conflicts || []).find(x=>x && x.id === id);
+    if(!c){ toast('冲突副本不存在'); return false; }
+    const picked = window.MenuSyncSafety.pickConflictVersion(c, choice);
+    if(!picked){ toast('所选冲突版本不可用'); return false; }
+    const ok = await confirmDanger('恢复冲突副本', '将用「' + (choice === 'remote' ? '远端' : '本机') + '」版本覆盖当前这条记录，并保留合并前快照，确定继续？', '恢复');
+    if(!ok) return false;
+    const targetId = c.origId || picked.id;
+    const entity = c.entity;
+    if(!Array.isArray(state[entity])) state[entity] = [];
+    const idx = state[entity].findIndex(x=>x && x.id === targetId);
+    picked.id = targetId || picked.id;
+    if(idx >= 0) state[entity][idx] = Object.assign({}, state[entity][idx], picked);
+    else state[entity].push(picked);
+    c.resolved = true; c.resolvedAt = Date.now(); c.chosen = choice === 'remote' ? 'remote' : 'local';
+    save('import');
+    try{ if(typeof renderAll === 'function') renderAll(); else { if(typeof renderDishes==='function') renderDishes(); if(typeof renderMemos==='function') renderMemos(); } }catch(_e){}
+    renderSyncConflicts();
+    toast('已恢复冲突副本（' + (choice === 'remote' ? '远端' : '本机') + '），并标记冲突已解决');
+    log.info('恢复同步冲突副本: ' + entity + ' · ' + targetId + ' · ' + choice);
+    return true;
+  }
+  async function restorePreMergeSnapshot(){
+    if(typeof readSnapshots !== 'function'){ toast('当前环境不支持快照回滚'); return false; }
+    const arr = readSnapshots();
+    const idx = arr.findIndex(s=>s && typeof (s.tag || '') === 'string' && s.tag.indexOf('同步合并前') >= 0);
+    if(idx < 0){ toast('暂无合并前快照'); return false; }
+    const snap = arr[idx];
+    const ok = await confirmDanger('回滚到合并前快照', '将把数据恢复到「' + (snap.tag || '同步合并前') + '」的状态（当前数据先保存为快照），确定继续？', '确认回滚');
+    if(!ok) return false;
+    try{
+      const current = { t: Date.now(), tag: '回滚前', state: clone(state), cfg: clone(appCfg) };
+      const rest = [current].concat(arr.slice(0, Math.max(1, (typeof SNAPSHOT_MAX !== 'undefined' ? SNAPSHOT_MAX : 3) - 1)));
+      safeLS.set(SNAPSHOT_KEY, JSON.stringify(rest));
+      state = clone(snap.state);
+      appCfg = Object.assign({}, appCfg, clone(snap.cfg || {}));
+      saveCfg(); save('restore');
+      if(typeof flushSave === 'function') flushSave();
+      toast('已回滚到同步合并前，正在重新加载…');
+      setTimeout(()=>location.reload(), 500);
+      return true;
+    }catch(e){ toast('回滚失败：' + (e.message || e)); return false; }
+  }
+  window.__menuSyncConflicts = { render: renderSyncConflicts, resolve: resolveSyncConflict, rollback: restorePreMergeSnapshot };
   function syncInfo(){
+    try{ renderSyncConflicts(); }catch(_e){}
     const el = $('#syncDeviceInfo');
     if(el) el.textContent = '设备 ID：' + deviceId() + (appCfg.syncLastAt ? ' · 上次同步 ' + new Date(appCfg.syncLastAt).toLocaleString('zh-CN',{hour12:false}) : ' · 尚未同步') + (appCfg.syncAuto ? ' · 自动上传开' : '');
   }
@@ -592,10 +675,14 @@
       if(Array.isArray(remote.musicContent)){
         for(const m of remote.musicContent){ try{ if(m && m.id && typeof window.putMusicData === 'function') await window.putMusicData(m.id, window.base64ToArrayBuffer(m.data), m.name); }catch(e){} }
       }
-      /* v3.139：WebDAV 合并也走统一冲突协议，不再对同 ID 远端修改静默忽略 */
+      /* v3.154：合并前先创建快照，并按远端快照时间修正时钟漂移 */
+      try{ if(typeof pushSnapshot === 'function') pushSnapshot('同步合并前'); }catch(_e){}
+      const remoteSentAt = Date.parse(remote.createdAt || remote.exportedAt || '') || Number(remote.syncSentAt) || 0;
+      const clockSkewMs = window.MenuSyncSafety.computeClockSkew(remoteSentAt, Date.now());
+      state.sync.lastClockSkewMs = clockSkewMs;
       mergeConflicts = [];
       ['dishes','memos','pantry','profiles','books','music','cookHistory','leftovers','nutritionLibrary','diary','wallImages','drinks','drinkLog'].forEach(k=>{
-        added += mergeArrayBySync(k, remote[k]);
+        added += mergeArrayBySync(k, remote[k], clockSkewMs);
       });
       if(remote.body && remote.body.records && state.body){
         const keys = new Set((state.body.records||[]).map(r=>r.memberId+'|'+r.date));
@@ -930,4 +1017,6 @@
   try{ relocateToolCards(); }catch(e){ try{ log.error('整理功能卡片失败: '+(e.message||e)); }catch(_){} }
   try{ initViewSubnavs(); window.__toolPanelsBound=true; }catch(e){ try{ log.error('工具二级菜单初始化失败: '+(e.message||e)); }catch(_){} }
   try{ renderAll(); }catch(e){ try{ console.error('模块渲染失败', e); }catch(_){} try{ log.error('模块渲染失败: '+(e.message||e)); }catch(_){} }
+
+  try{ if(document.readyState !== 'loading') renderSyncConflicts(); }catch(_e){}
 })();

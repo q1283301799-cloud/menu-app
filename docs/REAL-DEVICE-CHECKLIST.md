@@ -156,3 +156,33 @@
 - [ ] 推送后 GitHub Actions 确认 `android-gradle-lint`（assembleDebug + lintDebug）与 `desktop-package-smoke`（xvfb 启动 `DESKTOP_SMOKE_OK`）均通过；手动触发 `dependency-audit` 查看 npm audit / pip-audit 报告。
 - [ ] 迁移回归（真机）：旧版本备份/状态数据升级后菜品、日记、饮品、价格历史等字段正常保留；`state-migration.js` 加载成功，无 `migrateAndValidate is not defined`。
 - [ ] APK 权限审计：CI `android-gate` 的 `verify_apk_permissions.py` 通过，真实 APK 权限与 `docs/PRIVACY.md` 表格一致。
+
+## v3.154 追加勾选（真机 / 真实账号项仍待实测）
+
+> 2026-12-23 v3.154 自动化已完成：无头回归、静态门禁、i18n 一致性、checkJs/ESLint、a11y 静态审计。**以下真机与真实账号项在当前云构建环境没有实体设备/真实账号，保持未勾选，发布说明必须如实标注。**
+
+### 一、v3.154 新功能真机验收
+- [ ] 菜品筛选：食材、忌口、收藏、时间/难度/评分组合筛选，退出重进后条件保留；搜索支持拼音首字母（如 `td` → 土豆）、别名（西红柿→番茄）、错别字容错与最近搜索
+- [ ] 周计划：拖拽交换两天菜单；锁定某天后拖拽/随机今日/整周随机都不覆盖该日；刷新后锁定状态保留
+- [ ] 采购清单：开启「按库存净需求扣除」后已有库存从清单消失，合计与分享文本同步；超预算显示红色提示；临期食材推荐可一键把缺料加入购物清单
+- [ ] 数据安全：自动备份失败后按 30s / 2min / 8min 退避重试，数据页可看到最近尝试历史与下次重试时间；点击「清除本次会话 WebDAV 密码」后自动备份提示需要重新输入密码
+- [ ] 同步冲突：模拟两机冲突后显示冲突列表，可逐条选择本机/远端，页面显示合并前快照并可一键回滚；慢时钟设备时间戳被钳制
+- [ ] 只读菜谱包：导出 `.menu-pack` → 另一台设备导入 → 仅新增菜品并标记只读来源，不含库存/日记/成果墙/饮品；Android 生成二维码并用另一台扫描导入（>1.8KB 自动截取可放入菜品）；桌面端复制二维码文本到 Android 粘贴导入
+- [ ] 通用导入：CSV / Markdown / JSON 分别预览字段映射、重复菜名跳过并显示失败行报告
+- [ ] 数据库迁移：旧版本数据升级后保留 `menu-migration-snapshot-pre/post` 与 `menu-migration-history`，超 2MB 时跳过快照并提示
+
+### 二、v3.154 性能与发布验收
+- [ ] 500 道菜搜索/保存/冷启动无头性能门禁（`perf-3124.mjs`）通过；真机实测首屏时间、WebView 内存、大书库/大图片滚动与搜索耗时
+- [ ] Android 缩略图 `.thumbs` 超过 240 个或 24MB 时最旧缩略图被清理、常用缩略图保持温热
+- [ ] 下载大文件：顶层下载最多 2 个并发，分段 worker 最多 4 个并发，取消后线程释放正常
+- [ ] 真实 WebDAV / 百度网盘：上传 / 列表 / 保留最近 N 份轮转 / 恢复；日志与诊断包搜索不到密码或 token
+- [ ] 两台真机局域网发现 / 扫码配对；P2P 长任务与 10 分钟清理策略
+- [ ] 真机多语言逐页抽查、生僻字/emoji 系统回退、TalkBack、大字体、深色对比度、计时器静音/勿扰
+- [ ] 自签名 EXE 在另一台电脑上的 SmartScreen 表现；正式消除 SmartScreen 仍需购买商业代码签名证书，当前只能保持本地自签名与指纹白名单校验
+
+### 三、自动化已覆盖（不等于真机）
+- `tests/sim-device/feat-v3154-3154.mjs`：新模块语法/导出/纯函数、菜谱包 dryRun、CSV/Markdown 导入预览、同步冲突与时钟漂移、自动备份历史、净化工具与凭据清理、a11y/i18n/预算门禁静态契约
+- `python scripts/a11y_audit.py --check`：按钮/链接可访问名称、图片 alt、重复 id、html lang、viewport、表单标签警告
+- `python scripts/dependency_gate.py`：npm / pip audit high+critical 阻塞
+- `python scripts/build_env_manifest.py`：记录 Node/Python/JDK/Android build-tools 与锁文件 SHA-256
+- `python scripts/build_i18n_auto.py --from-cache --check` + `i18n_quality.py`：7 语言覆盖、占位符、术语表与脏数据

@@ -11,6 +11,13 @@
     "android/app/assets/js/kitchen-v4.js",
     "android/app/assets/js/menu-modules.js",
     "android/app/assets/js/cloud-adapters.js",
-    "android/app/assets/js/api-center.js"
+    "android/app/assets/js/api-center.js",
+    "android/app/assets/js/core-utils.js",
+    "android/app/assets/js/sanitize-utils.js",
+    "android/app/assets/js/search-utils.js",
+    "android/app/assets/js/sync-safety.js",
+    "android/app/assets/js/pantry-extras.js",
+    "android/app/assets/js/menu-pack.js",
+    "android/app/assets/js/recipe-import.js"
   ]
 }

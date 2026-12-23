@@ -101,7 +101,7 @@ const restoreSrc = read('android/app/src/com/dsh/menu/NativeMediaRestore.java');
 const taskSrc = read('android/app/src/com/dsh/menu/NativeTaskManager.java');
 const webdavSrc = read('android/app/src/com/dsh/menu/WebDavClient.java');
 const baiduSrc = read('android/app/src/com/dsh/menu/BaiduNetdiskClient.java');
-const coreSrc = ['app-core.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
+const coreSrc = ['core-utils.js','app-core.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
 const mediaSrc = read('android/app/assets/js/media-service.js');
 const nativeTaskSrc = read('android/app/assets/js/native-task.js');
 const cloudSrc = read('android/app/assets/js/cloud-adapters.js');

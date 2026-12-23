@@ -1,4 +1,4 @@
-// v3.153 桌面端 / Android 关键功能契约 parity 测试（自动化，非仅静态接线）：
+// v3.154 桌面端 / Android 关键功能契约 parity 测试（自动化，非仅静态接线）：
 // - 解析 preload bridgeApi 的每个 invoke(action) 与 main.js 的同步/异步 switch case，确保一一有处理器
 // - 校验关键功能 API：备份保存/云分享、日记照片、成果墙照片、迁移包、图片/视频导入、更新下载校验
 // - 校验共享 H5 资源包含饮品库/备份域/成果墙/日记，并进入桌面打包 extraResources
@@ -44,7 +44,7 @@ ok('desktop parity: electron-builder extraResources copies android/app/assets',
   JSON.stringify(pkg.build.extraResources).includes('android/app/assets') && pkg.build.extraResources[0].to === 'assets');
 
 const apiCenter = read('android/app/assets/js/api-center.js');
-const p2pGuard = /if\s*\(\s*!window\.AndroidBridge\s*\|\|\s*!AndroidBridge\.startP2PMagnet\s*\)/.test(['app-core.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n'));
+const p2pGuard = /if\s*\(\s*!window\.AndroidBridge\s*\|\|\s*!AndroidBridge\.startP2PMagnet\s*\)/.test(['core-utils.js','app-core.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n'));
 ok('desktop parity: P2P is Android-only and degrades explicitly on desktop (no fake success)',
   !/startP2PMagnet/.test(preload) && /configured:\s*\(\)\s*=>\s*!!\(window\.AndroidBridge && AndroidBridge\.startP2PMagnet\)/.test(apiCenter) && p2pGuard);
 

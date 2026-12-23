@@ -69,6 +69,16 @@ function validateDish(d){
     syncAt: Number.isFinite(Number(d.syncAt)) ? Number(d.syncAt) : 0,
     syncDevice: sanitizeString(d.syncDevice || '', 40)
   };
+  if(d.readOnlySource && typeof d.readOnlySource === 'object'){
+    fixed.readOnlySource = {
+      type: sanitizeString(d.readOnlySource.type || 'menu-pack', 20),
+      version: Number(d.readOnlySource.version) || 1,
+      name: sanitizeString(d.readOnlySource.name || '', 80),
+      exportedAt: sanitizeString(d.readOnlySource.exportedAt || '', 40),
+      importedAt: Number(d.readOnlySource.importedAt) || 0,
+      readOnly: true
+    };
+  }
   return fixed;
 }
 
@@ -151,6 +161,55 @@ function validateBody(raw){
   return out;
 }
 
+const MIGRATION_HISTORY_KEY = 'menu-migration-history';
+const MIGRATION_PRE_KEY = 'menu-migration-snapshot-pre';
+const MIGRATION_POST_KEY = 'menu-migration-snapshot-post';
+const MIGRATION_STEPS = [
+  { version:2, name:'sync-conflicts-and-safety', apply(out, _data){
+    if(!out.sync || typeof out.sync !== 'object') out.sync = { deviceId:'', tombstones:[], conflicts:[], lastClockSkewMs:0 };
+    if(!Array.isArray(out.sync.tombstones)) out.sync.tombstones = [];
+    if(!Array.isArray(out.sync.conflicts)) out.sync.conflicts = [];
+    if(!Number.isFinite(Number(out.sync.lastClockSkewMs))) out.sync.lastClockSkewMs = 0;
+  } },
+  { version:3, name:'plan-locks-and-search-recent', apply(out, _data){
+    if(!Array.isArray(out.planLocks)) out.planLocks = [];
+    if(!Array.isArray(out.searchRecent)) out.searchRecent = [];
+  } },
+  { version:4, name:'read-only-pack-and-import-a11y', apply(out, _data){
+    if(!Array.isArray(out.planLocks)) out.planLocks = [];
+    if(!Array.isArray(out.searchRecent)) out.searchRecent = [];
+  } }
+];
+function appendMigrationHistory(entry){
+  try{
+    let hist = safeParseJSON(safeLS.get(MIGRATION_HISTORY_KEY), []);
+    if(!Array.isArray(hist)) hist = [];
+    hist.push(entry);
+    if(hist.length > 10) hist = hist.slice(-10);
+    safeLS.set(MIGRATION_HISTORY_KEY, JSON.stringify(hist));
+  }catch(e){ /* ignore */ }
+}
+function snapshotMigrationState(stageKey, data, fromVersion){
+  try{
+    const json = JSON.stringify(data);
+    if(!json || json.length > 2 * 1024 * 1024){
+      return { saved:false, reason:'数据超过 2MB，跳过迁移快照', bytes:json ? json.length : 0 };
+    }
+    const saved = safeLS.set(stageKey, JSON.stringify({ at:Date.now(), fromVersion:Number(fromVersion)||0, toVersion:DATA_VERSION, state:data }));
+    return { saved:!!saved, reason:saved ? '' : (safeLS.lastError || '存储失败'), bytes:json.length };
+  }catch(e){ return { saved:false, reason:e.message || String(e), bytes:0 }; }
+}
+function runMigrationSteps(data, fromVersion, out){
+  const from = Number(fromVersion) || 0;
+  const executed = [];
+  for(const step of MIGRATION_STEPS){
+    if(step.version > DATA_VERSION) continue;
+    if(step.version <= from) continue;
+    try{ step.apply(out, data); }catch(e){ log.warn('迁移步骤 ' + step.name + ' 失败: ' + (e.message || e)); }
+    executed.push({ version:step.version, name:step.name, at:Date.now() });
+  }
+  return executed;
+}
 function migrateAndValidate(raw){
   let data;
   if(typeof raw === 'string'){
@@ -179,8 +238,10 @@ function migrateAndValidate(raw){
     return clone(DEF);
   }
 
-  const v = data.version || 0;
+  const v = Number(data.version || data.schemaVersion || 0) || 0;
   log.debug('数据版本: ' + v + ' → ' + DATA_VERSION);
+  const needsMigration = v !== DATA_VERSION;
+  const preSnap = needsMigration ? snapshotMigrationState(MIGRATION_PRE_KEY, data, v) : null;
 
   const out = {
     version: DATA_VERSION,
@@ -190,6 +251,8 @@ function migrateAndValidate(raw){
       : clone(DEF.cats),
     dishes: [],
     plans: {},
+    planLocks: [],
+    searchRecent: [],
     memos: [],
     diary: [],
     wallImages: [],
@@ -197,7 +260,7 @@ function migrateAndValidate(raw){
     diet: { allergens: [], avoid: [] },
     body: { profiles:{}, records:[] },
     dietEvents: [],
-    sync: { deviceId:'', tombstones:[] },
+    sync: { deviceId:'', tombstones:[], conflicts:[], lastClockSkewMs:0 },
     leftovers: [],
     cookingSession: null,
     music: [],
@@ -719,6 +782,23 @@ function migrateAndValidate(raw){
     out.wallImages = out.wallImages.slice(-500);
   }
 
+  if(Array.isArray(data.planLocks)){
+    out.planLocks = [...new Set(data.planLocks.filter(d=>typeof d === 'string' && isRealDateStr(d)).slice(0, 60))];
+  }
+  if(Array.isArray(data.searchRecent)){
+    out.searchRecent = data.searchRecent.map(x=>sanitizeString(x, 60).trim()).filter(Boolean).slice(0, 8);
+  }
+  const executedSteps = runMigrationSteps(data, v, out);
+  if(needsMigration){
+    const postSnap = snapshotMigrationState(MIGRATION_POST_KEY, out, v);
+    appendMigrationHistory({
+      at: Date.now(), fromVersion: v, toVersion: DATA_VERSION,
+      preSaved: !!(preSnap && preSnap.saved), preReason: preSnap ? preSnap.reason : '',
+      postSaved: !!(postSnap && postSnap.saved), postReason: postSnap ? postSnap.reason : '',
+      steps: executedSteps.map(x=>x.name), dishes: out.dishes.length
+    });
+  }
+  try{ window.__menuMigrationInfo = { fromVersion:v, toVersion:DATA_VERSION, executedSteps:executedSteps.map(x=>x.version + ':' + x.name), preSaved: !!(preSnap && preSnap.saved), postSaved: needsMigration } }catch(_e){}
   log.info(`数据加载完成：${out.dishes.length} 道菜，${Object.keys(out.plans).length} 天菜单，${out.memos.length} 条备忘，${out.diary.length} 篇日记`);
   return out;
 }

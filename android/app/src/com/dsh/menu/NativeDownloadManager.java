@@ -104,6 +104,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.ZipEntry;
@@ -114,6 +116,9 @@ import org.json.JSONObject;
 
 /** v3.146 从 MainActivity 拆出的数据迁移打包/恢复管理器（约 1000 行）。 */
 final class NativeDownloadManager {
+    /* v3.154 复用线程池：顶层下载最多 2 个并发，分段 worker 共享最多 4 个并发，避免每任务/每分段无限 new Thread。 */
+    private static final ExecutorService DOWNLOAD_POOL = Executors.newFixedThreadPool(2);
+    private static final ExecutorService SEGMENT_POOL = Executors.newFixedThreadPool(4);
     private final MainActivity host;
     private final List<HttpURLConnection> activeDownloads = Collections.synchronizedList(new ArrayList<HttpURLConnection>());
     private volatile boolean downloadCancelled = false;
@@ -173,7 +178,7 @@ final class NativeDownloadManager {
         final String safe = host.sanitizeFileName(
                 (name == null || name.trim().isEmpty()) ? downloadNameFromUrl(url) : name,
                 ".bin");
-        new Thread(new Runnable() {
+        DOWNLOAD_POOL.execute(new Runnable() {
             public void run() {
                 File temp = null;
                 try {
@@ -204,7 +209,7 @@ final class NativeDownloadManager {
                     try { DownloadService.stop(host); } catch (Throwable ignored) { }
                 }
             }
-        }).start();
+        });
     }
 
     void downloadSingle(String url, File temp, long expectedSize) throws IOException {
@@ -249,14 +254,14 @@ final class NativeDownloadManager {
 
         final AtomicLong done = new AtomicLong(0);
         final AtomicReference<String> error = new AtomicReference<>();
-        List<Thread> workers = new ArrayList<>();
+        List<java.util.concurrent.Future<?>> workers = new ArrayList<>();
         long part = Math.max(1, size / count);
 
         for (int i = 0; i < count; i++) {
             final long start = i * part;
             final long end = (i == count - 1) ? size - 1 : Math.min(size - 1, (i + 1) * part - 1);
             if (start >= size) break;
-            Thread worker = new Thread(new Runnable() {
+            java.util.concurrent.Future<?> worker = SEGMENT_POOL.submit(new Runnable() {
                 public void run() {
                     HttpURLConnection conn = null;
                     RandomAccessFile out = null;
@@ -292,10 +297,9 @@ final class NativeDownloadManager {
                 }
             });
             workers.add(worker);
-            worker.start();
         }
 
-        for (Thread worker : workers) worker.join();
+        for (java.util.concurrent.Future<?> worker : workers) { try { worker.get(); } catch (Exception ex) { if (!downloadCancelled) error.compareAndSet(null, ex.getMessage()); } }
         if (downloadCancelled) throw new IOException("已取消");
         if (error.get() != null) throw new IOException(error.get());
         if (done.get() < size) throw new IOException("分段下载不完整");

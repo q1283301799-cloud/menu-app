@@ -3,7 +3,7 @@
    不直接读写 DOM/网络，便于单测与 app-core 复用。 */
 (function(){
   'use strict';
-  const VERSION = '3.153';
+  const VERSION = '3.154';
   const REMOTE_KEEP_OPTIONS = [3, 5, 10];
   const AUTO_INTERVAL_OPTIONS = [15, 30, 60, 240];
 
@@ -25,6 +25,26 @@
       lastAutoAt: last,
       due: !!cfg.auto && (now - last >= intervalMin * 60000)
     };
+  }
+
+
+  const RETRY_DELAYS_MS = [30000, 120000, 480000];
+  function nextRetryDelay(attempt){
+    const n = Math.max(1, Math.floor(Number(attempt) || 1));
+    return RETRY_DELAYS_MS[Math.min(n - 1, RETRY_DELAYS_MS.length - 1)];
+  }
+  function appendAttemptLog(log, entry, max){
+    const list = Array.isArray(log) ? log.slice() : [];
+    list.push(entry || {});
+    const cap = Math.max(1, Math.floor(Number(max) || 20));
+    return list.slice(-cap);
+  }
+  function latestAttempt(log, okOnly){
+    const list = Array.isArray(log) ? log : [];
+    for(let i=list.length-1;i>=0;i--){
+      if(!okOnly || list[i].ok) return list[i];
+    }
+    return null;
   }
 
   function countMedia(data){
@@ -106,6 +126,10 @@
     autoBackupPolicy: autoBackupPolicy,
     buildBackupPreview: buildBackupPreview,
     previewText: previewText,
-    remoteChecksumLabel: remoteChecksumLabel
+    remoteChecksumLabel: remoteChecksumLabel,
+    RETRY_DELAYS_MS: RETRY_DELAYS_MS,
+    nextRetryDelay: nextRetryDelay,
+    appendAttemptLog: appendAttemptLog,
+    latestAttempt: latestAttempt
   };
 })();

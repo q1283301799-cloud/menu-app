@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.153**（Android versionCode 170；Windows 桌面版 3.153.0）
+> 当前源码版本：**3.154**（Android versionCode 171；Windows 桌面版 3.154.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.153：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.154：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.153 升级：修复 CI：补齐 android/settings.gradle 让 Gradle assembleDebug 与 lintDebug 可定位工程；桌面 Linux 打包启动 smoke 排除 chrome-sandbox/crashpad 与 .so 后选择真实应用可执行文件，并在本地 xvfb 实测 DESKTOP_SMOKE_OK；继续拆分 app-core 迁移域：safeParseJSON / validateDish / validateMemo / validateBody / migrateAndValidate 迁出到 state-migration.js 并纳入 checkJs；app-core 11703 → 10980 行，预算下调到 11100；真实 APK 权限审计：CI android-gate 用 aapt2 dump permissions 解析实际构建 APK 并逐项对照 docs/PRIVACY.md；移动端文本截断审计忽略横向滚动导航容器；仍需真机验收与商业代码签名证书；486 条机翻回退待人工逐条翻译。
+> v3.154 升级：P0 数据安全：自动备份失败指数退避重试与历史记录、同步冲突列表/合并前快照/一键回滚/时钟漂移钳制、可回放迁移步骤链与迁移前后快照；P0 发布门禁：依赖漏洞 high+critical 阻塞、可复现构建环境清单、无障碍静态审计、真机与签名现状如实记录；P1 拆分与性能：app-core 再拆 core-utils/pantry-extras 并下调预算到 10960；新模块纳入 checkJs；缩略图 LRU 清理与下载线程池；拼音/别名/容错搜索与筛选持久化；P2 功能：只读菜谱包与二维码导入、CSV/Markdown/JSON 通用导入、周计划拖拽与锁定、采购按库存净需求/预算/临期推荐；仍缺：真机与真实账号验收、商业代码签名证书；MainActivity/desktop main 继续拆分与长句机翻人工校对。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.153；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.154；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

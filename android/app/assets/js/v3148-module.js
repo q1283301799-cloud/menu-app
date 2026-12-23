@@ -9,7 +9,7 @@
    ⑥ 桌面端（Electron）：托盘常驻 / 关闭最小化到托盘 / 开机自启 / 全局快捷键由主进程提供，桥接方法见 platform-bridge。 */
 (function(){
   'use strict';
-  const VERSION = '3.153';
+  const VERSION = '3.154';
   const $ = (sel, root)=> (root || document).querySelector(sel);
   const $$ = (sel, root)=> Array.prototype.slice.call((root || document).querySelectorAll(sel));
   const escHtml = (v)=> String(v == null ? '' : v).replace(/[&<>"']/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -621,18 +621,24 @@
     const q = String(query || '').trim();
     if(!q){ renderBookSearchResults([], ''); return []; }
     const lower = q.toLowerCase();
+    const terms = window.MenuSearch ? window.MenuSearch.expandTerms(q, {}) : [lower];
     const books = Array.isArray(state.books) ? state.books : [];
     const rows = [];
     for(const b of books){
       if(!b || !b.id) continue;
-      const nameHit = String(b.name || '').toLowerCase().includes(lower);
+      const nameText = String(b.name || '');
+      const nameHit = window.MenuSearch ? window.MenuSearch.matchText(nameText, q, {}) : nameText.toLowerCase().includes(lower);
       let snippet = '';
       if(b.kind !== 'pdf-images' && typeof getBookContent === 'function'){
         try{
           const rec = await getBookContent(b.id);
           const content = String((rec && rec.content) || '');
-          const idx = content.toLowerCase().indexOf(lower);
-          if(idx >= 0) snippet = content.slice(Math.max(0, idx - 18), idx + q.length + 42).replace(/\s+/g, ' ').trim();
+          const hay = content.toLowerCase();
+          let found = -1;
+          for(const term of terms){ const idx = hay.indexOf(String(term).toLowerCase()); if(idx >= 0){ found = idx; break; } }
+          const pinyinHit = found < 0 && window.MenuSearch && window.MenuSearch.matchText(nameText, q, {});
+          if(found >= 0) snippet = content.slice(Math.max(0, found - 18), found + q.length + 42).replace(/\s+/g, ' ').trim();
+          else if(pinyinHit) snippet = content.slice(0, 80).replace(/\s+/g, ' ').trim();
         }catch(e){ console.warn('搜索书库正文失败', e); }
       }
       if(nameHit || snippet) rows.push({ id: b.id, name: b.name, snippet });

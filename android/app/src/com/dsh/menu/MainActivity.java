@@ -1527,6 +1527,15 @@ public class MainActivity extends Activity {
     public class Bridge {
         /* v3.147 原生条码识别（ZXing core，离线）：入参为 dataURL/base64 图片，返回 JSON 字符串
            {"code":"690...","format":"EAN_13"} 或 {"error":"not_found|decode_failed|empty|too_large|exception:*"} */
+        /* v3.154 离线二维码生成（只读菜谱包分享）：入参文本与像素边长，返回 PNG dataURL 或空串 */
+        @JavascriptInterface
+        public String generateQrDataUrl(final String text, final int size) {
+            try {
+                if (text == null || text.isEmpty() || text.length() > 4000) return "";
+                return LanPairing.qrDataUrl(text, size);
+            } catch (Throwable t) { return ""; }
+        }
+
         @JavascriptInterface
         public String scanBarcodeBase64(final String base64) {
             try {

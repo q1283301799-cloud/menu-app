@@ -3,7 +3,7 @@
 /* =========================================================
    备份配置
    ========================================================= */
-let backupCfg = { auto:false, prefix:'菜品库备份', keep:5, includeMenu:true, autoIntervalMin:30, autoTarget:'local', lastAutoAt:0 };
+let backupCfg = { auto:false, prefix:'菜品库备份', keep:5, includeMenu:true, autoIntervalMin:30, autoTarget:'local', lastAutoAt:0, attemptLog:[], retryCount:0, nextRetryAt:0, lastAutoError:'' };
 try {
   const raw = safeLS.get(BACKUP_KEY);
   if(raw) backupCfg = Object.assign(backupCfg, safeParseJSON(raw, {}));
@@ -41,6 +41,35 @@ function loadBackupConfigUI(){
   const tg = $('#autoBackupTarget'); if(tg) tg.value = backupCfg.autoTarget === 'webdav' ? 'webdav' : 'local';
   if(backupCfg.lastAutoAt) setAutoBackupStatus('定时自动备份：上次成功 ' + new Date(Number(backupCfg.lastAutoAt)).toLocaleString() + ' · 目标：' + (backupCfg.autoTarget === 'webdav' ? 'WebDAV' : '本机'), false);
   updateBackupDirInfo();
+  updateBackupAttemptUI();
+}
+function updateBackupAttemptUI(){
+  const el = document.getElementById('backupAttemptInfo');
+  if(!el) return;
+  const logList = Array.isArray(backupCfg.attemptLog) ? backupCfg.attemptLog : [];
+  if(!logList.length){ el.textContent = '自动备份记录：暂无记录'; return; }
+  const lines = logList.slice(-5).reverse().map(it=>{
+    const when = it.at ? new Date(it.at).toLocaleString('zh-CN',{hour12:false}) : '';
+    const target = it.target === 'webdav' ? 'WebDAV' : '本机';
+    return (it.ok ? '成功' : '失败') + ' · ' + when + ' · ' + target + (it.attempt ? ' · 第 ' + it.attempt + ' 次尝试' : '') + (!it.ok && it.reason ? ' · ' + String(it.reason).slice(0,160) : '');
+  });
+  const lastOk = BackupTools.latestAttempt(logList, true);
+  const head = lastOk ? '最近成功：' + new Date(lastOk.at).toLocaleString('zh-CN',{hour12:false}) + ' · ' : '';
+  el.textContent = head + lines.join(' | ');
+}
+function recordBackupAttempt(ok, target, reason, attempt, nextRetryAt){
+  try{
+    const entry = { at: Date.now(), ok: !!ok, target: target === 'webdav' ? 'webdav' : 'local', reason: reason ? String(reason).slice(0,240) : '', attempt: Number(attempt) || 0, nextRetryAt: Number(nextRetryAt) || 0 };
+    backupCfg.attemptLog = BackupTools.appendAttemptLog ? BackupTools.appendAttemptLog(backupCfg.attemptLog, entry, 20) : (Array.isArray(backupCfg.attemptLog) ? backupCfg.attemptLog.concat(entry).slice(-20) : [entry]);
+    if(!entry.ok){
+      backupCfg.retryCount = Math.max(Number(backupCfg.retryCount) || 0, entry.attempt || 0);
+      if(entry.nextRetryAt) backupCfg.nextRetryAt = entry.nextRetryAt;
+      backupCfg.lastAutoError = entry.reason || backupCfg.lastAutoError || '';
+    }
+    saveBackupCfg();
+    updateBackupAttemptUI();
+    return entry;
+  }catch(e){ log.warn('记录自动备份尝试失败: ' + (e.message||e)); return null; }
 }
 function updateBackupInfo(){
   try{
@@ -360,6 +389,12 @@ function updateWebdavHttpWarn(){
   if(input) input.classList.toggle('http-danger-input', danger && allow);
 }
 let webdavSessionPass = '';
+function clearWebdavSessionSecret(){
+  webdavSessionPass = '';
+  webdavVerifiedFile = '';
+  if($('#webdavPass')) $('#webdavPass').value = '';
+  const info = $('#webdavInfo'); if(info && appCfg.webdavUrl) info.textContent = '已清除本次会话 WebDAV 密码；自动备份到 WebDAV 需重新输入密码。';
+}
 let webdavVerifiedFile = '';
 let webdavLastItems = [];
 function loadWebdavUI(){
@@ -388,6 +423,8 @@ $('#remoteBackupKeep') && ($('#remoteBackupKeep').onchange = ()=>{
   toast('远端快照保留数量已设为最近 ' + appCfg.remoteBackupKeep + ' 份');
 });
 $('#webdavPass') && $('#webdavPass').addEventListener('input', ()=>{ webdavSessionPass = $('#webdavPass').value || ''; });
+$('#webdavClearSession') && ($('#webdavClearSession').onclick = ()=>{ clearWebdavSessionSecret(); if(window.MenuCloudAdapters && MenuCloudAdapters.baidu && MenuCloudAdapters.baidu.clearTokenMemory) MenuCloudAdapters.baidu.clearTokenMemory(); if(typeof toast==='function') toast('已清除会话凭据'); });
+window.addEventListener('pagehide', ()=>{ clearWebdavSessionSecret(); if(window.MenuCloudAdapters && MenuCloudAdapters.baidu && MenuCloudAdapters.baidu.clearTokenMemory) MenuCloudAdapters.baidu.clearTokenMemory(); });
 $('#webdavAllowHttp') && ($('#webdavAllowHttp').onchange = ()=>{
   if($('#webdavAllowHttp').checked && !confirm('明文 HTTP 会让 WebDAV 密码和备份内容在局域网中明文传输，确定允许吗？')) {
     $('#webdavAllowHttp').checked = false;
@@ -457,7 +494,7 @@ function webdavSnapshotName(){
 function webdavTargetUrl(fileName){
   const base = webdavBaseUrl();
   const raw = fileName || ($('#webdavRemote') && $('#webdavRemote').value || '').trim() || 'menu-backup.enc.json';
-  const name = String(raw).replace(/[\\/:*?"<>|]/g,'_');
+  const name = (window.MenuSanitize && window.MenuSanitize.safeFileName) ? window.MenuSanitize.safeFileName(raw, 'menu-backup.enc.json') : String(raw).replace(/[\\/:*?"<>|]/g,'_');
   return base + encodeURIComponent(name);
 }
 function webdavParams(){
@@ -1089,6 +1126,7 @@ async function autoBackup(opts){
 
   if(!res.ok){
     const msg = '自动备份失败（本机）：' + ((res.error && res.error.message) || '未知错误') + ' · 文件 ' + fileName;
+    backupCfg.lastAutoError = msg; saveBackupCfg();
     setAutoBackupStatus(msg, true);
     if(!opts.silent) toast(msg);
     log.error(msg);
@@ -1106,6 +1144,7 @@ async function autoBackup(opts){
     log.warn('备份历史记录失败: ' + (e.message||e));
   }
   const okMsg = `自动备份完成（${res.mode === 'dir' || res.mode === 'native' ? '已写入所选文件夹' : '已下载'}）: ${fileName}`;
+  backupCfg.lastAutoError = ''; saveBackupCfg();
   setAutoBackupStatus('定时自动备份：上次成功 ' + new Date().toLocaleString() + ' · 目标：本机 · ' + fileName, false);
   log.info(okMsg);
   return true;
@@ -1137,31 +1176,71 @@ async function autoBackupToWebdav(){
   try{ rotated = await pruneWebdavSnapshots(params, keep); }catch(_e){ rotated = 0; }
   const info = $('#webdavInfo');
   if(info) info.textContent = '定时自动备份已上传：' + name + ' · ' + fmtSize(bytes.length) + ' · 已清理旧快照 ' + rotated + ' 份（远端保留最近 ' + keep + ' 份）';
+  backupCfg.lastAutoError = ''; saveBackupCfg();
   setAutoBackupStatus('定时自动备份：上次成功 ' + new Date().toLocaleString() + ' · 目标：WebDAV · ' + name, false);
   log.info('WebDAV 定时自动备份成功 · ' + name + ' · ' + fmtSize(bytes.length));
   return true;
 }
-window.MenuAutoBackup = { runScheduled: (force)=>runScheduledAutoBackup(force), policy: ()=>BackupTools.autoBackupPolicy(backupCfg, Date.now()), toWebdav: autoBackupToWebdav };
-async function runScheduledAutoBackup(force){
+window.MenuAutoBackup = {
+  runScheduled: (force)=>runScheduledAutoBackup(force),
+  policy: ()=>BackupTools.autoBackupPolicy(backupCfg, Date.now()),
+  toWebdav: autoBackupToWebdav,
+  history: ()=>Array.isArray(backupCfg.attemptLog) ? backupCfg.attemptLog.slice() : [],
+  retryState: ()=>({ retryCount:Number(backupCfg.retryCount)||0, nextRetryAt:Number(backupCfg.nextRetryAt)||0, lastAutoError:String(backupCfg.lastAutoError||'') }),
+  _recordAttempt: recordBackupAttempt
+};
+function clearAutoBackupRetry(){
+  if(window.__menuAutoBackupRetryTimer){ clearTimeout(window.__menuAutoBackupRetryTimer); window.__menuAutoBackupRetryTimer = 0; }
+  backupCfg.nextRetryAt = 0;
+  backupCfg.retryCount = 0;
+}
+function scheduleAutoBackupRetry(delayMs, attempt){
+  if(window.__menuAutoBackupRetryTimer) clearTimeout(window.__menuAutoBackupRetryTimer);
+  window.__menuAutoBackupRetryTimer = setTimeout(()=>{
+    window.__menuAutoBackupRetryTimer = 0;
+    runScheduledAutoBackup(false, { retryAttempt: attempt }).catch(()=>{});
+  }, Math.max(1000, Number(delayMs) || 30000));
+}
+async function runScheduledAutoBackup(force, opts){
+  opts = opts || {};
   const pol = BackupTools.autoBackupPolicy(backupCfg, Date.now());
   if(!pol.enabled) return false;
-  if(!force && !pol.due) return false;
-  if(force && pol.lastAutoAt && Date.now() - pol.lastAutoAt < 10000) return false; /* 防止重复触发 */
+  const isRetry = !!opts.retryAttempt;
+  if(!force && !isRetry && !pol.due) return false;
+  if(force && !isRetry && pol.lastAutoAt && Date.now() - pol.lastAutoAt < 10000) return false; /* 防止重复触发 */
   try{
     let ok = false;
     if(pol.target === 'webdav') ok = await autoBackupToWebdav();
-    else ok = await autoBackup({ force:true, silent:false });
-    if(ok){
-      backupCfg.lastAutoAt = Date.now();
-      saveBackupCfg();
-      const st = $('#autoBackupStatus'); if(st) st.classList.remove('backup-error');
-    }
-    return ok;
+    else ok = await autoBackup({ force:true, silent:true });
+    if(!ok) throw new Error(backupCfg.lastAutoError || '本机自动备份失败');
+    backupCfg.lastAutoAt = Date.now();
+    clearAutoBackupRetry();
+    backupCfg.lastAutoError = '';
+    saveBackupCfg();
+    const st = $('#autoBackupStatus'); if(st) st.classList.remove('backup-error');
+    recordBackupAttempt(true, pol.target, '', isRetry ? Number(opts.retryAttempt) || 0 : 0, 0);
+    updateBackupAttemptUI();
+    return true;
   }catch(e){
-    const msg = '定时自动备份失败（' + (pol.target === 'webdav' ? 'WebDAV' : '本机') + '）：' + (e.message || e);
-    setAutoBackupStatus(msg, true);
-    toast(msg);
-    const info = $('#webdavInfo'); if(info && pol.target === 'webdav') info.textContent = msg;
+    const targetLabel = pol.target === 'webdav' ? 'WebDAV' : '本机';
+    const rawMsg = (e && e.message) ? e.message : String(e);
+    const msg = rawMsg.indexOf('定时自动备份失败') === 0 ? rawMsg : ('定时自动备份失败（' + targetLabel + '）：' + rawMsg);
+    const prev = Number(backupCfg.retryCount) || 0;
+    const attempt = prev + 1;
+    const delay = BackupTools.nextRetryDelay ? BackupTools.nextRetryDelay(attempt) : 30000;
+    const canRetry = attempt <= ((BackupTools.RETRY_DELAYS_MS && BackupTools.RETRY_DELAYS_MS.length) || 3);
+    backupCfg.lastAutoError = rawMsg;
+    backupCfg.retryCount = canRetry ? attempt : 0;
+    backupCfg.nextRetryAt = canRetry ? Date.now() + delay : 0;
+    saveBackupCfg();
+    recordBackupAttempt(false, pol.target, rawMsg, attempt, backupCfg.nextRetryAt);
+    updateBackupAttemptUI();
+    const suffix = canRetry ? (' · ' + Math.round(delay / 1000) + ' 秒后自动重试（第 ' + attempt + ' 次）') : ' · 已停止自动重试，请检查配置';
+    setAutoBackupStatus(msg + suffix, true);
+    toast(msg + suffix);
+    const info = $('#webdavInfo'); if(info && pol.target === 'webdav') info.textContent = msg + suffix;
+    if(canRetry) scheduleAutoBackupRetry(delay, attempt);
+    else if(window.__menuAutoBackupRetryTimer){ clearTimeout(window.__menuAutoBackupRetryTimer); window.__menuAutoBackupRetryTimer = 0; }
     return false;
   }
 }

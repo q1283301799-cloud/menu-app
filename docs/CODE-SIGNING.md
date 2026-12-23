@@ -73,3 +73,8 @@ pwsh -NoProfile -File scripts\sign_windows_exe.ps1 `
 2. 将 PFX 导入本机证书存储，或通过 `-PfxPath` / `-PfxPassword` 传给脚本。
 3. 运行 `scripts/sign_windows_exe.ps1`（不带 `-CreateSelfSigned`）。
 4. 更新本文件的证书指纹与公钥文件，重新构建 Release，并在 Release 正文更新签名说明与 SHA-256。
+## v3.154 状态说明
+
+- 仍然**没有商业代码签名证书**（购买/申请证书属于账号与费用操作，无法在当前环境完成）。
+- 发布脚本继续强制校验 EXE 已签名且证书指纹在白名单内；自签名只能证明“同一构建者”，**不会消除 Windows SmartScreen 提示**。
+- 取得商业证书后：修改 `scripts/sign_windows_exe.ps1` 使用新证书，更新 `scripts/publish_release.ps1` 指纹白名单与本文件，重新构建并验证 `Get-AuthenticodeSignature` 为 `Valid`。

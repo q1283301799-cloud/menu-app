@@ -130,12 +130,13 @@ const scripts = [
   ['audit-3145.mjs', 'v3.145 安全与可靠性（百度 token 加密/远端轮转/WebDAV 警示/P2P 确认/IDB 回退/旧 KDF 兼容/静态门禁）'],
   ['audit-3146.mjs', 'v3.146 备份预览/远端保留 3-5-10/定时自动备份/OCR 懒加载/MainActivity 第二批拆分/错误分类与静态门禁'],
   ['feat-drinks-3146.mjs', 'v3.146 饮品库子选项（条码/拍照识别/手动/成品自制/备份同步）与工具页分组修正'],
-  ['feat-drinks-3147.mjs', 'v3.153 饮品库增强（原生 ZXing/OFF 100ml+糖+图片+名称搜索/摄入统计/搭配饮品/购物清单/导出/i18n/降质图片/版本解耦）'],
-  ['feat-growth-3148.mjs', 'v3.153 营养饮水总览/购物入库闭环/价格历史/临期优先/长图分享/书库搜索书签摘录/桌面托盘自启快捷键'],
-  ['feat-tools-lan-3149.mjs', 'v3.153 工具中心→独立工具子页/返回与深链/局域网自动发现与扫码配对/CrashReporter 迁出与 CSP'],
-  ['feat-v3150-3150.mjs', 'v3.153 ESLint+checkJs 门禁/增长数据强制 IndexedDB 分层/字体子集/全语言自动字典/EXE 自签名脚本与文档'],
-  ['feat-v3151-3151.mjs', 'v3.153 按需多语言/术语表/核心 checkJs/FileTreeUtils 拆分/诊断脱敏与恢复记录复制/发布门禁与 CI 桌面 smoke'],
-  ['feat-v3152-3152.mjs', 'v3.153 app-core 四域拆分/行数预算/多语言质量与伪本地化/CI 全量日志与 Gradle/桌面启动 smoke/发布审计与无障碍']
+  ['feat-drinks-3147.mjs', 'v3.154 饮品库增强（原生 ZXing/OFF 100ml+糖+图片+名称搜索/摄入统计/搭配饮品/购物清单/导出/i18n/降质图片/版本解耦）'],
+  ['feat-growth-3148.mjs', 'v3.154 营养饮水总览/购物入库闭环/价格历史/临期优先/长图分享/书库搜索书签摘录/桌面托盘自启快捷键'],
+  ['feat-tools-lan-3149.mjs', 'v3.154 工具中心→独立工具子页/返回与深链/局域网自动发现与扫码配对/CrashReporter 迁出与 CSP'],
+  ['feat-v3150-3150.mjs', 'v3.154 ESLint+checkJs 门禁/增长数据强制 IndexedDB 分层/字体子集/全语言自动字典/EXE 自签名脚本与文档'],
+  ['feat-v3151-3151.mjs', 'v3.154 按需多语言/术语表/核心 checkJs/FileTreeUtils 拆分/诊断脱敏与恢复记录复制/发布门禁与 CI 桌面 smoke'],
+  ['feat-v3152-3152.mjs', 'v3.154 app-core 四域拆分/行数预算/多语言质量与伪本地化/CI 全量日志与 Gradle/桌面启动 smoke/发布审计与无障碍'],
+  ['feat-v3154-3154.mjs', 'v3.154 备份重试/冲突回滚/迁移步骤/净化/拼音搜索/周计划锁定/净库存采购/菜谱包与通用导入/性能与发布门禁']
 ].filter(([script]) => !onlySuites.length || onlySuites.includes(script));
 let failed = null;
 try {

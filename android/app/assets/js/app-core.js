@@ -1,217 +1,3 @@
-'use strict';
-
-/* =========================================================
-   基础工具函数
-   ========================================================= */
-/** @type {(s:any, r?:any)=>any} */
-const $  = (s,r=document)=>r.querySelector(s);
-/** @type {(s:any, r?:any)=>any[]} */
-const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
-const uid = ()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const clone = o => JSON.parse(JSON.stringify(o));
-function shuffle(list){
-  const arr = [...list];
-  for(let i=arr.length-1;i>0;i--){
-    const j = Math.floor(Math.random()*(i+1));
-    [arr[i],arr[j]] = [arr[j],arr[i]];
-  }
-  return arr;
-}
-const pad = n=>String(n).padStart(2,'0');
-
-/* v3.146 非核心模块按需加载：烧土豆/OCR 不再阻塞首屏解析。
-   Potato 由 launchPotatoGame 内已有动态补载逻辑处理；OCR 在进入工具页或打开 OCR 卡片时加载。 */
-const LAZY_MODULE_PATHS = { ocr: '/js/ocr-import.js', potato: '/js/potato-game.js' };
-window.__menuLazyModules = window.__menuLazyModules || {};
-function loadMenuLazyModule(key){
-  key = String(key || '');
-  if(!LAZY_MODULE_PATHS[key]) return Promise.reject(new Error('未知懒加载模块: ' + key));
-  if(key === 'ocr' && window.MenuOcr) return Promise.resolve(window.MenuOcr);
-  if(key === 'potato' && typeof window.openPotatoGame === 'function') return Promise.resolve(true);
-  if(window.__menuLazyModules[key]) return window.__menuLazyModules[key];
-  window.__menuLazyModules[key] = new Promise((resolve, reject)=>{
-    const sc = document.createElement('script');
-    sc.src = LAZY_MODULE_PATHS[key] + '?lazy=1&v=' + encodeURIComponent(window.APP_VERSION || '3.153');
-    sc.async = true;
-    sc.dataset.lazyModule = key;
-    sc.onload = ()=>{ log.info('懒加载模块完成: ' + key); resolve(key === 'ocr' ? window.MenuOcr : true); };
-    sc.onerror = ()=>{ try{ delete window.__menuLazyModules[key]; }catch(_e){} reject(new Error('懒加载模块失败: ' + key)); };
-    document.body.appendChild(sc);
-  });
-  return window.__menuLazyModules[key];
-}
-window.loadMenuLazyModule = loadMenuLazyModule;
-function ensureOcrModuleLoaded(){
-  if(window.MenuOcr) return Promise.resolve(window.MenuOcr);
-  return loadMenuLazyModule('ocr').catch(e=>{ log.warn('OCR 懒加载失败: ' + (e.message || e)); return null; });
-}
-
-/* =========================================================
-   时间工具库（统一日期逻辑）
-   ========================================================= */
-const TimeUtil = {
-  today(){
-    const d = new Date();
-    return this.format(d);
-  },
-  format(d){
-    return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-  },
-  parse(dateStr){
-    return new Date(dateStr + 'T00:00:00');
-  },
-  addDays(dateStr, n){
-    const d = this.parse(dateStr);
-    d.setDate(d.getDate() + n);
-    return this.format(d);
-  },
-  yesterday(){
-    return this.addDays(this.today(), -1);
-  },
-  tomorrow(){
-    return this.addDays(this.today(), 1);
-  },
-  mondayOf(dateStr){
-    const d = this.parse(dateStr);
-    const day = d.getDay();
-    const diff = day === 0 ? -6 : 1 - day;
-    d.setDate(d.getDate() + diff);
-    return this.format(d);
-  },
-  compare(a, b){
-    try{ return this.parse(a).getTime() - this.parse(b).getTime(); }catch(e){ return 0; }
-  },
-  weekday(dateStr){
-    return ['日','一','二','三','四','五','六'][this.parse(dateStr).getDay()];
-  },
-  now(){
-    const d = new Date();
-    return `${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-  },
-  nowShort(){
-    const d = new Date();
-    return `${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  },
-  nowFull(){
-    const d = new Date();
-    return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
-  },
-  isToday(dateStr){
-    return dateStr === this.today();
-  }
-};
-
-/* =========================================================
-   防抖 / 节流
-   ========================================================= */
-function debounce(fn, wait){
-  let timer = null;
-  return function(...args){
-    if(timer) clearTimeout(timer);
-    timer = setTimeout(()=>{ fn.apply(this, args); timer = null; }, wait);
-  };
-}
-function throttle(fn, wait){
-  let last = 0;
-  let timer = null;
-  return function(...args){
-    const now = Date.now();
-    const remaining = wait - (now - last);
-    if(remaining <= 0){
-      if(timer){ clearTimeout(timer); timer = null; }
-      last = now;
-      fn.apply(this, args);
-    }else if(!timer){
-      timer = setTimeout(()=>{
-        last = Date.now();
-        timer = null;
-        fn.apply(this, args);
-      }, remaining);
-    }
-  };
-}
-
-/* =========================================================
-   数字输入校验
-   ========================================================= */
-function validateNumberInput(val, opts){
-  opts = opts || {};
-  const { min = -Infinity, max = Infinity, allowEmpty = true, fieldName = '数值' } = opts;
-  if(val === '' || val === null || val === undefined){
-    if(allowEmpty) return { ok:true, value: null };
-    return { ok:false, msg: fieldName + '不能为空' };
-  }
-  const str = String(val).trim();
-  if(!/^-?\d+(\.\d+)?$/.test(str)){
-    return { ok:false, msg: fieldName + '必须是数字' };
-  }
-  const num = parseFloat(str);
-  if(!Number.isFinite(num)){
-    return { ok:false, msg: fieldName + '格式不正确' };
-  }
-  if(num < min) return { ok:false, msg: fieldName + '不能小于 ' + min };
-  if(num > max) return { ok:false, msg: fieldName + '不能大于 ' + max };
-  return { ok:true, value: num };
-}
-
-/* 输入框失焦自动格式化 */
-function bindNumberInput(inputEl, opts){
-  if(!inputEl) return;
-  inputEl.addEventListener('blur', ()=>{
-    const str = String(inputEl.value || '').trim();
-    if(str === '') return;
-    const v = validateNumberInput(str, opts);
-    if(v.ok && v.value !== null){
-      inputEl.value = v.value;
-    }else{
-      inputEl.value = '';
-    }
-  });
-}
-
-/* =========================================================
-   设备信息
-   ========================================================= */
-function getDeviceInfo(){
-  return {
-    ua: navigator.userAgent || '',
-    platform: navigator.platform || '',
-    lang: navigator.language || '',
-    screen: `${screen.width}x${screen.height}`,
-    dpr: window.devicePixelRatio || 1,
-    online: navigator.onLine
-  };
-}
-const DEVICE_INFO = getDeviceInfo();
-
-/* =========================================================
-   安全 localStorage
-   ========================================================= */
-const safeLS = {
-  available: (()=>{
-    try{
-      const k = '__test__';
-      window.localStorage.setItem(k, '1');
-      window.localStorage.removeItem(k);
-      return true;
-    }catch(e){ return false; }
-  })(),
-  get(key){
-    if(!this.available) return null;
-    try{ return window.localStorage.getItem(key); }catch(e){ return null; }
-  },
-  set(key, val){
-    if(!this.available) return false;
-    try{ window.localStorage.setItem(key, val); this.lastError = ''; return true; }
-    catch(e){ this.lastError = (e && (e.name||e.message)) || 'QuotaExceededError'; return false; }
-  },
-  remove(key){
-    if(!this.available) return;
-    try{ window.localStorage.removeItem(key); }catch(e){ /* ignore */ }
-  }
-};
-
 /* =========================================================
    配置持久化（独立存储，不和菜品数据混在一起）
    ========================================================= */
@@ -248,6 +34,7 @@ const DEFAULT_CFG = {
   webdavUser: '',
   restorePublicCopy: true,
   backupHistory: [],
+  dishFilters: { cat:'', favOnly:false, familySafe:false, dietOnly:false, time:'', difficulty:'', rating:'', ingredient:'' },
   bg: { image: '', opacity: 0.25, blur: 18 }
 };
 
@@ -2267,9 +2054,22 @@ window.onAndroidBack = function(){
 /* =========================================================
    菜品库
    ========================================================= */
-let filterCat = '';
-let filterFavOnly = false;
-let filterFamilySafe = false;
+const savedDishFilters = (appCfg && appCfg.dishFilters && typeof appCfg.dishFilters === 'object') ? appCfg.dishFilters : {};
+let filterCat = typeof savedDishFilters.cat === 'string' ? savedDishFilters.cat : '';
+let filterFavOnly = !!savedDishFilters.favOnly;
+let filterFamilySafe = !!savedDishFilters.familySafe;
+let filterDietOnly = !!savedDishFilters.dietOnly;
+let filterIngredient = typeof savedDishFilters.ingredient === 'string' ? savedDishFilters.ingredient : '';
+function saveDishFilters(){
+  appCfg.dishFilters = {
+    cat: filterCat || '', favOnly: !!filterFavOnly, familySafe: !!filterFamilySafe, dietOnly: !!filterDietOnly,
+    time: ($('#filterTime') && $('#filterTime').value) || '',
+    difficulty: ($('#filterDifficulty') && $('#filterDifficulty').value) || '',
+    rating: ($('#filterRating') && $('#filterRating').value) || '',
+    ingredient: filterIngredient || ''
+  };
+  try{ saveCfg(); }catch(_e){}
+}
 
 function renderFilterChips(){
   const el=$('#catChips');
@@ -2279,21 +2079,45 @@ function renderFilterChips(){
     return `<button class="chip ${on}" data-cat="${esc(c)}">${c?esc(c):'全部'}</button>`;
   }).join('');
   $$('.chip', el).forEach(b=>{
-    b.onclick=()=>{ filterCat=b.dataset.cat; dishRenderLimit=40; renderFilterChips(); renderDishes(); };
+    b.onclick=()=>{ filterCat=b.dataset.cat; dishRenderLimit=40; saveDishFilters(); renderFilterChips(); renderDishes(); };
   });
   const favChip = $('#favChip');
   if(favChip) favChip.classList.toggle('on', filterFavOnly);
   const familyChip = $('#familyChip');
   if(familyChip) familyChip.classList.toggle('on', filterFamilySafe);
+  const dietChip = $('#dietChip');
+  if(dietChip) dietChip.classList.toggle('on', filterDietOnly);
 }
 function hasVideo(d){ return !!(d.video && (d.video.data || d.video.url)); }
 
 let dishRenderLimit = 40;
-const SEARCH_ALIASES = { '土豆':['马铃薯','洋芋'], '马铃薯':['土豆','洋芋'], '番茄':['西红柿'], '西红柿':['番茄'], '香菜':['芫荽'], '芫荽':['香菜'], '鸡蛋':['蛋'], '辣椒':['辣'] };
+const SEARCH_ALIASES = Object.assign({}, window.MenuSearch ? window.MenuSearch.DEFAULT_ALIASES : {
+  '土豆':['马铃薯','洋芋'], '马铃薯':['土豆','洋芋'], '番茄':['西红柿'], '西红柿':['番茄'], '香菜':['芫荽'], '芫荽':['香菜'], '鸡蛋':['蛋'], '辣椒':['辣']
+}, appCfg.searchAliases && typeof appCfg.searchAliases === 'object' ? appCfg.searchAliases : {});
 function searchTerms(kw){
+  if(window.MenuSearch) return window.MenuSearch.expandTerms(kw, SEARCH_ALIASES);
   const out = new Set([kw]);
-  Object.keys(SEARCH_ALIASES).forEach(k=>{ if(kw.includes(k)) SEARCH_ALIASES[k].forEach(a=>out.add(a)); });
+  Object.keys(SEARCH_ALIASES).forEach(k=>{ if(kw.includes(k)) (SEARCH_ALIASES[k] || []).forEach(a=>out.add(a)); });
   return Array.from(out);
+}
+function saveRecentDishSearch(kw){
+  try{
+    const q = String(kw || '').trim();
+    if(!q) return;
+    const merged = window.MenuSearch ? window.MenuSearch.mergeRecent(state.searchRecent, q, 8) : [q];
+    state.searchRecent = merged;
+    save('search');
+  }catch(_e){}
+}
+function renderSearchRecent(){
+  const box = $('#searchRecentChips');
+  if(!box) return;
+  const list = Array.isArray(state.searchRecent) ? state.searchRecent : [];
+  if(!list.length){ box.innerHTML = ''; return; }
+  box.innerHTML = '<span class="hint" style="align-self:center">最近搜索：</span>' + list.map(q=>`<button class="chip" type="button" data-recent-search="${esc(q)}">${esc(q)}</button>`).join('');
+  $$('[data-recent-search]', box).forEach(btn=>{
+    btn.onclick = ()=>{ const inp = $('#search'); if(inp){ inp.value = btn.dataset.recentSearch || ''; dishRenderLimit = 40; renderDishes(); } };
+  });
 }
 
 function renderDishes(){
@@ -2302,19 +2126,26 @@ function renderDishes(){
     const maxTime = Number($('#filterTime')?.value) || 0;
     const wantDiff = $('#filterDifficulty')?.value || '';
     const minRating = Number($('#filterRating')?.value) || 0;
-    /* v3.124：关键词别名只算一次，不再对每道菜重复计算 */
+    const ingKw = (($('#filterIngredient') && $('#filterIngredient').value) || filterIngredient || '').trim().toLowerCase();
     const terms = kw ? searchTerms(kw) : null;
+    renderSearchRecent();
     const matches = state.dishes.filter(d=>{
       if(filterCat && d.cat!==filterCat) return false;
       if(filterFavOnly && !d.favorite) return false;
       if(filterFamilySafe && familyHits(d).length) return false;
+      if(filterDietOnly && !dishDietHits(d).length && !familyHits(d).length) return false;
       if(maxTime && (!d.cookMinutes || d.cookMinutes > maxTime)) return false;
       if(wantDiff && (d.difficulty || 'easy') !== wantDiff) return false;
       if(minRating && (d.rating || 0) < minRating) return false;
+      if(ingKw){
+        const ingText = (d.ingredients || []).map(ing=>ing && ing.name || '').join(' ');
+        const okIng = window.MenuSearch ? window.MenuSearch.matchText(ingText, ingKw, SEARCH_ALIASES) : ingText.toLowerCase().includes(ingKw);
+        if(!okIng) return false;
+      }
       if(!terms) return true;
-      return terms.some(term=>(d.name||'').toLowerCase().includes(term) ||
-             (d.tags||[]).some(t=>t.toLowerCase().includes(term)) ||
-             (d.ingredients||[]).some(ing=>ing.name.toLowerCase().includes(term)));
+      const searchText = [(d.name||''), (d.cat||''), d.bookName||'', (d.tags||[]).join(' '), (d.ingredients||[]).map(ing=>ing && ing.name || '').join(' ')].join(' ');
+      if(window.MenuSearch) return window.MenuSearch.matchText(searchText, kw, SEARCH_ALIASES);
+      return terms.some(term=>searchText.toLowerCase().includes(term));
     });
     const list = matches.slice(0, dishRenderLimit);
     const grid=$('#dishGrid');
@@ -2373,19 +2204,34 @@ function renderDishes(){
   }
 }
 $('#search').addEventListener('input', debounce(()=>{ dishRenderLimit = 40; renderDishes(); }, 150));
-$('#filterTime').onchange = ()=>{ dishRenderLimit = 40; renderDishes(); };
-$('#filterDifficulty').onchange = ()=>{ dishRenderLimit = 40; renderDishes(); };
-$('#filterRating').onchange = ()=>{ dishRenderLimit = 40; renderDishes(); };
+$('#search').addEventListener('change', ()=>{ if($('#search').value.trim()) saveRecentDishSearch($('#search').value); });
+$('#search').addEventListener('keydown', e=>{ if(e.key === 'Enter'){ saveRecentDishSearch($('#search').value); dishRenderLimit = 40; renderDishes(); } });
+$('#filterTime').onchange = ()=>{ dishRenderLimit = 40; saveDishFilters(); renderDishes(); };
+$('#filterDifficulty').onchange = ()=>{ dishRenderLimit = 40; saveDishFilters(); renderDishes(); };
+$('#filterRating').onchange = ()=>{ dishRenderLimit = 40; saveDishFilters(); renderDishes(); };
+$('#filterIngredient') && $('#filterIngredient').addEventListener('input', debounce(()=>{ filterIngredient = ($('#filterIngredient').value || '').trim(); dishRenderLimit = 40; saveDishFilters(); renderDishes(); }, 150));
+$('#dietChip') && ($('#dietChip').onclick = ()=>{ filterDietOnly = !filterDietOnly; dishRenderLimit = 40; saveDishFilters(); renderFilterChips(); renderDishes(); });
+(function initDishFilterControls(){
+  try{
+    const f = appCfg.dishFilters || {};
+    if($('#filterTime')) $('#filterTime').value = f.time || '';
+    if($('#filterDifficulty')) $('#filterDifficulty').value = f.difficulty || '';
+    if($('#filterRating')) $('#filterRating').value = f.rating || '';
+    if($('#filterIngredient')) $('#filterIngredient').value = f.ingredient || '';
+  }catch(_e){}
+})();
 $('#addBtn').onclick = ()=>openForm(null);
 $('#favChip').onclick = ()=>{
   filterFavOnly = !filterFavOnly;
   dishRenderLimit = 40;
+  saveDishFilters();
   renderFilterChips();
   renderDishes();
 };
 $('#familyChip') && ($('#familyChip').onclick = ()=>{
   filterFamilySafe = !filterFamilySafe;
   dishRenderLimit = 40;
+  saveDishFilters();
   renderFilterChips();
   renderDishes();
 });
@@ -4100,6 +3946,7 @@ function randomToday(){
   const settings = validRandomSettings('mealRandom');
   if(!settings) return;
   const date = $('#date').value || TimeUtil.today();
+  if(isPlanLocked(date)){ toast(date + ' 已锁定，请先解锁再随机'); return; }
   const { plan, actual } = generateDayPlan(date, settings);
   applyDayPlan(date, plan);
   save('plans'); renderMeals(); renderWeek();
@@ -4113,19 +3960,23 @@ async function randomWeek(){
   if(!state.dishes.length){ toast('菜品库是空的'); return; }
   const settings = validRandomSettings('weekRandom');
   if(!settings) return;
-  const ok = await confirmDanger('整周随机生成', '会覆盖本周已有的菜单安排，确定继续？', '生成');
-  if(!ok) return;
   const start = weekStart;
+  const lockedDays = Array.from({length:7}, (_,i)=>TimeUtil.addDays(start, i)).filter(isPlanLocked);
+  const unlockedCount = 7 - lockedDays.length;
+  if(!unlockedCount){ toast('本周所有日期都已锁定，请先解锁'); return; }
+  const ok = await confirmDanger('整周随机生成', '会覆盖本周未锁定的 ' + unlockedCount + ' 天菜单' + (lockedDays.length ? '（已锁定 ' + lockedDays.length + ' 天将跳过）' : '') + '，确定继续？', '生成');
+  if(!ok) return;
   let total = 0;
   for(let i=0;i<7;i++){
     const date = TimeUtil.addDays(start, i);
+    if(isPlanLocked(date)) continue;
     const { plan, actual } = generateDayPlan(date, settings);
     applyDayPlan(date, plan);
     total += actual;
   }
   save('plans'); renderWeek(); renderMeals();
-  if(total < settings.total * 7) toast(`部分日期菜品不足，共生成 ${total} 道`);
-  else toast('已生成整周菜单');
+  if(total < settings.total * unlockedCount) toast(`部分日期菜品不足，共生成 ${total} 道` + (lockedDays.length ? '（跳过锁定 ' + lockedDays.length + ' 天）' : ''));
+  else toast('已生成整周菜单' + (lockedDays.length ? '（跳过锁定 ' + lockedDays.length + ' 天）' : ''));
   log.info(`整周随机生成: ${start} 起 · ${total} 道`);
 }
 
@@ -4235,6 +4086,30 @@ $('#mealRandomBtn').onclick = randomToday;
    一周计划
    ========================================================= */
 let weekStart = TimeUtil.mondayOf(TimeUtil.today());
+let weekDragDate = '';
+function planLocks(){ if(!Array.isArray(state.planLocks)) state.planLocks = []; return state.planLocks; }
+function isPlanLocked(date){ return planLocks().includes(date); }
+function togglePlanLock(date){
+  if(!date) return false;
+  const locks = planLocks();
+  const idx = locks.indexOf(date);
+  if(idx >= 0){ locks.splice(idx, 1); save('plans'); toast('已解锁 ' + date); return false; }
+  locks.push(date);
+  if(locks.length > 60) state.planLocks = locks.slice(-60);
+  save('plans'); toast('已锁定 ' + date + '（整周随机生成会跳过）'); return true;
+}
+function swapWeekDays(fromDate, toDate){
+  if(!fromDate || !toDate || fromDate === toDate) return false;
+  if(isPlanLocked(fromDate) || isPlanLocked(toDate)){ toast('已锁定的日期不能交换，请先解锁'); return false; }
+  pushSnapshot('交换周计划前');
+  const a = state.plans[fromDate] ? clone(state.plans[fromDate]) : { breakfast:[], lunch:[], dinner:[] };
+  const b = state.plans[toDate] ? clone(state.plans[toDate]) : { breakfast:[], lunch:[], dinner:[] };
+  state.plans[fromDate] = b; state.plans[toDate] = a;
+  save('plans'); renderWeek(); renderMeals();
+  toast('已交换 ' + fromDate.slice(5) + ' 与 ' + toDate.slice(5) + ' 的菜单');
+  log.info('交换周计划: ' + fromDate + ' <-> ' + toDate);
+  return true;
+}
 function renderWeek(){
   try{
     renderWeekSettings();
@@ -4247,15 +4122,20 @@ function renderWeek(){
       days.push({ date, count, wd: TimeUtil.weekday(date) });
     }
     const todayStr = TimeUtil.today();
-    $('#weekGrid').innerHTML = days.map(day=>`
-      <div class="week-day ${day.date===todayStr?'today':''} ${day.count>0?'has-plan':''}" data-date="${day.date}">
-        <div class="wd-name">周${day.wd}</div>
+    const locks = planLocks();
+    $('#weekGrid').innerHTML = days.map(day=>{
+      const locked = locks.includes(day.date);
+      return `
+      <div class="week-day ${day.date===todayStr?'today':''} ${day.count>0?'has-plan':''} ${locked?'plan-locked':''}" data-date="${day.date}" draggable="true" title="拖动到另一天可交换整日菜单">
+        <div class="wd-name">周${day.wd}<button class="mini week-lock" type="button" data-week-lock="${day.date}" aria-label="${locked?'解锁':'锁定'}${day.date}" title="${locked?'已锁定：随机不覆盖':'锁定该日'}">${locked?'🔒':'🔓'}</button></div>
         <div class="wd-date">${day.date.slice(5)}</div>
-        <div class="wd-count">${day.count ? day.count+'道' : '—'}</div>
-      </div>
-    `).join('');
+        <div class="wd-count">${day.count ? day.count+'道' : '—'}${locked?' · 锁定':''}</div>
+      </div>`;
+    }).join('');
     $$('#weekGrid .week-day').forEach(el=>{
-      el.onclick = ()=>{
+      el.onclick = (e)=>{
+        const lockBtn = e.target.closest('[data-week-lock]');
+        if(lockBtn){ e.stopPropagation(); togglePlanLock(lockBtn.dataset.weekLock); renderWeek(); return; }
         const date = el.dataset.date;
         $('#date').value = date;
         currentPage = 'plan';
@@ -4263,6 +4143,24 @@ function renderWeek(){
         $$('.view').forEach(v=>v.classList.toggle('on', v.id==='v-plan'));
         renderMeals();
       };
+      el.ondragstart = e=>{
+        const date = el.dataset.date;
+        if(isPlanLocked(date)){ e.preventDefault(); toast('该日期已锁定，不能拖动'); return; }
+        weekDragDate = date;
+        try{ e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', date); }catch(_e){}
+        el.classList.add('dragging');
+      };
+      el.ondragover = e=>{
+        if(weekDragDate && weekDragDate !== el.dataset.date){ e.preventDefault(); el.classList.add('drag-over'); }
+      };
+      el.ondragleave = ()=>el.classList.remove('drag-over');
+      el.ondrop = e=>{
+        e.preventDefault(); el.classList.remove('drag-over');
+        const from = weekDragDate || (e.dataTransfer && e.dataTransfer.getData('text/plain'));
+        weekDragDate = '';
+        if(from && from !== el.dataset.date) swapWeekDays(from, el.dataset.date);
+      };
+      el.ondragend = ()=>{ weekDragDate=''; el.classList.remove('dragging'); };
     });
     const summary = days.map(day=>{
       const p = state.plans[day.date];
@@ -4663,17 +4561,30 @@ function renderShopping(){
   try{
     const dates = getShoppingRange();
     const map = collectIngredients(dates);
+    const netOn = shopNetPantryEnabled();
+    const netCheckbox = $('#shopNetPantry'); if(netCheckbox) netCheckbox.checked = netOn;
+    const coveredNames = new Set();
+    if(netOn){
+      Object.keys(map).forEach(name=>{
+        const info = map[name];
+        if(info.manual){ info.netText = [...info.amounts].map(a=>normalizeAmount(a,1)).join(' + '); return; }
+        const res = computePantryNetAmounts(name, info.amounts);
+        info.netText = res.net.length ? res.net.join(' + ') : '';
+        if(res.covered) coveredNames.add(name);
+      });
+    }
     renderPantry();
     renderShoppingSafety(dates);
     const box = $('#shoppingList');
-    const names = Object.keys(map).sort((a,b)=>a.localeCompare(b,'zh'));
+    const allNames = Object.keys(map).sort((a,b)=>a.localeCompare(b,'zh'));
+    const names = netOn ? allNames.filter(n=>!coveredNames.has(n)) : allNames;
     const budget = Number(state.shop && state.shop.budget) || 0;
     const budgetInput = $('#shopBudget');
     if(budgetInput) budgetInput.value = budget || '';
     if(!names.length){
       if(box) box.innerHTML = `<div class="card" style="text-align:center;padding:40px 20px">
-        <p class="empty">所选范围内还没有菜品食材</p>
-        <p class="hint" style="margin-top:8px">先在菜品编辑里添加「食材」，再往菜单里加入菜品</p>
+        <p class="empty">${allNames.length && coveredNames.size ? '库存已覆盖全部所需食材，无需采购' : '所选范围内还没有菜品食材'}</p>
+        <p class="hint" style="margin-top:8px">${allNames.length && coveredNames.size ? '已按库存净需求扣除 ' + coveredNames.size + ' 种食材' : '先在菜品编辑里添加「食材」，再往菜单里加入菜品'}</p>
       </div>`;
       updateShopTotal(0, budget);
       return;
@@ -4695,11 +4606,12 @@ function renderShopping(){
     order.forEach(cat=>{
       const list = groups[cat];
       if(!list || !list.length) return;
-      html += `<div class="shop-group"><div class="shop-group-title">${shopGroupName(cat)}</div>`;
+      const catSubtotal = list.reduce((s,n)=>s+shopPrice(n),0);
+      html += `<div class="shop-group"><div class="shop-group-title">${shopGroupName(cat)}${catSubtotal > 0 ? ' · 小计 ¥' + catSubtotal.toFixed(2) : ''}</div>`;
       html += list.map(name=>{
         const info = map[name];
         const checked = !!shopChecked[name];
-        const amountStr = [...info.amounts].map(a=>normalizeAmount(a,1)).join(' + ');
+        const amountStr = netOn ? (info.netText || '') : [...info.amounts].map(a=>normalizeAmount(a,1)).join(' + ');
         const price = shopPrice(name);
         return `<div class="shopping-item ${checked?'checked':''}" data-name="${esc(name)}">
           <input type="checkbox" ${checked?'checked':''} data-check="${esc(name)}">
@@ -4711,7 +4623,9 @@ function renderShopping(){
       html += '</div>';
     });
     html += '</div>';
+    if(budget > 0 && total > budget){ html = `<div class="card safety-card" style="margin-bottom:10px;color:var(--danger)">⚠ 已超出预算：合计 ¥${total.toFixed(2)}，超出 ¥${(total-budget).toFixed(2)}</div>` + html; }
     box.innerHTML = html;
+    const bw = $('#shopBudgetWarn'); if(bw) bw.textContent = coveredNames.size ? ('已按库存净需求扣除 ' + coveredNames.size + ' 种食材') : '';
     $$('#shoppingList .shopping-item').forEach(el=>{
       const name = el.dataset.name;
       const cb = el.querySelector('input[type=checkbox]');
@@ -4754,12 +4668,25 @@ function renderShopping(){
     if(box) box.innerHTML = '<p class="empty">加载失败，请查看日志</p>';
   }
 }
+$('#shopNetPantry') && ($('#shopNetPantry').onchange = ()=>{ appCfg.shopNetPantry = !!$('#shopNetPantry').checked; saveCfg(); renderShopping(); });
+$('#pantryExpiringBtn') && ($('#pantryExpiringBtn').onclick = ()=>recommendExpiringDishes());
 $('#shopRefresh').onclick = renderShopping;
 $('#shopRange').onchange = renderShopping;
 function shoppingShareText(){
   const dates = getShoppingRange();
   const map = collectIngredients(dates);
-  const names = Object.keys(map).sort((a,b)=>a.localeCompare(b,'zh'));
+  const netOn = shopNetPantryEnabled();
+  const covered = new Set();
+  if(netOn){
+    Object.keys(map).forEach(name=>{
+      const inf = map[name];
+      if(inf.manual) return;
+      const res = computePantryNetAmounts(name, inf.amounts);
+      inf.netText = res.net.length ? res.net.join(' + ') : '';
+      if(res.covered) covered.add(name);
+    });
+  }
+  const names = Object.keys(map).filter(n=>!(netOn && covered.has(n))).sort((a,b)=>a.localeCompare(b,'zh'));
   if(!names.length) return '';
   const groups = {};
   names.forEach(name=>{
@@ -4773,7 +4700,7 @@ function shoppingShareText(){
     lines.push('', '【' + shopGroupName(cat) + '】');
     list.forEach(name=>{
       const info = map[name];
-      const amountStr = [...info.amounts].map(a=>normalizeAmount(a,1)).join(' + ');
+      const amountStr = netOn ? (info.netText || '') : [...info.amounts].map(a=>normalizeAmount(a,1)).join(' + ');
       const price = shopPrice(name);
       lines.push('- ' + name + (amountStr?'：'+amountStr:'') + (price?'  ¥'+price.toFixed(2):''));
     });
@@ -4807,7 +4734,15 @@ $('#shopBudget').oninput = ()=>{
   save('shopping');
   const dates = getShoppingRange();
   const map = collectIngredients(dates);
-  updateShopTotal(shopSumPrices(Object.keys(map)), state.shop.budget);
+  let sumNames = Object.keys(map);
+  if(shopNetPantryEnabled()){
+    sumNames = sumNames.filter(name=>{
+      const inf = map[name];
+      if(inf.manual) return true;
+      return !computePantryNetAmounts(name, inf.amounts).covered;
+    });
+  }
+  updateShopTotal(shopSumPrices(sumNames), state.shop.budget);
 };
 $('#shopClearChecked').onclick = ()=>{
   const dates = getShoppingRange();
@@ -10012,7 +9947,7 @@ $('#toolMemClean').onclick = async ()=>{
 
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.153';
+const APP_VERSION_FALLBACK = '3.154';
 
 function getAppVersionKey(){
   let version = '';
@@ -10023,6 +9958,13 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+{ version:'3.154', date:'2026-12-23', requireReConsent:false, summary:[
+'P0 数据安全：自动备份失败指数退避重试与历史记录、同步冲突列表/合并前快照/一键回滚/时钟漂移钳制、可回放迁移步骤链与迁移前后快照',
+'P0 发布门禁：依赖漏洞 high+critical 阻塞、可复现构建环境清单、无障碍静态审计、真机与签名现状如实记录',
+'P1 拆分与性能：app-core 再拆 core-utils/pantry-extras 并下调预算到 10960；新模块纳入 checkJs；缩略图 LRU 清理与下载线程池；拼音/别名/容错搜索与筛选持久化',
+'P2 功能：只读菜谱包与二维码导入、CSV/Markdown/JSON 通用导入、周计划拖拽与锁定、采购按库存净需求/预算/临期推荐',
+'仍缺：真机与真实账号验收、商业代码签名证书；MainActivity/desktop main 继续拆分与长句机翻人工校对'
+]},
 { version:'3.153', date:'2026-12-23', requireReConsent:false, summary:[
 '修复 CI：补齐 android/settings.gradle 让 Gradle assembleDebug 与 lintDebug 可定位工程；桌面 Linux 打包启动 smoke 排除 chrome-sandbox/crashpad 与 .so 后选择真实应用可执行文件，并在本地 xvfb 实测 DESKTOP_SMOKE_OK',
 '继续拆分 app-core 迁移域：safeParseJSON / validateDish / validateMemo / validateBody / migrateAndValidate 迁出到 state-migration.js 并纳入 checkJs；app-core 11703 → 10980 行，预算下调到 11100',
