@@ -1,3 +1,4 @@
+// v3.153：补齐 Gradle settings，供 CI `gradle assembleDebug lintDebug` 与 Android Studio 使用。
 pluginManagement {
     repositories {
         google()
@@ -5,7 +6,6 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
-
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
@@ -13,6 +13,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-
 rootProject.name = 'MenuApp'
 include ':app'

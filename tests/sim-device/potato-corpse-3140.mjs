@@ -75,7 +75,7 @@ const success = await ev(`(()=>{ try{
   const runOne=(type, live)=>{
     const task=T.spawn(type,'test'); const c0=T.saveState().coins; const start=T.start(task.id, false);
     if(!start) return {err:'start fail '+type};
-    // v3.152：实时模拟会处理多轮随机事件，补足事件道具避免测试因随机事件类型分布而偶发失败（真实玩法仍保持道具限制）
+    // v3.153：实时模拟会处理多轮随机事件，补足事件道具避免测试因随机事件类型分布而偶发失败（真实玩法仍保持道具限制）
     if(live && T.refill) T.refill(9);
     let guard=0;
     if(live) while(T.state().active && guard++<1200){

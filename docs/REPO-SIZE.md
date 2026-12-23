@@ -11,7 +11,7 @@
 | 1729300 | `i18n/translation-cache.json` | 是 |
 | 834465 | `android/libs/libtorrent4j-2.1.0-39.jar` | 是 |
 | 607650 | `android/libs/zxing-core-3.5.3.jar` | 是 |
-| 521207 | `android/app/assets/js/app-core.js` | - |
+| 500006 | `android/app/assets/js/app-core.js` | - |
 | 425732 | `android/app/assets/fonts/noto-sans-sc.woff2` | 是 |
 | 368772 | `android/app/assets/fonts/lxgw-wen-kai.woff2` | 是 |
 | 271614 | `android/app/assets/js/i18n-auto-ru.js` | - |

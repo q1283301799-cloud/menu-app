@@ -136,9 +136,10 @@ jobs:
       - name: Build CI-only APK (ephemeral debug key, never used for release)
         run: bash android/ci-build.sh
 
-      - name: APK entries no-backslash + 16KB alignment gate (blocking)
+      - name: APK entries no-backslash + 16KB alignment + real permission audit (blocking)
         run: |
           node tests/verify-apk-raw-assets.mjs android/ci-debug.apk
+          python3 scripts/verify_apk_permissions.py android/ci-debug.apk
           LATEST_BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           "$LATEST_BT/zipalign" -c -P 16 4 android/ci-debug.apk
 
@@ -227,7 +228,8 @@ jobs:
         working-directory: desktop
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
-          APP_BIN="$(find ../dist-smoke/linux-unpacked -maxdepth 1 -type f -perm -111 | head -1)"
+          APP_BIN="$(find ../dist-smoke/linux-unpacked -maxdepth 1 -type f -perm -111 ! -name 'chrome-*' ! -name 'chrome_*' ! -name '*.so*' | head -1)"
+          test -n "$APP_BIN" && test -x "$APP_BIN"
           echo "launch $APP_BIN --smoke-test"
           timeout 45s xvfb-run -a "$APP_BIN" --no-sandbox --disable-gpu --smoke-test | tee desktop-smoke.log
           grep -q 'DESKTOP_SMOKE_OK' desktop-smoke.log

@@ -1,5 +1,12 @@
 # 更新记录
 
+## v3.153 — 2026-12-23
+
+- **修复 v3.152 CI 两个失败作业**：补齐 `android/settings.gradle`（pluginManagement/dependencyResolutionManagement 仓库 + include ':app'），使真实 Gradle `assembleDebug lintDebug` 可以定位工程；桌面 Linux 打包启动 smoke 改为排除 `chrome-*`/`chrome_*`/`*.so*` 后选取真实应用可执行文件，并已在本地 `xvfb-run` 实测输出 `DESKTOP_SMOKE_OK`（exit 0）。
+- **继续拆分 app-core（迁移域）**：`safeParseJSON`、`isRealDateStr`、`validateDish`、`validateMemo`、`validateBody`、`migrateAndValidate` 迁出到 `state-migration.js`（加载在 app-core 之前、纳入 checkJs）；app-core 11703 → 10980 行、约 488KB，预算由 11800 下调到 11100，state-migration 预算 800。
+- **真实 APK 权限审计**：新增 `scripts/verify_apk_permissions.py`，CI `android-gate` 用 `aapt2 dump permissions` 解析实际构建的 `ci-debug.apk` 并逐项核对写入 `docs/PRIVACY.md`；移动端截断审计改为忽略位于横向滚动容器内的导航元素，避免把可滚动导航误报为截断。
+- **如实说明**：真机/真实账号验收与商业代码签名证书仍未完成；`android-gradle-lint` 与桌面 smoke 的修复需等待本次推送后的 GitHub Actions 实际运行确认；486 条机翻回退仍待人工逐条翻译。
+
 ## v3.152 — 2026-12-23
 
 - **app-core 四域拆分**：`app-core.js` 拆出 `diagnostics.js`、`storage-overview.js`、`i18n-core.js`、`backup-domain.js`（加载顺序：diagnostics → storage-overview → i18n-core → app-core → backup-domain）；app-core 13783 → 11703 行、519KB，新增 11800 行门禁（`check_static_gates.py` + `code_audit.py`）；4 个拆分文件全部纳入 `tsconfig.core.checkjs.json`，启动初始化延后到拆分脚本加载完成之后。

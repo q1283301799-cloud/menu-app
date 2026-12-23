@@ -11,7 +11,7 @@
    多语言：T(zh) 读取 app-core 的 EN 基础字典（非中文界面返回英文，缺省回退中文）。 */
 (function(){
   'use strict';
-  const VERSION = '3.152';
+  const VERSION = '3.153';
   const MAX_DRINKS = 2000;
   const MAX_LOG = 3000;
   const MAX_RENDER = 300;

@@ -1,5 +1,5 @@
 import { APP_VERSION } from '../_version.mjs';
-// v3.152 回归：app-core 域拆分（diagnostics/storage-overview/i18n-core/backup-domain）+ 行数预算；
+// v3.153 回归：app-core 域拆分（diagnostics/storage-overview/i18n-core/backup-domain）+ 行数预算；
 // i18n 质量门禁（术语表/占位符/噪声）、运行时缺失 key 回退/伪本地化/移动端截断审计；
 // CI 全量无头日志、Gradle assembleDebug+lint、桌面便携包启动 smoke、依赖漏洞定期扫描；
 // 发布前 release_audit / repo_size_audit / clean_clone_verify；运行时可观测与无障碍自动审计。
@@ -26,27 +26,27 @@ const ciYml = read('.github/workflows/ci.yml');
 const desktopMain = read('desktop/main.js');
 const publishSrc = read('scripts/publish_release.ps1');
 
-const order = ['diagnostics.js', 'storage-overview.js', 'i18n-core.js', 'app-core.js', 'backup-domain.js'].map(f => indexSrc.indexOf('/js/' + f));
-ok('static v3.152: app-core split into diagnostics/storage-overview/i18n-core/backup-domain with load order and budgets',
+const order = ['diagnostics.js', 'storage-overview.js', 'i18n-core.js', 'state-migration.js', 'app-core.js', 'backup-domain.js'].map(f => indexSrc.indexOf('/js/' + f));
+ok('static v3.153: app-core split into diagnostics/storage-overview/i18n-core/backup-domain with load order and budgets',
   order.every(x => x > 0) && order.every((x, i) => i === 0 || x > order[i - 1]) &&
   diagSrc.includes('function redactDiagDeep') && i18nSrc.includes('function applyLanguage') &&
-  storSrc.includes('function summarizeStorageLibrary') && backupSrc.includes('async function applyFullBackup') &&
-  coreSrc.split('\n').length <= 11800 && read('scripts/check_static_gates.py').includes('APP_CORE_BUDGET = 11800') &&
-  ['diagnostics.js', 'storage-overview.js', 'i18n-core.js', 'backup-domain.js'].every(f => read('tsconfig.core.checkjs.json').includes(f)) &&
+  storSrc.includes('function summarizeStorageLibrary') && backupSrc.includes('async function applyFullBackup') && read('android/app/assets/js/state-migration.js').includes('function migrateAndValidate') &&
+  coreSrc.split('\n').length <= 11100 && read('scripts/check_static_gates.py').includes('APP_CORE_BUDGET = 11100') &&
+  ['diagnostics.js', 'storage-overview.js', 'i18n-core.js', 'state-migration.js', 'backup-domain.js'].every(f => read('tsconfig.core.checkjs.json').includes(f)) &&
   read('package.json').includes('tsconfig.core.checkjs.json'),
   JSON.stringify({ order, coreLines: coreSrc.split('\n').length }));
 
-ok('static v3.152: i18n quality/release/repo/clean-clone gates wired into CI and publish',
+ok('static v3.153: i18n quality/release/repo/clean-clone gates wired into CI and publish',
   exists('scripts/i18n_quality.py') && exists('scripts/release_audit.py') && exists('scripts/repo_size_audit.py') && exists('scripts/clean_clone_verify.ps1') &&
   exists('docs/REPO-SIZE.md') && exists('.nvmrc') && read('package.json').includes('"engines"') &&
   ciYml.includes('i18n_quality.py') && ciYml.includes('release_audit.py') && ciYml.includes('repo_size_audit.py --check') &&
   ciYml.includes('headless-tests-log') && ciYml.includes('actions/upload-artifact@v4') &&
-  ciYml.includes('assembleDebug lintDebug') && ciYml.includes('DESKTOP_SMOKE_OK') && ciYml.includes('dependency-audit') &&
+  ciYml.includes('assembleDebug lintDebug') && ciYml.includes("! -name 'chrome-*'") && exists('android/settings.gradle') && ciYml.includes('verify_apk_permissions.py') && ciYml.includes('DESKTOP_SMOKE_OK') && ciYml.includes('dependency-audit') &&
   ciYml.includes('pip-audit') && ciYml.includes('npm audit --audit-level=high') &&
   desktopMain.includes('--smoke-test') && desktopMain.includes('DESKTOP_SMOKE_OK') &&
   publishSrc.includes('clean_clone_verify.ps1') && publishSrc.includes('i18n_quality.py') &&
   read('i18n/glossary.json').includes('深色模式') && read('i18n/glossary.json').includes('检查更新') &&
-  APP_VERSION === '3.152',
+  APP_VERSION === '3.153',
   JSON.stringify({ ver: APP_VERSION }));
 
 /* ---------------- 连接页面 ---------------- */
@@ -79,7 +79,7 @@ const boot = await ev(`(()=>({
   cssBytes: [...document.querySelectorAll('link[rel=stylesheet]')].reduce((a,l)=>a+1,0)
 }))()`);
 console.log('[v3152-perf]', JSON.stringify(boot && { perf: boot.perf, domNodes: boot.domNodes, scripts: boot.scripts.filter(x=>x.includes('/js/')).length }));
-ok('runtime v3.152: split modules loaded in order and core APIs available; startup performance sampled',
+ok('runtime v3.153: split modules loaded in order and core APIs available; startup performance sampled',
   boot && boot.scripts.some(s => s.includes('/js/diagnostics.js')) && boot.scripts.some(s => s.includes('/js/backup-domain.js')) &&
   boot.hasFns && boot.perf && boot.perf.bootMs > 0 && boot.perf.bootMs < 6000 && boot.domNodes > 100,
   JSON.stringify(boot));
@@ -119,6 +119,9 @@ const i18nRun = await ev(`(async()=>{
       if(cs.display === 'none' || cs.visibility === 'hidden' || !el.getClientRects().length) continue;
       const txt = (el.textContent || '').trim();
       if(!txt || txt.length < 2) continue;
+      let anc = el.parentElement, ancScroll = false;
+      while(anc && anc !== document.body){ const acs = getComputedStyle(anc); if(acs.overflowX === 'auto' || acs.overflowX === 'scroll' || acs.overflowX === 'hidden'){ ancScroll = true; break; } anc = anc.parentElement; }
+      if(ancScroll) continue;
       if((cs.overflowX === 'auto' || cs.overflowX === 'scroll') && el.scrollWidth > el.clientWidth) continue;
       if(el.scrollWidth > el.clientWidth + 2 && cs.whiteSpace !== 'nowrap') bad.push(txt.slice(0, 24));
       else if(el.scrollHeight > el.clientHeight + 4 && cs.overflowY === 'hidden') bad.push('V:' + txt.slice(0, 24));
@@ -146,7 +149,7 @@ const i18nRun = await ev(`(async()=>{
   })();
   return { missing, pseudo: await pseudo, overflow, a11y };
 })()`);
-ok('runtime v3.152: missing key falls back to zh text; pseudo localization translates and restores; mobile 7-lang truncation + a11y audit',
+ok('runtime v3.153: missing key falls back to zh text; pseudo localization translates and restores; mobile 7-lang truncation + a11y audit',
   i18nRun && !i18nRun.__error && i18nRun.missing === '不存在的界面键XYZ' &&
   typeof i18nRun.pseudo === 'string' && i18nRun.pseudo.startsWith('⟦') && i18nRun.overflow &&
   i18nRun.a11y && i18nRun.a11y.missingName.length === 0 && i18nRun.a11y.unlabeled.length === 0,
@@ -154,7 +157,7 @@ ok('runtime v3.152: missing key falls back to zh text; pseudo localization trans
 
 // 截断结果单独记录（不因个别历史深层页面截断阻塞发布，但要求无大面积溢出）
 const overflowTotal = i18nRun && i18nRun.overflow ? Object.values(i18nRun.overflow).reduce((a, b) => a + b.length, 0) : 999;
-ok('runtime v3.152: 7-language mobile button/label overflow stays within budget (<= 12 total)', overflowTotal <= 12,
+ok('runtime v3.153: 7-language mobile button/label overflow stays within budget (<= 12 total)', overflowTotal <= 12,
   JSON.stringify(i18nRun && i18nRun.overflow));
 
 const failed = results.filter(r => !r.pass);

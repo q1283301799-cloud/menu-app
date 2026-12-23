@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const idx = read('android/app/assets/index.html');
-const core = ['app-core.js','diagnostics.js','storage-overview.js','i18n-core.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
+const core = ['app-core.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
 const dmain = read('desktop/main.js');
 const ma = read('android/app/src/com/dsh/menu/MainActivity.java') + '\n' + read('android/app/src/com/dsh/menu/NativeMigrationManager.java');
 const models = read('android/app/src/com/dsh/menu/MigrationModels.java');

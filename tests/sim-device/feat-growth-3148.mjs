@@ -1,5 +1,5 @@
 import { APP_VERSION } from '../_version.mjs';
-// v3.152 新增回归：营养与饮水总览 / 购物勾选→价格历史→自动入库→库存用掉与到期提醒 /
+// v3.153 新增回归：营养与饮水总览 / 购物勾选→价格历史→自动入库→库存用掉与到期提醒 /
 // 临期食材优先生成 / 购物清单·当日菜单·本周菜单长图（Canvas）/ 菜谱书库搜索·书签·摘录存为备忘 /
 // 备份与迁移校验含 priceHistory.bookBookmarks / 桌面端托盘·自启·快捷键静态契约 / CI 定时与 adb 冒烟脚本。
 import fs from 'node:fs';
@@ -17,7 +17,7 @@ const exists = rel => fs.existsSync(path.join(root, rel));
 
 /* ---------------- 静态结构检查 ---------------- */
 const indexSrc = read('android/app/assets/index.html');
-const coreSrc = ['app-core.js','diagnostics.js','storage-overview.js','i18n-core.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
+const coreSrc = ['app-core.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
 const growthSrc = read('android/app/assets/js/v3148-module.js');
 const desktopMain = read('desktop/main.js');
 const desktopPreload = read('desktop/preload.js');
@@ -37,7 +37,7 @@ ok('static: desktop main/preload provide tray, autostart, global shortcut and sh
   desktopMain.includes('globalShortcut') && desktopMain.includes('setupDesktopShell') && desktopMain.includes('setLoginItemSettings') &&
   desktopMain.includes("case 'get-desktop-shell-prefs'") && desktopMain.includes("case 'set-desktop-shell-pref'") && desktopMain.includes('closeToTray') &&
   desktopPreload.includes('getDesktopShellPrefs') && desktopPreload.includes('setDesktopShellPref'), 'desktop bridge missing');
-ok('static: CI has scheduled nightly run, adb smoke script & v3.152 docs exist',
+ok('static: CI has scheduled nightly run, adb smoke script & v3.153 docs exist',
   /schedule:\s*\r?\n(?:\s*#[^\n]*\r?\n)?\s*- cron:/.test(ciYml) && exists('scripts/adb-device-smoke.ps1') && checklist.includes('v3.' + APP_VERSION.split('.').slice(1).join('.')) &&
   changelog.includes('## v' + APP_VERSION), 'ci/docs markers missing');
 

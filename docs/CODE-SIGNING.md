@@ -1,4 +1,4 @@
-# Windows EXE 代码签名说明（v3.152）
+# Windows EXE 代码签名说明（v3.153）
 
 ## 现状（如实说明）
 
@@ -7,7 +7,7 @@
 - 自签名证书**不会消除 SmartScreen 警告**：Windows 不认识该本地根证书，`Get-AuthenticodeSignature` 的状态会是 `UnknownError`（证书链终止于不受信任的根），其他电脑首次运行仍可能看到「Windows 已保护你的电脑」。这不是签名失败，而是没有商业证书时的客观限制。
 - 请不要把自签名描述为「已受信任」或「已消除拦截」。如果将来购买/申请到商业代码签名证书，可用同一脚本替换证书后重新签名，无需改代码。
 
-## 证书信息（本地自签名，v3.152 复签）
+## 证书信息（本地自签名，v3.153 复签）
 
 | 项目 | 值 |
 | --- | --- |
@@ -17,9 +17,9 @@
 | 证书 SHA-1 指纹 | `BA3893E5EFA4E44FB651B71EAB4503E75104D92D` |
 | 公钥证书文件 | `docs/menuapp-codesign-public.cer` |
 | 公钥证书文件 SHA-256 | `5BCF61C3C0FF9C4F34BDEADE9F4AFFB7F9217C9FB50F20045D0090E0552CC813` |
-| v3.151 便携版 EXE SHA-256（签名后） | `161C733ECA85BEF115497E25A2A8D7BA00F306C8DD56AA67C6DDECF7046B5A20` |
-| v3.151 便携版 EXE 大小 | 112,044,792 字节（已含 Authenticode 签名） |
-| v3.151 EXE 签名验证结果 | `Status=UnknownError`（自签名根不受系统信任，符合预期），`SignerCertificate` 指纹 `BA3893E5EFA4E44FB651B71EAB4503E75104D92D` |
+| v3.153 便携版 EXE SHA-256（签名后） | `F1ECD56B30D4B8B2C3C0D340E148EBEE7AAB9DC8C98909CF1E4AAEAB73608A0F` |
+| v3.153 便携版 EXE 大小 | 111,970,080 字节（已含 Authenticode 签名） |
+| v3.153 EXE 签名验证结果 | `Status=UnknownError`（自签名根不受系统信任，符合预期），`SignerCertificate` 指纹 `BA3893E5EFA4E44FB651B71EAB4503E75104D92D` |
 
 > 私钥 PFX 只保存在构建机/本地 scratch，**不会提交到 Git 仓库**。`.gitignore` 已忽略 `*.pfx` / `*.p12`。如果需要在另一台机器重新签名，请把商业 PFX 安全地放到本机后再运行脚本。
 
@@ -28,13 +28,13 @@
 1. 校验 Release 提供的 `SHA256SUMS.txt`：
 
    ```powershell
-   Get-FileHash .\MenuApp-3.152.0-portable-x64.exe -Algorithm SHA256
+   Get-FileHash .\MenuApp-3.153.0-portable-x64.exe -Algorithm SHA256
    ```
 
 2. 校验签名者指纹（需要先下载本仓库的 `docs/menuapp-codesign-public.cer`，然后可直接读取签名中的证书）：
 
    ```powershell
-   $sig = Get-AuthenticodeSignature .\MenuApp-3.152.0-portable-x64.exe
+   $sig = Get-AuthenticodeSignature .\MenuApp-3.153.0-portable-x64.exe
    $sig.Status
    $sig.SignerCertificate.Subject
    $sig.SignerCertificate.Thumbprint
@@ -49,7 +49,7 @@
 
    ```powershell
    $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2(".\menuapp-codesign-public.cer")
-   $sig  = Get-AuthenticodeSignature ".\MenuApp-3.152.0-portable-x64.exe"
+   $sig  = Get-AuthenticodeSignature ".\MenuApp-3.153.0-portable-x64.exe"
    $sig.SignerCertificate.Thumbprint -eq $cert.Thumbprint   # 应为 True
    ```
 
@@ -58,13 +58,13 @@
 ```powershell
 # 使用已有的本地 PFX（PFX 不进仓库）
 pwsh -NoProfile -File scripts\sign_windows_exe.ps1 `
-  -ExePath dist-desktop\MenuApp-3.152.0-portable-x64.exe `
+  -ExePath dist-desktop\MenuApp-3.153.0-portable-x64.exe `
   -PfxPath "$env:USERPROFILE\.menuapp-codesign\menuapp-codesign.pfx" `
   -PfxPassword "<你的本地密码>"
 
 # 没有证书时创建新的本地自签名证书并签名
 pwsh -NoProfile -File scripts\sign_windows_exe.ps1 `
-  -ExePath dist-desktop\MenuApp-3.152.0-portable-x64.exe -CreateSelfSigned
+  -ExePath dist-desktop\MenuApp-3.153.0-portable-x64.exe -CreateSelfSigned
 ```
 
 ## 申请商业证书后的替换步骤

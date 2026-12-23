@@ -137,7 +137,7 @@ if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#
 }
 
 const repoRoot = path.resolve(__dirname, '../..');
-const indexSrc = fs.readFileSync(path.join(repoRoot, 'android/app/assets/index.html'), 'utf8') + '\n' + ['app-core.js', 'diagnostics.js', 'storage-overview.js', 'i18n-core.js', 'backup-domain.js'].map(f => fs.readFileSync(path.join(repoRoot, 'android/app/assets/js', f), 'utf8')).join('\n');
+const indexSrc = fs.readFileSync(path.join(repoRoot, 'android/app/assets/index.html'), 'utf8') + '\n' + ['app-core.js', 'diagnostics.js', 'storage-overview.js', 'i18n-core.js', 'state-migration.js', 'backup-domain.js'].map(f => fs.readFileSync(path.join(repoRoot, 'android/app/assets/js', f), 'utf8')).join('\n');
 const javaSrc = fs.readFileSync(path.join(repoRoot, 'android/app/src/com/dsh/menu/MainActivity.java'), 'utf8') + '\n' + fs.readFileSync(path.join(repoRoot, 'android/app/src/com/dsh/menu/NativeMigrationManager.java'), 'utf8') + '\n' + fs.readFileSync(path.join(repoRoot, 'android/app/src/com/dsh/menu/NativeBackupBridge.java'), 'utf8');
 const desktopSrc = fs.readFileSync(path.join(repoRoot, 'desktop/main.js'), 'utf8');
 const preloadSrc = fs.readFileSync(path.join(repoRoot, 'desktop/preload.js'), 'utf8');

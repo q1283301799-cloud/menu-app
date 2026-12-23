@@ -99,7 +99,7 @@ await ev('window.__preReloadMarker=1; true');
   await send('Page.reload', { ignoreCache: true });
 await sleep(1800);
 await passTermsGate();
-// v3.152：增长/历史数据默认进入 IndexedDB，本压测专门验证 localStorage 完整快照与配额兜底路径，模拟设备不支持 IndexedDB。
+// v3.153：增长/历史数据默认进入 IndexedDB，本压测专门验证 localStorage 完整快照与配额兜底路径，模拟设备不支持 IndexedDB。
 await ev(`(()=>{ try{ Object.defineProperty(window,'indexedDB',{value:undefined,configurable:true}); return true; }catch(e){ return false; } })()`);
 
 /* ======================= A. Baseline (12 checks) ======================= */
@@ -114,7 +114,7 @@ const desktopTools = await ev(`(()=>{
   const st=getComputedStyle(tools);
   const cols=st.gridTemplateColumns.split(' ').filter(Boolean).length;
   const visibleCards=[...tools.querySelectorAll(':scope > .card')].filter(c=>!c.hidden && getComputedStyle(c).display!=='none');
-  /* v3.152 工具中心：工具以磁贴呈现，点击后进入独立子页 */
+  /* v3.153 工具中心：工具以磁贴呈现，点击后进入独立子页 */
   const tiles=[...tools.querySelectorAll('#toolsHubGrid .tool-tile')].filter(c=>c.offsetParent!==null);
   const lefts=new Set(tiles.slice(0,8).map(c=>Math.round(c.getBoundingClientRect().left)));
   return { rail:document.body.classList.contains('layout-rail'), navCols:getComputedStyle(seg).flexDirection,

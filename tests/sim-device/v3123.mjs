@@ -51,7 +51,7 @@ if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#
 }
 
 /* ---------- 0. modules ---------- */
-/* v3.152: OCR 为按需懒加载，进入工具页并条件轮询等待卡片注入 */
+/* v3.153: OCR 为按需懒加载，进入工具页并条件轮询等待卡片注入 */
 await ev(`(()=>{ const tb=document.querySelector('[data-view="tools"]'); if(tb) tb.click(); return true; })()`);
 for(let i = 0; i < 60; i++){
   if(await ev(`!!(window.MenuOcr && document.querySelector('#ocrImportCard'))`)) break;

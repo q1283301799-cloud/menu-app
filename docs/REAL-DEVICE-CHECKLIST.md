@@ -149,3 +149,10 @@
 - [ ] i18n 质量：德/俄/法长句无连续点号噪声与花括号错乱；术语表新增词（深色模式/权限/检查更新/配对码等）逐语言抽查；缺失 key 显示中文回退而非 `undefined`。
 - [ ] 发布演练：`pwsh scripts/publish_release.ps1 -Version 3.152 -SkipBuild -SkipPublish` 通过（含 clean clone 重建 source.zip 哈希一致、SHA256SUMS 全匹配）；GitHub Actions 中 `android-gradle-lint`（assembleDebug + lintDebug）、桌面 `--smoke-test` 启动、`headless-tests-log` 上传成功；手动触发 `dependency-audit` 查看 npm audit / pip-audit 报告并处理高危项。
 - [ ] 桌面端 parity：Windows 便携版实测完整备份保存、日记照片/成果墙照片写入与恢复、迁移包导入导出、图片/视频导入、更新 SHA-256 校验；P2P 在桌面端明确提示不支持（仅 Android 原生引擎）。
+
+
+## v3.153 追加勾选（CI 修复 / 迁移域拆分 / APK 权限审计）
+
+- [ ] 推送后 GitHub Actions 确认 `android-gradle-lint`（assembleDebug + lintDebug）与 `desktop-package-smoke`（xvfb 启动 `DESKTOP_SMOKE_OK`）均通过；手动触发 `dependency-audit` 查看 npm audit / pip-audit 报告。
+- [ ] 迁移回归（真机）：旧版本备份/状态数据升级后菜品、日记、饮品、价格历史等字段正常保留；`state-migration.js` 加载成功，无 `migrateAndValidate is not defined`。
+- [ ] APK 权限审计：CI `android-gate` 的 `verify_apk_permissions.py` 通过，真实 APK 权限与 `docs/PRIVACY.md` 表格一致。

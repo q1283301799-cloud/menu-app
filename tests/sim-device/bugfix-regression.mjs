@@ -50,7 +50,7 @@ if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#
 const repoRoot = path.resolve(__dirname, '../..');
 const extGame = fs.readFileSync(path.join(repoRoot, 'android/app/assets/js/potato-game.js'), 'utf8');
 const indexHtml = fs.readFileSync(path.join(repoRoot, 'android/app/assets/index.html'), 'utf8');
-const indexSrc = indexHtml + '\n' + ['app-core.js', 'diagnostics.js', 'storage-overview.js', 'i18n-core.js', 'backup-domain.js'].map(f => fs.readFileSync(path.join(repoRoot, 'android/app/assets/js', f), 'utf8')).join('\n') + '\n' + extGame;
+const indexSrc = indexHtml + '\n' + ['app-core.js', 'diagnostics.js', 'storage-overview.js', 'i18n-core.js', 'state-migration.js', 'backup-domain.js'].map(f => fs.readFileSync(path.join(repoRoot, 'android/app/assets/js', f), 'utf8')).join('\n') + '\n' + extGame;
 ok('BUG-001 external game advances after perfect/burn', /p\.timer\s*-=\s*dt/.test(extGame) && /newPotato\(bonus\)/.test(extGame) && /p\.state === 'perfect' \|\| p\.state === 'burnt'/.test(extGame));
 ok('BUG-007 game uses pointer capture and cancel handling', /setPointerCapture/.test(indexSrc) && /lostpointercapture/.test(indexSrc) && /pointercancel/.test(indexSrc));
 const javaSrc = ['MainActivity.java','NativeMediaRestore.java','WebDavClient.java','BaiduNetdiskClient.java'].map(f=>fs.readFileSync(path.join(repoRoot,'android/app/src/com/dsh/menu',f),'utf8')).join('\n');
@@ -107,7 +107,7 @@ ok('backup manifest has stable file identity/hash/path', backupRes && backupRes.
 const removedUi = await ev(`(()=>{ const nav=document.querySelector('[data-view="lib"]'); if(nav) nav.click(); return { graphCard:!!document.querySelector('#graphCard'), tagCard:!!document.querySelector('#tagCard'), graphBtn:!!document.querySelector('.view-subnav [data-panel="graphCard"]'), tagBtn:!!document.querySelector('.view-subnav [data-panel="tagCard"]'), explore:!!document.querySelector('#graphExplore'), graphDish:!!document.querySelector('#graphDish'), tagBox:!!document.querySelector('#tagGroupsBox'), tagDish:!!document.querySelector('#tagDish'), openToolPanel: typeof window.openToolPanel==='function', stateFields: ('graphEdges' in state) || ('tagGroups' in state), libSubnav: !!document.querySelector('#v-lib .view-subnav'), libSubnavPanels: Array.from(document.querySelectorAll('#v-lib .view-subnav [data-panel]')).map(b=>b.dataset.panel || '') }; })()`);
 ok('v3.107 recipe explorer removed from UI/state', removedUi && !removedUi.graphCard && !removedUi.graphBtn && !removedUi.explore && !removedUi.graphDish && !removedUi.stateFields, JSON.stringify(removedUi));
 ok('v3.107 two-level tag tool removed from UI/state', removedUi && !removedUi.tagCard && !removedUi.tagBtn && !removedUi.tagBox && !removedUi.tagDish && !removedUi.stateFields, JSON.stringify(removedUi));
-// v3.152：菜品页新增「菜品 / 饮品库」子选项导航；只允许这两个入口，已移除的图谱/标签子面板不得回归。
+// v3.153：菜品页新增「菜品 / 饮品库」子选项导航；只允许这两个入口，已移除的图谱/标签子面板不得回归。
 ok('v3.107 remaining secondary panel opener & lib view intact', removedUi && removedUi.openToolPanel && removedUi.libSubnav && Array.isArray(removedUi.libSubnavPanels) && removedUi.libSubnavPanels.length === 2 && removedUi.libSubnavPanels[0] === '' && removedUi.libSubnavPanels[1] === 'drinkLibraryCard', JSON.stringify(removedUi));
 
 // v3.108: unified appearance image wall keeps dish images + background only; cook wall/diary gone.
