@@ -1,5 +1,6 @@
 package com.dsh.menu;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.AlertDialog;
@@ -776,6 +777,7 @@ public class MainActivity extends Activity {
         public void onProviderDisabled(String provider) { }
     };
 
+    @SuppressLint("MissingPermission")
     private void startAltimeterInternal() {
         try {
             if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
@@ -846,6 +848,7 @@ public class MainActivity extends Activity {
         }
     }
 
+    @SuppressLint("MissingPermission")
     private Location bestLastKnownAltitude() {
         try {
             Location best = null;
@@ -864,6 +867,7 @@ public class MainActivity extends Activity {
         }
     }
 
+    @SuppressLint("MissingPermission")
     private void requestSingleAltitudeFix(final String provider) {
         if (provider == null || locationManager == null) return;
         try {
@@ -881,6 +885,7 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) { /* ignore */ }
     }
 
+    @SuppressLint("MissingPermission")
     private void refreshAltitudeInternal() {
         try {
             if (locationManager == null) locationManager = (LocationManager) getSystemService(LOCATION_SERVICE);
