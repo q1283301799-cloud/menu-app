@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.150**（Android versionCode 167；Windows 桌面版 3.150.0）
+> 当前源码版本：**3.151**（Android versionCode 168；Windows 桌面版 3.151.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.150：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.151：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.150 升级：工程质量门禁：新增 ESLint 与 TypeScript checkJs 校验（npm run qa），覆盖 12 个独立前端模块及全局类型声明；修复校验发现的真实问题；CI source-check 增跑 npm ci 与 npm run qa，并检查字体子集存在与大小；增长与历史数据强制迁入 IndexedDB：采购价格记录、菜谱书签、饮水记录、库存流水、烹饪历史、饮食事件、身体数据、支出与提醒只要有数据就直接分层写入 IndexedDB，localStorage 仅保留轻量元数据；IndexedDB 不可用或写入失败自动回退完整快照；字体子集化：新增可复现脚本扫描页面实际用到的字符（含自动多语言字典）裁剪 Noto Sans SC 与霞鹜文楷 woff2，显著减小安装包体积；未覆盖字符回退系统字体；完整多语言覆盖（机器翻译初稿）：新增离线生成的自动字典 i18n-auto.js，覆盖英/西/法/德/俄/日/韩七种语言的全部界面中文 key，运行时仅补缺失项且内置基础字典优先；审计脚本纳入自动字典并刷新 I18N-TODO。自动字典为机器翻译初稿，个别短词或长句较生硬，需人工校对；不接入任何在线翻译或统计服务；Windows EXE 自签名：无商业证书情况下用本地自签名证书对便携版 EXE 做 Authenticode 签名并校验指纹，公钥证书与验证说明见 docs/CODE-SIGNING.md。自签名不消除 SmartScreen 提示，仅用于校验完整性与发布者指纹；要消除拦截仍需商业代码签名证书；测试与说明：新增 v3.150 回归测试覆盖门禁脚本、IndexedDB 强制域持久化、多语言字典、字体大小与签名文档；更新隐私说明与真机验收清单。真机完整备份恢复演练、真实双机局域网与真机多语言逐页抽查仍未实测。
+> v3.151 升级：多语言按需加载：i18n-auto.js 改为轻量加载器，7 种语言拆分为 i18n-auto-<lang>.js，首屏仅加载当前语言，切换语言时动态加载后应用翻译；新增人工术语表 i18n/glossary.json 与离线翻译缓存 i18n/translation-cache.json 入库，校验脚本防止生成漂移并确认 7 语言覆盖全部 2644 个文案 key；checkJs 覆盖核心 5 文件：新增 tsconfig.core.checkjs.json 与核心全局声明，把 app-core、kitchen-v4、menu-modules、cloud-adapters、api-center 纳入类型检查；ESLint warning 清零，npm run qa 保持 0 errors / 0 warnings；旧版 120000 次 PBKDF2 备份解密与 WebDAV HTTP 日志无密码回归保留；发布工程：历史 release APK 移出 Git 跟踪以缩小源码包；CI 固定 Python 依赖并用 javac parse 兜底 Java 语法检查不再跳过；新增桌面 electron-builder 打包 smoke；字体子集门禁收紧到 700KB；发布脚本阻塞未签名或证书指纹不符的 EXE，并改用 git push 与 gh 发布；架构拆分：MainActivity 的 SAF 目录树与文件工具迁出到 FileTreeUtils.java，主类 4628 行，行数预算下调到 4680；数据安全卡片展示 IndexedDB 回退修复记录并支持复制；崩溃日志与导出诊断包脱敏 token/密码/路径并附带崩溃归档；仍需真机端到端验收，商业代码签名证书仍缺，app-core 大域继续拆分属后续迭代。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.150；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.151；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

@@ -18,6 +18,7 @@ INDEX = os.path.join(ROOT, 'android', 'app', 'assets', 'index.html')
 JS_DIR = os.path.join(ROOT, 'android', 'app', 'assets', 'js')
 CORE = os.path.join(JS_DIR, 'app-core.js')
 AUTO = os.path.join(JS_DIR, 'i18n-auto.js')
+LANGS = ('en', 'ja', 'ko', 'es', 'fr', 'de', 'ru')
 OUT = os.path.join(ROOT, 'docs', 'I18N-TODO.md')
 CJK = re.compile(r'[\u4e00-\u9fff]')
 
@@ -32,7 +33,7 @@ def js_module_files():
         return []
     core = os.path.normcase(os.path.abspath(CORE))
     return [os.path.join(JS_DIR, f) for f in sorted(os.listdir(JS_DIR))
-            if f.endswith('.js') and f != 'i18n-auto.js' and os.path.normcase(os.path.abspath(os.path.join(JS_DIR, f))) != core]
+            if f.endswith('.js') and not f.startswith('i18n-auto') and os.path.normcase(os.path.abspath(os.path.join(JS_DIR, f))) != core]
 
 
 def strip_html(src):
@@ -49,18 +50,43 @@ def strip_html(src):
 
 
 def auto_dicts():
-    """v3.150：读取 i18n-auto.js 的自动补全字典（数据来自本地离线翻译模型初稿）。"""
-    if not os.path.exists(AUTO):
-        return {}
-    txt = read(AUTO)
-    m = re.search(r'__menuMergeI18n\(\s*(\{.*\})\s*\);', txt, flags=re.S)
-    if not m:
-        return {}
-    try:
-        data = json.loads(m.group(1))
-    except Exception:
-        return {}
-    return {k: v for k, v in data.items() if isinstance(v, dict)}
+    """v3.151：逐语言读取 i18n-auto-<lang>.js（兼容旧单文件 i18n-auto.js）。"""
+    data = {}
+    for lang in LANGS:
+        path = os.path.join(JS_DIR, 'i18n-auto-%s.js' % lang)
+        if not os.path.exists(path):
+            continue
+        txt = read(path)
+        m = re.search(r'__menuMergeI18n\(\s*(\{.*\})\s*\);', txt, flags=re.S)
+        if not m:
+            continue
+        try:
+            part = json.loads(m.group(1))
+        except Exception:
+            continue
+        for k, v in part.items():
+            if isinstance(v, dict):
+                data.setdefault(k, {}).update(v)
+    if not data and os.path.exists(AUTO):
+        txt = read(AUTO)
+        m = re.search(r'__menuMergeI18n\(\s*(\{.*\})\s*\);', txt, flags=re.S)
+        if m:
+            try:
+                parsed = json.loads(m.group(1))
+                data = {k: v for k, v in parsed.items() if isinstance(v, dict)}
+            except Exception:
+                data = {}
+    return data
+
+
+def collect_all_keys(core, src):
+    """与 build_i18n_auto.collect_keys 对齐的静态可提取 key 全集。"""
+    keys = set(base_lang_keys(core).get('en', set()))
+    keys.update(strip_html(src))
+    keys.update(js_chinese_literals(core))
+    for path in js_module_files():
+        keys.update(js_chinese_literals(read(path)))
+    return sorted((k for k in keys if k and '${' not in k), key=lambda x: (len(x), x))
 
 
 def parse_dict_body(body):
@@ -190,7 +216,28 @@ def main():
         txt = read(OUT)
         if '部分翻译' not in txt or '待翻译' not in txt:
             print('docs/I18N-TODO.md 缺少 Beta 标注'); return 1
-        print('i18n TODO 清单存在且带部分翻译 Beta 标注'); return 0
+        missing_files = []
+        for lang in LANGS:
+            p = os.path.join(JS_DIR, 'i18n-auto-%s.js' % lang)
+            if not os.path.exists(p) or '__menuMergeI18n' not in read(p):
+                missing_files.append(os.path.basename(p))
+        if not os.path.exists(AUTO) or '__menuLoadAutoI18n' not in read(AUTO):
+            missing_files.append('i18n-auto.js(loader)')
+        core = read(CORE)
+        keys = collect_all_keys(core, read(INDEX))
+        base = base_lang_keys(core)
+        auto = auto_dicts()
+        gaps = {}
+        for lang in LANGS:
+            covered_set = set(base.get(lang, set())) | set(auto.get(lang, {}).keys())
+            miss = len([k for k in keys if k not in covered_set])
+            if miss:
+                gaps[lang] = miss
+        if missing_files or gaps:
+            print('i18n 覆盖率/生成文件校验失败: missing_files=%s gaps=%s keys=%d' % (missing_files, gaps, len(keys)))
+            return 1
+        print('i18n TODO 清单存在且带部分翻译 Beta 标注；7 语言按需字典文件齐全；覆盖 %d/%d keys（全部 7 语言）' % (len(keys), len(keys)))
+        return 0
     src = read(INDEX)
     core = read(CORE)
     keys = en_keys(core)
@@ -219,7 +266,7 @@ def main():
         d = set(base.get(lang, set())) | set(auto.get(lang, {}).keys())
         cover[lang] = sum(1 for k in keys if k in d)
     lines.append('> 由 `python scripts/i18n_audit.py` 自动生成。当前 English / 日本語 / 한국어 / Español / Français / Deutsch / Русский 为**部分翻译 Beta**：')
-    lines.append('> v3.150 起已通过 `i18n-auto.js`（本地离线翻译模型生成的机器翻译初稿）补齐全部可静态提取的中文文案；')
+    lines.append('> v3.150 起已通过 `i18n-auto.js`（本地离线翻译模型生成的机器翻译初稿）补齐全部可静态提取的中文文案；v3.151 起拆分为 `i18n-auto-<lang>.js` 按需加载并加入高频术语表校对；')
     lines.append('> 少数含运行时拼接/模板表达式的动态文案仍需逐页人工校对，以下列出静态扫描中未命中自动/基础字典的条目（按长度倒序）。')
     lines.append('> 这些中文回退不是功能 Bug；逐页补齐后重新运行脚本即可看到数量下降。')
     lines.append('')

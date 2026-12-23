@@ -756,8 +756,17 @@
     exportText('购物清单_'+today()+'.txt',text,'download');
   }
   function exportDiagnostics(){
-    const diag={version:(typeof APP_VERSION_FALLBACK!=='undefined'?APP_VERSION_FALLBACK:''),generatedAt:new Date().toISOString(),counts:{dishes:(state.dishes||[]).length,memos:(state.memos||[]).length},errors:(typeof errorHistory!=='undefined'?errorHistory:[]).slice(-50),ua:navigator.userAgent};
-    exportText('诊断包_'+today()+'.json',JSON.stringify(diag,null,2),'download');
+    let crashLog='';
+    try{ if(window.AndroidBridge && AndroidBridge.getDiagnosticCrashLog) crashLog = String(AndroidBridge.getDiagnosticCrashLog()||''); }catch(e){ /* ignore */ }
+    const diag={version:(typeof APP_VERSION_FALLBACK!=='undefined'?APP_VERSION_FALLBACK:''),generatedAt:new Date().toISOString(),counts:{dishes:(state.dishes||[]).length,memos:(state.memos||[]).length},idbRecovery:(typeof window.__menuIdbRecoveryInfo==='function'?window.__menuIdbRecoveryInfo():null),crashLog,errors:(typeof errorHistory!=='undefined'?errorHistory:[]).slice(-50),ua:navigator.userAgent};
+    const safe = (typeof window.__menuRedactDiagnostics==='function') ? window.__menuRedactDiagnostics(diag,0) : diag;
+    exportText('诊断包_'+today()+'.json',JSON.stringify(safe,null,2),'download');
+  }
+  async function copyIdbRecoveryRecord(){
+    const text = (typeof idbRecoveryText === 'function') ? idbRecoveryText() : '本次启动未触发 IndexedDB 回退或修复。';
+    let ok = false;
+    try{ ok = (typeof copyText === 'function') ? await copyText(text) : false; }catch(e){ ok = false; }
+    if(typeof toast === 'function') toast(ok ? '恢复记录已复制' : '复制失败，请手动复制');
   }
   function renderDataSafety(){
     const el=$('#dataSafetyInfo'); if(!el) return; ensureLifecycle();
@@ -769,12 +778,15 @@
     const diaryPhotos=(state.diary||[]).reduce((n,d)=>n+((d.photos||[]).length),0);
     const wall=(state.wallImages||[]).length;
     el.textContent='日记 '+state.diary.length+' 篇（照片 '+diaryPhotos+' 张） · 成果墙上传 '+wall+' 张 · 菜品图片 '+images+' 张 · 剩菜 '+state.leftovers.length+' 条。媒体文件保存在本机图片目录；完整备份会打包本地照片原图，立即备份/自动快照不含原图。';
+    const rec = $('#dataSafetyRecovery');
+    if(rec) rec.textContent = (typeof idbRecoveryText === 'function') ? idbRecoveryText() : '本次启动未触发 IndexedDB 回退或修复。';
   }
   $('#leftoverAdd') && ($('#leftoverAdd').onclick=openLeftoverForm);
   $('#exportRecipes') && ($('#exportRecipes').onclick=exportRecipesCsv);
   $('#exportShopping') && ($('#exportShopping').onclick=exportShoppingTxt);
   $('#exportDiag') && ($('#exportDiag').onclick=exportDiagnostics);
   $('#dataSafetyRefresh') && ($('#dataSafetyRefresh').onclick=renderDataSafety);
+  $('#copyIdbRecovery') && ($('#copyIdbRecovery').onclick=copyIdbRecoveryRecord);
 
 
   window.onNativeShortcut = function(kind){

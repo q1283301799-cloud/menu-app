@@ -12,8 +12,8 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { spawnSync } = require('child_process');
 
-const APP_VERSION = '3.150';
-const VERSION_CODE = '167';
+const APP_VERSION = '3.151';
+const VERSION_CODE = '168';
 const APP_ID = 'com.dsh.menu.desktop';
 
 let localOrigin = '';
@@ -1151,7 +1151,7 @@ function zipEntryDataStart(zipPath, entry) {
   if (dataStart + entry.csize > fileSize) throw new Error('ZIP 数据越界');
   return dataStart;
 }
-async function verifyZipEntry(zipPath, entry, onBytes) {
+async function _verifyZipEntry(zipPath, entry, onBytes) {
   if (entry.usize === 0) {
     if ((entry.crc >>> 0) !== 0) throw new Error('CRC 校验失败: ' + entry.name);
     return { size: 0, sha256: crypto.createHash('sha256').update(Buffer.alloc(0)).digest('hex') };
@@ -1190,7 +1190,7 @@ async function verifyZipEntry(zipPath, entry, onBytes) {
     });
   });
 }
-async function extractZipEntryToFile(zipPath, entry, destPath, onBytes) {
+async function _extractZipEntryToFile(zipPath, entry, destPath, onBytes) {
   ensureDir(path.dirname(destPath));
   const dataStart = zipEntryDataStart(zipPath, entry);
   if (entry.csize === 0) {

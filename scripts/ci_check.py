@@ -65,12 +65,48 @@ def check_js():
     check('JS syntax', not bad, f'{len(scripts)} inline + {len(module_files)} modules + 2 desktop' + (' | ' + '; '.join(bad) if bad else ''))
 
 
+def _find_jdk_tool(name):
+    """v3.151：优先 PATH / JAVA_HOME，其次本地构建 JDK（Windows 开发机）。返回 exe 路径。"""
+    exe = name + ('.exe' if os.name == 'nt' else '')
+    found = shutil.which(name)
+    if found:
+        return found
+    jh = os.environ.get('JAVA_HOME')
+    if jh:
+        p = os.path.join(jh, 'bin', exe)
+        if os.path.exists(p):
+            return p
+    for cand in (r'D:\菜单\android-build\tools\jdk_tmp\jdk-17.0.2\bin',):
+        p = os.path.join(cand, exe)
+        if os.path.exists(p):
+            return p
+    return ''
+
+
+def _javac_parse_check(files):
+    javac = _find_jdk_tool('javac')
+    java = _find_jdk_tool('java')
+    if not javac or not java:
+        return None, 'javalang 未安装且找不到 JDK javac/java；请 pip install -r requirements-dev.txt 或设置 JAVA_HOME'
+    helper = os.path.join(ROOT, 'scripts', 'JavaSyntaxCheck.java')
+    out = tempfile.mkdtemp(prefix='menu-java-check-')
+    r = subprocess.run([javac, '-encoding', 'UTF-8', '-d', out, helper], capture_output=True, text=True, encoding='utf-8', errors='replace')
+    if r.returncode != 0:
+        return False, 'JavaSyntaxCheck compile failed: ' + (r.stderr or r.stdout).strip()[-300:]
+    r = subprocess.run([java, '-cp', out, 'JavaSyntaxCheck'] + files, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    shutil.rmtree(out, ignore_errors=True)
+    if r.returncode != 0:
+        return False, (r.stderr or r.stdout).strip().replace('\n', ' | ')[-500:]
+    return True, f'{len(files)} files (javac parse fallback)'
+
+
 def check_java():
     files = sorted(glob.glob(os.path.join(ROOT, 'android', 'app', 'src', '**', '*.java'), recursive=True))
     try:
         import javalang
     except Exception:
-        check('Java syntax', True, 'javalang not installed, skipped')
+        res, detail = _javac_parse_check(files)
+        check('Java syntax', res is True, detail)
         return
     bad = []
     for p in files:
@@ -151,7 +187,7 @@ def check_desktop():
             pkg = json.load(open(pkg_path, encoding='utf-8'))
             man = open(os.path.join(ROOT, 'android/app/AndroidManifest.xml'), encoding='utf-8').read()
             mver = re.search(r'android:versionName="([0-9.]+)"', man)
-            expected = (mver.group(1) if mver else '3.150') + '.0'
+            expected = (mver.group(1) if mver else '3.151') + '.0'
             if pkg.get('version') != expected:
                 problems.append(f'desktop version != {expected}')
             bld = pkg.get('build') or {}
@@ -192,7 +228,7 @@ def check_desktop():
     if os.path.exists(core_path): index_src += '\n' + open(core_path, encoding='utf-8').read()
     if 'id="migrationCard"' not in index_src or 'MENU_MIGRATION_ARCHIVE' not in index_src:
         problems.append('frontend migration UI/format missing')
-    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.150.0')
+    check('desktop wrapper', not problems, ', '.join(problems) if problems else 'Electron portable x64, v3.151.0')
 
 
 def check_test_pipeline():

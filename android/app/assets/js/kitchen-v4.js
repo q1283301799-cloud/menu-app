@@ -1478,7 +1478,7 @@
     /* 包装 recordCook：先完成原记录，再做库存扣减和结果弹窗 */
     try{
       const origRecordCook = window.recordCook;
-      if(typeof origRecordCook === 'function' && !origRecordCook.__kkWrapped){
+      if(typeof origRecordCook === 'function' && !(/** @type {any} */ (origRecordCook)).__kkWrapped){
         const wrapped = function(d, servings){
           const r = origRecordCook.apply(this, arguments);
           try{
@@ -1497,7 +1497,7 @@
     /* 包装 renderCookHistory 以追加撤销区 */
     try{
       const origHist = window.renderCookHistory;
-      if(typeof origHist === 'function' && !origHist.__kkWrapped){
+      if(typeof origHist === 'function' && !(/** @type {any} */ (origHist)).__kkWrapped){
         const wh = function(){ const r = origHist.apply(this, arguments); try{ renderCookInv(); }catch(e){} return r; };
         wh.__kkWrapped = true;
         window.renderCookHistory = wh;
@@ -1506,7 +1506,7 @@
     /* 包装 openDetail 注入成本/营养/过敏原面板 */
     try{
       const origOpenDetail = window.openDetail;
-      if(typeof origOpenDetail === 'function' && !origOpenDetail.__kkWrapped){
+      if(typeof origOpenDetail === 'function' && !(/** @type {any} */ (origOpenDetail)).__kkWrapped){
         const wo = function(id){
           const r = origOpenDetail.apply(this, arguments);
           try{ lastDetailDishId = id; const d = (getState().dishes || []).find(x => x.id === id); injectDetailExtras(d); }catch(e){}

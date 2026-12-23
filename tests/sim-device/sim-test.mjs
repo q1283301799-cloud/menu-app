@@ -49,7 +49,7 @@ async function canvasClick(x, y) {
     const o={bubbles:true,clientX:r.left+r.width*(${x})/360,clientY:r.top+r.height*(${y})/640,pointerId:1,pointerType:'touch',isPrimary:true};
     c.dispatchEvent(new PointerEvent('pointerdown',o)); c.dispatchEvent(new PointerEvent('pointerup',o)); return true;})()`);
 }
-async function closeModalIfAny() {
+async function _closeModalIfAny() {
   await evalJs(`(()=>{if(window.closeModal) try{closeModal()}catch(e){}; return true})()`);
   await sleep(120);
 }

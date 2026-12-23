@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.checkjs.json",
+  "include": [
+    "types/menu-globals-core.d.ts",
+    "android/app/assets/js/app-core.js",
+    "android/app/assets/js/kitchen-v4.js",
+    "android/app/assets/js/menu-modules.js",
+    "android/app/assets/js/cloud-adapters.js",
+    "android/app/assets/js/api-center.js"
+  ]
+}

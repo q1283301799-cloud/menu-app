@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.argv[2] || 9550);
 const base = process.argv[3] || 'http://127.0.0.1:18766';
-const artifacts = process.argv[4] || path.join(__dirname, 'artifacts');
+process.argv[4];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const results = []; const errors = [];
 const ok = (name, pass, detail = '') => results.push({ name, pass: !!pass, detail });
@@ -51,7 +51,7 @@ if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#
 }
 
 /* ---------- 0. modules ---------- */
-/* v3.150: OCR 为按需懒加载，进入工具页并条件轮询等待卡片注入 */
+/* v3.151: OCR 为按需懒加载，进入工具页并条件轮询等待卡片注入 */
 await ev(`(()=>{ const tb=document.querySelector('[data-view="tools"]'); if(tb) tb.click(); return true; })()`);
 for(let i = 0; i < 60; i++){
   if(await ev(`!!(window.MenuOcr && document.querySelector('#ocrImportCard'))`)) break;

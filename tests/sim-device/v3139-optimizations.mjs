@@ -1,6 +1,6 @@
 // v3.143 优化回归：IndexedDB v2 校验和 / schema v4 / 同步冲突双方快照协议。
 // Usage: node v3139-optimizations.mjs <cdp-port> <base-url> <artifacts-dir>
-import path from 'node:path';
+
 const port = Number(process.argv[2] || 9550);
 const base = process.argv[3] || 'http://127.0.0.1:18766';
 const sleep = ms => new Promise(r => setTimeout(r, ms));

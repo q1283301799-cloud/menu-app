@@ -420,7 +420,7 @@
   ];
   function countUnitGrams(name, unit){
     if(unit === '个' || unit === '只'){
-      for(const [re, g] of NAME_UNIT_GRAMS){ if(re.test(String(name || ''))) return g; }
+      for(const [re, g] of NAME_UNIT_GRAMS){ if(re instanceof RegExp && re.test(String(name || ''))) return g; }
     }
     return COUNT_GRAMS[unit] || 100;
   }

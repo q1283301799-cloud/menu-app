@@ -1,0 +1,4 @@
+# MenuApp 开发/CI 固定依赖（Python）
+javalang==0.13.0
+fonttools==4.69.1
+brotli==1.2.1

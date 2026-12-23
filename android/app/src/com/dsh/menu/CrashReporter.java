@@ -51,6 +51,37 @@ public final class CrashReporter {
         return new File(context.getFilesDir(), "last-crash.txt");
     }
 
+    /** v3.151 在弹窗读取后保留一份脱敏归档，供用户主动导出诊断包时附带（不接入任何统计 SDK）。 */
+    public static File archiveFile(Context context) {
+        return new File(context.getFilesDir(), "last-crash-archive.txt");
+    }
+
+    public static String readArchive(Context context) {
+        if (context == null) return "";
+        try {
+            File f = archiveFile(context);
+            if (!f.isFile()) return "";
+            int len = (int) Math.min(f.length(), 16000);
+            byte[] data = new byte[len];
+            FileInputStream in = new FileInputStream(f);
+            int read;
+            try { read = in.read(data); } finally { in.close(); }
+            if (read <= 0) return "";
+            return sanitize(new String(data, 0, read, StandardCharsets.UTF_8));
+        } catch (Throwable ignored) { return ""; }
+    }
+
+    /** v3.151 崩溃日志与导出诊断包脱敏：移除 token/密码/Bearer 与内部文件路径。 */
+    public static String sanitize(String input) {
+        if (input == null) return "";
+        String s = input;
+        s = s.replaceAll("(?i)((?:access_)?token|password|passwd|pwd|secret|authorization)(\\s*[=:]\\s*)(\"?)([^\\s&\"',;]+)", "$1$2$3***");
+        s = s.replaceAll("(?i)(Bearer\\s+)[A-Za-z0-9._\\-]+", "$1***");
+        s = s.replaceAll("/data/(user|data|media|storage)/[^\\s\"')]+", "/data/$1/***");
+        s = s.replaceAll("/storage/emulated/0/[^\\s\"')]+", "/storage/emulated/0/***");
+        return s;
+    }
+
     /** v3.149 从 MainActivity 迁出的崩溃弹窗：读取后删除文件，支持一键复制完整日志。 */
     public static void showLastCrashIfAny(final Activity activity, final Runnable onCopied) {
         if (activity == null) return;
@@ -63,8 +94,13 @@ public final class CrashReporter {
             in.close();
             file.delete();
             if (read <= 0) return;
-            final String text = new String(data, 0, read, StandardCharsets.UTF_8);
+            final String rawText = new String(data, 0, read, StandardCharsets.UTF_8);
+            final String text = sanitize(rawText);
             String preview = text.length() > 3500 ? text.substring(0, 3500) + "\n…" : text;
+            try {
+                FileOutputStream af = new FileOutputStream(archiveFile(activity));
+                try { af.write(text.getBytes(StandardCharsets.UTF_8)); af.flush(); } finally { af.close(); }
+            } catch (Throwable ignored) { /* 归档失败不影响弹窗 */ }
             new AlertDialog.Builder(activity)
                     .setTitle("上次异常退出")
                     .setMessage(preview)
@@ -109,7 +145,7 @@ public final class CrashReporter {
             pw.println("thread=" + (thread == null ? "?" : thread.getName()));
             if (error != null) error.printStackTrace(pw);
             pw.flush();
-            String text = sw.toString();
+            String text = sanitize(sw.toString());
             if (text.length() > MAX_CHARS) text = text.substring(0, MAX_CHARS);
             FileOutputStream fos = new FileOutputStream(target);
             try {

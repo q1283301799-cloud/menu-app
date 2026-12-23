@@ -165,3 +165,8 @@ v3.138 起 Manifest 设置 `android:allowBackup="false"`、`android:fullBackupCo
 - **自动翻译字典完全离线**：`android/app/assets/js/i18n-auto.js` 是构建阶段使用本地离线翻译模型生成的机器翻译初稿，随安装包一起分发；App 运行时不会调用任何在线翻译接口，也不会上传界面文本、菜品名或用户输入。
 - **增长/历史数据分层存储**：价格历史、菜谱书签、饮水记录、库存流水、做饭历史、饮食事件、体重记录、支出与提醒等域一旦有数据，就始终拆分保存到本机 IndexedDB（`localStorage` 只保留轻量元数据与 `__idbLayered` 标记）；IndexedDB 不可用或写入失败时自动回退完整快照，数据不会离开本机，也不会上传。
 - **Windows EXE 自签名**：v3.150 的便携版 EXE 使用本地自签名代码签名证书（公钥见 `docs/menuapp-codesign-public.cer`），用于校验文件来源与完整性；证书私钥不随安装包分发，签名过程不涉及联网上传用户数据。详见 `docs/CODE-SIGNING.md`。
+
+## v3.151 补充：按需多语言与诊断导出脱敏
+
+- **多语言字典按需加载**：`i18n-auto-<lang>.js` 随安装包分发，首屏只读取当前语言，切换语言时从本机资源加载；不联网、不上传界面文本。`i18n/translation-cache.json` 与 `i18n/glossary.json` 仅作为构建期源文件保留在仓库，不参与运行时网络请求。
+- **诊断导出不含统计 SDK**：数据安全页与运行诊断页的「导出诊断包」只生成本地 JSON 文件，包含设备 UA/屏幕、性能计数、最近日志、IndexedDB 回退记录与本机崩溃归档（如有）；导出前会递归脱敏 token/password/Bearer 与内部文件路径。崩溃归档仅保存在应用私有目录，不会自动上传。

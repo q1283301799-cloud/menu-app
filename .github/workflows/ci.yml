@@ -30,8 +30,11 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install Java parser
-        run: pip install javalang
+      - name: Install Python QA dependencies (v3.151 pinned javalang/fonttools; javac fallback if missing)
+        run: pip install -r requirements-dev.txt
+
+      - name: i18n split dictionary + glossary/cache consistency gate (v3.151)
+        run: python3 scripts/build_i18n_auto.py --from-cache --check
 
       - name: Install JS QA dependencies (v3.150 ESLint + checkJs)
         run: npm ci --no-audit --no-fund
@@ -140,4 +143,25 @@ jobs:
           disable-animations: true
           script: |
             adb install -r android/ci-debug.apk
-            node tests/android-emulator-smoke.mjs --expect-version 3.146
+            node tests/android-emulator-smoke.mjs
+
+  desktop-package-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install desktop Electron dependencies
+        run: npm ci --prefix desktop --no-audit --no-fund
+
+      - name: Package Linux dir smoke (verifies electron-builder + extraResources assets)
+        working-directory: desktop
+        run: |
+          npx electron-builder --linux dir --x64 -c.directories.output=../dist-smoke
+          test -f ../dist-smoke/linux-unpacked/resources/assets/index.html
+          test -f ../dist-smoke/linux-unpacked/resources/assets/js/i18n-auto-en.js
+          test -f ../dist-smoke/linux-unpacked/resources/assets/js/i18n-auto.js
+          test -f ../dist-smoke/linux-unpacked/resources/app.asar

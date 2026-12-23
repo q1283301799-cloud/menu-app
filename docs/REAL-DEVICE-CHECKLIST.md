@@ -130,3 +130,12 @@
 - [ ] EXE 签名：运行 `Get-AuthenticodeSignature .\MenuApp-3.150.0-portable-x64.exe`，确认 `SignerCertificate` 存在且指纹为 `BA3893E5EFA4E44FB651B71EAB4503E75104D92D`（状态为自签名不受信任的 `UnknownError`）；用 `docs/menuapp-codesign-public.cer` 校验指纹一致；确认 SmartScreen 仍可能提示“更多信息 → 仍要运行”（自签名不能消除拦截，需商业证书，详见 `docs/CODE-SIGNING.md`）。
 - [ ] 完整备份端到端演练（遗留项）：真机做一次完整备份（含书库、音乐、日记照片、成果墙、饮品库/饮水记录）→ 卸载重装 → 恢复，核对文件数量、SHA-256、图片字节数一致，并确认增长数据从 IndexedDB 正常恢复。
 - [ ] CI 门禁：推送后 GitHub Actions `source-check` 中 `npm run qa`（ESLint + TypeScript checkJs）、`subset_fonts.py --check`、`ci_check.py`、`code_audit.py --check`、`check_static_gates.py`、`sync_version.py --check`、`security_scan.py --check`、`i18n_audit.py --check` 全部通过。
+
+## v3.151 追加勾选（按需多语言 / 核心 checkJs / 发布门禁 / 文件工具拆分 / 诊断脱敏）
+
+- [ ] 多语言按需加载：首次启动中文界面不加载其他语言字典；设置切换日本語/English/Deutsch 后对应 `i18n-auto-<lang>.js` 请求成功并立即翻译当前页面；断网时切换语言仍可用（字典随包分发）。
+- [ ] 术语表抽查：日本語「编辑/返回/完成/导出/恢复」显示为 編集/戻る/完了/エクスポート/復元；Deutsch「添加/导出/清空」显示为 Hinzufügen/Exportieren/Leeren。
+- [ ] 数据安全卡片：进入设置 → 数据，「导出与数据安全」显示“最近恢复记录/本次启动未触发…”；点击「复制恢复记录」提示复制成功；导出的诊断 JSON 包含 `idbRecovery` 与 `crashLog`，且 token/password/Bearer/内部文件路径字段为 `***`。
+- [ ] 崩溃日志脱敏：模拟异常后查看 `last-crash.txt` 与崩溃弹窗，日志含设备型号/Android/WebView/App 版本，且异常文本中的 token/password/Bearer 与 `/data/...` 路径已替换为 `***`；崩溃归档可在「导出诊断包」中看到。
+- [ ] 发布门禁：本地运行 `scripts/publish_release.ps1 -Version 3.151 -SkipBuild -SkipPublish` 可在未签名 EXE 上直接失败；签名后指纹为 `BA3893E5EFA4E44FB651B71EAB4503E75104D92D` 才放行；`subset_fonts.py --check` 与 `build_i18n_auto.py --from-cache --check` 均为 0。
+- [ ] 真机待办（沿用）：完整备份→卸载重装→恢复端到端、真实 WebDAV/百度网盘账号上传/恢复/保留最近 3 份、真实双机局域网发现/扫码配对、P2P 长任务与 10 分钟清理、真机多语言逐页/大字体/深色对比/talkback/静音与勿扰计时器仍未实测。

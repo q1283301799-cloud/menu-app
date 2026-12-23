@@ -1,5 +1,5 @@
 import { APP_VERSION } from '../_version.mjs';
-// v3.150 新增回归：饮品库增强（原生 ZXing 扫描桥 / OFF 100ml+糖+封面图+按名称搜索 / 模拟拍摄降质条码图片 /
+// v3.151 新增回归：饮品库增强（原生 ZXing 扫描桥 / OFF 100ml+糖+封面图+按名称搜索 / 模拟拍摄降质条码图片 /
 // 糖分编辑与列表显示 / 喝一杯摄入记录与统计汇总 / 三餐搭配饮品推荐 / 加入购物清单 / 导出 JSON / 英文界面 /
 // 备份与恢复预览含 drinkLog / 升版脚本与版本解耦静态契约）。
 import fs from 'node:fs';
@@ -52,8 +52,8 @@ ok('static: api-center parses *_100ml first with *_100g fallback, sugar & image 
   apiSrc.includes('function drinkImageUrl(p)') && apiSrc.includes('function mapDrinkProduct(p)') && apiSrc.includes('per100Basis') && apiSrc.includes('imageUrl') &&
   apiSrc.includes('async function searchDrinkProducts(term)') && apiSrc.includes('window.searchDrinkProducts = searchDrinkProducts') && apiSrc.includes('page_size=12') && apiSrc.includes('image_front_small_url'),
   'api-center markers missing');
-ok('static: drinks-module v3.150 exports new APIs, uses T()/TF() i18n and aria labels',
-  drinksSrc.includes("const VERSION = '3.150'") && /function T\(zh\)/.test(drinksSrc) && /function TF\(zh, vars\)/.test(drinksSrc) &&
+ok('static: drinks-module v3.151 exports new APIs, uses T()/TF() i18n and aria labels',
+  drinksSrc.includes("const VERSION = '3.151'") && /function T\(zh\)/.test(drinksSrc) && /function TF\(zh, vars\)/.test(drinksSrc) &&
   ['renderDrinkIntakeSummary', 'renderPlanDrinkSuggestion', 'pickPlanDrink', 'planPeriod', 'logDrink', 'addToShoppingList', 'exportDrinksJson', 'searchDrinksByName', 'detectBarcodeFromCanvas'].every(k => drinksSrc.includes(k + ':') || drinksSrc.includes(k + ' =') || drinksSrc.includes(k + ',') || drinksSrc.includes('function ' + k)) &&
   drinksSrc.includes('scanBarcodeBase64') && drinksSrc.includes('aria-label=') && drinksSrc.includes('state.drinkLog'),
   'drinks-module markers missing');
@@ -68,7 +68,7 @@ ok('static: bump_version.py + tests/_version.mjs exist; i18n audit scans js modu
   exists('scripts/bump_version.py') && read('scripts/bump_version.py').includes('sync_version.py') && read('scripts/bump_version.py').includes('--dry-run') && read('scripts/bump_version.py').includes('VERSION_CODE') &&
   exists('tests/_version.mjs') && read('tests/_version.mjs').includes('AndroidManifest.xml') &&
   i18nAuditSrc.includes('collect_js_strings') && i18nAuditSrc.includes('JS_DIR') && i18nTodo.includes('## 3. assets/js 独立模块未翻译字符串字面量') && !/### drinks-module\.js/.test(i18nTodo) &&
-  checklist.includes('## v3.150 追加勾选') && checklist.includes('原生条码识别') && privacy.includes('饮品库条码识别 / 成品饮料查询'), 'static docs/scripts markers missing');
+  checklist.includes('## v3.151 追加勾选') && checklist.includes('原生条码识别') && privacy.includes('饮品库条码识别 / 成品饮料查询'), 'static docs/scripts markers missing');
 
 /* ---------------- 连接页面 ---------------- */
 const tabs = await fetch(`http://127.0.0.1:${port}/json/list`).then(r => r.json());
@@ -79,7 +79,7 @@ let seq = 0; const pending = new Map();
 ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result); pending.delete(m.id); } });
 const send = (method, params = {}) => new Promise(resolve => { const id = ++seq; pending.set(id, resolve); ws.send(JSON.stringify({ id, method, params })); });
 const ev = async expression => { const r = await Promise.race([send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }), new Promise(res => setTimeout(() => res({ exceptionDetails: { text: 'evaluate timeout (20s)' } }), 20000))]); if (r.exceptionDetails) return { __error: r.exceptionDetails.exception?.description || r.exceptionDetails.text }; return r.result?.value; };
-const waitFor = async (expr, tries = 80, gap = 100) => { for (let i = 0; i < tries; i++) { if (await ev(expr)) return true; await sleep(gap); } return false; };
+const _waitFor = async (expr, tries = 80, gap = 100) => { for (let i = 0; i < tries; i++) { if (await ev(expr)) return true; await sleep(gap); } return false; };
 await send('Runtime.enable'); await send('Page.enable');
 await send('Page.navigate', { url: base + '/?featdrinks=' + Date.now() });
 await sleep(1000);

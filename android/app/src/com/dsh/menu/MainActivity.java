@@ -3442,6 +3442,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String getDiagnosticCrashLog() {
+            try { return CrashReporter.readArchive(MainActivity.this); } catch (Throwable e) { return ""; }
+        }
+
+        @JavascriptInterface
         public String getAppVersion() {
             try {
                 PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
@@ -4422,220 +4427,39 @@ public class MainActivity extends Activity {
     }
 
     Uri writeToTree(Uri tree, String name, byte[] bytes) throws IOException {
-        String docId = DocumentsContract.getTreeDocumentId(tree);
-        Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, docId);
-        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
-
-        String existing = null;
-        Cursor c = null;
-        try {
-            c = getContentResolver().query(children,
-                    new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                            DocumentsContract.Document.COLUMN_DISPLAY_NAME},
-                    null, null, null);
-            if (c != null) {
-                while (c.moveToNext()) {
-                    if (name.equals(c.getString(1))) {
-                        existing = c.getString(0);
-                        break;
-                    }
-                }
-            }
-        } catch (Exception ignored) { /* ignore */ } finally {
-            if (c != null) c.close();
-        }
-        if (existing != null) {
-            try {
-                DocumentsContract.deleteDocument(getContentResolver(),
-                        DocumentsContract.buildDocumentUriUsingTree(tree, existing));
-            } catch (Exception ignored) { /* ignore */ }
-        }
-
-        Uri doc = DocumentsContract.createDocument(getContentResolver(), parent, mimeFor(name), name);
-        if (doc == null) throw new IOException("无法创建文件");
-        OutputStream os = getContentResolver().openOutputStream(doc, "w");
-        if (os == null) throw new IOException("无法写入文件");
-        try {
-            os.write(bytes);
-            os.flush();
-        } finally {
-            os.close();
-        }
-        return doc;
+        return FileTreeUtils.writeToTree(this, tree, name, bytes);
     }
 
     void copyFileToTree(Uri tree, String name, File src) throws IOException {
-        String docId = DocumentsContract.getTreeDocumentId(tree);
-        Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, docId);
-        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
-
-        String existing = null;
-        Cursor c = null;
-        try {
-            c = getContentResolver().query(children,
-                    new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                            DocumentsContract.Document.COLUMN_DISPLAY_NAME},
-                    null, null, null);
-            if (c != null) {
-                while (c.moveToNext()) {
-                    if (name.equals(c.getString(1))) {
-                        existing = c.getString(0);
-                        break;
-                    }
-                }
-            }
-        } catch (Exception ignored) { /* ignore */ } finally {
-            if (c != null) c.close();
-        }
-        if (existing != null) {
-            try {
-                DocumentsContract.deleteDocument(getContentResolver(),
-                        DocumentsContract.buildDocumentUriUsingTree(tree, existing));
-            } catch (Exception ignored) { /* ignore */ }
-        }
-
-        Uri doc = DocumentsContract.createDocument(getContentResolver(), parent, mimeFor(name), name);
-        if (doc == null) throw new IOException("无法创建视频文件");
-        InputStream in = new FileInputStream(src);
-        OutputStream os = getContentResolver().openOutputStream(doc, "w");
-        if (os == null) {
-            in.close();
-            throw new IOException("无法写入视频文件");
-        }
-        try {
-            byte[] buf = new byte[64 * 1024];
-            int n;
-            while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
-            os.flush();
-        } finally {
-            try { in.close(); } catch (Exception ignored) { /* ignore */ }
-            try { os.close(); } catch (Exception ignored) { /* ignore */ }
-        }
+        FileTreeUtils.copyFileToTree(this, tree, name, src);
     }
 
     String queryDisplayName(Uri uri) {
-        Cursor c = null;
-        try {
-            c = getContentResolver().query(uri,
-                    new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE}, null, null, null);
-            if (c != null && c.moveToFirst()) {
-                String name = c.getString(0);
-                if (name != null && !name.isEmpty()) return name;
-            }
-        } catch (Exception ignored) { /* ignore */ } finally {
-            if (c != null) c.close();
-        }
-        String last = uri.getLastPathSegment();
-        return last == null ? "video.mp4" : last;
+        return FileTreeUtils.queryDisplayName(this, uri);
     }
 
     String extensionFor(String name, String mime) {
-        if (name != null) {
-            String lower = name.toLowerCase(Locale.US);
-            if (lower.endsWith(".mp4")) return ".mp4";
-            if (lower.endsWith(".webm")) return ".webm";
-            if (lower.endsWith(".mov")) return ".mov";
-            if (lower.endsWith(".m4v")) return ".m4v";
-        }
-        if (mime != null) {
-            if (mime.contains("webm")) return ".webm";
-            if (mime.contains("quicktime")) return ".mov";
-        }
-        return ".mp4";
+        return FileTreeUtils.extensionFor(name, mime);
     }
 
     void decodeBase64ToFile(String base64, File out, long maxBytes) throws IOException {
-        java.io.BufferedOutputStream fos = null;
-        try {
-            fos = new java.io.BufferedOutputStream(new FileOutputStream(out), 64 * 1024);
-            int len = base64.length();
-            int pos = 0;
-            long total = 0;
-            while (pos < len) {
-                int end = Math.min(len, pos + 8192);
-                int rem = (end - pos) % 4;
-                if (rem != 0) end -= rem;
-                if (end <= pos) break;
-                byte[] chunk = Base64.decode(base64.substring(pos, end), Base64.DEFAULT);
-                total += chunk.length;
-                if (total > maxBytes) throw new IOException("内嵌视频超过 80MB，请用文件导入");
-                fos.write(chunk);
-                pos = end;
-            }
-            if (pos < len) {
-                byte[] chunk = Base64.decode(base64.substring(pos), Base64.DEFAULT);
-                total += chunk.length;
-                if (total > maxBytes) throw new IOException("内嵌视频超过 80MB，请用文件导入");
-                fos.write(chunk);
-            }
-            fos.flush();
-            if (out.length() <= 0) throw new IOException("视频解码为空");
-        } finally {
-            if (fos != null) try { fos.close(); } catch (Throwable ignored) { /* ignore */ }
-        }
+        FileTreeUtils.decodeBase64ToFile(base64, out, maxBytes);
     }
 
     void pruneVideoCache(File dir, long maxAgeMs, long maxTotalBytes) {
-        try {
-            File[] files = dir.listFiles();
-            if (files == null) return;
-            long now = System.currentTimeMillis();
-            long total = 0;
-            java.util.List<File> list = new java.util.ArrayList<>();
-            for (File f : files) {
-                if (!f.isFile()) continue;
-                if (now - f.lastModified() > maxAgeMs) {
-                    f.delete();
-                    continue;
-                }
-                total += f.length();
-                list.add(f);
-            }
-            if (total <= maxTotalBytes) return;
-            java.util.Collections.sort(list, new java.util.Comparator<File>() {
-                public int compare(File a, File b) { return Long.compare(a.lastModified(), b.lastModified()); }
-            });
-            for (File f : list) {
-                if (total <= maxTotalBytes) break;
-                long size = f.length();
-                if (f.delete()) total -= size;
-            }
-        } catch (Throwable ignored) { /* ignore */ }
+        FileTreeUtils.pruneVideoCache(dir, maxAgeMs, maxTotalBytes);
     }
 
     String formatBytes(long bytes) {
-        if (bytes < 1024) return bytes + " B";
-        double kb = bytes / 1024.0;
-        if (kb < 1024) return String.format(Locale.US, "%.1f KB", kb);
-        double mb = kb / 1024.0;
-        if (mb < 1024) return String.format(Locale.US, "%.1f MB", mb);
-        return String.format(Locale.US, "%.2f GB", mb / 1024.0);
+        return FileTreeUtils.formatBytes(bytes);
     }
 
     String sanitizeFileName(String name, String fallbackExt) {
-        String safe = name == null ? "" : name.replaceAll("[\\\\/:*?\"<>|]", "_").trim();
-        if (safe.isEmpty()) safe = "menu_" + System.currentTimeMillis() + fallbackExt;
-        if (!safe.contains(".")) safe += fallbackExt;
-        if (safe.length() > 120) {
-            int dot = safe.lastIndexOf('.');
-            if (dot > 0) safe = safe.substring(0, 100) + safe.substring(dot);
-            else safe = safe.substring(0, 120);
-        }
-        return safe;
+        return FileTreeUtils.sanitizeFileName(name, fallbackExt);
     }
 
     String mimeFor(String name) {
-        String s = name.toLowerCase(Locale.US);
-        if (s.endsWith(".json")) return "application/json";
-        if (s.endsWith(".txt")) return "text/plain";
-        if (s.endsWith(".md")) return "text/markdown";
-        if (s.endsWith(".mp4") || s.endsWith(".m4v")) return "video/mp4";
-        if (s.endsWith(".webm")) return "video/webm";
-        if (s.endsWith(".mov")) return "video/quicktime";
-        if (s.endsWith(".jpg") || s.endsWith(".jpeg")) return "image/jpeg";
-        if (s.endsWith(".png")) return "image/png";
-        if (s.endsWith(".zip")) return "application/zip";
-        return "application/octet-stream";
+        return FileTreeUtils.mimeFor(name);
     }
 
     String mediaUrl(String stored) {

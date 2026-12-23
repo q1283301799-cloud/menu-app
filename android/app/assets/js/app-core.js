@@ -3,7 +3,9 @@
 /* =========================================================
    基础工具函数
    ========================================================= */
+/** @type {(s:any, r?:any)=>any} */
 const $  = (s,r=document)=>r.querySelector(s);
+/** @type {(s:any, r?:any)=>any[]} */
 const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
 const uid = ()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -30,7 +32,7 @@ function loadMenuLazyModule(key){
   if(window.__menuLazyModules[key]) return window.__menuLazyModules[key];
   window.__menuLazyModules[key] = new Promise((resolve, reject)=>{
     const sc = document.createElement('script');
-    sc.src = LAZY_MODULE_PATHS[key] + '?lazy=1&v=' + encodeURIComponent(window.APP_VERSION || '3.150');
+    sc.src = LAZY_MODULE_PATHS[key] + '?lazy=1&v=' + encodeURIComponent(window.APP_VERSION || '3.151');
     sc.async = true;
     sc.dataset.lazyModule = key;
     sc.onload = ()=>{ log.info('懒加载模块完成: ' + key); resolve(key === 'ocr' ? window.MenuOcr : true); };
@@ -78,7 +80,7 @@ const TimeUtil = {
     return this.format(d);
   },
   compare(a, b){
-    return this.parse(a) - this.parse(b);
+    try{ return this.parse(a).getTime() - this.parse(b).getTime(); }catch(e){ return 0; }
   },
   weekday(dateStr){
     return ['日','一','二','三','四','五','六'][this.parse(dateStr).getDay()];
@@ -522,6 +524,29 @@ async function renderDiag(){
     el.textContent = '诊断收集失败：' + (e.message||e);
   }
 }
+function redactDiagDeep(v, depth){
+  if(depth > 6) return v;
+  if(typeof v === 'string'){
+    return v.replace(/((?:access_)?token|password|passwd|pwd|secret|authorization)(\s*[=:]\s*)("?)([^\s&"',;]+)/gi, '$1$2$3***')
+      .replace(/(Bearer\s+)[A-Za-z0-9._-]+/gi, '$1***')
+      .replace(/\/data\/(user|data|media|storage)\/[^\s"')]+/g, '/data/$1/***')
+      .replace(/\/storage\/emulated\/0\/[^\s"')]+/g, '/storage/emulated/0/***');
+  }
+  if(Array.isArray(v)) return v.map(x=>redactDiagDeep(x, (depth||0)+1));
+  if(v && typeof v === 'object'){
+    const out = {};
+    Object.keys(v).forEach(k=>{ out[k] = redactDiagDeep(v[k], (depth||0)+1); });
+    return out;
+  }
+  return v;
+}
+function readDiagCrashLog(){
+  try{
+    if(window.AndroidBridge && AndroidBridge.getDiagnosticCrashLog) return String(AndroidBridge.getDiagnosticCrashLog() || '');
+  }catch(e){ /* ignore */ }
+  return '';
+}
+window.__menuRedactDiagnostics = redactDiagDeep;
 async function exportDiagnostics(){
   try{
     await renderDiag();
@@ -535,6 +560,8 @@ async function exportDiagnostics(){
         screen: `${screen.width}x${screen.height}`, dpr: window.devicePixelRatio || 1
       },
       storage: { writes: saveWriteCount, fails: saveFailCount, lastError: safeLS.lastError || '', lastBytes: saveLastBytes, lastDurationMs: saveLastDurationMs, idbRecovery: (typeof getIdbRecoveryEvent === 'function' ? getIdbRecoveryEvent() : null) },
+      idbRecoveryText: (typeof idbRecoveryText === 'function' ? idbRecoveryText() : ''),
+      crashLog: readDiagCrashLog(),
       stateCounts: {
         dishes: state.dishes.length, memos: state.memos.length, logs: logs.length,
         books: (state.books||[]).length, music: (state.music||[]).length
@@ -542,7 +569,8 @@ async function exportDiagnostics(){
       errors: logs.filter(l=>l.level === 'error').slice(-20),
       recentLogs: logs.slice(-80)
     };
-    const res = await writeFileSmart('菜单诊断_' + TimeUtil.nowFull() + '.json', JSON.stringify(data, null, 2), null, 'download');
+    const safeData = redactDiagDeep(data, 0);
+    const res = await writeFileSmart('菜单诊断_' + TimeUtil.nowFull() + '.json', JSON.stringify(safeData, null, 2), null, 'download');
     if(!res.ok) throw new Error('导出失败');
     toast('诊断信息已导出');
   }catch(e){
@@ -716,7 +744,7 @@ function compressImage(file, max=700, q=0.78){
         resolve(c.toDataURL('image/jpeg',q));
       };
       img.onerror=reject;
-      img.src=e.target.result;
+      img.src=typeof e.target.result === 'string' ? e.target.result : '';
     };
     reader.onerror=reject;
     reader.readAsDataURL(file);
@@ -2086,7 +2114,7 @@ async function commitIdbLayer(json, seq){
     if(seq !== idbLayerSeq) return;
     await new Promise((resolve, reject)=>{
       const tx = db.transaction([IDB_STORE, IDB_CHUNK_STORE], 'readwrite');
-      tx.oncomplete = ()=>resolve();
+      tx.oncomplete = ()=>resolve(undefined);
       tx.onerror = ()=>reject(tx.error || new Error('IndexedDB 分层事务失败'));
       tx.onabort = ()=>reject(tx.error || new Error('IndexedDB 分层事务中止'));
       tx.objectStore(IDB_STORE).put({ json, bytes:json.length, savedAt:Date.now(), schemaVersion:(typeof DATA_VERSION!=='undefined'?DATA_VERSION:4), checksum:idbChecksum(json), layered:true }, IDB_KEY);
@@ -2180,7 +2208,7 @@ function scheduleIdbShadowSave(json){
     idbShadowDirty = false;
     idbConn().then(db=>new Promise((resolve, reject)=>{
       const tx = db.transaction(IDB_STORE, 'readwrite');
-      tx.oncomplete = ()=>resolve();
+      tx.oncomplete = ()=>resolve(undefined);
       tx.onerror = ()=>reject(tx.error || new Error('IndexedDB 事务失败'));
       tx.onabort = ()=>reject(tx.error || new Error('IndexedDB 事务中止'));
       tx.objectStore(IDB_STORE).put({ json:data, bytes:data.length, savedAt:Date.now(), schemaVersion:(typeof DATA_VERSION!=='undefined'?DATA_VERSION:4), checksum:idbChecksum(data) }, IDB_KEY);
@@ -2332,7 +2360,7 @@ function rotateBackupDeferred(previousJson){
       if(window.indexedDB){
         tasks.push(idbConn().then(db=>new Promise((resolve, reject)=>{
           const tx = db.transaction(IDB_STORE, 'readwrite');
-          tx.oncomplete = ()=>resolve();
+          tx.oncomplete = ()=>resolve(undefined);
           tx.onerror = ()=>reject(tx.error || new Error('IndexedDB 备份事务失败'));
           tx.onabort = ()=>reject(tx.error || new Error('IndexedDB 备份事务中止'));
           tx.objectStore(IDB_STORE).put(rec, IDB_BACKUP_KEY);
@@ -5639,7 +5667,7 @@ function pantryDaysLeft(expiry){
   if(!expiry || !/^\d{4}-\d{2}-\d{2}$/.test(expiry)) return null;
   const today = new Date(TimeUtil.today() + 'T00:00:00');
   const target = new Date(expiry + 'T00:00:00');
-  return Math.round((target - today) / 86400000);
+  return Math.round((target.getTime() - today.getTime()) / 86400000);
 }
 function renderPantry(){
   const box = $('#pantryList');
@@ -7591,7 +7619,7 @@ function migrationWaitOnce(cbName, timeoutMs, label, progressName, onProgress){
     };
     arm();
     if(progressName && typeof onProgress === 'function'){
-      window[progressName] = (...args)=>{
+      /** @type {any} */ (window)[progressName] = (...args)=>{
         if(finished) return;
         arm();
         try{
@@ -7601,7 +7629,7 @@ function migrationWaitOnce(cbName, timeoutMs, label, progressName, onProgress){
         }catch(e){ /* ignore */ }
       };
     }
-    window[cbName] = (...args)=>{
+    /** @type {any} */ (window)[cbName] = (...args)=>{
       if(finished) return; finished = true; cleanup();
       resolve(args);
     };
@@ -9608,7 +9636,7 @@ function bookExt(name){
 function readFileBuffer(file){
   return new Promise((resolve, reject)=>{
     const reader = new FileReader();
-    reader.onload = ()=>resolve(new Uint8Array(reader.result || new ArrayBuffer(0)));
+    reader.onload = ()=>resolve(new Uint8Array(/** @type {ArrayBuffer} */ (reader.result) || new ArrayBuffer(0)));
     reader.onerror = ()=>reject(new Error('读取文件失败'));
     reader.readAsArrayBuffer(file);
   });
@@ -12770,6 +12798,14 @@ function restoreI18n(){
 }
 
 function applyLanguage(){
+  /* v3.151：非中文自动字典按语言懒加载；未加载时先应用基础字典，加载完成后再自动应用完整字典 */
+  const wantedLang = appCfg.lang || 'zh-CN';
+  try{
+    if(wantedLang !== 'zh-CN' && typeof window.__menuLoadAutoI18n === 'function' &&
+       !(window.__menuAutoI18nLoaded && window.__menuAutoI18nLoaded[wantedLang])){
+      window.__menuLoadAutoI18n(wantedLang, function(){ applyLanguage(); });
+    }
+  }catch(e){ /* ignore */ }
   restoreI18n();
   const lang = appCfg.lang || 'zh-CN';
   document.documentElement.lang = lang;
@@ -12787,7 +12823,7 @@ function applyLanguage(){
 }
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.150';
+const APP_VERSION_FALLBACK = '3.151';
 
 function getAppVersionKey(){
   let version = '';
@@ -12798,6 +12834,12 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+{ version:'3.151', date:'2026-12-23', requireReConsent:false, summary:[
+'多语言按需加载：i18n-auto.js 改为轻量加载器，7 种语言拆分为 i18n-auto-<lang>.js，首屏仅加载当前语言，切换语言时动态加载后应用翻译；新增人工术语表 i18n/glossary.json 与离线翻译缓存 i18n/translation-cache.json 入库，校验脚本防止生成漂移并确认 7 语言覆盖全部 2644 个文案 key',
+'checkJs 覆盖核心 5 文件：新增 tsconfig.core.checkjs.json 与核心全局声明，把 app-core、kitchen-v4、menu-modules、cloud-adapters、api-center 纳入类型检查；ESLint warning 清零，npm run qa 保持 0 errors / 0 warnings；旧版 120000 次 PBKDF2 备份解密与 WebDAV HTTP 日志无密码回归保留',
+'发布工程：历史 release APK 移出 Git 跟踪以缩小源码包；CI 固定 Python 依赖并用 javac parse 兜底 Java 语法检查不再跳过；新增桌面 electron-builder 打包 smoke；字体子集门禁收紧到 700KB；发布脚本阻塞未签名或证书指纹不符的 EXE，并改用 git push 与 gh 发布',
+'架构拆分：MainActivity 的 SAF 目录树与文件工具迁出到 FileTreeUtils.java，主类 4628 行，行数预算下调到 4680；数据安全卡片展示 IndexedDB 回退修复记录并支持复制；崩溃日志与导出诊断包脱敏 token/密码/路径并附带崩溃归档；仍需真机端到端验收，商业代码签名证书仍缺，app-core 大域继续拆分属后续迭代'
+]},
 { version:'3.150', date:'2026-12-23', requireReConsent:false, summary:[
 '工程质量门禁：新增 ESLint 与 TypeScript checkJs 校验（npm run qa），覆盖 12 个独立前端模块及全局类型声明；修复校验发现的真实问题；CI source-check 增跑 npm ci 与 npm run qa，并检查字体子集存在与大小',
 '增长与历史数据强制迁入 IndexedDB：采购价格记录、菜谱书签、饮水记录、库存流水、烹饪历史、饮食事件、身体数据、支出与提醒只要有数据就直接分层写入 IndexedDB，localStorage 仅保留轻量元数据；IndexedDB 不可用或写入失败自动回退完整快照',
@@ -13466,7 +13508,7 @@ function readLocaleState(){
     state.followSystem = state.followSystem || localStorage.getItem(LOCALE_FOLLOW_KEY) === '1';
   }catch(e){ /* ignore */ }
   if(!Array.isArray(state.system) || !state.system.length){
-    state.system = navigator.languages || [navigator.language || 'zh-CN'];
+    state.system = [...(navigator.languages || [navigator.language || 'zh-CN'])];
   }
   localeStateCache = state;
   return state;

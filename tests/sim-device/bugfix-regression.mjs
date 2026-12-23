@@ -87,7 +87,7 @@ await ev(`try{closeModal()}catch(e){}; state.cookingSession=null; save(); parseC
 await ev(`document.querySelector('[data-settings-tab="data"]')?.click()`); await sleep(150);
 await ev(`document.querySelector('#toolsSettingsBtn').click()`); await sleep(250);
 await ev(`document.querySelector('[data-settings-tab="data"]').click()`); await sleep(250);
-const passEl = await ev(`!!document.querySelector('#webdavPass')`);
+await ev(`!!document.querySelector('#webdavPass')`);
 await ev(`if(!document.querySelector('#webdavPass')){ /* keep going; fields may not exist until settings data loaded */ }`);
 await ev(`(()=>{const set=(id,v)=>{const e=document.querySelector(id); if(e)e.value=v;}; set('#webdavUrl','https://example.invalid/dav/'); set('#webdavUser','u'); set('#webdavPass','123456'); return true})()`);
 const syncRes = await ev(`(async()=>{ if(typeof window.mmSyncUpload!=='function') return {error:'no hook'}; const a=window.mmSyncUpload(); const b=await window.mmSyncUpload(); const c=await a; await new Promise(r=>setTimeout(r,100)); return {second:b, first:c, uploadingAfter: window.mmGetSyncUploading ? window.mmGetSyncUploading() : 'n/a'}; })()`);
@@ -107,7 +107,7 @@ ok('backup manifest has stable file identity/hash/path', backupRes && backupRes.
 const removedUi = await ev(`(()=>{ const nav=document.querySelector('[data-view="lib"]'); if(nav) nav.click(); return { graphCard:!!document.querySelector('#graphCard'), tagCard:!!document.querySelector('#tagCard'), graphBtn:!!document.querySelector('.view-subnav [data-panel="graphCard"]'), tagBtn:!!document.querySelector('.view-subnav [data-panel="tagCard"]'), explore:!!document.querySelector('#graphExplore'), graphDish:!!document.querySelector('#graphDish'), tagBox:!!document.querySelector('#tagGroupsBox'), tagDish:!!document.querySelector('#tagDish'), openToolPanel: typeof window.openToolPanel==='function', stateFields: ('graphEdges' in state) || ('tagGroups' in state), libSubnav: !!document.querySelector('#v-lib .view-subnav'), libSubnavPanels: Array.from(document.querySelectorAll('#v-lib .view-subnav [data-panel]')).map(b=>b.dataset.panel || '') }; })()`);
 ok('v3.107 recipe explorer removed from UI/state', removedUi && !removedUi.graphCard && !removedUi.graphBtn && !removedUi.explore && !removedUi.graphDish && !removedUi.stateFields, JSON.stringify(removedUi));
 ok('v3.107 two-level tag tool removed from UI/state', removedUi && !removedUi.tagCard && !removedUi.tagBtn && !removedUi.tagBox && !removedUi.tagDish && !removedUi.stateFields, JSON.stringify(removedUi));
-// v3.150：菜品页新增「菜品 / 饮品库」子选项导航；只允许这两个入口，已移除的图谱/标签子面板不得回归。
+// v3.151：菜品页新增「菜品 / 饮品库」子选项导航；只允许这两个入口，已移除的图谱/标签子面板不得回归。
 ok('v3.107 remaining secondary panel opener & lib view intact', removedUi && removedUi.openToolPanel && removedUi.libSubnav && Array.isArray(removedUi.libSubnavPanels) && removedUi.libSubnavPanels.length === 2 && removedUi.libSubnavPanels[0] === '' && removedUi.libSubnavPanels[1] === 'drinkLibraryCard', JSON.stringify(removedUi));
 
 // v3.108: unified appearance image wall keeps dish images + background only; cook wall/diary gone.

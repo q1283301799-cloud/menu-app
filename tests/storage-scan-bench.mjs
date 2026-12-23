@@ -73,7 +73,7 @@ const sumFiles = info => info.categories.reduce((s, c) => s + c.files, 0);
 const heapBefore = heap();
 let syncTimerDelay = -1;
 const syncTimer = new Promise(resolve => {
-  const t = setTimeout(() => { resolve(performance.now() - t0); }, 0);
+  setTimeout(() => { resolve(performance.now() - t0); }, 0);
 });
 const t0 = performance.now();
 const syncInfo = vm.runInContext('storageBreakdownInfo()', ctx);

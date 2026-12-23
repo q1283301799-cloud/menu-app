@@ -1,5 +1,5 @@
 import { APP_VERSION } from '../_version.mjs';
-// v3.150 新增回归：工具中心→独立工具子页（磁贴/返回/返回键/深链/懒加载重建）+ 局域网自动发现与扫码配对静态契约 +
+// v3.151 新增回归：工具中心→独立工具子页（磁贴/返回/返回键/深链/懒加载重建）+ 局域网自动发现与扫码配对静态契约 +
 // CrashReporter 迁出与 MainActivity 预算下调 + CSP 收紧。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -45,13 +45,13 @@ ok('static: LAN discovery + QR pairing Java classes and bridge methods wired',
 ok('static: LAN UI controls present and QR hidden by default',
   indexSrc.includes('id="lanQrBox" hidden') && indexSrc.includes('id="lanQrImg"') && indexSrc.includes('id="lanPairUri"') && indexSrc.includes('id="lanDiscoverBtn"') && indexSrc.includes('id="lanQrScanBtn"') && indexSrc.includes('id="lanQrFile"'),
   'LAN UI markers missing');
-ok('static: crash handling moved to CrashReporter and MainActivity budget lowered to 4850',
+ok('static: crash handling moved to CrashReporter and MainActivity budget lowered to 4680',
   crashSrc.includes('public static synchronized void install(') && crashSrc.includes('showLastCrashIfAny(') && mainSrc.includes('CrashReporter.install(this)') && mainSrc.includes('CrashReporter.showLastCrashIfAny(') &&
   !mainSrc.includes('lastCrashFile') && !mainSrc.includes('installCrashHandler') && !mainSrc.includes('private void showLastCrashIfAny') &&
-  /MAIN_BUDGET = 4850/.test(gatesSrc) && /MainActivity\.java': 4850/.test(auditSrc),
+  /MAIN_BUDGET = 4680/.test(gatesSrc) && /MainActivity\.java': 4680/.test(auditSrc),
   'crash split markers missing');
-ok('static: CSP tightened with object-src/base-uri none and APP_VERSION is 3.150',
-  /object-src 'none'/.test(indexSrc) && /base-uri 'none'/.test(indexSrc) && APP_VERSION === '3.150' && changelog.includes('## v3.150'),
+ok('static: CSP tightened with object-src/base-uri none and APP_VERSION is 3.151',
+  /object-src 'none'/.test(indexSrc) && /base-uri 'none'/.test(indexSrc) && APP_VERSION === '3.151' && changelog.includes('## v3.151'),
   JSON.stringify({ v: APP_VERSION, obj: /object-src 'none'/.test(indexSrc), base: /base-uri 'none'/.test(indexSrc) }));
 
 /* ---------------- 连接页面 ---------------- */

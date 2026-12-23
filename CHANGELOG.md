@@ -1,5 +1,14 @@
 # 更新记录
 
+## v3.151 — 2026-12-23
+
+- **多语言按语言按需加载**：`i18n-auto.js` 改为约 3KB 的加载器，7 种语言拆为 `i18n-auto-<lang>.js`（单文件 180–285KB）；首屏只同步加载当前语言，切换语言时调用 `window.__menuLoadAutoI18n(lang, cb)` 再应用翻译；新增 `i18n/glossary.json` 人工术语表（30 个高频 UI 词覆盖 7 语言）与 `i18n/translation-cache.json` 离线翻译缓存入库；`build_i18n_auto.py --check`、`i18n_audit.py --check` 校验生成一致性与 7 语言 2644/2644 key 覆盖并接入 CI。
+- **checkJs / ESLint 收紧**：新增 `tsconfig.core.checkjs.json` 与 `types/menu-globals-core.d.ts`，把 `app-core.js`、`kitchen-v4.js`、`menu-modules.js`、`cloud-adapters.js`、`api-center.js` 5 个核心文件纳入 checkJs 并修复类型问题；清零 11 条 ESLint warning（`npm run qa` 0 errors / 0 warnings）。
+- **仓库与发布工程**：6 个历史 `release/*.apk` 移出 Git 跟踪（GitHub Releases 仍保留历史包），源码包不再包含约 60MB 旧 APK；CI `source-check` 固定 Python 依赖 `requirements-dev.txt`，缺 `javalang` 时用 JDK `javac` 语法 parse 兜底不再静默跳过；新增 `desktop-package-smoke` 作业验证 electron-builder 打包与 `extraResources` 资产；`subset_fonts.py --check` 阈值收紧到 700KB；`publish_release.ps1` 增加 EXE 必须已签名且证书指纹在预期白名单的发布阻塞门禁，并改用 `git push` + `gh` 发布，不再依赖失效的 `D:\Android\push_via_api.py`。
+- **架构拆分**：MainActivity 的 SAF 目录树/文件工具（`writeToTree`、`copyFileToTree`、Base64 解码、视频缓存清理、MIME/文件名处理等）迁出到 `FileTreeUtils.java`，MainActivity 行数 4809 → 4628，预算由 4850 下调到 4680（`check_static_gates.py` 与 `code_audit.py` 同步收紧）。
+- **可观测性与安全细节**：数据安全卡片显示本次启动是否触发 IndexedDB 回退/修复并提供“复制恢复记录”按钮；崩溃日志新增脱敏（token/密码/Bearer/内部路径）并在弹窗读取后保留脱敏归档，新增 `AndroidBridge.getDiagnosticCrashLog()`；两个“导出诊断包/导出诊断”入口统一附带 `idbRecovery`、崩溃归档与设备信息并递归脱敏；补强回归断言覆盖旧版 120000 次 PBKDF2 解密与 WebDAV HTTP 明文日志不含密码。
+- **如实说明**：真机端到端备份/恢复、真实 WebDAV/百度网盘账号、真实双机局域网/P2P 与真机多语言逐页验收仍未实测；商业代码签名证书仍缺（当前仅自签名，不会消除 SmartScreen）；`app-core.js` 备份/同步/存储迁移等域的进一步拆分仍属后续迭代；机器翻译自动字典仍为初稿，高频术语已校对但长句未逐条人工复核。
+
 ## v3.150 — 2026-12-23
 
 - **ESLint + checkJs 门禁**：新增 `package.json`（`npm run qa` = `lint` + `typecheck`）、`eslint.config.mjs`（flat config，0 errors 门禁）、`tsconfig.checkjs.json` 与 `types/menu-globals.d.ts`；checkJs 先覆盖 12 个独立前端模块（menu-lan / platform-bridge / native-task / media-service / backup-tools / drinks / v3148 / diary / wall / ocr-import / potato-game 等），并修复校验发现的真实问题（函数重赋值、canvas 类型、多余参数、window 动态回调赋值等）。CI `source-check` 增跑 `npm ci` + `npm run qa`。

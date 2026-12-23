@@ -54,7 +54,91 @@ MANUAL_OVERRIDES = {
     '道': {'en': 'Dishes', 'ja': '品', 'ko': '요리', 'es': 'Platos', 'fr': 'Plats', 'de': 'Gerichte', 'ru': 'Блюда'},
     '项': {'en': 'Items', 'ja': '項目', 'ko': '항목', 'es': 'Elementos', 'fr': 'Éléments', 'de': 'Einträge', 'ru': 'Пункты'},
 }
-OUT = os.path.join(ROOT, 'android', 'app', 'assets', 'js', 'i18n-auto.js')
+JS_DIR = os.path.join(ROOT, 'android', 'app', 'assets', 'js')
+OUT = os.path.join(JS_DIR, 'i18n-auto.js')
+GLOSSARY = os.path.join(ROOT, 'i18n', 'glossary.json')
+CACHE = os.path.join(ROOT, 'i18n', 'translation-cache.json')
+LANG_FILE = lambda lang: os.path.join(JS_DIR, 'i18n-auto-%s.js' % lang)
+LOADER_HEAD = (
+    '/* v3.151 多语言按需加载器（离线）：不再一次性加载 7 语言 1.6MB 字典。\n'
+    '   首屏仅用 document.write 同步加载当前语言 i18n-auto-<lang>.js；切换语言或进入新语言时\n'
+    '   通过 window.__menuLoadAutoI18n(lang, callback) 动态注入脚本并缓存已加载语言。\n'
+    '   自动字典为本地离线翻译模型生成的机器翻译初稿，人工术语表见 i18n/glossary.json。 */\n'
+)
+LOADER_JS = r'''(function(){
+  var LANGS = ['en','ja','ko','es','fr','de','ru'];
+  var loaded = {};
+  var pending = {};
+  window.__menuAutoI18nLoaded = loaded;
+  function norm(tag){
+    var s = String(tag || '').toLowerCase().replace('_','-');
+    if(s.indexOf('zh') === 0) return 'zh-CN';
+    for(var i=0;i<LANGS.length;i++){ if(s === LANGS[i] || s.indexOf(LANGS[i] + '-') === 0) return LANGS[i]; }
+    return '';
+  }
+  function detectInitial(){
+    var lang = '';
+    try{
+      var chosen = localStorage.getItem('menu-locale-chosen') === '1';
+      var follow = localStorage.getItem('menu-locale-follow') === '1';
+      var saved = norm(localStorage.getItem('menu-locale-value'));
+      if(chosen && !follow && saved) return saved;
+      if(chosen && follow) saved = '';
+      else if(saved) lang = saved;
+    }catch(e){ /* ignore */ }
+    if(!lang){
+      try{ if(typeof appCfg !== 'undefined' && appCfg.lang) lang = norm(appCfg.lang); }catch(e){ /* ignore */ }
+    }
+    if(!lang){
+      try{
+        var list = navigator.languages || [navigator.language || 'zh-CN'];
+        for(var i=0;i<list.length;i++){ var n = norm(list[i]); if(n){ lang = n; break; } }
+      }catch(e){ /* ignore */ }
+    }
+    return lang || 'zh-CN';
+  }
+  function scriptUrl(lang){
+    var v = '';
+    try{ v = typeof APP_VERSION !== 'undefined' ? APP_VERSION : (typeof APP_VERSION_FALLBACK !== 'undefined' ? APP_VERSION_FALLBACK : ''); }catch(e){ /* ignore */ }
+    return '/js/i18n-auto-' + lang + '.js?v=' + (v || '3.151');
+  }
+  window.__menuLoadAutoI18n = function(lang, cb){
+    var l = norm(lang);
+    if(!l || l === 'zh-CN' || LANGS.indexOf(l) < 0 || loaded[l]){
+      if(typeof cb === 'function') cb(l || 'zh-CN');
+      return;
+    }
+    if(pending[l]){ if(typeof cb === 'function') pending[l].push(cb); return; }
+    pending[l] = (typeof cb === 'function') ? [cb] : [];
+    var s = document.createElement('script');
+    s.src = scriptUrl(l);
+    s.async = false;
+    s.onload = function(){
+      loaded[l] = true;
+      var q = pending[l] || [];
+      delete pending[l];
+      for(var i=0;i<q.length;i++){ try{ q[i](l); }catch(e){ /* ignore */ } }
+    };
+    s.onerror = function(){
+      loaded[l] = true;
+      var q = pending[l] || [];
+      delete pending[l];
+      for(var i=0;i<q.length;i++){ try{ q[i](l); }catch(e){ /* ignore */ } }
+    };
+    (document.head || document.documentElement).appendChild(s);
+  };
+  var initial = detectInitial();
+  if(initial !== 'zh-CN' && LANGS.indexOf(initial) >= 0){
+    document.write('<script src="' + scriptUrl(initial) + '"><\/script>');
+    loaded[initial] = true;
+  }
+})();
+'''
+LANG_HEAD = (
+    '/* v3.151 自动生成：由 scripts/build_i18n_auto.py 基于本地离线翻译模型生成的机器翻译初稿（构建期生成，App 运行时完全离线）。\n'
+    '   本文件只包含 %s 一种语言，由 i18n-auto.js 按需加载；人工校对基础字典（app-core.js EN/LANG_DICTS）优先，本文件只补齐缺失 key。\n'
+    '   高频 UI 术语由仓库内 i18n/glossary.json 覆盖；如发现译法需要调整，请修改术语表或 app-core.js 基础字典。 */\n'
+)
 EMAIL = 'q1283301799-cloud@users.noreply.github.com'
 UA = 'MenuApp-i18n-Builder/1.0'
 
@@ -154,10 +238,12 @@ def translate_items(items, lang, cache, lock, stats):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--cache', default=os.path.join(ROOT, '_i18n_cache.json'))
+    ap.add_argument('--cache', default=CACHE)
+    ap.add_argument('--glossary', default=GLOSSARY)
     ap.add_argument('--langs', default=','.join(LANGS))
     ap.add_argument('--check-coverage', action='store_true')
-    ap.add_argument('--from-cache', action='store_true', help='不联网，直接用已有缓存生成 i18n-auto.js（例如离线本地模型翻译结果）')
+    ap.add_argument('--check', action='store_true', help='只校验生成结果与仓库内容一致，不写入文件（CI 一致性门禁）')
+    ap.add_argument('--from-cache', action='store_true', help='不联网，直接用已有缓存生成按语言拆分的 i18n-auto-<lang>.js 与加载器')
     args = ap.parse_args()
     langs = [x.strip() for x in args.langs.split(',') if x.strip()]
     keys = collect_keys()
@@ -168,6 +254,13 @@ def main():
             cache = json.load(open(args.cache, encoding='utf-8'))
         except Exception:
             cache = {}
+    glossary_terms = {}
+    if os.path.exists(args.glossary):
+        try:
+            glossary_terms = json.load(open(args.glossary, encoding='utf-8')).get('terms', {})
+        except Exception as e:
+            print('glossary load failed: %s' % e, flush=True)
+            glossary_terms = {}
     if not args.from_cache:
         lock = threading.Lock()
         stats = {'ok': 0, 'skip': 0}
@@ -192,12 +285,11 @@ def main():
         with open(args.cache, 'w', encoding='utf-8') as f:
             json.dump(cache, f, ensure_ascii=False)
 
-    # 生成 i18n-auto.js：仅补齐缺失 key（保留人工校对的基础字典）
+    # 生成按语言拆分的 i18n-auto-<lang>.js 与按需加载器 i18n-auto.js（保留人工校对基础字典优先）
     core = audit.read(audit.CORE)
     base_keys = {lang: set() for lang in LANGS}
     en = audit.base_lang_keys(core).get('en', set())
     base_keys['en'] = en
-    # 其余语言基础字典按 app-core.js 中对应对象粗提取 key
     m = re.search(r'const LANG_DICTS\s*=\s*\{(.*?)\n\};', core, flags=re.S)
     if m:
         body = m.group(1)
@@ -208,7 +300,7 @@ def main():
             if lm:
                 base_keys[lang] = set(re.findall(r"(?:'((?:\\.|[^'\\])*)'|\"((?:\\.|[^\"\\])*)\")\s*:", lm.group(1)))
                 base_keys[lang] = {a or b for a, b in base_keys[lang]}
-    data = {}
+    files = {OUT: LOADER_HEAD + LOADER_JS}
     covers = {}
     for lang in LANGS:
         entries = cache.get(lang, {})
@@ -220,18 +312,35 @@ def main():
             v = entries.get(k)
             if k in MANUAL_OVERRIDES and lang in MANUAL_OVERRIDES[k]:
                 v = MANUAL_OVERRIDES[k][lang]
+            if k in glossary_terms and isinstance(glossary_terms[k], dict) and glossary_terms[k].get(lang):
+                v = glossary_terms[k][lang]
             if v and (v != k or lang == 'ja'):
                 d[k] = v
-        data[lang] = d
+        body = json.dumps({lang: d}, ensure_ascii=False, separators=(',', ':'))
+        files[LANG_FILE(lang)] = (LANG_HEAD % lang) + 'window.__menuMergeI18n && window.__menuMergeI18n(' + body + ');\n'
         covered = base | set(d)
         covers[lang] = sum(1 for k in keys if k in covered)
-    head = ('/* v3.150 自动生成：由 scripts/build_i18n_auto.py 基于本地离线翻译模型生成的机器翻译初稿（构建期生成，App 运行时完全离线）。\n'
-            '   覆盖全部静态提取的中文界面文案；人工校对的基础字典（app-core.js EN/LANG_DICTS）优先，本文件只补齐缺失 key。\n'
-            '   如发现译法需要调整，可在 app-core.js 的 EN/LANG_DICTS 中覆盖同名 key，或修改本文件对应条目。 */\n')
-    js = head + 'window.__menuMergeI18n && window.__menuMergeI18n(' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ');\n'
-    with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(js)
-    print('written %s (%d bytes); covered keys per lang: %s' % (OUT, os.path.getsize(OUT), covers), flush=True)
+    missing_any = {lang: len(keys) - covers[lang] for lang in LANGS if covers[lang] < len(keys)}
+    if args.check or args.check_coverage:
+        bad = []
+        for path, content in files.items():
+            old = open(path, encoding='utf-8').read() if os.path.exists(path) else None
+            if old != content:
+                bad.append(os.path.relpath(path, ROOT))
+        print('i18n check: files=%d bad=%s missing=%s covered=%s' % (len(files), bad, missing_any, covers), flush=True)
+        if bad:
+            print('运行 python scripts/build_i18n_auto.py --from-cache 以重新生成；禁止手工修改生成文件', flush=True)
+            return 1
+        if args.check_coverage and missing_any:
+            return 1
+        print('i18n consistency check passed', flush=True)
+        return 0
+    for path, content in files.items():
+        with open(path, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(content)
+    total = sum(os.path.getsize(p) for p in files)
+    print('written loader %s + %d per-language files (%d bytes total); covered keys per lang: %s; missing: %s' % (
+        OUT, len(LANGS), total, covers, missing_any), flush=True)
     return 0
 
 

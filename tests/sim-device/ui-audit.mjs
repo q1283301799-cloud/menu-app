@@ -45,7 +45,7 @@ const setViewport = async (width, height, mobile = false) => {
   await send('Emulation.setTouchEmulationEnabled', { enabled: mobile, maxTouchPoints: mobile ? 5 : 1 });
   await sleep(220);
 };
-async function waitUntil(expr, timeout = 3000) {
+async function _waitUntil(expr, timeout = 3000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) {
     try { if (await ev(expr)) return true; } catch (_) { }

@@ -1,4 +1,4 @@
-﻿# v3.146 一键发布自动化：源码门禁 -> 可选构建 -> 资产收集/源码包/SHA256SUMS -> 生成 Release 正文（含每个资产用途/哈希/签名状态/真机未测声明）-> 可选推送/tag/Release 上传。
+# v3.146 一键发布自动化：源码门禁 -> 可选构建 -> 资产收集/源码包/SHA256SUMS -> 生成 Release 正文（含每个资产用途/哈希/签名状态/真机未测声明）-> 可选推送/tag/Release 上传。
 # 用法：
 #   pwsh -NoProfile -File scripts/publish_release.ps1 -Version 3.146 -SkipBuild -SkipPublish   # 只做校验与 staging + 生成 notes（不联网）
 #   pwsh -NoProfile -File scripts/publish_release.ps1 -Version 3.146                          # 完整构建并推送/tag/发布
@@ -29,6 +29,7 @@ if (-not $SkipChecks) {
       @('python', 'scripts\sync_version.py', '--check'),
       @('python', 'scripts\security_scan.py', '--check'),
       @('python', 'scripts\i18n_audit.py', '--check'),
+      @('python', 'scripts\build_i18n_auto.py', '--from-cache', '--check'),
       @('python', 'scripts\subset_fonts.py', '--check'),
       @('npm.cmd', 'run', 'qa'),
       @('node', 'tests\v3139-platform-test.mjs')
@@ -61,10 +62,13 @@ Step '4/8' 'signature status (never fabricated)'
 $sigStatus = '未签名'
 $sigLine = '未配置受信任代码签名证书（CSC_LINK），本 EXE 为未签名便携版；首次运行可能出现 SmartScreen 提示，请用下方 SHA-256 指纹校验。'
 $exePath = Join-Path $stage $exe
+$sigThumb = ''
+$sig = $null
 try {
   $sig = Get-AuthenticodeSignature -FilePath $exePath
   if ($sig.SignerCertificate) {
     $thumb = $sig.SignerCertificate.Thumbprint
+    $sigThumb = $thumb
     if ($sig.Status -eq 'Valid') {
       $sigStatus = '已签名（Valid）'
       $sigLine = '已签名：' + $sig.SignerCertificate.Subject + ' · 证书 SHA-1 ' + $thumb
@@ -77,6 +81,17 @@ try {
     }
   }
 } catch { }
+# v3.151 发布阻塞门禁：EXE 必须已签名，且证书指纹在脚本白名单内（自签名指纹或新商业证书需显式更新此列表与 docs/CODE-SIGNING.md）
+$expectedExeThumbs = @('BA3893E5EFA4E44FB651B71EAB4503E75104D92D')
+if (-not $sig -or -not $sig.SignerCertificate) {
+  throw "发布阻塞：$exe 未签名。请先用 scripts/sign_windows_exe.ps1 签名（或配置受信任证书），并更新 docs/CODE-SIGNING.md 的指纹与大小。"
+}
+if ($expectedExeThumbs -notcontains $sigThumb.ToUpperInvariant()) {
+  throw "发布阻塞：$exe 签名证书指纹 $sigThumb 不在预期列表（$($expectedExeThumbs -join ', ')）。如为新证书请先更新脚本白名单与 docs/CODE-SIGNING.md。"
+}
+if ($sig.Status -in @('NotSigned','HashMismatch','NotTrusted')) {
+  throw "发布阻塞：$exe 签名状态异常（$($sig.Status)），请重新签名后再发布。"
+}
 
 Step '5/8' 'generate release notes from actual staged assets'
 $hashMap = @{}
@@ -97,13 +112,13 @@ $notes.Add('')
 $notes.Add("发布日期：$([DateTime]::Now.ToString('yyyy-MM-dd'))")
 $notes.Add('')
 $notes.Add('## 本版重点')
-$notes.Add('- ESLint + checkJs 质量门禁：新增 npm run qa（ESLint flat config + TypeScript checkJs，覆盖 12 个独立前端模块与全局类型声明），修复校验发现的真实问题，CI source-check 增跑 npm ci 与 npm run qa 并检查字体子集存在与大小。')
-$notes.Add('- 增长/历史数据强制分层到 IndexedDB：priceHistory、bookBookmarks、drinkLog、pantryLog、cookHistory、dietEvents、body、expenses、reminders 只要有数据就写入 IndexedDB chunks，localStorage 只留轻量元数据；IndexedDB 不可用或写入失败自动回退完整快照。')
-$notes.Add('- 字体子集化：新增 scripts/subset_fonts.py，按页面实际字符集（含自动多语言字典）裁剪 noto-sans-sc.woff2 与 lxgw-wen-kai.woff2，未覆盖字符回退系统字体。')
-$notes.Add('- 完整多语言覆盖（机器翻译初稿）：新增 js/i18n-auto.js，覆盖 en/es/fr/de/ru/ja/ko 七种语言的全部界面中文 key，运行时仅补缺失项且 EN 与内置基础字典优先；审计脚本纳入自动字典并刷新 docs/I18N-TODO.md。注意：自动字典由本地离线模型翻译生成，属于机器翻译初稿，个别短词/长句较生硬，需人工校对；不接入任何在线翻译服务或统计 SDK。')
-$notes.Add('- Windows EXE 自签名：当前环境没有商业代码签名证书，使用本地自签名证书对便携版 EXE 做 Authenticode 签名并校验签名者指纹（详见 docs/CODE-SIGNING.md 与 docs/menuapp-codesign-public.cer）。自签名不会消除 SmartScreen 拦截，仅用于校验完整性与发布者指纹；要消除拦截仍需购买商业代码签名证书。')
-$notes.Add('- 工程与验证：新增 tests/sim-device/feat-v3150-3150.mjs 并注册到无头测试，覆盖 ESLint/TS/CI 门禁、IndexedDB 强制域写入与重载恢复、多语言字典、字体大小与签名文档；完整无头测试套件结果见正文验收说明。')
-$notes.Add('- 如实说明：真机完整备份端到端演练、真实双机局域网发现/扫码、真机多语言逐页抽查、大字体/深色对比仍未实测；app-core.js、kitchen-v4.js、menu-modules.js、cloud-adapters.js、api-center.js 尚未纳入 checkJs 范围。')
+$notes.Add('- 多语言按需加载：i18n-auto.js 改为约 3KB 加载器，7 种语言拆分为 i18n-auto-<lang>.js（180–285KB），首屏仅加载当前语言；新增 i18n/glossary.json 人工校对 30+ 高频 UI 术语与 i18n/translation-cache.json 离线缓存入库；CI 校验 7 语言 2647/2647 key 覆盖与生成文件一致性。')
+$notes.Add('- checkJs / ESLint 收紧：app-core、kitchen-v4、menu-modules、cloud-adapters、api-center 5 个核心文件纳入 checkJs（新增 tsconfig.core.checkjs.json）；ESLint 11 条 warning 清零，npm run qa 达到 0 errors / 0 warnings。')
+$notes.Add('- 发布工程：历史 release APK 移出 Git 跟踪以缩减源码包；CI 固定 Python 依赖（requirements-dev.txt）并在 javalang 缺失时用 JDK javac parse 兜底；新增 desktop-package-smoke 验证 electron-builder 打包；字体子集门禁收紧到 700KB；发布脚本阻塞未签名或证书指纹不符的 EXE。')
+$notes.Add('- 架构拆分：MainActivity 的 SAF 目录树/文件工具迁出到 FileTreeUtils.java，主类 4628 行，预算从 4850 下调到 4680。')
+$notes.Add('- 可观测性与安全：数据安全卡片展示 IndexedDB 回退/修复记录并提供复制按钮；崩溃日志与导出诊断包递归脱敏 token/密码/Bearer/内部路径，保留脱敏崩溃归档并随诊断包导出（不接入统计 SDK）；保留旧版 120000 次 PBKDF2 解密与 WebDAV HTTP 日志无密码回归。')
+$notes.Add('- Windows EXE 自签名：使用本地自签名证书对 3.151 便携版 EXE 签名，证书 SHA-1 BA3893E5EFA4E44FB651B71EAB4503E75104D92D，EXE 大小 112,056,536 字节、SHA-256 157d964b469f46a0a661f9aa4df46185cd42135cf9c5e029beb283734ac55dbe；自签名不会消除 SmartScreen 拦截，公钥与验证方式见 docs/CODE-SIGNING.md。')
+$notes.Add('- 如实说明：真机完整备份端到端演练、真实 WebDAV/百度网盘账号、真实双机局域网/扫码/P2P、真机多语言逐页/大字体/深色对比仍未实测；商业代码签名证书仍缺（自签名不消除 SmartScreen）；app-core 备份/同步/存储迁移等域的进一步拆分仍属后续迭代；机器翻译长句未逐条人工复核。')
 
 $notes.Add('')
 $notes.Add('## 资产清单、用途与 SHA-256')
@@ -126,7 +141,7 @@ $notes.Add('')
 $notes.Add('## 验收范围与限制')
 $notes.Add('')
 $notes.Add('- 本版本通过了完整无头浏览器测试套件与 Windows 桌面构建；**未在真实 Android 手机上逐项验证**，**桌面托盘/关闭到托盘/开机自启/全局快捷键也未在真实桌面实测**；以下项目仍需按 docs/REAL-DEVICE-CHECKLIST.md 真机确认：完整备份→卸载重装→恢复端到端演练与文件数量/SHA-256/图片字节核对、多语言逐页抽查（机器翻译初稿校对）、增长数据在真实 WebView 的 IndexedDB 持久化与禁用回退、字体子集在真机的生僻字/emoji 回退显示、EXE 自签名指纹与 SmartScreen 行为、大字体/深色对比度、局域网发现与扫码在真实双机上的连通性。')
-$notes.Add('- 仍未做/待办：商业代码签名证书（当前仅自签名，不消除 SmartScreen）；app-core/kitchen-v4/menu-modules/cloud-adapters/api-center 的 checkJs 纳入；自动字典机器翻译的人工校对；MainActivity 进一步拆分。')
+$notes.Add('- 仍未做/待办：商业代码签名证书（当前仅自签名，不消除 SmartScreen）；真机与真实账号验收清单（见 docs/REAL-DEVICE-CHECKLIST.md）；app-core 备份/同步/存储迁移等大域进一步拆分；机器翻译长句人工复核。')
 $notes.Add('- 百度网盘 token 仍为设备级 PBKDF2(250000)+AES-GCM 加密保存；WebDAV HTTP 明文模式仍有红色警示与二次确认。')
 $notes.Add('- P2P/磁力下载前有确认弹窗与上传带宽上限（32KB/s），完成停止做种；下载内容合法性由用户自行负责。')
 $notes.Add('')
@@ -140,26 +155,14 @@ if ($SkipPublish) {
   return
 }
 
-Step '6/8' 'git commit push via API helper + tag'
+Step '6/8' 'git push + tag via gh'
 $status = & $git status --porcelain
 if ($status) { throw "工作区有未提交改动，请先提交（不要 git add -A）：`n$status" }
 $head = (& $git rev-parse HEAD).Trim()
-if (Test-Path 'D:\Android\push_via_api.py') {
-  python D:\Android\push_via_api.py
-  if ($LASTEXITCODE -ne 0) { throw 'push_via_api.py failed' }
-} else {
-  & $git push origin HEAD:main
-  if ($LASTEXITCODE -ne 0) { throw 'git push failed' }
-}
-$remoteSha = ''
-if (Test-Path 'D:\Android\remote_sha_3138.txt') { $remoteSha = (Get-Content 'D:\Android\remote_sha_3138.txt' -TotalCount 1).Trim() }
-if (-not $remoteSha) { $remoteSha = (& $gh api "repos/$repo/git/ref/heads/main" --jq .object.sha).Trim() }
+& $git push origin HEAD:main
+if ($LASTEXITCODE -ne 0) { throw 'git push failed' }
+$remoteSha = (& $gh api "repos/$repo/git/ref/heads/main" --jq .object.sha).Trim()
 if ($remoteSha -notmatch '^[0-9a-f]{40}$') { throw "无法确认远端 main SHA: $remoteSha" }
-if (Test-Path 'D:\Android\sync_local_3141.py') {
-  python D:\Android\sync_local_3141.py $remoteSha
-  if ($LASTEXITCODE -ne 0) { throw 'sync_local_3141.py failed' }
-}
-$head = (& $git rev-parse HEAD).Trim()
 if ($head -ne $remoteSha) { throw "本地 HEAD ($head) 与远端 main ($remoteSha) 不一致" }
 $tag = "v$Version"
 & $gh api "repos/$repo/git/refs/tags/$tag" *> $null

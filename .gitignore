@@ -35,9 +35,9 @@ desktop.ini
 .venv/
 node_modules/
 
-# Keep the published release APK
-!release/
-!release/*.apk
+# v3.151：历史发布 APK 移出 Git 跟踪（仍可从 GitHub Releases 下载），压缩源码包体积
+release/*.apk
+release/*.idsig
 
 # Generated test artifacts
 tests/sim-device/artifacts/*.png

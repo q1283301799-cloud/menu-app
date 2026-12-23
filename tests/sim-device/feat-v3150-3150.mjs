@@ -1,5 +1,5 @@
 import { APP_VERSION } from '../_version.mjs';
-// v3.150 新增回归：ESLint/checkJs 门禁、增长/历史数据始终分层写入 IndexedDB、字体子集、
+// v3.151 新增回归：ESLint/checkJs 门禁、增长/历史数据始终分层写入 IndexedDB、字体子集、
 // 8 语言自动补全字典（i18n-auto.js）与静态覆盖、EXE 自签名脚本与文档（如实说明自签名限制）。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,9 +28,10 @@ const pkg = exists('package.json') ? JSON.parse(read('package.json')) : {};
 const autoPath = 'android/app/assets/js/i18n-auto.js';
 const hasAuto = exists(autoPath);
 const autoSrc = hasAuto ? read(autoPath) : '';
+const splitSrc = ['en','ja','ko','es','fr','de','ru'].map(l => exists('android/app/assets/js/i18n-auto-' + l + '.js') ? read('android/app/assets/js/i18n-auto-' + l + '.js') : '').join('\n');
 ok('static: ESLint flat config + TypeScript checkJs config + npm qa scripts + CI gate',
   exists('eslint.config.mjs') && exists('tsconfig.checkjs.json') && exists('types/menu-globals.d.ts') &&
-  pkg.scripts && pkg.scripts.lint === 'eslint .' && pkg.scripts.typecheck === 'tsc -p tsconfig.checkjs.json' && pkg.scripts.qa &&
+  pkg.scripts && pkg.scripts.lint === 'eslint .' && pkg.scripts.typecheck === 'tsc -p tsconfig.checkjs.json && tsc -p tsconfig.core.checkjs.json' && pkg.scripts.qa && exists('tsconfig.core.checkjs.json') && read('tsconfig.core.checkjs.json').includes('app-core.js') &&
   !!pkg.devDependencies && pkg.devDependencies.eslint && pkg.devDependencies.typescript && exists('package-lock.json') &&
   ciYml.includes('npm ci') && ciYml.includes('npm run qa') && read('tsconfig.checkjs.json').includes('checkJs'),
   'lint/checkJs gate markers missing');
@@ -41,8 +42,8 @@ ok('static: forced growth IDB domains implemented in app-core; modules T() consu
   indexSrc.includes('/js/i18n-auto.js?v=' + APP_VERSION) && indexSrc.indexOf('/js/app-core.js?v=') < indexSrc.indexOf('/js/i18n-auto.js?v='),
   'IDB/i18n module markers missing');
 ok('static: i18n-auto.js generated with all 7 target languages and offline note; subset fonts remain <= 2MB',
-  hasAuto && autoSrc.includes('__menuMergeI18n') && autoSrc.includes('离线') && size(autoPath) < 2 * 1024 * 1024 &&
-  ['en', 'ja', 'ko', 'es', 'fr', 'de', 'ru'].every(l => autoSrc.includes('"' + l + '":')) &&
+  hasAuto && autoSrc.includes('__menuLoadAutoI18n') && autoSrc.includes('离线') && size(autoPath) < 200 * 1024 &&
+  ['en', 'ja', 'ko', 'es', 'fr', 'de', 'ru'].every(l => exists('android/app/assets/js/i18n-auto-' + l + '.js')) && splitSrc.includes('__menuMergeI18n') && splitSrc.includes('离线') &&
   exists('android/app/assets/fonts/noto-sans-sc.woff2') && exists('android/app/assets/fonts/lxgw-wen-kai.woff2') &&
   size('android/app/assets/fonts/noto-sans-sc.woff2') < 900 * 1024 && size('android/app/assets/fonts/lxgw-wen-kai.woff2') < 900 * 1024 &&
   exists('scripts/subset_fonts.py'),
@@ -52,9 +53,9 @@ ok('static: EXE self-sign script + public cert + CODE-SIGNING doc honestly state
   read('scripts/sign_windows_exe.ps1').includes('CreateSelfSigned') && read('docs/CODE-SIGNING.md').includes('自签名') &&
   read('docs/CODE-SIGNING.md').includes('不会消除 SmartScreen') && read('docs/CODE-SIGNING.md').includes('BA3893E5EFA4E44FB651B71EAB4503E75104D92D'),
   'code-signing artifacts missing');
-ok('static: docs updated for v3.150 (CHANGELOG / REAL-DEVICE-CHECKLIST / PRIVACY)',
-  changelog.includes('## v' + APP_VERSION) && checklist.includes('## v3.150 追加勾选') && privacy.includes('v3.150') &&
-  APP_VERSION === '3.150', JSON.stringify({ ver: APP_VERSION }));
+ok('static: docs updated for v3.151 (CHANGELOG / REAL-DEVICE-CHECKLIST / PRIVACY)',
+  changelog.includes('## v' + APP_VERSION) && checklist.includes('## v3.151 追加勾选') && privacy.includes('v3.151') &&
+  APP_VERSION === '3.151', JSON.stringify({ ver: APP_VERSION }));
 
 /* ---------------- 连接页面 ---------------- */
 const tabs = await fetch(`http://127.0.0.1:${port}/json/list`).then(r => r.json());
@@ -77,8 +78,8 @@ if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#
 }
 await ev(`try{ backupCfg.auto = false; if(typeof window.stopAutoBackup === 'function') stopAutoBackup(); }catch(e){} true`);
 
-const counts = await ev(`(()=>{ const out={}; for(const l of ['en','ja','ko','es','fr','de','ru']) out[l] = LANG_DICTS[l] ? Object.keys(LANG_DICTS[l]).length : 0; return { out, ver: typeof APP_VERSION !== 'undefined' ? APP_VERSION : (window.APP_VERSION_FALLBACK||'') }; })()`);
-ok('boot: all 7 language dictionaries are merged with auto dictionary (>= 2500 keys each)',
+const counts = await ev(`(async()=>{ const out={}; for(const l of ['en','ja','ko','es','fr','de','ru']){ await new Promise(res=>window.__menuLoadAutoI18n(l, res)); out[l] = LANG_DICTS[l] ? Object.keys(LANG_DICTS[l]).length : 0; } return { out, ver: typeof APP_VERSION !== 'undefined' ? APP_VERSION : (window.APP_VERSION_FALLBACK||'') }; })()`);
+ok('boot: all 7 language dictionaries load on demand and merge with auto dictionary (>= 2500 keys each)',
   counts && counts.out && ['en', 'ja', 'ko', 'es', 'fr', 'de', 'ru'].every(l => counts.out[l] >= 2500), JSON.stringify(counts));
 
 /* ---------------- 1. 增长数据强制 IndexedDB 分层 ---------------- */
@@ -109,10 +110,12 @@ ok('IDB growth: after reload growth data is hydrated back from IndexedDB unchang
   hydrated && hydrated.ph === 12.5 && hydrated.dl === '测试饮品' && hydrated.bb === true, JSON.stringify(hydrated));
 
 /* ---------------- 2. 自动字典接入界面翻译 ---------------- */
-const i18n = await ev(`(()=>{
+const i18n = await ev(`(async()=>{
+  await new Promise(res=>window.__menuLoadAutoI18n('es', res));
   const probeKey = Object.keys(LANG_DICTS.es).find(k => /[\\u4e00-\\u9fff]/.test(k) && LANG_DICTS.es[k] && LANG_DICTS.es[k] !== k);
   const probe = document.createElement('div'); probe.id = 'i18nProbe3150'; probe.textContent = probeKey; document.body.appendChild(probe);
   const old = appCfg.lang; appCfg.lang = 'es'; try{ applyLanguage(); }catch(e){}
+  await new Promise(r=>setTimeout(r,30));
   const got = probe.textContent; probe.remove();
   const toastShown = (()=>{ try{ toast('保存'); const t=document.querySelector('.toast'); return t ? t.textContent : ''; }catch(e){ return ''; } })();
   appCfg.lang = old || 'zh-CN'; try{ applyLanguage(); }catch(e){}

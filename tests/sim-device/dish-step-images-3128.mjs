@@ -28,7 +28,7 @@ const ev = async expression => {
   if (r.exceptionDetails) return { __error: r.exceptionDetails.exception?.description || r.exceptionDetails.text };
   return r.result?.value;
 };
-const evalOk = async (label, expression) => {
+const _evalOk = async (label, expression) => {
   const r = await ev(expression);
   if (r && r.__error) { ok(label, false, r.__error); return null; }
   return r;

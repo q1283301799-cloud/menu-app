@@ -24,7 +24,7 @@ EXTRA = (
     ''.join(chr(c) for c in range(0xA0, 0x100)) +
     '，。！？：；、“”‘’（）【】《》〈〉—…·～「」『』・￥€£¥©®™←→↑↓★☆✓✔✕✖⚠☀☁☔❄'
 )
-MAX_BYTES = 2 * 1024 * 1024
+MAX_BYTES = 700 * 1024  # v3.151 发布阻塞门禁：字体子集超过 700KB 视为回归（当前约 369KB / 426KB）
 
 
 def collect_chars():
@@ -52,9 +52,9 @@ def main():
         for fname in FONTS:
             p = os.path.join(ASSETS, 'fonts', fname)
             if not os.path.exists(p) or os.path.getsize(p) > MAX_BYTES:
-                print('字体缺失或超过 2MB 门禁：' + fname)
+                print('字体缺失或超过 700KB 门禁：' + fname)
                 return 1
-        print('字体子集文件存在且大小在 2MB 门禁内')
+        print('字体子集文件存在且大小在 700KB 门禁内')
         return 0
     try:
         import fontTools.subset  # noqa: F401
@@ -88,7 +88,7 @@ def main():
         os.replace(tmp, src)
         print('%s: %d -> %d 字节（-%.1f%%）' % (fname, old, new, (1 - new / old) * 100))
         if new > MAX_BYTES:
-            print('超过 2MB 门禁：' + fname)
+            print('超过 700KB 门禁：' + fname)
             return 1
     try:
         os.remove(text_path)
