@@ -959,16 +959,17 @@ public class MainActivity extends Activity {
         }
         altitudeLastFixAt = System.currentTimeMillis();
         altitudeFixed = true;
-        float accuracy = -1;
+        float accuracy = 0f;
+        boolean accuracyValid = false;
         if (Build.VERSION.SDK_INT >= 26) {
-            if (location.hasVerticalAccuracy()) accuracy = location.getVerticalAccuracyMeters();
+            if (location.hasVerticalAccuracy()) { accuracy = Math.max(0f, location.getVerticalAccuracyMeters()); accuracyValid = true; }
         } else {
-            accuracy = location.getAccuracy();
+            if (location.hasAccuracy()) { accuracy = Math.max(0f, location.getAccuracy()); accuracyValid = true; }
         }
         long ts = location.getTime() > 0 ? location.getTime() : System.currentTimeMillis();
         notifyJs("onNativeAltitude",
                 String.valueOf(location.getAltitude()),
-                accuracy >= 0 ? String.valueOf(accuracy) : "",
+                accuracyValid ? String.valueOf(accuracy) : "",
                 altitudeProvider,
                 String.valueOf(ts));
         sendAltitudeStatus();
@@ -2731,7 +2732,7 @@ public class MainActivity extends Activity {
                 o.put("system", system);
                 if (Build.VERSION.SDK_INT >= 33) {
                     try {
-                        LocaleManager lm = (LocaleManager) getSystemService("locale");
+                        LocaleManager lm = (LocaleManager) getSystemService(Context.LOCALE_SERVICE);
                         if (lm != null) {
                             LocaleList app = lm.getApplicationLocales();
                             org.json.JSONArray appList = new org.json.JSONArray();
@@ -2761,7 +2762,7 @@ public class MainActivity extends Activity {
                     runOnUiThread(new Runnable() {
                         public void run() {
                             try {
-                                LocaleManager lm = (LocaleManager) getSystemService("locale");
+                                LocaleManager lm = (LocaleManager) getSystemService(Context.LOCALE_SERVICE);
                                 if (lm != null) {
                                     LocaleList locales = followSystem
                                             ? LocaleList.getEmptyLocaleList()
