@@ -84,6 +84,7 @@ android {
 
 dependencies {
     implementation files('../libs/libtorrent4j-2.1.0-39.jar')
+    implementation files('../libs/zxing-core-3.5.3.jar')
 }
 
 // libtorrent4j 的 .so 打包在 AAR/JAR 里，Gradle 不会自动从 jar 提取 jniLibs，
