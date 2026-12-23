@@ -199,6 +199,7 @@ jobs:
           name: android-gradle-reports
           path: |
             android/build/reports/
+            android/app/build/reports/
             android/app/build/outputs/apk/debug/
           if-no-files-found: warn
           retention-days: 14
