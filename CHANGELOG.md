@@ -1,5 +1,13 @@
 # 更新记录
 
+## v3.152 — 2026-12-23
+
+- **app-core 四域拆分**：`app-core.js` 拆出 `diagnostics.js`、`storage-overview.js`、`i18n-core.js`、`backup-domain.js`（加载顺序：diagnostics → storage-overview → i18n-core → app-core → backup-domain）；app-core 13783 → 11703 行、519KB，新增 11800 行门禁（`check_static_gates.py` + `code_audit.py`）；4 个拆分文件全部纳入 `tsconfig.core.checkjs.json`，启动初始化延后到拆分脚本加载完成之后。
+- **多语言质量门禁**：`i18n/glossary.json` 扩充到 61 条高频 UI 术语（深色模式/权限/通知/检查更新/局域网同步/配对码/错误提示等 7 语言）；`build_i18n_auto.py` 清理机翻连续点号、统一占位符大小写，占位符不一致/空译文回退中文原文（当前占位符不一致 0、异常点号 0、超长 0、回退 486/520）；新增 `scripts/i18n_quality.py` 并接入 CI 与发布门禁；运行时回归增加缺失 key 回退、伪本地化、7 语言移动端文本截断预算（当前 7 处，预算 ≤12）与无障碍自动审计（按钮可访问名称、输入标签）。
+- **CI 与自动化验证**：固定 `.nvmrc`（22.14.0）与 `engines`；完整无头套件日志保存为 `headless-tests-log` artifact；新增 `android-gradle-lint` 作业运行真实 Gradle `assembleDebug lintDebug`；新增 `dependency-audit` 每日/手动 `npm audit`（根 + desktop）与 `pip-audit` 并留存 JSON 报告；`desktop-package-smoke` 增加 `xvfb-run` 启动打包应用并断言 `DESKTOP_SMOKE_OK`；新增 `tests/desktop-parity-test.mjs` 校验 preload invoke 与 main 处理器一一对应及备份/日记/成果墙/迁移/媒体/更新桥接与 P2P 桌面降级。
+- **发布治理**：新增 `scripts/release_audit.py`（依赖精确锁定、Manifest 13 项权限逐项进隐私文档、Open Food Facts 联网说明、不接统计 SDK、崩溃日志/诊断脱敏与 WebDAV 明文警示标记）与 `scripts/repo_size_audit.py`（Top 大文件、>1MB 白名单、禁止 APK/EXE 入库），生成 `docs/REPO-SIZE.md`；新增 `scripts/clean_clone_verify.ps1` 干净 clone 后重跑门禁、重建 source.zip 比对 SHA-256 并核对 SHA256SUMS，已接入 `publish_release.ps1` Step 3b。
+- **真实环境说明**：首屏性能在无头桌面浏览器实测 boot 43ms / 0 长任务 / 1651 DOM 节点（见 `docs/PERF-v3.152.md`），真机 WebView 首屏/内存/大书库滚动与真实账号验收仍需按 `docs/REAL-DEVICE-CHECKLIST.md` 实测；商业代码签名证书仍缺（当前自签名不消除 SmartScreen）；机器翻译长句未逐条人工复核。
+
 ## v3.151 — 2026-12-23
 
 - **多语言按语言按需加载**：`i18n-auto.js` 改为约 3KB 的加载器，7 种语言拆为 `i18n-auto-<lang>.js`（单文件 180–285KB）；首屏只同步加载当前语言，切换语言时调用 `window.__menuLoadAutoI18n(lang, cb)` 再应用翻译；新增 `i18n/glossary.json` 人工术语表（30 个高频 UI 词覆盖 7 语言）与 `i18n/translation-cache.json` 离线翻译缓存入库；`build_i18n_auto.py --check`、`i18n_audit.py --check` 校验生成一致性与 7 语言 2644/2644 key 覆盖并接入 CI。

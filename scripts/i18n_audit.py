@@ -17,6 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INDEX = os.path.join(ROOT, 'android', 'app', 'assets', 'index.html')
 JS_DIR = os.path.join(ROOT, 'android', 'app', 'assets', 'js')
 CORE = os.path.join(JS_DIR, 'app-core.js')
+I18N_CORE = os.path.join(JS_DIR, 'i18n-core.js')
 AUTO = os.path.join(JS_DIR, 'i18n-auto.js')
 LANGS = ('en', 'ja', 'ko', 'es', 'fr', 'de', 'ru')
 OUT = os.path.join(ROOT, 'docs', 'I18N-TODO.md')
@@ -33,7 +34,7 @@ def js_module_files():
         return []
     core = os.path.normcase(os.path.abspath(CORE))
     return [os.path.join(JS_DIR, f) for f in sorted(os.listdir(JS_DIR))
-            if f.endswith('.js') and not f.startswith('i18n-auto') and os.path.normcase(os.path.abspath(os.path.join(JS_DIR, f))) != core]
+            if f.endswith('.js') and not f.startswith('i18n-auto') and f != 'i18n-core.js' and os.path.normcase(os.path.abspath(os.path.join(JS_DIR, f))) != core]
 
 
 def strip_html(src):
@@ -98,8 +99,18 @@ def parse_dict_body(body):
     return keys
 
 
+def base_dict_source(core):
+    """v3.152：基础字典已拆到 i18n-core.js，与 app-core 合并后再解析。"""
+    if 'const EN' in core and 'const LANG_DICTS' in core:
+        return core
+    if os.path.exists(I18N_CORE):
+        return core + '\n' + read(I18N_CORE)
+    return core
+
+
 def base_lang_keys(core):
     """基础人工校对字典（EN + LANG_DICTS 内 ja/ko/es/fr/de/ru）的 key 集合。"""
+    core = base_dict_source(core)
     out = {lang: set() for lang in ('en', 'ja', 'ko', 'es', 'fr', 'de', 'ru')}
     m = re.search(r'const EN\s*=\s*\{(.*?)\n\};', core, flags=re.S)
     if m:

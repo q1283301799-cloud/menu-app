@@ -30,6 +30,9 @@ if (-not $SkipChecks) {
       @('python', 'scripts\security_scan.py', '--check'),
       @('python', 'scripts\i18n_audit.py', '--check'),
       @('python', 'scripts\build_i18n_auto.py', '--from-cache', '--check'),
+      @('python', 'scripts\i18n_quality.py'),
+      @('python', 'scripts\release_audit.py'),
+      @('python', 'scripts\repo_size_audit.py', '--check'),
       @('python', 'scripts\subset_fonts.py', '--check'),
       @('npm.cmd', 'run', 'qa'),
       @('node', 'tests\v3139-platform-test.mjs')
@@ -57,6 +60,10 @@ $exe = "MenuApp-$Version.0-portable-x64.exe"
 $assets = @('menu-universal.apk', 'menu-arm64.apk', 'menu-armv7.apk', $exe, "menu-app-v$Version-source.zip")
 $sums = Join-Path $stage 'SHA256SUMS.txt'
 if (-not (Test-Path $sums)) { throw "缺少 SHA256SUMS: $sums" }
+
+Step '3b/8' 'clean clone rebuild & SHA-256 verify'
+& (Join-Path $PSScriptRoot 'clean_clone_verify.ps1') -Version $Version -StageDir $stage -SkipNpm
+if ($LASTEXITCODE -ne 0) { throw 'clean clone verify failed' }
 
 Step '4/8' 'signature status (never fabricated)'
 $sigStatus = '未签名'
@@ -112,13 +119,11 @@ $notes.Add('')
 $notes.Add("发布日期：$([DateTime]::Now.ToString('yyyy-MM-dd'))")
 $notes.Add('')
 $notes.Add('## 本版重点')
-$notes.Add('- 多语言按需加载：i18n-auto.js 改为约 3KB 加载器，7 种语言拆分为 i18n-auto-<lang>.js（180–285KB），首屏仅加载当前语言；新增 i18n/glossary.json 人工校对 30+ 高频 UI 术语与 i18n/translation-cache.json 离线缓存入库；CI 校验 7 语言 2647/2647 key 覆盖与生成文件一致性。')
-$notes.Add('- checkJs / ESLint 收紧：app-core、kitchen-v4、menu-modules、cloud-adapters、api-center 5 个核心文件纳入 checkJs（新增 tsconfig.core.checkjs.json）；ESLint 11 条 warning 清零，npm run qa 达到 0 errors / 0 warnings。')
-$notes.Add('- 发布工程：历史 release APK 移出 Git 跟踪以缩减源码包；CI 固定 Python 依赖（requirements-dev.txt）并在 javalang 缺失时用 JDK javac parse 兜底；新增 desktop-package-smoke 验证 electron-builder 打包；字体子集门禁收紧到 700KB；发布脚本阻塞未签名或证书指纹不符的 EXE。')
-$notes.Add('- 架构拆分：MainActivity 的 SAF 目录树/文件工具迁出到 FileTreeUtils.java，主类 4628 行，预算从 4850 下调到 4680。')
-$notes.Add('- 可观测性与安全：数据安全卡片展示 IndexedDB 回退/修复记录并提供复制按钮；崩溃日志与导出诊断包递归脱敏 token/密码/Bearer/内部路径，保留脱敏崩溃归档并随诊断包导出（不接入统计 SDK）；保留旧版 120000 次 PBKDF2 解密与 WebDAV HTTP 日志无密码回归。')
-$notes.Add('- Windows EXE 自签名：使用本地自签名证书对 3.151 便携版 EXE 签名，证书 SHA-1 BA3893E5EFA4E44FB651B71EAB4503E75104D92D，EXE 大小 112,056,536 字节、SHA-256 157d964b469f46a0a661f9aa4df46185cd42135cf9c5e029beb283734ac55dbe；自签名不会消除 SmartScreen 拦截，公钥与验证方式见 docs/CODE-SIGNING.md。')
-$notes.Add('- 如实说明：真机完整备份端到端演练、真实 WebDAV/百度网盘账号、真实双机局域网/扫码/P2P、真机多语言逐页/大字体/深色对比仍未实测；商业代码签名证书仍缺（自签名不消除 SmartScreen）；app-core 备份/同步/存储迁移等域的进一步拆分仍属后续迭代；机器翻译长句未逐条人工复核。')
+$notes.Add('- app-core 四域拆分：拆出 diagnostics.js（诊断/崩溃归档/导出脱敏）、storage-overview.js（容量总览）、i18n-core.js（基础字典/语言切换）、backup-domain.js（完整备份/WebDAV/云备份/恢复/迁移），并全部纳入 checkJs；app-core 13783 → 11703 行、521KB，新增 11800 行预算门禁（check_static_gates.py + code_audit.py）。')
+$notes.Add('- 多语言质量门禁：i18n/glossary.json 扩充到 61 条高频 UI 术语（7 语言）；生成器清理机翻连续点号、统一占位符，占位符错乱/空译文回退中文原文（当前占位符不一致 0、异常点号 0、回退 486/520）；新增 scripts/i18n_quality.py 并接入 CI/发布；运行时回归覆盖缺失 key 回退、伪本地化、7 语言移动端文本截断预算（7 处，≤12）与无障碍按钮/输入审计。')
+$notes.Add('- CI 与自动化：固定 .nvmrc=22.14.0 与 engines；完整无头套件日志上传为 headless-tests-log artifact；新增 android-gradle-lint 作业（真实 Gradle assembleDebug + lintDebug）；desktop-package-smoke 增加 xvfb 启动打包应用并断言 DESKTOP_SMOKE_OK；新增每日/手动 dependency-audit（npm audit 根+desktop、pip-audit）并留存报告；新增 tests/desktop-parity-test.mjs 自动校验 preload invoke 与 main 处理器一一对应、备份/日记/成果墙/迁移/媒体/更新桥接与 P2P 桌面降级。')
+$notes.Add('- 发布治理：新增 release_audit.py（依赖精确锁定、Manifest 13 权限逐项在隐私文档、Open Food Facts 说明、不接统计 SDK、崩溃/诊断脱敏与 WebDAV 明文警示标记）、repo_size_audit.py（大文件白名单与 APK/EXE 禁入库，生成 docs/REPO-SIZE.md）、clean_clone_verify.ps1（干净 clone 重跑门禁、重建 source.zip 比对 SHA-256、核对 SHA256SUMS）并接入 publish_release Step 3b。')
+$notes.Add('- 体验与性能：无头桌面基线 boot 43ms / 0 长任务 / 1651 DOM 节点（360×740，见 docs/PERF-v3.152.md）；真机首屏/内存/大书库滚动、桌面端实际备份/照片/迁移/更新与 P2P 降级仍需按 docs/REAL-DEVICE-CHECKLIST.md 实测；商业代码签名证书仍缺（自签名不消除 SmartScreen）。')
 
 $notes.Add('')
 $notes.Add('## 资产清单、用途与 SHA-256')

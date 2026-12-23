@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.151**（Android versionCode 168；Windows 桌面版 3.151.0）
+> 当前源码版本：**3.152**（Android versionCode 169；Windows 桌面版 3.152.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.151：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.152：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.151 升级：多语言按需加载：i18n-auto.js 改为轻量加载器，7 种语言拆分为 i18n-auto-<lang>.js，首屏仅加载当前语言，切换语言时动态加载后应用翻译；新增人工术语表 i18n/glossary.json 与离线翻译缓存 i18n/translation-cache.json 入库，校验脚本防止生成漂移并确认 7 语言覆盖全部 2644 个文案 key；checkJs 覆盖核心 5 文件：新增 tsconfig.core.checkjs.json 与核心全局声明，把 app-core、kitchen-v4、menu-modules、cloud-adapters、api-center 纳入类型检查；ESLint warning 清零，npm run qa 保持 0 errors / 0 warnings；旧版 120000 次 PBKDF2 备份解密与 WebDAV HTTP 日志无密码回归保留；发布工程：历史 release APK 移出 Git 跟踪以缩小源码包；CI 固定 Python 依赖并用 javac parse 兜底 Java 语法检查不再跳过；新增桌面 electron-builder 打包 smoke；字体子集门禁收紧到 700KB；发布脚本阻塞未签名或证书指纹不符的 EXE，并改用 git push 与 gh 发布；架构拆分：MainActivity 的 SAF 目录树与文件工具迁出到 FileTreeUtils.java，主类 4628 行，行数预算下调到 4680；数据安全卡片展示 IndexedDB 回退修复记录并支持复制；崩溃日志与导出诊断包脱敏 token/密码/路径并附带崩溃归档；仍需真机端到端验收，商业代码签名证书仍缺，app-core 大域继续拆分属后续迭代。
+> v3.152 升级：架构拆分：app-core.js 拆出 diagnostics.js（运行诊断/崩溃归档/诊断导出脱敏）、storage-overview.js（容量总览与媒体统计）、i18n-core.js（基础人工字典/语言切换）、backup-domain.js（完整备份/WebDAV/云备份/恢复/迁移），主文件 13783 → 11703 行并设 11800 行门禁；拆分文件全部纳入 checkJs；多语言质量：人工术语表扩充到 61 条高频按钮/设置/错误提示；生成器清理机翻连续点号与占位符错乱（不一致回退中文原文，占位符不一致 0/噪声 0/回退 486）；新增 i18n_quality.py 门禁、伪本地化/缺失 key 回退/7 语言移动端文本截断与无障碍自动审计；自动化与发布：CI 保存完整无头测试日志为 artifact，新增真实 Gradle assembleDebug+lintDebug 阻塞作业、桌面打包应用 xvfb 启动 smoke、每日/手动 npm audit + pip-audit 并留存报告；固定 .nvmrc 与 engines、依赖精确版本；新增 release_audit、repo_size_audit、clean_clone_verify（干净 clone 重建 source.zip 并校验 SHA256SUMS）并接入发布脚本；体验与契约：新增桌面/Android 关键功能 parity 测试（preload invoke 与 main 处理器一一对应、备份/日记/成果墙/迁移/媒体/更新桥接、P2P 仅 Android 且明确降级）；真机首屏/内存与大书库滚动性能仍需按 docs/REAL-DEVICE-CHECKLIST.md 实测，商业代码签名证书仍缺。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.151；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.152；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

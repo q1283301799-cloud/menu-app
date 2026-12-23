@@ -139,3 +139,13 @@
 - [ ] 崩溃日志脱敏：模拟异常后查看 `last-crash.txt` 与崩溃弹窗，日志含设备型号/Android/WebView/App 版本，且异常文本中的 token/password/Bearer 与 `/data/...` 路径已替换为 `***`；崩溃归档可在「导出诊断包」中看到。
 - [ ] 发布门禁：本地运行 `scripts/publish_release.ps1 -Version 3.151 -SkipBuild -SkipPublish` 可在未签名 EXE 上直接失败；签名后指纹为 `BA3893E5EFA4E44FB651B71EAB4503E75104D92D` 才放行；`subset_fonts.py --check` 与 `build_i18n_auto.py --from-cache --check` 均为 0。
 - [ ] 真机待办（沿用）：完整备份→卸载重装→恢复端到端、真实 WebDAV/百度网盘账号上传/恢复/保留最近 3 份、真实双机局域网发现/扫码配对、P2P 长任务与 10 分钟清理、真机多语言逐页/大字体/深色对比/talkback/静音与勿扰计时器仍未实测。
+
+
+## v3.152 追加勾选（app-core 拆分 / i18n 质量 / CI 与发布治理 / 性能与无障碍）
+
+- [ ] 首屏性能真机实测：冷启动记录 `PERF.bootMs`、长任务数量、WebView 内存占用；无头桌面基线为 boot 43ms / 0 长任务 / 1651 DOM 节点（见 `docs/PERF-v3.152.md`），真机数值记录到该文档表格；大书库（≥1000 条）滚动与搜索、饮品库/成果墙大图列表滚动是否卡顿。
+- [ ] 大字体/深色/无障碍：Android 系统字体调到最大与 200% 显示，检查导航按钮/表单标签是否截断；TalkBack 抽查主要按钮可访问名称；深色模式检查计时响铃条与图片墙对比度。
+- [ ] app-core 拆分后功能回归（真机）：完整备份/恢复、WebDAV/百度网盘、自动备份定时器、容量总览、运行诊断/导出诊断包、切换 7 种语言均正常；拆分脚本 `diagnostics.js`/`storage-overview.js`/`i18n-core.js`/`backup-domain.js` 均加载成功。
+- [ ] i18n 质量：德/俄/法长句无连续点号噪声与花括号错乱；术语表新增词（深色模式/权限/检查更新/配对码等）逐语言抽查；缺失 key 显示中文回退而非 `undefined`。
+- [ ] 发布演练：`pwsh scripts/publish_release.ps1 -Version 3.152 -SkipBuild -SkipPublish` 通过（含 clean clone 重建 source.zip 哈希一致、SHA256SUMS 全匹配）；GitHub Actions 中 `android-gradle-lint`（assembleDebug + lintDebug）、桌面 `--smoke-test` 启动、`headless-tests-log` 上传成功；手动触发 `dependency-audit` 查看 npm audit / pip-audit 报告并处理高危项。
+- [ ] 桌面端 parity：Windows 便携版实测完整备份保存、日记照片/成果墙照片写入与恢复、迁移包导入导出、图片/视频导入、更新 SHA-256 校验；P2P 在桌面端明确提示不支持（仅 Android 原生引擎）。

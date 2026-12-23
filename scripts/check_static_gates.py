@@ -8,6 +8,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAIN_BUDGET = 4680
+APP_CORE_BUDGET = 11800
 BARE_SAVE = re.compile(r'(?<![\w.$])(scheduleSave|save)\(\)')
 DEF_LINE = re.compile(r'function\s+(scheduleSave|save)\s*\(')
 
@@ -49,6 +50,12 @@ def main():
     else:
         print(f'PASS MainActivity line gate {len(main_lines)}/{MAIN_BUDGET}')
 
+    core_lines = read('android/app/assets/js/app-core.js').splitlines()
+    if len(core_lines) > APP_CORE_BUDGET:
+        problems.append(f'app-core.js 行数 {len(core_lines)} 超过门禁 {APP_CORE_BUDGET}')
+    else:
+        print(f'PASS app-core line gate {len(core_lines)}/{APP_CORE_BUDGET}')
+
     man = read('android/app/AndroidManifest.xml')
     ver = re.search(r'android:versionName="([^"]+)"', man).group(1)
     code = re.search(r'android:versionCode="(\d+)"', man).group(1)
@@ -78,7 +85,7 @@ def main():
         for p in problems:
             print('FAIL ' + p)
         return 1
-    print('PASS static gates: bare-save / MainActivity budget / version sync / deprecated aliases')
+    print('PASS static gates: bare-save / MainActivity + app-core budget / version sync / deprecated aliases')
     return 0
 
 

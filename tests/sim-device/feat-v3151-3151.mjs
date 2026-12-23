@@ -1,5 +1,5 @@
 import { APP_VERSION } from '../_version.mjs';
-// v3.151 回归：多语言按语言懒加载 + 术语表/缓存入库 + 核心 5 文件 checkJs + FileTreeUtils 拆分 +
+// v3.152 回归：多语言按语言懒加载 + 术语表/缓存入库 + 核心 5 文件 checkJs + FileTreeUtils 拆分 +
 // 数据安全卡片 IDB 恢复记录复制 + 诊断脱敏 + 发布门禁/CI 桌面打包 smoke。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,25 +17,25 @@ const size = rel => exists(rel) ? fs.statSync(path.join(root, rel)).size : 0;
 
 const indexSrc = read('android/app/assets/index.html');
 const loaderSrc = read('android/app/assets/js/i18n-auto.js');
-const coreSrc = read('android/app/assets/js/app-core.js');
+const coreSrc = ['app-core.js','diagnostics.js','storage-overview.js','i18n-core.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
 const modulesSrc = read('android/app/assets/js/menu-modules.js');
 const publishSrc = read('scripts/publish_release.ps1');
 const ciYml = read('.github/workflows/ci.yml');
 const crashSrc = read('android/app/src/com/dsh/menu/CrashReporter.java');
 const mainSrc = read('android/app/src/com/dsh/menu/MainActivity.java');
 
-ok('static v3.151: split i18n loader + 7 per-language files + glossary/cache + checks',
+ok('static v3.152: split i18n loader + 7 per-language files + glossary/cache + checks',
   size('android/app/assets/js/i18n-auto.js') < 200 * 1024 && loaderSrc.includes('__menuLoadAutoI18n') &&
   ['en', 'ja', 'ko', 'es', 'fr', 'de', 'ru'].every(l => exists('android/app/assets/js/i18n-auto-' + l + '.js')) &&
   exists('i18n/glossary.json') && exists('i18n/translation-cache.json') && exists('scripts/build_i18n_auto.py') &&
   read('scripts/build_i18n_auto.py').includes("'--check'"),
   JSON.stringify({ loader: size('android/app/assets/js/i18n-auto.js') }));
-ok('static v3.151: core checkJs config + zero warning lint gate covers 5 core files',
+ok('static v3.152: core checkJs config + zero warning lint gate covers 5 core files',
   exists('tsconfig.core.checkjs.json') && exists('types/menu-globals-core.d.ts') &&
   ['app-core.js', 'kitchen-v4.js', 'menu-modules.js', 'cloud-adapters.js', 'api-center.js'].every(f => read('tsconfig.core.checkjs.json').includes(f)) &&
   read('package.json').includes('tsconfig.core.checkjs.json'),
   'core checkjs config missing');
-ok('static v3.151: FileTreeUtils split + MainActivity budget lowered + CI javac fallback/desktop smoke',
+ok('static v3.152: FileTreeUtils split + MainActivity budget lowered + CI javac fallback/desktop smoke',
   exists('android/app/src/com/dsh/menu/FileTreeUtils.java') && mainSrc.includes('FileTreeUtils.writeToTree') &&
   read('scripts/check_static_gates.py').includes('MAIN_BUDGET = 4680') &&
   exists('scripts/JavaSyntaxCheck.java') && exists('requirements-dev.txt') &&
@@ -43,13 +43,13 @@ ok('static v3.151: FileTreeUtils split + MainActivity budget lowered + CI javac 
   ciYml.includes('desktop-package-smoke') && ciYml.includes('dist-smoke/linux-unpacked/resources/assets/index.html') &&
   ciYml.includes('build_i18n_auto.py --from-cache --check'),
   'architecture/CI markers missing');
-ok('static v3.151: publish blocking signature gate + data page recovery copy + diagnostic redaction',
+ok('static v3.152: publish blocking signature gate + data page recovery copy + diagnostic redaction',
   publishSrc.includes('$expectedExeThumbs') && publishSrc.includes('BA3893E5EFA4E44FB651B71EAB4503E75104D92D') &&
   publishSrc.includes('发布阻塞') && publishSrc.includes('push origin HEAD:main') && !publishSrc.includes('push_via_api.py') &&
   indexSrc.includes('id="dataSafetyRecovery"') && indexSrc.includes('id="copyIdbRecovery"') &&
-  modulesSrc.includes('copyIdbRecoveryRecord') && coreSrc.includes('function redactDiagDeep') &&
+  modulesSrc.includes('copyIdbRecoveryRecord') && (coreSrc + read('android/app/assets/js/diagnostics.js')).includes('function redactDiagDeep') &&
   crashSrc.includes('readArchive') && crashSrc.includes('sanitize(') &&
-  mainSrc.includes('getDiagnosticCrashLog') && APP_VERSION === '3.151',
+  mainSrc.includes('getDiagnosticCrashLog') && APP_VERSION === '3.152',
   JSON.stringify({ ver: APP_VERSION }));
 
 /* ---------------- 连接页面 ---------------- */
@@ -82,7 +82,7 @@ const lazy = await ev(`(async()=>{
   const loadedAfter = Object.keys(window.__menuAutoI18nLoaded || {});
   return { initialDe, initialLoaded, loadedDe, terms, loadedAfter };
 })()`);
-ok('runtime v3.151: non-current language not loaded initially, then loads on demand and applies glossary terms',
+ok('runtime v3.152: non-current language not loaded initially, then loads on demand and applies glossary terms',
   lazy && lazy.initialDe < 600 && lazy.loadedDe >= 2500 && lazy.terms && lazy.terms.edit === 'Bearbeiten' &&
   lazy.terms.export === 'Exportieren' && lazy.terms.clear === 'Leeren' && !!lazy.terms.copyRec && lazy.loadedAfter && lazy.loadedAfter.includes('de'),
   JSON.stringify(lazy));
@@ -97,7 +97,7 @@ const switchLang = await ev(`(async()=>{
   appCfg.lang = old || 'zh-CN'; try{ applyLanguage(); }catch(e){}
   return res;
 })()`);
-ok('runtime v3.151: switching appCfg.lang + applyLanguage auto-loads that language dictionary',
+ok('runtime v3.152: switching appCfg.lang + applyLanguage auto-loads that language dictionary',
   switchLang && switchLang.loadedRu && switchLang.exportRu === 'Экспорт' && switchLang.editRu === 'Изменить', JSON.stringify(switchLang));
 
 const diag = await ev(`(()=>{
@@ -106,7 +106,7 @@ const diag = await ev(`(()=>{
   const red = window.__menuRedactDiagnostics({ a:'token=secret123&x=1', b:'Bearer abc.def.ghi', c:'/data/user/0/com.dsh.menu/files/secret.txt', d:'password=p@ss' }, 0);
   return { recText: rec ? rec.textContent : '', hasCopy: !!(copyBtn && typeof copyBtn.onclick === 'function'), red };
 })()`);
-ok('runtime v3.151: data safety page shows IDB recovery record with copy button; diagnostics redact token/Bearer/paths',
+ok('runtime v3.152: data safety page shows IDB recovery record with copy button; diagnostics redact token/Bearer/paths',
   diag && diag.recText && diag.hasCopy && diag.red && !JSON.stringify(diag.red).includes('secret123') &&
   !JSON.stringify(diag.red).includes('abc.def.ghi') && !JSON.stringify(diag.red).includes('/files/secret.txt') &&
   !JSON.stringify(diag.red).includes('p@ss'), JSON.stringify(diag));

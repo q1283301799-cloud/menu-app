@@ -12,8 +12,8 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { spawnSync } = require('child_process');
 
-const APP_VERSION = '3.151';
-const VERSION_CODE = '168';
+const APP_VERSION = '3.152';
+const VERSION_CODE = '169';
 const APP_ID = 'com.dsh.menu.desktop';
 
 let localOrigin = '';
@@ -2214,6 +2214,13 @@ function createWindow() {
     }
   });
   mainWindow.loadURL(localOrigin + '/index.html');
+  if (process.argv.includes('--smoke-test')) {
+    // v3.152 CI 桌面打包启动冒烟：页面加载完成后打印标记并自动退出
+    mainWindow.webContents.once('did-finish-load', () => {
+      console.log('DESKTOP_SMOKE_OK');
+      setTimeout(() => { isQuitting = true; app.quit(); }, 300);
+    });
+  }
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) shell.openExternal(url);
     return { action: 'deny' };

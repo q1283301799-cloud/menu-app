@@ -1,39 +1,554 @@
 {
-  "_comment": "MenuApp 高频 UI 术语人工校对表（v3.151）。构建自动字典时优先于机器翻译缓存；基础字典已有同名 key 时仍以 app-core.js 人工基础字典为准。",
+  "_comment": "MenuApp 高频 UI 术语人工校对表（v3.152 扩充按钮/设置/错误提示等高频词）。构建自动字典时优先于机器翻译缓存；基础字典已有同名 key 时仍以 i18n-core.js 人工基础字典为准。",
   "terms": {
-    "删除": {"en": "Delete", "ja": "削除", "ko": "삭제", "es": "Eliminar", "fr": "Supprimer", "de": "Löschen", "ru": "Удалить"},
-    "编辑": {"en": "Edit", "ja": "編集", "ko": "편집", "es": "Editar", "fr": "Modifier", "de": "Bearbeiten", "ru": "Изменить"},
-    "添加": {"en": "Add", "ja": "追加", "ko": "추가", "es": "Añadir", "fr": "Ajouter", "de": "Hinzufügen", "ru": "Добавить"},
-    "确认": {"en": "Confirm", "ja": "確認", "ko": "확인", "es": "Confirmar", "fr": "Confirmer", "de": "Bestätigen", "ru": "Подтвердить"},
-    "返回": {"en": "Back", "ja": "戻る", "ko": "뒤로", "es": "Atrás", "fr": "Retour", "de": "Zurück", "ru": "Назад"},
-    "完成": {"en": "Done", "ja": "完了", "ko": "완료", "es": "Hecho", "fr": "Terminé", "de": "Fertig", "ru": "Готово"},
-    "导出": {"en": "Export", "ja": "エクスポート", "ko": "내보내기", "es": "Exportar", "fr": "Exporter", "de": "Exportieren", "ru": "Экспорт"},
-    "导入": {"en": "Import", "ja": "インポート", "ko": "가져오기", "es": "Importar", "fr": "Importer", "de": "Importieren", "ru": "Импорт"},
-    "备份": {"en": "Backup", "ja": "バックアップ", "ko": "백업", "es": "Copia de seguridad", "fr": "Sauvegarde", "de": "Sicherung", "ru": "Резервная копия"},
-    "恢复": {"en": "Restore", "ja": "復元", "ko": "복원", "es": "Restaurar", "fr": "Restaurer", "de": "Wiederherstellen", "ru": "Восстановить"},
-    "清空": {"en": "Clear", "ja": "クリア", "ko": "비우기", "es": "Limpiar", "fr": "Vider", "de": "Leeren", "ru": "Очистить"},
-    "复制": {"en": "Copy", "ja": "コピー", "ko": "복사", "es": "Copiar", "fr": "Copier", "de": "Kopieren", "ru": "Копировать"},
-    "成功": {"en": "Success", "ja": "成功", "ko": "성공", "es": "Éxito", "fr": "Succès", "de": "Erfolg", "ru": "Успешно"},
-    "失败": {"en": "Failed", "ja": "失敗", "ko": "실패", "es": "Falló", "fr": "Échec", "de": "Fehlgeschlagen", "ru": "Ошибка"},
-    "暂无数据": {"en": "No data", "ja": "データがありません", "ko": "데이터 없음", "es": "Sin datos", "fr": "Aucune donnée", "de": "Keine Daten", "ru": "Нет данных"},
-    "本周": {"en": "This week", "ja": "今週", "ko": "이번 주", "es": "Esta semana", "fr": "Cette semaine", "de": "Diese Woche", "ru": "Эта неделя"},
-    "本月": {"en": "This month", "ja": "今月", "ko": "이번 달", "es": "Este mes", "fr": "Ce mois", "de": "Dieser Monat", "ru": "Этот месяц"},
-    "确定": {"en": "OK", "ja": "確定", "ko": "확인", "es": "Aceptar", "fr": "OK", "de": "OK", "ru": "ОК"},
-    "未找到": {"en": "Not found", "ja": "見つかりません", "ko": "찾을 수 없음", "es": "No encontrado", "fr": "Introuvable", "de": "Nicht gefunden", "ru": "Не найдено"},
-    "已保存": {"en": "Saved", "ja": "保存しました", "ko": "저장됨", "es": "Guardado", "fr": "Enregistré", "de": "Gespeichert", "ru": "Сохранено"},
-    "选择": {"en": "Select", "ja": "選択", "ko": "선택", "es": "Seleccionar", "fr": "Sélectionner", "de": "Auswählen", "ru": "Выбрать"},
-    "默认": {"en": "Default", "ja": "デフォルト", "ko": "기본값", "es": "Predeterminado", "fr": "Par défaut", "de": "Standard", "ru": "По умолчанию"},
-    "启用": {"en": "Enable", "ja": "有効", "ko": "사용", "es": "Activar", "fr": "Activer", "de": "Aktivieren", "ru": "Включить"},
-    "重命名": {"en": "Rename", "ja": "名前を変更", "ko": "이름 바꾸기", "es": "Renombrar", "fr": "Renommer", "de": "Umbenennen", "ru": "Переименовать"},
-    "移动": {"en": "Move", "ja": "移動", "ko": "이동", "es": "Mover", "fr": "Déplacer", "de": "Verschieben", "ru": "Переместить"},
-    "打开": {"en": "Open", "ja": "開く", "ko": "열기", "es": "Abrir", "fr": "Ouvrir", "de": "Öffnen", "ru": "Открыть"},
-    "下载": {"en": "Download", "ja": "ダウンロード", "ko": "다운로드", "es": "Descargar", "fr": "Télécharger", "de": "Herunterladen", "ru": "Скачать"},
-    "继续": {"en": "Continue", "ja": "続ける", "ko": "계속", "es": "Continuar", "fr": "Continuer", "de": "Weiter", "ru": "Продолжить"},
-    "下一步": {"en": "Next", "ja": "次へ", "ko": "다음", "es": "Siguiente", "fr": "Suivant", "de": "Weiter", "ru": "Далее"},
-    "上一步": {"en": "Back", "ja": "前へ", "ko": "이전", "es": "Anterior", "fr": "Précédent", "de": "Zurück", "ru": "Назад"},
-    "知道了": {"en": "Got it", "ja": "了解", "ko": "확인", "es": "Entendido", "fr": "Compris", "de": "Verstanden", "ru": "Понятно"},
-    "复制恢复记录": {"en": "Copy recovery log", "ja": "復旧記録をコピー", "ko": "복구 기록 복사", "es": "Copiar registro de recuperación", "fr": "Copier le journal de récupération", "de": "Wiederherstellungsprotokoll kopieren", "ru": "Копировать журнал восстановления"},
-    "恢复记录已复制": {"en": "Recovery log copied", "ja": "復旧記録をコピーしました", "ko": "복구 기록이 복사되었습니다", "es": "Registro de recuperación copiado", "fr": "Journal de récupération copié", "de": "Wiederherstellungsprotokoll kopiert", "ru": "Журнал восстановления скопирован"},
-    "复制失败，请手动复制": {"en": "Copy failed, please copy manually", "ja": "コピーに失敗しました。手動でコピーしてください", "ko": "복사하지 못했습니다. 직접 복사해 주세요", "es": "No se pudo copiar, cópialo manualmente", "fr": "Échec de la copie, copiez manuellement", "de": "Kopieren fehlgeschlagen, bitte manuell kopieren", "ru": "Не удалось скопировать, скопируйте вручную"}
+    "删除": {
+      "en": "Delete",
+      "ja": "削除",
+      "ko": "삭제",
+      "es": "Eliminar",
+      "fr": "Supprimer",
+      "de": "Löschen",
+      "ru": "Удалить"
+    },
+    "编辑": {
+      "en": "Edit",
+      "ja": "編集",
+      "ko": "편집",
+      "es": "Editar",
+      "fr": "Modifier",
+      "de": "Bearbeiten",
+      "ru": "Изменить"
+    },
+    "添加": {
+      "en": "Add",
+      "ja": "追加",
+      "ko": "추가",
+      "es": "Añadir",
+      "fr": "Ajouter",
+      "de": "Hinzufügen",
+      "ru": "Добавить"
+    },
+    "确认": {
+      "en": "Confirm",
+      "ja": "確認",
+      "ko": "확인",
+      "es": "Confirmar",
+      "fr": "Confirmer",
+      "de": "Bestätigen",
+      "ru": "Подтвердить"
+    },
+    "返回": {
+      "en": "Back",
+      "ja": "戻る",
+      "ko": "뒤로",
+      "es": "Atrás",
+      "fr": "Retour",
+      "de": "Zurück",
+      "ru": "Назад"
+    },
+    "完成": {
+      "en": "Done",
+      "ja": "完了",
+      "ko": "완료",
+      "es": "Hecho",
+      "fr": "Terminé",
+      "de": "Fertig",
+      "ru": "Готово"
+    },
+    "导出": {
+      "en": "Export",
+      "ja": "エクスポート",
+      "ko": "내보내기",
+      "es": "Exportar",
+      "fr": "Exporter",
+      "de": "Exportieren",
+      "ru": "Экспорт"
+    },
+    "导入": {
+      "en": "Import",
+      "ja": "インポート",
+      "ko": "가져오기",
+      "es": "Importar",
+      "fr": "Importer",
+      "de": "Importieren",
+      "ru": "Импорт"
+    },
+    "备份": {
+      "en": "Backup",
+      "ja": "バックアップ",
+      "ko": "백업",
+      "es": "Copia de seguridad",
+      "fr": "Sauvegarde",
+      "de": "Sicherung",
+      "ru": "Резервная копия"
+    },
+    "恢复": {
+      "en": "Restore",
+      "ja": "復元",
+      "ko": "복원",
+      "es": "Restaurar",
+      "fr": "Restaurer",
+      "de": "Wiederherstellen",
+      "ru": "Восстановить"
+    },
+    "清空": {
+      "en": "Clear",
+      "ja": "クリア",
+      "ko": "비우기",
+      "es": "Limpiar",
+      "fr": "Vider",
+      "de": "Leeren",
+      "ru": "Очистить"
+    },
+    "复制": {
+      "en": "Copy",
+      "ja": "コピー",
+      "ko": "복사",
+      "es": "Copiar",
+      "fr": "Copier",
+      "de": "Kopieren",
+      "ru": "Копировать"
+    },
+    "成功": {
+      "en": "Success",
+      "ja": "成功",
+      "ko": "성공",
+      "es": "Éxito",
+      "fr": "Succès",
+      "de": "Erfolg",
+      "ru": "Успешно"
+    },
+    "失败": {
+      "en": "Failed",
+      "ja": "失敗",
+      "ko": "실패",
+      "es": "Falló",
+      "fr": "Échec",
+      "de": "Fehlgeschlagen",
+      "ru": "Ошибка"
+    },
+    "暂无数据": {
+      "en": "No data",
+      "ja": "データがありません",
+      "ko": "데이터 없음",
+      "es": "Sin datos",
+      "fr": "Aucune donnée",
+      "de": "Keine Daten",
+      "ru": "Нет данных"
+    },
+    "本周": {
+      "en": "This week",
+      "ja": "今週",
+      "ko": "이번 주",
+      "es": "Esta semana",
+      "fr": "Cette semaine",
+      "de": "Diese Woche",
+      "ru": "Эта неделя"
+    },
+    "本月": {
+      "en": "This month",
+      "ja": "今月",
+      "ko": "이번 달",
+      "es": "Este mes",
+      "fr": "Ce mois",
+      "de": "Dieser Monat",
+      "ru": "Этот месяц"
+    },
+    "确定": {
+      "en": "OK",
+      "ja": "確定",
+      "ko": "확인",
+      "es": "Aceptar",
+      "fr": "OK",
+      "de": "OK",
+      "ru": "ОК"
+    },
+    "未找到": {
+      "en": "Not found",
+      "ja": "見つかりません",
+      "ko": "찾을 수 없음",
+      "es": "No encontrado",
+      "fr": "Introuvable",
+      "de": "Nicht gefunden",
+      "ru": "Не найдено"
+    },
+    "已保存": {
+      "en": "Saved",
+      "ja": "保存しました",
+      "ko": "저장됨",
+      "es": "Guardado",
+      "fr": "Enregistré",
+      "de": "Gespeichert",
+      "ru": "Сохранено"
+    },
+    "选择": {
+      "en": "Select",
+      "ja": "選択",
+      "ko": "선택",
+      "es": "Seleccionar",
+      "fr": "Sélectionner",
+      "de": "Auswählen",
+      "ru": "Выбрать"
+    },
+    "默认": {
+      "en": "Default",
+      "ja": "デフォルト",
+      "ko": "기본값",
+      "es": "Predeterminado",
+      "fr": "Par défaut",
+      "de": "Standard",
+      "ru": "По умолчанию"
+    },
+    "启用": {
+      "en": "Enable",
+      "ja": "有効",
+      "ko": "사용",
+      "es": "Activar",
+      "fr": "Activer",
+      "de": "Aktivieren",
+      "ru": "Включить"
+    },
+    "重命名": {
+      "en": "Rename",
+      "ja": "名前を変更",
+      "ko": "이름 바꾸기",
+      "es": "Renombrar",
+      "fr": "Renommer",
+      "de": "Umbenennen",
+      "ru": "Переименовать"
+    },
+    "移动": {
+      "en": "Move",
+      "ja": "移動",
+      "ko": "이동",
+      "es": "Mover",
+      "fr": "Déplacer",
+      "de": "Verschieben",
+      "ru": "Переместить"
+    },
+    "打开": {
+      "en": "Open",
+      "ja": "開く",
+      "ko": "열기",
+      "es": "Abrir",
+      "fr": "Ouvrir",
+      "de": "Öffnen",
+      "ru": "Открыть"
+    },
+    "下载": {
+      "en": "Download",
+      "ja": "ダウンロード",
+      "ko": "다운로드",
+      "es": "Descargar",
+      "fr": "Télécharger",
+      "de": "Herunterladen",
+      "ru": "Скачать"
+    },
+    "继续": {
+      "en": "Continue",
+      "ja": "続ける",
+      "ko": "계속",
+      "es": "Continuar",
+      "fr": "Continuer",
+      "de": "Weiter",
+      "ru": "Продолжить"
+    },
+    "下一步": {
+      "en": "Next",
+      "ja": "次へ",
+      "ko": "다음",
+      "es": "Siguiente",
+      "fr": "Suivant",
+      "de": "Weiter",
+      "ru": "Далее"
+    },
+    "上一步": {
+      "en": "Back",
+      "ja": "前へ",
+      "ko": "이전",
+      "es": "Anterior",
+      "fr": "Précédent",
+      "de": "Zurück",
+      "ru": "Назад"
+    },
+    "知道了": {
+      "en": "Got it",
+      "ja": "了解",
+      "ko": "확인",
+      "es": "Entendido",
+      "fr": "Compris",
+      "de": "Verstanden",
+      "ru": "Понятно"
+    },
+    "复制恢复记录": {
+      "en": "Copy recovery log",
+      "ja": "復旧記録をコピー",
+      "ko": "복구 기록 복사",
+      "es": "Copiar registro de recuperación",
+      "fr": "Copier le journal de récupération",
+      "de": "Wiederherstellungsprotokoll kopieren",
+      "ru": "Копировать журнал восстановления"
+    },
+    "恢复记录已复制": {
+      "en": "Recovery log copied",
+      "ja": "復旧記録をコピーしました",
+      "ko": "복구 기록이 복사되었습니다",
+      "es": "Registro de recuperación copiado",
+      "fr": "Journal de récupération copié",
+      "de": "Wiederherstellungsprotokoll kopiert",
+      "ru": "Журнал восстановления скопирован"
+    },
+    "复制失败，请手动复制": {
+      "en": "Copy failed, please copy manually",
+      "ja": "コピーに失敗しました。手動でコピーしてください",
+      "ko": "복사하지 못했습니다. 직접 복사해 주세요",
+      "es": "No se pudo copiar, cópialo manualmente",
+      "fr": "Échec de la copie, copiez manuellement",
+      "de": "Kopieren fehlgeschlagen, bitte manuell kopieren",
+      "ru": "Не удалось скопировать, скопируйте вручную"
+    },
+    "深色模式": {
+      "en": "Dark mode",
+      "ja": "ダークモード",
+      "ko": "다크 모드",
+      "es": "Modo oscuro",
+      "fr": "Mode sombre",
+      "de": "Dunkelmodus",
+      "ru": "Тёмный режим"
+    },
+    "跟随系统": {
+      "en": "Follow system",
+      "ja": "システムに従う",
+      "ko": "시스템 설정 따르기",
+      "es": "Seguir el sistema",
+      "fr": "Suivre le système",
+      "de": "System folgen",
+      "ru": "Как в системе"
+    },
+    "字体大小": {
+      "en": "Font size",
+      "ja": "フォントサイズ",
+      "ko": "글꼴 크기",
+      "es": "Tamaño de fuente",
+      "fr": "Taille de police",
+      "de": "Schriftgröße",
+      "ru": "Размер шрифта"
+    },
+    "通知": {
+      "en": "Notifications",
+      "ja": "通知",
+      "ko": "알림",
+      "es": "Notificaciones",
+      "fr": "Notifications",
+      "de": "Benachrichtigungen",
+      "ru": "Уведомления"
+    },
+    "权限": {
+      "en": "Permissions",
+      "ja": "権限",
+      "ko": "권한",
+      "es": "Permisos",
+      "fr": "Autorisations",
+      "de": "Berechtigungen",
+      "ru": "Разрешения"
+    },
+    "导出诊断": {
+      "en": "Export diagnostics",
+      "ja": "診断をエクスポート",
+      "ko": "진단 내보내기",
+      "es": "Exportar diagnóstico",
+      "fr": "Exporter le diagnostic",
+      "de": "Diagnose exportieren",
+      "ru": "Экспорт диагностики"
+    },
+    "清除缓存": {
+      "en": "Clear cache",
+      "ja": "キャッシュをクリア",
+      "ko": "캐시 지우기",
+      "es": "Borrar caché",
+      "fr": "Vider le cache",
+      "de": "Cache leeren",
+      "ru": "Очистить кэш"
+    },
+    "恢复默认": {
+      "en": "Reset to defaults",
+      "ja": "デフォルトに戻す",
+      "ko": "기본값으로 재설정",
+      "es": "Restablecer valores",
+      "fr": "Rétablir les valeurs par défaut",
+      "de": "Auf Standard zurücksetzen",
+      "ru": "Сбросить настройки"
+    },
+    "关于应用": {
+      "en": "About app",
+      "ja": "アプリについて",
+      "ko": "앱 정보",
+      "es": "Acerca de la app",
+      "fr": "À propos de l'application",
+      "de": "Über die App",
+      "ru": "О приложении"
+    },
+    "隐私政策": {
+      "en": "Privacy policy",
+      "ja": "プライバシーポリシー",
+      "ko": "개인정보 처리방침",
+      "es": "Política de privacidad",
+      "fr": "Politique de confidentialité",
+      "de": "Datenschutzerklärung",
+      "ru": "Политика конфиденциальности"
+    },
+    "用户协议": {
+      "en": "Terms of use",
+      "ja": "利用規約",
+      "ko": "이용 약관",
+      "es": "Términos de uso",
+      "fr": "Conditions d'utilisation",
+      "de": "Nutzungsbedingungen",
+      "ru": "Условия использования"
+    },
+    "意见反馈": {
+      "en": "Feedback",
+      "ja": "フィードバック",
+      "ko": "의견 보내기",
+      "es": "Comentarios",
+      "fr": "Commentaires",
+      "de": "Feedback",
+      "ru": "Обратная связь"
+    },
+    "检查更新": {
+      "en": "Check for updates",
+      "ja": "アップデートを確認",
+      "ko": "업데이트 확인",
+      "es": "Buscar actualizaciones",
+      "fr": "Rechercher des mises à jour",
+      "de": "Nach Updates suchen",
+      "ru": "Проверить обновления"
+    },
+    "局域网同步": {
+      "en": "LAN sync",
+      "ja": "ローカルネットワーク同期",
+      "ko": "로컬 네트워크 동기화",
+      "es": "Sincronización LAN",
+      "fr": "Synchronisation LAN",
+      "de": "LAN-Synchronisierung",
+      "ru": "Синхронизация по локальной сети"
+    },
+    "配对码": {
+      "en": "Pairing code",
+      "ja": "ペアリングコード",
+      "ko": "페어링 코드",
+      "es": "Código de emparejamiento",
+      "fr": "Code d'appairage",
+      "de": "Kopplungscode",
+      "ru": "Код сопряжения"
+    },
+    "上传带宽": {
+      "en": "Upload bandwidth",
+      "ja": "アップロード帯域幅",
+      "ko": "업로드 대역폭",
+      "es": "Ancho de banda de subida",
+      "fr": "Bande passante d'envoi",
+      "de": "Upload-Bandbreite",
+      "ru": "Пропускная способность загрузки"
+    },
+    "做种上传": {
+      "en": "Seeding upload",
+      "ja": "シードアップロード",
+      "ko": "시드 업로드",
+      "es": "Subida de siembra",
+      "fr": "Téléversement en partage",
+      "de": "Seed-Upload",
+      "ru": "Раздача"
+    },
+    "今日": {
+      "en": "Today",
+      "ja": "今日",
+      "ko": "오늘",
+      "es": "Hoy",
+      "fr": "Aujourd'hui",
+      "de": "Heute",
+      "ru": "Сегодня"
+    },
+    "近7天": {
+      "en": "Last 7 days",
+      "ja": "過去7日",
+      "ko": "최근 7일",
+      "es": "Últimos 7 días",
+      "fr": "7 derniers jours",
+      "de": "Letzte 7 Tage",
+      "ru": "Последние 7 дней"
+    },
+    "每100ml": {
+      "en": "Per 100 ml",
+      "ja": "100mlあたり",
+      "ko": "100ml당",
+      "es": "Por 100 ml",
+      "fr": "Pour 100 ml",
+      "de": "Pro 100 ml",
+      "ru": "На 100 мл"
+    },
+    "无数据": {
+      "en": "No data",
+      "ja": "データなし",
+      "ko": "데이터 없음",
+      "es": "Sin datos",
+      "fr": "Aucune donnée",
+      "de": "Keine Daten",
+      "ru": "Нет данных"
+    },
+    "请输入": {
+      "en": "Please enter",
+      "ja": "入力してください",
+      "ko": "입력하세요",
+      "es": "Introduce",
+      "fr": "Veuillez saisir",
+      "de": "Bitte eingeben",
+      "ru": "Введите"
+    },
+    "操作失败": {
+      "en": "Operation failed",
+      "ja": "操作に失敗しました",
+      "ko": "작업 실패",
+      "es": "Error en la operación",
+      "fr": "Échec de l'opération",
+      "de": "Vorgang fehlgeschlagen",
+      "ru": "Ошибка операции"
+    },
+    "保存失败": {
+      "en": "Save failed",
+      "ja": "保存に失敗しました",
+      "ko": "저장 실패",
+      "es": "Error al guardar",
+      "fr": "Échec de l'enregistrement",
+      "de": "Speichern fehlgeschlagen",
+      "ru": "Ошибка сохранения"
+    },
+    "下载失败": {
+      "en": "Download failed",
+      "ja": "ダウンロードに失敗しました",
+      "ko": "다운로드 실패",
+      "es": "Error al descargar",
+      "fr": "Échec du téléchargement",
+      "de": "Download fehlgeschlagen",
+      "ru": "Ошибка загрузки"
+    },
+    "备份失败": {
+      "en": "Backup failed",
+      "ja": "バックアップに失敗しました",
+      "ko": "백업 실패",
+      "es": "Error al copiar",
+      "fr": "Échec de la sauvegarde",
+      "de": "Sicherung fehlgeschlagen",
+      "ru": "Ошибка резервного копирования"
+    },
+    "恢复失败": {
+      "en": "Restore failed",
+      "ja": "復元に失敗しました",
+      "ko": "복원 실패",
+      "es": "Error al restaurar",
+      "fr": "Échec de la restauration",
+      "de": "Wiederherstellung fehlgeschlagen",
+      "ru": "Ошибка восстановления"
+    }
   }
 }

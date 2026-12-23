@@ -19,7 +19,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: '.nvmrc'
 
       - uses: actions/setup-python@v5
         with:
@@ -54,16 +54,22 @@ jobs:
           python3 scripts/check_static_gates.py
           python3 scripts/sync_version.py --check
 
-      - name: Security baseline + i18n TODO inventory (pre-release checks)
+      - name: Security baseline + i18n TODO inventory + quality/release/repo audits (pre-release checks)
         run: |
           python3 scripts/security_scan.py --check
           python3 scripts/i18n_audit.py --check
+          python3 scripts/i18n_quality.py
+          python3 scripts/repo_size_audit.py --check
+          python3 scripts/release_audit.py
 
       - name: v3.146 platform static contract
         run: node tests/v3139-platform-test.mjs
 
       - name: Desktop migration native ZIP tests (Node + Java + Python)
         run: node tests/desktop-migration-native-test.mjs
+
+      - name: Desktop / Android feature parity contract test (v3.152)
+        run: node tests/desktop-parity-test.mjs
 
   browser-tests:
     runs-on: ubuntu-latest
@@ -72,7 +78,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: '.nvmrc'
 
       - uses: actions/setup-python@v5
         with:
@@ -85,8 +91,19 @@ jobs:
             sudo apt-get install -y chromium-browser
           fi
 
-      - name: Headless browser suites (sim / bugfix / stress / migration / UI audit)
-        run: node tests/run-headless-tests.mjs
+      - name: Headless browser suites (full suite, log saved)
+        run: |
+          set -o pipefail
+          node tests/run-headless-tests.mjs 2>&1 | tee headless-tests.log
+
+      - name: Upload headless test log (v3.152)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: headless-tests-log
+          path: headless-tests.log
+          if-no-files-found: error
+          retention-days: 14
 
   android-gate:
     runs-on: ubuntu-22.04
@@ -95,7 +112,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: '.nvmrc'
 
       - uses: actions/setup-python@v5
         with:
@@ -145,6 +162,44 @@ jobs:
             adb install -r android/ci-debug.apk
             node tests/android-emulator-smoke.mjs
 
+  android-gradle-lint:
+    # v3.152 真实 Gradle assembleDebug + lint 门禁（与命令行构建并行验证 Gradle 工程）
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Gradle assembleDebug + lintDebug (blocking)
+        working-directory: android
+        run: gradle assembleDebug lintDebug --no-daemon --stacktrace
+
+      - name: Upload Gradle test/lint reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-gradle-reports
+          path: |
+            android/build/reports/
+            android/app/build/outputs/apk/debug/
+          if-no-files-found: warn
+          retention-days: 14
+
   desktop-package-smoke:
     runs-on: ubuntu-latest
     steps:
@@ -152,7 +207,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: '.nvmrc'
 
       - name: Install desktop Electron dependencies
         run: npm ci --prefix desktop --no-audit --no-fund
@@ -164,4 +219,50 @@ jobs:
           test -f ../dist-smoke/linux-unpacked/resources/assets/index.html
           test -f ../dist-smoke/linux-unpacked/resources/assets/js/i18n-auto-en.js
           test -f ../dist-smoke/linux-unpacked/resources/assets/js/i18n-auto.js
+          test -f ../dist-smoke/linux-unpacked/resources/assets/js/diagnostics.js
+          test -f ../dist-smoke/linux-unpacked/resources/assets/js/backup-domain.js
           test -f ../dist-smoke/linux-unpacked/resources/app.asar
+
+      - name: Launch packaged desktop app smoke (xvfb, --smoke-test)
+        working-directory: desktop
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
+          APP_BIN="$(find ../dist-smoke/linux-unpacked -maxdepth 1 -type f -perm -111 | head -1)"
+          echo "launch $APP_BIN --smoke-test"
+          timeout 45s xvfb-run -a "$APP_BIN" --no-sandbox --disable-gpu --smoke-test | tee desktop-smoke.log
+          grep -q 'DESKTOP_SMOKE_OK' desktop-smoke.log
+
+  dependency-audit:
+    # v3.152 定期依赖漏洞扫描（每日定时 + 手动触发；不阻塞 PR，报告留存 30 天）
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: npm audit (root + desktop)
+        continue-on-error: true
+        run: |
+          npm audit --audit-level=high --json > npm-audit-root.json || true
+          npm ci --prefix desktop --no-audit --no-fund
+          (cd desktop && npm audit --audit-level=high --json > ../npm-audit-desktop.json || true)
+      - name: pip-audit (requirements-dev.txt)
+        continue-on-error: true
+        run: |
+          python -m pip install --quiet pip-audit
+          pip-audit -r requirements-dev.txt --format json > pip-audit.json || true
+      - name: Upload dependency audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-audit-reports
+          path: |
+            npm-audit-root.json
+            npm-audit-desktop.json
+            pip-audit.json
+          if-no-files-found: warn
+          retention-days: 30

@@ -26,6 +26,17 @@ sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 import i18n_audit as audit  # noqa: E402
 
 LANGS = ['en', 'ja', 'ko', 'es', 'fr', 'de', 'ru']
+PH_RE = re.compile(r'\{[A-Za-z0-9_]+\}|\{\{[^}]+\}\}|%(?:\d+\$)?[sd]|\$\{[^}]+\}')
+
+def normalize_placeholders(src, dst):
+    ph = set(PH_RE.findall(src))
+    for p in ph:
+        name = p.strip('{}')
+        dst = re.sub(r'\{' + re.escape(name) + r'\}', p, dst, flags=re.I)
+    return dst
+
+def placeholders_ok(src, dst):
+    return set(PH_RE.findall(src)) == set(PH_RE.findall(dst))
 # v3.150 人工校正：机器翻译对单字量词/单位极不稳定（例如 份→Grandpa!），这里覆盖 25 个单字 key。
 MANUAL_OVERRIDES = {
     '个': {'en': 'pcs', 'ja': '個', 'ko': '개', 'es': 'uds.', 'fr': 'pcs', 'de': 'Stk.', 'ru': 'шт.'},
@@ -286,7 +297,7 @@ def main():
             json.dump(cache, f, ensure_ascii=False)
 
     # 生成按语言拆分的 i18n-auto-<lang>.js 与按需加载器 i18n-auto.js（保留人工校对基础字典优先）
-    core = audit.read(audit.CORE)
+    core = audit.base_dict_source(audit.read(audit.CORE))
     base_keys = {lang: set() for lang in LANGS}
     en = audit.base_lang_keys(core).get('en', set())
     base_keys['en'] = en
@@ -314,7 +325,19 @@ def main():
                 v = MANUAL_OVERRIDES[k][lang]
             if k in glossary_terms and isinstance(glossary_terms[k], dict) and glossary_terms[k].get(lang):
                 v = glossary_terms[k][lang]
-            if v and (v != k or lang == 'ja'):
+            fallback = False
+            if isinstance(v, str):
+                v = re.sub(r'\.{4,}', ' ', v)
+                v = re.sub(r'\.{3,}\s*$', '', v).strip()
+                if not v:
+                    v = k
+                    fallback = True
+                if PH_RE.search(k):
+                    v = normalize_placeholders(k, v)
+                if not placeholders_ok(k, v):
+                    v = k  # v3.152：占位符不一致的机翻不可用，回退中文原文避免运行时花括号错乱
+                    fallback = True
+            if v and (v != k or lang == 'ja' or fallback):
                 d[k] = v
         body = json.dumps({lang: d}, ensure_ascii=False, separators=(',', ':'))
         files[LANG_FILE(lang)] = (LANG_HEAD % lang) + 'window.__menuMergeI18n && window.__menuMergeI18n(' + body + ');\n'

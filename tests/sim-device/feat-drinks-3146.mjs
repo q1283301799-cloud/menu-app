@@ -1,5 +1,5 @@
 import { APP_VERSION } from '../_version.mjs';
-// v3.151 新增回归：菜品子选项「饮品库」（条形码查询/输入、拍照图片条码识别、手动添加/编辑/删除、成品/自制分类、
+// v3.152 新增回归：菜品子选项「饮品库」（条形码查询/输入、拍照图片条码识别、手动添加/编辑/删除、成品/自制分类、
 // 备份/恢复预览/迁移校验/局域网与 WebDAV 同步字段）+ 工具页分组修正（设备/网络/实用/背景音乐）。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,7 +15,7 @@ const read = rel => fs.readFileSync(path.join(root, rel), 'utf8');
 
 /* ---------------- 静态结构检查 ---------------- */
 const indexSrc = read('android/app/assets/index.html');
-const coreSrc = read('android/app/assets/js/app-core.js');
+const coreSrc = ['app-core.js','diagnostics.js','storage-overview.js','i18n-core.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
 const modulesSrc = read('android/app/assets/js/menu-modules.js');
 const apiSrc = read('android/app/assets/js/api-center.js');
 const drinksSrc = read('android/app/assets/js/drinks-module.js');
@@ -75,7 +75,7 @@ const boot = await ev(`({ menuDrinks: !!(window.MenuDrinks && window.MenuDrinks.
 ok('boot: MenuDrinks ' + APP_VERSION + ' + lookupBarcodeProduct loaded, state.drinks defaults to []', boot && boot.menuDrinks && boot.lookup && boot.drinksIsArray, JSON.stringify(boot));
 await ev(`backupCfg.auto = false; if(typeof window.stopAutoBackup === 'function'){ try{ stopAutoBackup(); }catch(e){} } true`);
 
-/* ---------------- 1. 工具页分组 + v3.151 工具中心/独立子页 ---------------- */
+/* ---------------- 1. 工具页分组 + v3.152 工具中心/独立子页 ---------------- */
 const grouping = await ev(`(async()=>{
   document.querySelector('[data-view="tools"]').click();
   const wait = ms => new Promise(r=>setTimeout(r, ms));
@@ -127,7 +127,7 @@ ok('tools grouping: hardware/memory -> device, custom download/P2P -> network, c
   grouping.groups.customDownloadCard === 'network' && grouping.groups.p2pCard === 'network' &&
   grouping.groups.compassCard === 'utility' && grouping.groups.altitudeCard === 'utility' && grouping.groups.calculatorCard === 'utility' && grouping.groups.nutritionCard === 'utility' && grouping.groups.bodyCard === 'utility' &&
   grouping.groups.musicCard === 'music' && grouping.allHaveGroup, JSON.stringify(grouping));
-ok('tools hub v3.151: tiles only in hub, group tabs filter tiles, clicking a tile opens an isolated subpage and back returns to hub',
+ok('tools hub v3.152: tiles only in hub, group tabs filter tiles, clicking a tile opens an isolated subpage and back returns to hub',
   grouping && grouping.hubVisible && grouping.allTiles.length >= 10 && grouping.allVisibleCards.length === 0 &&
   grouping.tabLabel === '背景音乐' && grouping.musicTiles.length === 1 && grouping.musicTiles[0].id === 'musicCard' && grouping.musicTiles[0].name === '背景音乐' &&
   grouping.musicWhileHub.hubVisible && grouping.musicWhileHub.visibleCards.length === 0 &&

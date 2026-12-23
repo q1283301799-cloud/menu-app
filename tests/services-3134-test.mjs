@@ -79,7 +79,7 @@ const mPos = indexSrc.indexOf('/js/media-service.js?v=' + APP_VERSION);
 const dPos = indexSrc.indexOf('/js/diary-module.js?v=' + APP_VERSION);
 const wPos = indexSrc.indexOf('/js/wall-module.js?v=' + APP_VERSION);
 const mmPos = indexSrc.indexOf('/js/menu-modules.js?v=' + APP_VERSION);
-ok('v3.135 index.html loads platform-bridge -> media-service -> diary -> wall -> menu-modules with v3.151 cache-buster', pPos > 0 && pPos < mPos && mPos < dPos && dPos < wPos && wPos < mmPos);
+ok('v3.135 index.html loads platform-bridge -> media-service -> diary -> wall -> menu-modules with v3.152 cache-buster', pPos > 0 && pPos < mPos && mPos < dPos && dPos < wPos && wPos < mmPos);
 ok('v3.134 ci_check validates all js modules and required script order',
   ciSrc.includes("glob.glob(os.path.join(ASSETS, 'js', '*.js'))") && ciSrc.includes("'platform-bridge.js', 'native-task.js', 'cloud-adapters.js', 'media-service.js', 'diary-module.js', 'wall-module.js', 'menu-modules.js'") && indexSrc.includes('native-task.js?v=' + APP_VERSION) && indexSrc.includes('cloud-adapters.js?v=' + APP_VERSION) && ciSrc.includes('script order must be platform-bridge -> media-service -> diary-module -> wall-module -> menu-modules'));
 

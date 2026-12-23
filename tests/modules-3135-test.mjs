@@ -15,7 +15,7 @@ const diarySrc = read('android/app/assets/js/diary-module.js');
 const wallSrc = read('android/app/assets/js/wall-module.js');
 const modulesSrc = read('android/app/assets/js/menu-modules.js');
 const indexSrc = read('android/app/assets/index.html');
-const coreSrc = read('android/app/assets/js/app-core.js');
+const coreSrc = ['app-core.js','diagnostics.js','storage-overview.js','i18n-core.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
 const inlineSrc = indexSrc + '\n' + coreSrc;
 const ciSrc = read('scripts/ci_check.py');
 
