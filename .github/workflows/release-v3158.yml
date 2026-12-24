@@ -1,0 +1,49 @@
+name: release-v3158
+
+on:
+  push:
+    paths:
+      - '.github/workflows/release-v3158.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download staged release assets
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          cd release-assets
+          curl -fL --retry 3 -o menu-universal.apk 'https://aka.doubaocdn.com/s/VIo02fa6NV'
+          curl -fL --retry 3 -o menu-arm64.apk 'https://aka.doubaocdn.com/s/hxNgKjtUbi'
+          curl -fL --retry 3 -o menu-armv7.apk 'https://aka.doubaocdn.com/s/3VlmCE5UI1'
+          curl -fL --retry 3 -o MenuApp-3.158.0-portable-x64.exe 'https://aka.doubaocdn.com/s/0bf5qkU4eN'
+          curl -fL --retry 3 -o menu-app-v3.158-source.zip 'https://aka.doubaocdn.com/s/rs8gK1lxzU'
+          curl -fL --retry 3 -o build-env-manifest.json 'https://aka.doubaocdn.com/s/GzzLDwy1WU'
+          curl -fL --retry 3 -o SHA256SUMS.txt 'https://aka.doubaocdn.com/s/vH3BQuR8HB'
+          curl -fL --retry 3 -o release-notes.md 'https://aka.doubaocdn.com/s/VkUUTHm0V5'
+          sha256sum -c SHA256SUMS.txt
+          ls -lh
+
+      - name: Create GitHub Release v3.158
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release create v3.158 \
+            --repo q1283301799-cloud/menu-app \
+            --title 'MenuApp v3.158' \
+            --notes-file release-assets/release-notes.md \
+            --target "$GITHUB_SHA" \
+            release-assets/menu-universal.apk \
+            release-assets/menu-arm64.apk \
+            release-assets/menu-armv7.apk \
+            release-assets/MenuApp-3.158.0-portable-x64.exe \
+            release-assets/menu-app-v3.158-source.zip \
+            release-assets/build-env-manifest.json \
+            release-assets/SHA256SUMS.txt
