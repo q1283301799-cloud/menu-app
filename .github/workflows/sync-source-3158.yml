@@ -1,0 +1,24 @@
+name: Sync v3.158 source
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-source-3158.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download source archive
+        run: curl -fsSL "https://aka.doubaocdn.com/s/ik8XKXxjIm" -o /tmp/src.zip && unzip -q -o /tmp/src.zip -d .
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -f .github/workflows/sync-source-3158.yml
+          git add -A
+          git commit -m "release: v3.158 media and draft enhancements, content manager and i18n"
+          git push origin main
