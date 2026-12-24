@@ -65,8 +65,10 @@ jobs:
       - name: Security baseline + a11y + i18n TODO inventory + quality/release/repo audits (pre-release checks)
         run: |
           python3 scripts/security_scan.py --check
+          python3 scripts/secret_scan.py
           python3 scripts/a11y_audit.py --check
           python3 scripts/i18n_audit.py --check
+          python3 scripts/i18n_native_audit.py --check
           python3 scripts/i18n_quality.py
           python3 scripts/repo_size_audit.py --check
           python3 scripts/release_audit.py
@@ -83,6 +85,7 @@ jobs:
       - name: Desktop/Android behavior parity + dependency gate regression (v3.156)
         run: |
           node tests/parity-behavior-3156.mjs
+          node tests/parity-behavior-3158.mjs
           node tests/dependency-gate-test.mjs
 
       - name: Desktop / Android feature parity contract test (v3.152)
