@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "bundler",
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": false,
+    "noImplicitAny": false,
+    "skipLibCheck": true,
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
+    "types": [],
+    "maxNodeModuleJsDepth": 0
+  },
+  "include": [
+    "types/desktop-globals.d.ts",
+    "desktop/main.js",
+    "desktop/ipc.js",
+    "desktop/backup.js",
+    "desktop/media.js",
+    "desktop/migration.js",
+    "desktop/download.js",
+    "desktop/update.js",
+    "desktop/preload.js"
+  ]
+}

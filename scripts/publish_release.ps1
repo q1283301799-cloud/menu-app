@@ -8,7 +8,8 @@ param(
   [Parameter(Mandatory=$true)][string]$Version,
   [switch]$SkipBuild,
   [switch]$SkipPublish,
-  [switch]$SkipChecks
+  [switch]$SkipChecks,
+  [switch]$SkipCleanRebuild
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -33,6 +34,7 @@ if (-not $SkipChecks) {
       @('python', 'scripts\i18n_quality.py'),
       @('python', 'scripts\release_audit.py'),
       @('python', 'scripts\repo_size_audit.py', '--check'),
+      @('python', 'scripts\a11y_audit.py', '--check'),
       @('python', 'scripts\subset_fonts.py', '--check'),
       @('npm.cmd', 'run', 'qa'),
       @('node', 'tests\v3139-platform-test.mjs')
@@ -61,8 +63,18 @@ $assets = @('menu-universal.apk', 'menu-arm64.apk', 'menu-armv7.apk', $exe, "men
 $sums = Join-Path $stage 'SHA256SUMS.txt'
 if (-not (Test-Path $sums)) { throw "缺少 SHA256SUMS: $sums" }
 
+Step '3a/8' 'record build environment manifest into staged release assets'
+& python (Join-Path $root 'scripts\build_env_manifest.py') --out (Join-Path $root 'build-env-manifest.json')
+if ($LASTEXITCODE -ne 0) { throw 'build env manifest failed' }
+$manifestPath = Join-Path $stage 'build-env-manifest.json'
+Copy-Item (Join-Path $root 'build-env-manifest.json') $manifestPath -Force
+$manifestHash = (Get-FileHash -Algorithm SHA256 $manifestPath).Hash.ToLowerInvariant()
+$sumsLines = @(Get-Content $sums -Encoding UTF8 | Where-Object { $_ -notmatch 'build-env-manifest\.json$' })
+$sumsLines += ($manifestHash + '  build-env-manifest.json')
+Set-Content -Path $sums -Value $sumsLines -Encoding UTF8
+
 Step '3b/8' 'clean clone rebuild & SHA-256 verify'
-& (Join-Path $PSScriptRoot 'clean_clone_verify.ps1') -Version $Version -StageDir $stage -SkipNpm
+& (Join-Path $PSScriptRoot 'clean_clone_verify.ps1') -Version $Version -StageDir $stage -SkipNpm -RebuildArtifacts:$(-not $SkipCleanRebuild)
 if ($LASTEXITCODE -ne 0) { throw 'clean clone verify failed' }
 
 Step '4/8' 'signature status (never fabricated)'
@@ -112,6 +124,7 @@ $assetDescs = @{
   'menu-armv7.apk' = 'Android armeabi-v7a APK（较旧 32 位设备）'
   "$exe" = 'Windows x64 便携版 EXE（免安装；当前签名状态见上）'
   "menu-app-v$Version-source.zip" = '源码包（git archive HEAD 生成，含全部 Android/桌面/脚本/文档与测试）'
+  'build-env-manifest.json' = '构建环境清单（Node/Python/JDK/Android build-tools 与依赖锁文件 SHA-256）'
 }
 $notes = New-Object System.Collections.Generic.List[string]
 $notes.Add("# MenuApp v$Version")
@@ -119,11 +132,10 @@ $notes.Add('')
 $notes.Add("发布日期：$([DateTime]::Now.ToString('yyyy-MM-dd'))")
 $notes.Add('')
 $notes.Add('## 本版重点')
-$notes.Add('- P0 数据安全：自动备份失败指数退避（30s/2min/8min）+ 尝试历史与下次重试时间；同步合并前快照、冲突列表与一键回滚；设备时钟漂移保护；可回放迁移步骤链与前后快照。')
-$notes.Add('- P0 发布门禁：dependency-audit 每次运行并由 dependency_gate.py 对 high/critical 阻塞；build_env_manifest.py 记录构建环境与锁文件 SHA-256；a11y_audit.py 接入 CI。')
-$notes.Add('- P1 架构/性能：app-core 拆出 core-utils.js 与 pantry-extras.js（10928/10960 行）；7 个新模块纳入 checkJs；MainActivity 新增离线二维码桥接；缩略图缓存 LRU（240 个/24MB）、Android 下载线程池。')
-$notes.Add('- 功能：只读 .menu-pack 导出/导入与 Android 二维码导入；CSV / Markdown / JSON 通用导入预览与失败报告；周计划拖拽换菜/每日锁定；采购净库存、预算警示、临期推荐与一键清库存；菜品/书库拼音首字母、别名、错字容错、最近搜索与筛选持久化；7 语言 2827/2827 key 补齐，npm run qa 0 error/0 warning，完整无头测试通过。')
-$notes.Add('- 如实说明：真机/真实账号验收与商业代码签名证书仍未完成；486 条机翻回退仍待人工逐条复核；MainActivity 与 desktop/main.js 剩余域尚未继续拆分。')
+$notes.Add('- P1 拆分与可靠性：app-core 再拆 book-module.js（7027/7100 行）；MainActivity 拆出 NativePdfManager（4276/4320 行）；修复 toolMemRefresh 顶层引用拆分函数导致的初始化回归；NativeMediaActions 真实 Java 编译行为测试 15 项通过。')
+$notes.Add('- P1 自动化：浏览器搜索/导入真实操作回归 9 项；perf 6000 次连续保存与堆增长硬阈值；桌面/Android 行为级 parity 8 项；dependency_gate 回归 7 项并固定 CI npmjs 源；clean clone 重建失败诊断 JSON；发布门禁接入 a11y/subset_fonts/build_env_manifest 并上传环境清单。')
+$notes.Add('- P2 多语言与无障碍：人工校对覆盖 307 条，7 语言 2913/2913 全覆盖，截断风险 471→439（阈值 450）；a11y 0 critical / 0 warning；npm run qa 0 error / 0 warning。')
+$notes.Add('- 如实说明：真机/真实账号验收与商业代码签名证书仍未完成；桌面/Android 行为级 parity 仅覆盖共享纯函数与关键桥接契约，不等同真机端到端；长句机翻仍有 439 条截断风险待继续人工复核。')
 $notes.Add('')
 $notes.Add('## 资产清单、用途与 SHA-256')
 $notes.Add('')
@@ -180,7 +192,7 @@ if ($LASTEXITCODE -ne 0) {
 
 Step '7/8' 'create or update GitHub Release with all assets'
 & $gh release view $tag --repo $repo *> $null
-$upload = @($assets + 'SHA256SUMS.txt') | ForEach-Object { Join-Path $stage $_ }
+$upload = @($assets + 'SHA256SUMS.txt' + 'build-env-manifest.json') | ForEach-Object { Join-Path $stage $_ }
 if ($LASTEXITCODE -ne 0) {
   & $gh release create $tag --repo $repo --verify-tag --title "MenuApp v$Version" --notes-file $notesFile @upload
   if ($LASTEXITCODE -ne 0) { throw 'gh release create failed' }

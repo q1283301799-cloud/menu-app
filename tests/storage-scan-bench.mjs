@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
-const mainSrc = fs.readFileSync(path.join(repoRoot, 'desktop/main.js'), 'utf8');
+const mainSrc = fs.readFileSync(path.join(repoRoot, 'desktop/media.js'), 'utf8');
 const start = mainSrc.indexOf('const DESKTOP_STORAGE_FOLDER_KINDS');
 const end = mainSrc.indexOf('\nfunction hardwareInfo(', start);
 if (start < 0 || end < 0) { console.error('cannot locate storage breakdown block'); process.exit(1); }
@@ -48,6 +48,8 @@ const sandbox = {
   userDataDir: () => path.join(root, 'userdata'),
   desktopState: { folders: { backup: custom, export: path.join(custom, 'nested') } }
 };
+sandbox.notifyJs = () => {};
+sandbox.ctx = sandbox;
 const ctx = vm.createContext(sandbox);
 vm.runInContext(block, ctx);
 

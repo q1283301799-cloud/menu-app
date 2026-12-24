@@ -1,0 +1,2514 @@
+{
+  "_comment": "v3.155 人工校对覆盖：针对自动机翻回退或语义错误的 UI 短句/错误提示/饮品库文案",
+  "overrides": {
+    "下载失败：": {
+      "en": "Download failed: ",
+      "es": "Error al descargar: ",
+      "fr": "Échec du téléchargement : ",
+      "de": "Download fehlgeschlagen: ",
+      "ru": "Ошибка загрузки: "
+    },
+    "保存失败:": {
+      "en": "Save failed: ",
+      "es": "Error al guardar: ",
+      "fr": "Échec de l'enregistrement : ",
+      "de": "Speichern fehlgeschlagen: ",
+      "ru": "Ошибка сохранения: "
+    },
+    "保存失败：": {
+      "en": "Save failed: ",
+      "es": "Error al guardar: ",
+      "fr": "Échec de l'enregistrement : ",
+      "de": "Speichern fehlgeschlagen: ",
+      "ru": "Ошибка сохранения: "
+    },
+    "同步失败：": {
+      "en": "Sync failed: ",
+      "es": "Error de sincronización: ",
+      "fr": "Échec de la synchronisation : ",
+      "de": "Synchronisierung fehlgeschlagen: ",
+      "ru": "Ошибка синхронизации: "
+    },
+    "备份失败：": {
+      "en": "Backup failed: ",
+      "es": "Error de copia de seguridad: ",
+      "fr": "Échec de la sauvegarde : ",
+      "de": "Sicherung fehlgeschlagen: ",
+      "ru": "Ошибка резервного копирования: "
+    },
+    "应用失败：": {
+      "en": "Apply failed: ",
+      "es": "Error al aplicar: ",
+      "fr": "Échec de l'application : ",
+      "de": "Anwenden fehlgeschlagen: ",
+      "ru": "Ошибка применения: "
+    },
+    "开启失败：": {
+      "en": "Failed to enable: ",
+      "es": "Error al activar: ",
+      "fr": "Échec de l'activation : ",
+      "de": "Aktivieren fehlgeschlagen: ",
+      "ru": "Ошибка включения: "
+    },
+    "操作失败：": {
+      "en": "Operation failed: ",
+      "es": "Error en la operación: ",
+      "fr": "Échec de l'opération : ",
+      "de": "Vorgang fehlgeschlagen: ",
+      "ru": "Ошибка операции: "
+    },
+    "无法识别：": {
+      "en": "Unable to recognize: ",
+      "es": "No se puede reconocer: ",
+      "fr": "Impossible de reconnaître : ",
+      "de": "Nicht erkennbar: ",
+      "ru": "Не удалось распознать: "
+    },
+    "更新失败：": {
+      "en": "Update failed: ",
+      "es": "Error de actualización: ",
+      "fr": "Échec de la mise à jour : ",
+      "de": "Aktualisierung fehlgeschlagen: ",
+      "ru": "Ошибка обновления: "
+    },
+    "检查失败：": {
+      "en": "Check failed: ",
+      "es": "Error al comprobar: ",
+      "fr": "Échec de la vérification : ",
+      "de": "Prüfung fehlgeschlagen: ",
+      "ru": "Ошибка проверки: "
+    },
+    "识别失败：": {
+      "en": "Recognition failed: ",
+      "es": "Error de reconocimiento: ",
+      "fr": "Échec de la reconnaissance : ",
+      "de": "Erkennung fehlgeschlagen: ",
+      "ru": "Ошибка распознавания: "
+    },
+    "字体文件夹：": {
+      "en": "Font folder: ",
+      "es": "Carpeta de fuentes: ",
+      "fr": "Dossier des polices : ",
+      "de": "Schriftordner: ",
+      "ru": "Папка шрифтов: "
+    },
+    "已存为备忘：": {
+      "en": "Saved as memo: ",
+      "es": "Guardado como nota: ",
+      "fr": "Enregistré comme mémo : ",
+      "de": "Als Notiz gespeichert: ",
+      "ru": "Сохранено как заметка: "
+    },
+    "无法识别份量": {
+      "en": "Unable to recognize servings",
+      "es": "No se puede reconocer la porción",
+      "fr": "Impossible de reconnaître la portion",
+      "de": "Portion nicht erkennbar",
+      "ru": "Не удалось распознать порцию"
+    },
+    "配对码无效：": {
+      "en": "Invalid pairing code: ",
+      "es": "Código de emparejamiento no válido: ",
+      "fr": "Code d'appairage invalide : ",
+      "de": "Kopplungscode ungültig: ",
+      "ru": "Недействительный код сопряжения: "
+    },
+    "下载启动失败：": {
+      "en": "Failed to start download: ",
+      "es": "No se pudo iniciar la descarga: ",
+      "fr": "Impossible de démarrer le téléchargement : ",
+      "de": "Download konnte nicht gestartet werden: ",
+      "ru": "Не удалось запустить загрузку: "
+    },
+    "创建快照失败:": {
+      "en": "Snapshot creation failed: ",
+      "es": "Error al crear instantánea: ",
+      "fr": "Échec de la création de l'instantané : ",
+      "de": "Snapshot fehlgeschlagen: ",
+      "ru": "Ошибка создания снимка: "
+    },
+    "前台刷新失败:": {
+      "en": "Foreground refresh failed: ",
+      "es": "Error al actualizar en primer plano: ",
+      "fr": "Échec de l'actualisation au premier plan : ",
+      "de": "Aktualisierung im Vordergrund fehlgeschlagen: ",
+      "ru": "Ошибка обновления на переднем плане: "
+    },
+    "合并同步失败：": {
+      "en": "Sync merge failed: ",
+      "es": "Error al fusionar sincronización: ",
+      "fr": "Échec de la fusion de synchronisation : ",
+      "de": "Synchronisierungszusammenführung fehlgeschlagen: ",
+      "ru": "Ошибка слияния синхронизации: "
+    },
+    "同步上传失败：": {
+      "en": "Sync upload failed: ",
+      "es": "Error al subir sincronización: ",
+      "fr": "Échec du téléversement de synchronisation : ",
+      "de": "Synchronisierungs-Upload fehlgeschlagen: ",
+      "ru": "Ошибка загрузки синхронизации: "
+    },
+    "图片下载失败：": {
+      "en": "Image download failed: ",
+      "es": "Error al descargar imagen: ",
+      "fr": "Échec du téléchargement de l'image : ",
+      "de": "Bilddownload fehlgeschlagen: ",
+      "ru": "Ошибка загрузки изображения: "
+    },
+    "图片保存失败：": {
+      "en": "Image save failed: ",
+      "es": "Error al guardar imagen: ",
+      "fr": "Échec de l'enregistrement de l'image : ",
+      "de": "Speichern des Bildes fehlgeschlagen: ",
+      "ru": "Ошибка сохранения изображения: "
+    },
+    "图片读取失败:": {
+      "en": "Image read failed: ",
+      "es": "Error al leer imagen: ",
+      "fr": "Échec de la lecture de l'image : ",
+      "de": "Lesen des Bildes fehlgeschlagen: ",
+      "ru": "Ошибка чтения изображения: "
+    },
+    "图片读取失败：": {
+      "en": "Image read failed: ",
+      "es": "Error al leer imagen: ",
+      "fr": "Échec de la lecture de l'image : ",
+      "de": "Lesen des Bildes fehlgeschlagen: ",
+      "ru": "Ошибка чтения изображения: "
+    },
+    "存为备忘失败：": {
+      "en": "Failed to save as memo: ",
+      "es": "Error al guardar como nota: ",
+      "fr": "Échec de l'enregistrement comme mémo : ",
+      "de": "Speichern als Notiz fehlgeschlagen: ",
+      "ru": "Ошибка сохранения как заметки: "
+    },
+    "已选择文件夹：": {
+      "en": "Folder selected: ",
+      "es": "Carpeta seleccionada: ",
+      "fr": "Dossier sélectionné : ",
+      "de": "Ordner ausgewählt: ",
+      "ru": "Папка выбрана: "
+    },
+    "恢复草稿失败:": {
+      "en": "Draft restore failed: ",
+      "es": "Error al restaurar borrador: ",
+      "fr": "Échec de la restauration du brouillon : ",
+      "de": "Entwurf wiederherstellen fehlgeschlagen: ",
+      "ru": "Ошибка восстановления черновика: "
+    },
+    "无法创建调度：": {
+      "en": "Unable to create schedule: ",
+      "es": "No se puede crear la programación: ",
+      "fr": "Impossible de créer la planification : ",
+      "de": "Zeitplan kann nicht erstellt werden: ",
+      "ru": "Не удалось создать расписание: "
+    },
+    "添加书签失败：": {
+      "en": "Failed to add bookmark: ",
+      "es": "Error al añadir marcador: ",
+      "fr": "Échec de l'ajout du signet : ",
+      "de": "Lesezeichen hinzufügen fehlgeschlagen: ",
+      "ru": "Ошибка добавления закладки: "
+    },
+    "照片保存失败：": {
+      "en": "Photo save failed: ",
+      "es": "Error al guardar foto: ",
+      "fr": "Échec de l'enregistrement de la photo : ",
+      "de": "Speichern des Fotos fehlgeschlagen: ",
+      "ru": "Ошибка сохранения фото: "
+    },
+    "自动同步失败:": {
+      "en": "Auto sync failed: ",
+      "es": "Error de sincronización automática: ",
+      "fr": "Échec de la synchronisation automatique : ",
+      "de": "Automatische Synchronisierung fehlgeschlagen: ",
+      "ru": "Ошибка автосинхронизации: "
+    },
+    "菜单导出失败:": {
+      "en": "Menu export failed: ",
+      "es": "Error al exportar menú: ",
+      "fr": "Échec de l'exportation du menu : ",
+      "de": "Menüexport fehlgeschlagen: ",
+      "ru": "Ошибка экспорта меню: "
+    },
+    "返回处理失败:": {
+      "en": "Return handling failed: ",
+      "es": "Error al procesar retorno: ",
+      "fr": "Échec du traitement du retour : ",
+      "de": "Rückgabe verarbeiten fehlgeschlagen: ",
+      "ru": "Ошибка обработки возврата: "
+    },
+    "选择文件夹失败": {
+      "en": "Failed to select folder",
+      "es": "Error al seleccionar carpeta",
+      "fr": "Impossible de sélectionner le dossier",
+      "de": "Ordnerauswahl fehlgeschlagen",
+      "ru": "Не удалось выбрать папку"
+    },
+    "全部保存到文件夹": {
+      "en": "Save all to folder",
+      "es": "Guardar todo en la carpeta",
+      "fr": "Tout enregistrer dans le dossier",
+      "de": "Alles im Ordner speichern",
+      "ru": "Сохранить всё в папку"
+    },
+    "已上传加密备份：": {
+      "en": "Encrypted backup uploaded: ",
+      "es": "Copia de seguridad cifrada subida: ",
+      "fr": "Sauvegarde chiffrée téléversée : ",
+      "de": "Verschlüsselte Sicherung hochgeladen: ",
+      "ru": "Зашифрованная резервная копия загружена: "
+    },
+    "已保存到文件夹：": {
+      "en": "Saved to folder: ",
+      "es": "Guardado en la carpeta: ",
+      "fr": "Enregistré dans le dossier : ",
+      "de": "Im Ordner gespeichert: ",
+      "ru": "Сохранено в папку: "
+    },
+    "提示音播放失败:": {
+      "en": "Alert sound playback failed: ",
+      "es": "Error al reproducir el sonido de aviso: ",
+      "fr": "Échec de la lecture du son d'alerte : ",
+      "de": "Signalton-Wiedergabe fehlgeschlagen: ",
+      "ru": "Ошибка воспроизведения звука уведомления: "
+    },
+    "无法获取版本信息": {
+      "en": "Unable to get version information",
+      "es": "No se puede obtener la información de versión",
+      "fr": "Impossible d'obtenir les informations de version",
+      "de": "Versionsinformationen nicht verfügbar",
+      "ru": "Не удалось получить информацию о версии"
+    },
+    "网页循环音失败:": {
+      "en": "Web loop sound failed: ",
+      "es": "Error del sonido en bucle web: ",
+      "fr": "Échec du son en boucle web : ",
+      "de": "Web-Schleifenton fehlgeschlagen: ",
+      "ru": "Ошибка веб-звука в цикле: "
+    },
+    "选择备份文件夹:": {
+      "en": "Select backup folder: ",
+      "es": "Seleccionar carpeta de copia de seguridad: ",
+      "fr": "Sélectionner le dossier de sauvegarde : ",
+      "de": "Sicherungsordner auswählen: ",
+      "ru": "Выберите папку резервной копии: "
+    },
+    "选择导出文件夹:": {
+      "en": "Select export folder: ",
+      "es": "Seleccionar carpeta de exportación: ",
+      "fr": "Sélectionner le dossier d'exportation : ",
+      "de": "Exportordner auswählen: ",
+      "ru": "Выберите папку экспорта: "
+    },
+    "分层数据校验失败:": {
+      "en": "Layered data verification failed: ",
+      "es": "Error al verificar datos por capas: ",
+      "fr": "Échec de la vérification des données en couches : ",
+      "de": "Prüfung der mehrschichtigen Daten fehlgeschlagen: ",
+      "ru": "Ошибка проверки многослойных данных: "
+    },
+    "存储状态读取失败：": {
+      "en": "Failed to read storage status: ",
+      "es": "Error al leer estado de almacenamiento: ",
+      "fr": "Échec de la lecture de l'état de stockage : ",
+      "de": "Speicherstatus konnte nicht gelesen werden: ",
+      "ru": "Ошибка чтения состояния хранилища: "
+    },
+    "尚未读取远端列表。": {
+      "en": "Remote list not loaded yet.",
+      "es": "Aún no se ha leído la lista remota.",
+      "fr": "La liste distante n'est pas encore chargée.",
+      "de": "Remote-Liste noch nicht geladen.",
+      "ru": "Удалённый список ещё не загружен."
+    },
+    "已迁移到本机文件:": {
+      "en": "Migrated to local file: ",
+      "es": "Migrado a archivo local: ",
+      "fr": "Migré vers un fichier local : ",
+      "de": "In lokale Datei migriert: ",
+      "ru": "Перенесено в локальный файл: "
+    },
+    "已选择备份文件夹：": {
+      "en": "Backup folder selected: ",
+      "es": "Carpeta de copia de seguridad seleccionada: ",
+      "fr": "Dossier de sauvegarde sélectionné : ",
+      "de": "Sicherungsordner ausgewählt: ",
+      "ru": "Папка резервной копии выбрана: "
+    },
+    "已选择导出文件夹：": {
+      "en": "Export folder selected: ",
+      "es": "Carpeta de exportación seleccionada: ",
+      "fr": "Dossier d'exportation sélectionné : ",
+      "de": "Exportordner ausgewählt: ",
+      "ru": "Папка экспорта выбрана: "
+    },
+    "数据迁移打包失败:": {
+      "en": "Data migration packaging failed: ",
+      "es": "Error al empaquetar migración de datos: ",
+      "fr": "Échec de l'empaquetage de la migration des données : ",
+      "de": "Verpacken der Datenmigration fehlgeschlagen: ",
+      "ru": "Ошибка упаковки данных миграции: "
+    },
+    "整理功能卡片失败:": {
+      "en": "Failed to organize feature cards: ",
+      "es": "Error al organizar tarjetas de funciones: ",
+      "fr": "Échec de l'organisation des cartes de fonctions : ",
+      "de": "Anordnen der Funktionskarten fehlgeschlagen: ",
+      "ru": "Ошибка упорядочивания карточек функций: "
+    },
+    "百度网盘下载失败：": {
+      "en": "Baidu Netdisk download failed: ",
+      "es": "Error al descargar de Baidu Netdisk: ",
+      "fr": "Échec du téléchargement depuis Baidu Netdisk : ",
+      "de": "Baidu-Netdisk-Download fehlgeschlagen: ",
+      "ru": "Ошибка загрузки из Baidu Netdisk: "
+    },
+    "读取备份历史失败:": {
+      "en": "Failed to read backup history: ",
+      "es": "Error al leer historial de copias: ",
+      "fr": "Échec de la lecture de l'historique des sauvegardes : ",
+      "de": "Sicherungsverlauf konnte nicht gelesen werden: ",
+      "ru": "Ошибка чтения истории резервных копий: "
+    },
+    "读取远端列表失败：": {
+      "en": "Failed to read remote list: ",
+      "es": "Error al leer lista remota: ",
+      "fr": "Échec de la lecture de la liste distante : ",
+      "de": "Remote-Liste konnte nicht gelesen werden: ",
+      "ru": "Ошибка чтения удалённого списка: "
+    },
+    "读取音乐数据失败:": {
+      "en": "Failed to read music data: ",
+      "es": "Error al leer datos de música: ",
+      "fr": "Échec de la lecture des données musicales : ",
+      "de": "Musikdaten konnten nicht gelesen werden: ",
+      "ru": "Ошибка чтения данных музыки: "
+    },
+    "会清除当前调度任务。": {
+      "en": "Current schedule tasks will be cleared.",
+      "es": "Se borrarán las tareas de programación actuales.",
+      "fr": "Les tâches de planification actuelles seront effacées.",
+      "de": "Aktuelle Zeitplanaufgaben werden gelöscht.",
+      "ru": "Текущие задачи расписания будут очищены."
+    },
+    "保存到自定义文件夹：": {
+      "en": "Save to custom folder: ",
+      "es": "Guardar en carpeta personalizada: ",
+      "fr": "Enregistrer dans le dossier personnalisé : ",
+      "de": "In benutzerdefiniertem Ordner speichern: ",
+      "ru": "Сохранить в пользовательскую папку: "
+    },
+    "无法打开图片选择器：": {
+      "en": "Unable to open image picker: ",
+      "es": "No se puede abrir el selector de imágenes: ",
+      "fr": "Impossible d'ouvrir le sélecteur d'images : ",
+      "de": "Bildauswahl kann nicht geöffnet werden: ",
+      "ru": "Не удалось открыть выбор изображений: "
+    },
+    "无法打开文件夹选择器": {
+      "en": "Unable to open folder picker",
+      "es": "No se puede abrir el selector de carpetas",
+      "fr": "Impossible d'ouvrir le sélecteur de dossier",
+      "de": "Ordnerauswahl kann nicht geöffnet werden",
+      "ru": "Не удалось открыть выбор папки"
+    },
+    "旧图片迁移调用失败:": {
+      "en": "Legacy image migration call failed: ",
+      "es": "Error en la llamada de migración de imágenes antiguas: ",
+      "fr": "Échec de l'appel de migration des anciennes images : ",
+      "de": "Aufruf der Altbildmigration fehlgeschlagen: ",
+      "ru": "Ошибка вызова миграции старых изображений: "
+    },
+    "旧视频迁移调用失败:": {
+      "en": "Legacy video migration call failed: ",
+      "es": "Error en la llamada de migración de vídeos antiguos: ",
+      "fr": "Échec de l'appel de migration des anciennes vidéos : ",
+      "de": "Aufruf der Altvideo-migration fehlgeschlagen: ",
+      "ru": "Ошибка вызова миграции старых видео: "
+    },
+    "照片保存失败，请重试": {
+      "en": "Photo save failed, please try again",
+      "es": "Error al guardar la foto, inténtalo de nuevo",
+      "fr": "Échec de l'enregistrement de la photo, veuillez réessayer",
+      "de": "Speichern des Fotos fehlgeschlagen, bitte erneut versuchen",
+      "ru": "Ошибка сохранения фото, повторите попытку"
+    },
+    "选择备份文件夹失败:": {
+      "en": "Failed to select backup folder: ",
+      "es": "Error al seleccionar carpeta de copia de seguridad: ",
+      "fr": "Échec de la sélection du dossier de sauvegarde : ",
+      "de": "Auswahl des Sicherungsordners fehlgeschlagen: ",
+      "ru": "Ошибка выбора папки резервной копии: "
+    },
+    "选择导出文件夹失败:": {
+      "en": "Failed to select export folder: ",
+      "es": "Error al seleccionar carpeta de exportación: ",
+      "fr": "Échec de la sélection du dossier d'exportation : ",
+      "de": "Auswahl des Exportordners fehlgeschlagen: ",
+      "ru": "Ошибка выбора папки экспорта: "
+    },
+    "个媒体未能写入应用目录": {
+      "en": "media files could not be written to the app directory",
+      "es": "archivos multimedia no se pudieron escribir en el directorio de la aplicación",
+      "fr": "fichiers multimédias n'ont pas pu être écrits dans le répertoire de l'application",
+      "de": "Mediendateien konnten nicht in das App-Verzeichnis geschrieben werden",
+      "ru": "медиафайлы не удалось записать в каталог приложения"
+    },
+    "，已另存到自定义文件夹": {
+      "en": ", saved to custom folder instead",
+      "es": ", guardado en carpeta personalizada",
+      "fr": ", enregistré dans le dossier personnalisé",
+      "de": ", stattdessen im benutzerdefinierten Ordner gespeichert",
+      "ru": ", сохранено в пользовательскую папку"
+    },
+    "WebDAV 上传失败:": {
+      "en": "WebDAV upload failed: ",
+      "es": "Error de subida WebDAV: ",
+      "fr": "Échec du téléversement WebDAV : ",
+      "de": "WebDAV-Upload fehlgeschlagen: ",
+      "ru": "Ошибка загрузки WebDAV: "
+    },
+    "WebDAV 上传失败：": {
+      "en": "WebDAV upload failed: ",
+      "es": "Error de subida WebDAV: ",
+      "fr": "Échec du téléversement WebDAV : ",
+      "de": "WebDAV-Upload fehlgeschlagen: ",
+      "ru": "Ошибка загрузки WebDAV: "
+    },
+    "WebDAV 恢复失败:": {
+      "en": "WebDAV restore failed: ",
+      "es": "Error de restauración WebDAV: ",
+      "fr": "Échec de la restauration WebDAV : ",
+      "de": "WebDAV-Wiederherstellung fehlgeschlagen: ",
+      "ru": "Ошибка восстановления WebDAV: "
+    },
+    "WebDAV 恢复失败：": {
+      "en": "WebDAV restore failed: ",
+      "es": "Error de restauración WebDAV: ",
+      "fr": "Échec de la restauration WebDAV : ",
+      "de": "WebDAV-Wiederherstellung fehlgeschlagen: ",
+      "ru": "Ошибка восстановления WebDAV: "
+    },
+    "写入文件夹失败，回退到下载:": {
+      "en": "Failed to write to folder, falling back to download: ",
+      "es": "Error al escribir en la carpeta, se usará la descarga: ",
+      "fr": "Échec de l'écriture dans le dossier, retour au téléchargement : ",
+      "de": "Schreiben in den Ordner fehlgeschlagen, Fallback auf Download: ",
+      "ru": "Ошибка записи в папку, используется загрузка: "
+    },
+    "读取 WebDAV 列表失败：": {
+      "en": "Failed to read WebDAV list: ",
+      "es": "Error al leer la lista de WebDAV: ",
+      "fr": "Échec de la lecture de la liste WebDAV : ",
+      "de": "WebDAV-Liste konnte nicht gelesen werden: ",
+      "ru": "Ошибка чтения списка WebDAV: "
+    },
+    "没有可计算的烹饪步骤，无法创建调度": {
+      "en": "No calculable cooking steps, cannot create schedule",
+      "es": "No hay pasos de cocción calculables, no se puede crear la programación",
+      "fr": "Aucune étape de cuisson calculable, impossible de créer la planification",
+      "de": "Keine berechenbaren Kochschritte, Zeitplan kann nicht erstellt werden",
+      "ru": "Нет рассчитываемых шагов приготовления, невозможно создать расписание"
+    },
+    "读取 SHA256SUMS 失败:": {
+      "en": "Failed to read SHA256SUMS: ",
+      "es": "Error al leer SHA256SUMS: ",
+      "fr": "Échec de la lecture de SHA256SUMS : ",
+      "de": "SHA256SUMS konnte nicht gelesen werden: ",
+      "ru": "Ошибка чтения SHA256SUMS: "
+    },
+    "已从 IndexedDB 完整镜像恢复": {
+      "en": "Restored from full IndexedDB mirror",
+      "es": "Restaurado desde la réplica completa de IndexedDB",
+      "fr": "Restauré depuis le miroir complet IndexedDB",
+      "de": "Aus vollständigem IndexedDB-Spiegel wiederhergestellt",
+      "ru": "Восстановлено из полного зеркала IndexedDB"
+    },
+    "备注：{n}": {
+      "ko": "메모: {n}"
+    },
+    "配方：{r}": {
+      "ko": "레시피: {r}"
+    },
+    "删除 {name}": {
+      "en": "Delete {name}",
+      "es": "Eliminar {name}",
+      "fr": "Supprimer {name}",
+      "ru": "Удалить {name}",
+      "ko": "{name} 삭제",
+      "de": "{name} entfernen"
+    },
+    "填入 {name}": {
+      "en": "Fill in {name}",
+      "es": "Rellenar {name}",
+      "fr": "Remplir {name}",
+      "ru": "Заполнить {name}",
+      "ko": "{name} 채우기",
+      "de": "{name} einfügen"
+    },
+    "糖 {sugar} g": {
+      "es": "Azúcar {sugar} g",
+      "fr": "Sucre {sugar} g",
+      "de": "Zucker {sugar} g",
+      "ru": "Сахар {sugar} г",
+      "ko": "설탕 {sugar} g",
+      "en": "Sugar {sugar} g"
+    },
+    "整瓶约 {n} kcal": {
+      "es": "Botella entera aprox. {n} kcal",
+      "fr": "Bouteille entière env. {n} kcal",
+      "de": "Ganze Flasche ca. {n} kcal",
+      "ru": "В бутылке около {n} ккал",
+      "ko": "한 병 약 {n} kcal",
+      "en": "Whole bottle ≈ {n} kcal",
+      "ja": "1本あたり約 {n} kcal"
+    },
+    "记录喝一杯 {name}": {
+      "es": "Registrar una bebida de {name}",
+      "fr": "Enregistrer un verre de {name}",
+      "de": "Ein Glas {name} aufzeichnen",
+      "ru": "Записать стакан {name}",
+      "ko": "{name} 한 잔 기록",
+      "en": "Log a drink: {name}"
+    },
+    "正在查询条形码 {code} …": {
+      "es": "Buscando código de barras {code}…",
+      "fr": "Recherche du code-barres {code}…",
+      "de": "Barcode {code} wird abgefragt…",
+      "ru": "Поиск штрихкода {code}…",
+      "ko": "바코드 {code} 조회 중…",
+      "en": "Looking up barcode {code} …",
+      "ja": "バーコード {code} を検索中…"
+    },
+    "已导出饮品库：{n} 款（{file}）": {
+      "es": "Biblioteca de bebidas exportada: {n} elementos ({file})",
+      "fr": "Bibliothèque de boissons exportée : {n} éléments ({file})",
+      "de": "Getränkebibliothek exportiert: {n} Einträge ({file})",
+      "ru": "Библиотека напитков экспортирована: {n} шт. ({file})",
+      "ko": "음료 라이브러리 내보냄: {n}종({file})",
+      "en": "Drink library exported: {n} items ({file})"
+    },
+    "共 {n} 款 · 成品 {p} · 自制 {h}": {
+      "es": "Total {n} · Comerciales {p} · Caseros {h}",
+      "fr": "Total {n} · Industriels {p} · Faits maison {h}",
+      "de": "Gesamt {n} · Fertig {p} · Selbstgemacht {h}",
+      "ru": "Всего {n} · Готовые {p} · Домашние {h}",
+      "ko": "총 {n}종 · 완제품 {p} · 수제 {h}",
+      "en": "{n} total · Commercial {p} · Homemade {h}",
+      "ja": "全 {n} 件・既製品 {p}・手作り {h}"
+    },
+    "确定从饮品库删除「{name}」？删除后会立即保存。": {
+      "es": "¿Eliminar «{name}» de la biblioteca de bebidas? Se guardará inmediatamente.",
+      "fr": "Supprimer « {name} » de la bibliothèque de boissons ? L'enregistrement sera immédiat.",
+      "ru": "Удалить «{name}» из библиотеки напитков? Изменение сохранится сразу.",
+      "ko": "음료 라이브러리에서 \"{name}\" 삭제할까요? 삭제 후 즉시 저장됩니다."
+    },
+    "共 {n} 条，仅显示最近 {m} 条，请用搜索缩小范围。": {
+      "es": "{n} resultados; solo se muestran los últimos {m}; usa la búsqueda para acotar.",
+      "fr": "{n} résultats ; seuls les {m} plus récents sont affichés ; utilisez la recherche pour affiner.",
+      "de": "{n} Einträge; nur die letzten {m} werden angezeigt; bitte die Suche eingrenzen.",
+      "ru": "Всего {n}; показаны последние {m}; уточните поиск.",
+      "ko": "총 {n}개, 최근 {m}개만 표시됩니다. 검색으로 범위를 좁히세요.",
+      "en": "{n} entries; showing the latest {m}. Use search to narrow down."
+    },
+    "识别到 {fmt} 码「{code}」：不是 8-14 位商品条码，请改用手动添加。": {
+      "es": "Código {fmt} «{code}» detectado: no es un código de barras de producto de 8-14 dígitos; añádelo manualmente.",
+      "fr": "Code {fmt} « {code} » détecté : ce n'est pas un code-barres produit de 8 à 14 chiffres ; utilisez l'ajout manuel.",
+      "de": "{fmt}-Code „{code}“ erkannt: kein 8–14-stelliger Produktbarcode; bitte manuell hinzufügen.",
+      "ru": "Распознан код {fmt} «{code}»: это не штрихкод товара из 8–14 цифр, добавьте вручную.",
+      "ko": "{fmt} 코드 \"{code}\" 인식: 8-14자리 상품 바코드가 아닙니다. 수동 추가를 사용하세요.",
+      "en": "Recognized {fmt} code “{code}”: not an 8–14 digit product barcode. Please add manually."
+    },
+    "已记入饮品摄入：{name} {ml} ml（约 {kcal} kcal · 糖 {sugar} g）": {
+      "es": "Consumo registrado: {name} {ml} ml (aprox. {kcal} kcal · azúcar {sugar} g)",
+      "fr": "Consommation enregistrée : {name} {ml} ml (env. {kcal} kcal · sucre {sugar} g)",
+      "de": "Getränk erfasst: {name} {ml} ml (ca. {kcal} kcal · Zucker {sugar} g)",
+      "ru": "Напиток записан: {name} {ml} мл (около {kcal} ккал · сахар {sugar} г)",
+      "ko": "음료 섭취 기록: {name} {ml} ml (약 {kcal} kcal · 설탕 {sugar} g)",
+      "en": "Logged drink intake: {name} {ml} ml (about {kcal} kcal · sugar {sugar} g)"
+    },
+    "Open Food Facts 未收录条码 {code}：已预填条形码，请手动补全名称与营养信息后保存。": {
+      "es": "Open Food Facts no tiene el código {code}: se prellenó el código de barras; completa manualmente nombre y nutrición y guarda.",
+      "fr": "Open Food Facts ne connaît pas le code {code} : le code-barres est prérempli ; complétez le nom et les valeurs nutritionnelles puis enregistrez.",
+      "de": "Open Food Facts kennt Barcode {code} nicht: Barcode vorausgefüllt; bitte Name und Nährwerte manuell ergänzen und speichern.",
+      "ru": "Open Food Facts не содержит штрихкод {code}: он уже заполнен; вручную укажите название и пищевую ценность и сохраните.",
+      "ko": "Open Food Facts에 바코드 {code}가 없습니다. 바코드는 미리 입력했으니 이름과 영양 정보를 수동으로 입력 후 저장하세요.",
+      "en": "Open Food Facts has no entry for barcode {code}: barcode prefilled; fill in name and nutrition manually before saving."
+    },
+    "未从图片中识别出条形码：请让条形码清晰、完整、竖直并尽量占满画面中部后重拍；已连续 {n} 次未识别，建议改用手动输入条码或手动添加。": {
+      "ko": "이미지에서 바코드를 인식하지 못했습니다. 바코드가 선명하고 완전하며 세로로 화면 중앙에 크게 오도록 다시 촬영하세요. {n}회 연속 인식 실패했으니 수동 바코드 입력 또는 수동 추가를 권장합니다."
+    },
+    "每100ml：{kcal} kcal · 蛋白 {protein} g · 脂肪 {fat} g · 碳水 {carbs} g · 钠 {sodium} mg": {
+      "es": "Por 100 ml: {kcal} kcal · proteína {protein} g · grasa {fat} g · carbohidratos {carbs} g · sodio {sodium} mg",
+      "fr": "Pour 100 ml : {kcal} kcal · protéines {protein} g · lipides {fat} g · glucides {carbs} g · sodium {sodium} mg",
+      "de": "Pro 100 ml: {kcal} kcal · Eiweiß {protein} g · Fett {fat} g · Kohlenhydrate {carbs} g · Natrium {sodium} mg",
+      "ru": "На 100 мл: {kcal} ккал · белки {protein} г · жиры {fat} г · углеводы {carbs} г · натрий {sodium} мг",
+      "ko": "100ml당: {kcal} kcal · 단백질 {protein} g · 지방 {fat} g · 탄수화물 {carbs} g · 나트륨 {sodium} mg",
+      "en": "Per 100 ml: {kcal} kcal · protein {protein} g · fat {fat} g · carbs {carbs} g · sodium {sodium} mg",
+      "ja": "100mlあたり：{kcal} kcal・たんぱく質 {protein} g・脂質 {fat} g・炭水化物 {carbs} g・ナトリウム {sodium} mg"
+    },
+    "饮品摄入（来自饮品库「喝一杯」记录）：今日 {c} 杯 · {k} kcal · 糖 {s} g ｜ 近 7 天 {w} 杯 · {wk} kcal · 糖 {ws} g": {
+      "ru": "Потребление напитков (записи «стакан» из библиотеки): сегодня {c} ст. · {k} ккал · сахар {s} г | за 7 дней {w} ст. · {wk} ккал · сахар {ws} г",
+      "ko": "음료 섭취(음료 라이브러리 \"한 잔\" 기록): 오늘 {c}잔 · {k} kcal · 설탕 {s} g | 최근 7일 {w}잔 · {wk} kcal · 설탕 {ws} g",
+      "en": "Drink intake (from drink library “Log a drink”): today {c} cups · {k} kcal · sugar {s} g | last 7 days {w} cups · {wk} kcal · sugar {ws} g",
+      "ja": "飲料摂取量（飲料ライブラリ「1杯記録」より）：今日 {c} 杯・{k} kcal・糖 {s} g ｜ 直近7日 {w} 杯・{wk} kcal・糖 {ws} g",
+      "es": "Consumo de bebidas (de la biblioteca de bebidas «Registrar bebida»): hoy {c} tazas · {k} kcal · azúcar {s} g | últimos 7 días {w} tazas · {wk} kcal · azúcar {ws} g",
+      "fr": "Apports en boissons (bibliothèque « Enregistrer une boisson ») : aujourd'hui {c} tasses · {k} kcal · sucre {s} g | 7 derniers jours {w} tasses · {wk} kcal · sucre {ws} g",
+      "de": "Getränkeaufnahme (aus Getränkebibliothek „Getränk erfassen“): heute {c} Tassen · {k} kcal · Zucker {s} g | letzte 7 Tage {w} Tassen · {wk} kcal · Zucker {ws} g"
+    },
+    "每100ml：{kcal} kcal · 蛋白 {protein} g · 脂肪 {fat} g · 碳水 {carbs} g · 糖 {sugar} g · 钠 {sodium} mg": {
+      "es": "Por 100 ml: {kcal} kcal · proteína {protein} g · grasa {fat} g · carbohidratos {carbs} g · azúcar {sugar} g · sodio {sodium} mg",
+      "fr": "Pour 100 ml : {kcal} kcal · protéines {protein} g · lipides {fat} g · glucides {carbs} g · sucre {sugar} g · sodium {sodium} mg",
+      "de": "Pro 100 ml: {kcal} kcal · Eiweiß {protein} g · Fett {fat} g · Kohlenhydrate {carbs} g · Zucker {sugar} g · Natrium {sodium} mg",
+      "ru": "На 100 мл: {kcal} ккал · белки {protein} г · жиры {fat} г · углеводы {carbs} г · сахар {sugar} г · натрий {sodium} мг",
+      "ko": "100ml당: {kcal} kcal · 단백질 {protein} g · 지방 {fat} g · 탄수화물 {carbs} g · 설탕 {sugar} g · 나트륨 {sodium} mg",
+      "en": "Per 100 ml: {kcal} kcal · protein {protein} g · fat {fat} g · carbs {carbs} g · sugar {sugar} g · sodium {sodium} mg",
+      "ja": "100mlあたり：{kcal} kcal・たんぱく質 {protein} g・脂質 {fat} g・炭水化物 {carbs} g・糖 {sugar} g・ナトリウム {sodium} mg"
+    },
+    "编辑备忘": {
+      "es": "Editar nota"
+    },
+    "条码 {code}": {
+      "es": "Código de barras {code}",
+      "fr": "Code-barres {code}",
+      "de": "Barcode {code}",
+      "ru": "Штрихкод {code}",
+      "en": "Barcode {code}"
+    },
+    "编辑 {name}": {
+      "es": "Editar {name}",
+      "fr": "Modifier {name}",
+      "ru": "Изменить {name}",
+      "de": "{name} bearbeiten"
+    },
+    "搜索失败：{err}": {
+      "es": "Error de búsqueda: {err}",
+      "fr": "Échec de la recherche : {err}",
+      "de": "Suche fehlgeschlagen: {err}",
+      "ru": "Ошибка поиска: {err}",
+      "en": "Search failed: {err}",
+      "ja": "検索失敗：{err}"
+    },
+    "已删除饮品：{name}": {
+      "es": "Bebida eliminada: {name}",
+      "fr": "Boisson supprimée : {name}",
+      "ru": "Напиток удалён: {name}",
+      "de": "Getränk gelöscht: {name}"
+    },
+    "已更新饮品：{name}": {
+      "es": "Bebida actualizada: {name}",
+      "fr": "Boisson mise à jour : {name}",
+      "ru": "Напиток обновлён: {name}",
+      "ja": "飲み物を更新しました：{name}",
+      "de": "Getränk aktualisiert: {name}"
+    },
+    "已加入购物清单：{name}": {
+      "es": "Añadido a la lista de compras: {name}",
+      "fr": "Ajouté à la liste de courses : {name}",
+      "de": "Zur Einkaufsliste hinzugefügt: {name}",
+      "ru": "Добавлено в список покупок: {name}",
+      "en": "Added to shopping list: {name}"
+    },
+    "已添加到饮品库：{name}": {
+      "es": "Añadido a la biblioteca de bebidas: {name}",
+      "fr": "Ajouté à la bibliothèque de boissons : {name}",
+      "ru": "Добавлено в библиотеку напитков: {name}"
+    },
+    "把 {name} 加入购物清单": {
+      "es": "Añadir {name} a la lista de compras",
+      "fr": "Ajouter {name} à la liste de courses",
+      "ru": "Добавить {name} в список покупок"
+    },
+    "条形码 {code} 已在饮品库中：{name}，已打开编辑。": {
+      "es": "El código de barras {code} ya está en la biblioteca de bebidas: {name}; se abrió la edición.",
+      "fr": "Le code-barres {code} est déjà dans la bibliothèque de boissons : {name} ; modification ouverte.",
+      "de": "Barcode {code} ist bereits in der Getränkebibliothek: {name}; Bearbeitung geöffnet.",
+      "ru": "Штрихкод {code} уже есть в библиотеке напитков: {name}; редактирование открыто.",
+      "en": "Barcode {code} is already in the drink library: {name}; editor opened."
+    },
+    "已识别条形码：{code}（{engine}），正在查询商品信息…": {
+      "es": "Código de barras reconocido: {code} ({engine}); consultando información del producto…",
+      "fr": "Code-barres reconnu : {code} ({engine}) ; recherche des informations produit…",
+      "de": "Barcode erkannt: {code} ({engine}); Produktinformationen werden abgefragt…",
+      "ru": "Штрихкод распознан: {code} ({engine}); запрос информации о товаре…",
+      "en": "Barcode recognized: {code} ({engine}); looking up product info…"
+    },
+    "推荐：{name}（{type}）· {desc} · 适合{period}": {
+      "es": "Recomendación: {name} ({type}) · {desc} · Ideal para {period}",
+      "fr": "Recommandation : {name} ({type}) · {desc} · Adapté à {period}",
+      "de": "Empfehlung: {name} ({type}) · {desc} · Geeignet für {period}",
+      "ru": "Рекомендация: {name} ({type}) · {desc} · Подходит для {period}",
+      "en": "Recommendation: {name} ({type}) · {desc} · good for {period}"
+    },
+    "Open Food Facts 未收录条码 {code}：请手动补全名称与营养信息后保存。": {
+      "es": "Open Food Facts no tiene el código {code}: completa manualmente el nombre y la información nutricional y guarda.",
+      "fr": "Open Food Facts ne connaît pas le code {code} : complétez manuellement le nom et les informations nutritionnelles puis enregistrez.",
+      "de": "Open Food Facts kennt Barcode {code} nicht: bitte Name und Nährwertangaben manuell ergänzen und speichern.",
+      "ru": "Open Food Facts не содержит штрихкод {code}: вручную заполните название и пищевую ценность и сохраните.",
+      "en": "Open Food Facts has no entry for barcode {code}: fill in name and nutrition manually before saving."
+    },
+    "已从 Open Food Facts 按条形码 {code} 查询到「{name}」，已预填，请核对规格与营养后保存。": {
+      "es": "Se encontró «{name}» en Open Food Facts con el código {code}; ya está prellenado, revisa formato y nutrición antes de guardar.",
+      "fr": "« {name} » trouvé dans Open Food Facts avec le code {code} ; champs préremplis, vérifiez format et nutrition avant d'enregistrer.",
+      "de": "„{name}“ in Open Food Facts mit Barcode {code} gefunden; vorausgefüllt, bitte Größe und Nährwerte prüfen und speichern.",
+      "ru": "«{name}» найден в Open Food Facts по штрихкоду {code}; поля заполнены, проверьте упаковку и пищевую ценность и сохраните.",
+      "en": "Found “{name}” on Open Food Facts for barcode {code}; prefilled, please verify serving and nutrition before saving."
+    },
+    "迁移包内的 backup.json 损坏": {
+      "de": "backup.json im Migrationspaket ist beschädigt"
+    },
+    "未找到「{q}」相关的成品饮料，可换个关键词或手动添加。": {
+      "de": "Keine Fertiggetränke für „{q}“ gefunden; anderen Suchbegriff versuchen oder manuell hinzufügen."
+    },
+    "已找到 {n} 款成品饮料，点「填入」打开预填编辑器。": {
+      "ru": "Найдено готовых напитков: {n}. Нажмите «Заполнить», чтобы открыть редактор с предзаполнением.",
+      "ja": "{n} 件の市販飲料が見つかりました。「挿入」を押して事前入力エディタを開きます。"
+    },
+    "已从 Open Food Facts 搜索「{q}」填入：请核对后保存。": {
+      "ru": "Найдено в Open Food Facts по запросу «{q}» и заполнено: проверьте и сохраните."
+    },
+    "(导入": {
+      "en": "(Imported",
+      "ja": "（インポート",
+      "ko": "(가져옴",
+      "es": "(Importado",
+      "fr": "(Importé",
+      "de": "(Importiert",
+      "ru": "(Импорт"
+    },
+    "<div class=\"hint\">该格式使用固定结构映射：": {
+      "en": "<div class=\"hint\">This format uses fixed structure mapping: ",
+      "ja": "<div class=\"hint\">この形式は固定構造マッピングを使用します：",
+      "ko": "<div class=\"hint\">이 형식은 고정 구조 매핑을 사용합니다: ",
+      "es": "<div class=\"hint\">Este formato usa asignación de estructura fija: ",
+      "fr": "<div class=\"hint\">Ce format utilise un mappage de structure fixe : ",
+      "de": "<div class=\"hint\">Dieses Format verwendet eine feste Strukturzuordnung: ",
+      "ru": "<div class=\"hint\">Этот формат использует фиксированное сопоставление структуры: "
+    },
+    "<option value=\"\">自动匹配 / 忽略</option>": {
+      "en": "<option value=\"\">Auto match / Ignore</option>",
+      "ja": "<option value=\"\">自動一致 / 無視</option>",
+      "ko": "<option value=\"\">자동 매칭 / 무시</option>",
+      "es": "<option value=\"\">Coincidencia automática / Ignorar</option>",
+      "fr": "<option value=\"\">Correspondance auto / Ignorer</option>",
+      "de": "<option value=\"\">Automatisch zuordnen / Ignorieren</option>",
+      "ru": "<option value=\"\">Автосопоставление / Игнорировать</option>"
+    },
+    "下载失败行报告": {
+      "en": "Download failed rows report",
+      "ja": "失敗行レポートをダウンロード",
+      "ko": "실패 행 보고서 다운로드",
+      "es": "Descargar informe de filas fallidas",
+      "fr": "Télécharger le rapport des lignes en échec",
+      "de": "Bericht über fehlgeschlagene Zeilen herunterladen",
+      "ru": "Скачать отчёт об ошибочных строках"
+    },
+    "冲突副本已导出": {
+      "en": "Conflict copies exported",
+      "ja": "競合コピーをエクスポートしました",
+      "ko": "충돌 사본을 내보냈습니다",
+      "es": "Copias de conflicto exportadas",
+      "fr": "Copies de conflit exportées",
+      "de": "Konfliktkopien exportiert",
+      "ru": "Копии конфликтов экспортированы"
+    },
+    "包子": {
+      "en": "Baozi (steamed buns)",
+      "ja": "包子",
+      "ko": "바오즈",
+      "es": "Baozi (bollos al vapor)",
+      "fr": "Baozi (petits pains vapeur)",
+      "de": "Baozi (gedämpfte Brötchen)",
+      "ru": "Баоцзы (паровые булочки)"
+    },
+    "原因": {
+      "en": "Reason",
+      "ja": "理由",
+      "ko": "사유",
+      "es": "Motivo",
+      "fr": "Raison",
+      "de": "Grund",
+      "ru": "Причина"
+    },
+    "同步冲突副本_": {
+      "en": "Sync conflicts_",
+      "ja": "同期競合コピー_",
+      "ko": "동기화 충돌 사본_",
+      "es": "Conflictos de sincronización_",
+      "fr": "Conflits de synchronisation_",
+      "de": "Synchronisierungskonflikte_",
+      "ru": "Конфликты синхронизации_"
+    },
+    "复制失败原因": {
+      "en": "Copy failure reason",
+      "ja": "失敗理由をコピー",
+      "ko": "실패 사유 복사",
+      "es": "Copiar motivo del fallo",
+      "fr": "Copier la raison de l'échec",
+      "de": "Fehlergrund kopieren",
+      "ru": "Копировать причину ошибки"
+    },
+    "复制失败：": {
+      "en": "Copy failed: ",
+      "ja": "コピーに失敗しました：",
+      "ko": "복사 실패: ",
+      "es": "Error al copiar: ",
+      "fr": "Échec de la copie : ",
+      "de": "Kopieren fehlgeschlagen: ",
+      "ru": "Ошибка копирования: "
+    },
+    "失败行报告已导出": {
+      "en": "Failed rows report exported",
+      "ja": "失敗行レポートをエクスポートしました",
+      "ko": "실패 행 보고서를 내보냈습니다",
+      "es": "Informe de filas fallidas exportado",
+      "fr": "Rapport des lignes en échec exporté",
+      "de": "Bericht über fehlgeschlagene Zeilen exportiert",
+      "ru": "Отчёт об ошибочных строках экспортирован"
+    },
+    "字段映射\">": {
+      "en": "Field mapping\">",
+      "ja": "フィールドマッピング\">",
+      "ko": "필드 매핑\">",
+      "es": "Asignación de campos\">",
+      "fr": "Mappage des champs\">",
+      "de": "Feldzuordnung\">",
+      "ru": "Сопоставление полей\">"
+    },
+    "导入失败行_": {
+      "en": "Import failed rows_",
+      "ja": "インポート失敗行_",
+      "ko": "가져오기 실패 행_",
+      "es": "Filas fallidas de importación_",
+      "fr": "Lignes en échec d'importation_",
+      "de": "Fehlgeschlagene Importzeilen_",
+      "ru": "Ошибочные строки импорта_"
+    },
+    "导出冲突副本": {
+      "en": "Export conflict copies",
+      "ja": "競合コピーをエクスポート",
+      "ko": "충돌 사본 내보내기",
+      "es": "Exportar copias de conflicto",
+      "fr": "Exporter les copies de conflit",
+      "de": "Konfliktkopien exportieren",
+      "ru": "Экспортировать копии конфликтов"
+    },
+    "导出冲突副本失败": {
+      "en": "Failed to export conflict copies",
+      "ja": "競合コピーのエクスポートに失敗しました",
+      "ko": "충돌 사본 내보내기 실패",
+      "es": "Error al exportar copias de conflicto",
+      "fr": "Échec de l'exportation des copies de conflit",
+      "de": "Export der Konfliktkopien fehlgeschlagen",
+      "ru": "Ошибка экспорта копий конфликтов"
+    },
+    "导出失败行报告失败：": {
+      "en": "Failed to export failed rows report: ",
+      "ja": "失敗行レポートのエクスポートに失敗しました：",
+      "ko": "실패 행 보고서 내보내기 실패: ",
+      "es": "Error al exportar el informe de filas fallidas: ",
+      "fr": "Échec de l'exportation du rapport des lignes en échec : ",
+      "de": "Export des Berichts über fehlgeschlagene Zeilen fehlgeschlagen: ",
+      "ru": "Ошибка экспорта отчёта об ошибочных строках: "
+    },
+    "导出迁移快照与历史": {
+      "en": "Export migration snapshots and history",
+      "ja": "移行スナップショットと履歴をエクスポート",
+      "ko": "마이그레이션 스냅샷 및 기록 내보내기",
+      "es": "Exportar instantáneas e historial de migración",
+      "fr": "Exporter les instantanés et l'historique de migration",
+      "de": "Migrations-Snapshots und Verlauf exportieren",
+      "ru": "Экспортировать снимки и историю миграции"
+    },
+    "导出迁移快照失败：": {
+      "en": "Failed to export migration snapshots: ",
+      "ja": "移行スナップショットのエクスポートに失敗しました：",
+      "ko": "마이그레이션 스냅샷 내보내기 실패: ",
+      "es": "Error al exportar instantáneas de migración: ",
+      "fr": "Échec de l'exportation des instantanés de migration : ",
+      "de": "Export der Migrations-Snapshots fehlgeschlagen: ",
+      "ru": "Ошибка экспорта снимков миграции: "
+    },
+    "将删除迁移前后的自动快照与迁移历史记录（不影响当前菜品数据），确定继续？": {
+      "en": "This will delete the automatic snapshots before/after migration and migration history (current dish data is not affected). Continue?",
+      "ja": "移行前後の自動スナップショットと移行履歴を削除します（現在の料理データには影響しません）。続行しますか？",
+      "ko": "마이그레이션 전후 자동 스냅샷과 마이그레이션 기록을 삭제합니다(현재 요리 데이터에는 영향 없음). 계속할까요?",
+      "es": "Se eliminarán las instantáneas automáticas previas y posteriores a la migración y el historial (no afecta a los platos actuales). ¿Continuar?",
+      "fr": "Les instantanés automatiques avant/après migration et l'historique seront supprimés (les plats actuels ne sont pas affectés). Continuer ?",
+      "de": "Automatische Snapshots vor/nach der Migration und der Migrationsverlauf werden gelöscht (aktuelle Gerichte bleiben unberührt). Fortfahren?",
+      "ru": "Будут удалены автоматические снимки до/после миграции и история миграции (текущие блюда не затрагиваются). Продолжить?"
+    },
+    "已复制失败原因": {
+      "en": "Failure reason copied",
+      "ja": "失敗理由をコピーしました",
+      "ko": "실패 사유를 복사했습니다",
+      "es": "Motivo del fallo copiado",
+      "fr": "Raison de l'échec copiée",
+      "de": "Fehlergrund kopiert",
+      "ru": "Причина ошибки скопирована"
+    },
+    "已清理": {
+      "en": "Cleared",
+      "ja": "削除しました",
+      "ko": "정리됨",
+      "es": "Limpiado",
+      "fr": "Nettoyé",
+      "de": "Bereinigt",
+      "ru": "Очищено"
+    },
+    "映射预览失败：": {
+      "en": "Mapping preview failed: ",
+      "ja": "マッピングプレビューに失敗しました：",
+      "ko": "매핑 미리보기 실패: ",
+      "es": "Error en la vista previa de asignación: ",
+      "fr": "Échec de l'aperçu du mappage : ",
+      "de": "Zuordnungsvorschau fehlgeschlagen: ",
+      "ru": "Ошибка предпросмотра сопоставления: "
+    },
+    "暂无可清理的迁移快照": {
+      "en": "No migration snapshots to clear",
+      "ja": "削除する移行スナップショットはありません",
+      "ko": "정리할 마이그레이션 스냅샷이 없습니다",
+      "es": "No hay instantáneas de migración para limpiar",
+      "fr": "Aucun instantané de migration à nettoyer",
+      "de": "Keine Migrations-Snapshots zum Bereinigen",
+      "ru": "Нет снимков миграции для очистки"
+    },
+    "暂无已解决的冲突副本": {
+      "en": "No resolved conflict copies",
+      "ja": "解決済みの競合コピーはありません",
+      "ko": "해결된 충돌 사본이 없습니다",
+      "es": "No hay copias de conflicto resueltas",
+      "fr": "Aucune copie de conflit résolue",
+      "de": "Keine gelösten Konfliktkopien",
+      "ru": "Нет решённых копий конфликтов"
+    },
+    "暂无自动备份失败原因": {
+      "en": "No auto backup failure reason",
+      "ja": "自動バックアップの失敗理由はありません",
+      "ko": "자동 백업 실패 사유가 없습니다",
+      "es": "No hay motivo de fallo de copia automática",
+      "fr": "Aucune raison d'échec de sauvegarde automatique",
+      "de": "Kein Fehlergrund für automatische Sicherung",
+      "ru": "Нет причины ошибки авторезервного копирования"
+    },
+    "条 · 约": {
+      "en": "items · approx. ",
+      "ja": "件 · 約",
+      "ko": "개 · 약",
+      "es": "elementos · aprox. ",
+      "fr": "éléments · env. ",
+      "de": "Einträge · ca. ",
+      "ru": "шт. · около "
+    },
+    "条已解决冲突副本": {
+      "en": "resolved conflict copies cleared",
+      "ja": "件の解決済み競合コピーを削除しました",
+      "ko": "개의 해결된 충돌 사본 정리됨",
+      "es": "copias de conflicto resueltas limpiadas",
+      "fr": "copies de conflit résolues nettoyées",
+      "de": "gelöste Konfliktkopien bereinigt",
+      "ru": "решённых копий конфликтов очищено"
+    },
+    "清理已解决冲突": {
+      "en": "Clear resolved conflicts",
+      "ja": "解決済みの競合をクリア",
+      "ko": "해결된 충돌 정리",
+      "es": "Limpiar conflictos resueltos",
+      "fr": "Effacer les conflits résolus",
+      "de": "Gelöste Konflikte bereinigen",
+      "ru": "Очистить решённые конфликты"
+    },
+    "清理迁移快照": {
+      "en": "Clear migration snapshots",
+      "ja": "移行スナップショットをクリア",
+      "ko": "마이그레이션 스냅샷 정리",
+      "es": "Limpiar instantáneas de migración",
+      "fr": "Effacer les instantanés de migration",
+      "de": "Migrations-Snapshots bereinigen",
+      "ru": "Очистить снимки миграции"
+    },
+    "清理迁移快照与历史": {
+      "en": "Clear migration snapshots and history",
+      "ja": "移行スナップショットと履歴をクリア",
+      "ko": "마이그레이션 스냅샷 및 기록 정리",
+      "es": "Limpiar instantáneas e historial de migración",
+      "fr": "Effacer les instantanés et l'historique de migration",
+      "de": "Migrations-Snapshots und Verlauf bereinigen",
+      "ru": "Очистить снимки и историю миграции"
+    },
+    "炒饭": {
+      "en": "Fried rice",
+      "ja": "炒飯",
+      "ko": "볶음밥",
+      "es": "Arroz frito",
+      "fr": "Riz sauté",
+      "de": "Gebratener Reis",
+      "ru": "Жареный рис"
+    },
+    "牛肉": {
+      "en": "Beef",
+      "ja": "牛肉",
+      "ko": "소고기",
+      "es": "Carne de res",
+      "fr": "Bœuf",
+      "de": "Rindfleisch",
+      "ru": "Говядина"
+    },
+    "猪肉": {
+      "en": "Pork",
+      "ja": "豚肉",
+      "ko": "돼지고기",
+      "es": "Carne de cerdo",
+      "fr": "Porc",
+      "de": "Schweinefleisch",
+      "ru": "Свинина"
+    },
+    "立即重试自动备份": {
+      "en": "Retry auto backup now",
+      "ja": "自動バックアップを今すぐ再試行",
+      "ko": "자동 백업 지금 재시도",
+      "es": "Reintentar copia automática ahora",
+      "fr": "Réessayer la sauvegarde automatique maintenant",
+      "de": "Automatische Sicherung jetzt erneut versuchen",
+      "ru": "Повторить авторезервное копирование сейчас"
+    },
+    "米饭": {
+      "en": "Steamed rice",
+      "ja": "ご飯",
+      "ko": "밥",
+      "es": "Arroz blanco",
+      "fr": "Riz nature",
+      "de": "Reis",
+      "ru": "Рис"
+    },
+    "自动/忽略": {
+      "en": "Auto / Ignore",
+      "ja": "自動／無視",
+      "ko": "자동/무시",
+      "es": "Auto / Ignorar",
+      "fr": "Auto / Ignorer",
+      "de": "Automatisch / Ignorieren",
+      "ru": "Авто / Игнорировать"
+    },
+    "自动备份失败": {
+      "en": "Auto backup failed",
+      "ja": "自動バックアップに失敗しました",
+      "ko": "자동 백업 실패",
+      "es": "Error de copia automática",
+      "fr": "Échec de la sauvegarde automatique",
+      "de": "Automatische Sicherung fehlgeschlagen",
+      "ru": "Ошибка авторезервного копирования"
+    },
+    "自动备份重试成功": {
+      "en": "Auto backup retry succeeded",
+      "ja": "自動バックアップの再試行に成功しました",
+      "ko": "자동 백업 재시도 성공",
+      "es": "Reintento de copia automática correcto",
+      "fr": "Nouvelle tentative de sauvegarde automatique réussie",
+      "de": "Erneuter Versuch der automatischen Sicherung erfolgreich",
+      "ru": "Повторное авторезервное копирование выполнено"
+    },
+    "蘑菇": {
+      "en": "Mushroom",
+      "ja": "きのこ",
+      "ko": "버섯",
+      "es": "Champiñón",
+      "fr": "Champignon",
+      "de": "Pilz",
+      "ru": "Грибы"
+    },
+    "行/序号": {
+      "en": "Row/No.",
+      "ja": "行/番号",
+      "ko": "행/번호",
+      "es": "Fila/N.º",
+      "fr": "Ligne/N°",
+      "de": "Zeile/Nr.",
+      "ru": "Строка/№"
+    },
+    "覆盖同名菜品": {
+      "en": "Overwrite dishes with the same name",
+      "ja": "同名の料理を上書き",
+      "ko": "같은 이름의 요리 덮어쓰기",
+      "es": "Sobrescribir platos con el mismo nombre",
+      "fr": "Écraser les plats du même nom",
+      "de": "Gleichnamige Gerichte überschreiben",
+      "ru": "Перезаписать блюда с тем же названием"
+    },
+    "请先开启自动备份": {
+      "en": "Please enable auto backup first",
+      "ja": "先に自動バックアップを有効にしてください",
+      "ko": "먼저 자동 백업을 켜세요",
+      "es": "Activa primero la copia automática",
+      "fr": "Veuillez d'abord activer la sauvegarde automatique",
+      "de": "Bitte zuerst die automatische Sicherung aktivieren",
+      "ru": "Сначала включите авторезервное копирование"
+    },
+    "豆腐": {
+      "en": "Tofu",
+      "ja": "豆腐",
+      "ko": "두부",
+      "es": "Tofu",
+      "fr": "Tofu",
+      "de": "Tofu",
+      "ru": "Тофу"
+    },
+    "跳过重复（默认）": {
+      "en": "Skip duplicates (default)",
+      "ja": "重複をスキップ（既定）",
+      "ko": "중복 건너뛰기(기본)",
+      "es": "Omitir duplicados (predeterminado)",
+      "fr": "Ignorer les doublons (par défaut)",
+      "de": "Duplikate überspringen (Standard)",
+      "ru": "Пропускать дубликаты (по умолчанию)"
+    },
+    "迁移前已保存": {
+      "en": "Pre-migration snapshot saved",
+      "ja": "移行前スナップショット保存済み",
+      "ko": "마이그레이션 전 스냅샷 저장됨",
+      "es": "Instantánea previa a la migración guardada",
+      "fr": "Instantané avant migration enregistré",
+      "de": "Snapshot vor Migration gespeichert",
+      "ru": "Снимок до миграции сохранён"
+    },
+    "迁移前无": {
+      "en": "No pre-migration snapshot",
+      "ja": "移行前スナップショットなし",
+      "ko": "마이그레이션 전 스냅샷 없음",
+      "es": "Sin instantánea previa",
+      "fr": "Aucun instantané avant migration",
+      "de": "Kein Snapshot vor Migration",
+      "ru": "Нет снимка до миграции"
+    },
+    "迁移后已保存": {
+      "en": "Post-migration snapshot saved",
+      "ja": "移行後スナップショット保存済み",
+      "ko": "마이그레이션 후 스냅샷 저장됨",
+      "es": "Instantánea posterior a la migración guardada",
+      "fr": "Instantané après migration enregistré",
+      "de": "Snapshot nach Migration gespeichert",
+      "ru": "Снимок после миграции сохранён"
+    },
+    "迁移后无": {
+      "en": "No post-migration snapshot",
+      "ja": "移行後スナップショットなし",
+      "ko": "마이그레이션 후 스냅샷 없음",
+      "es": "Sin instantánea posterior",
+      "fr": "Aucun instantané après migration",
+      "de": "Kein Snapshot nach Migration",
+      "ru": "Нет снимка после миграции"
+    },
+    "迁移快照_": {
+      "en": "Migration snapshots_",
+      "ja": "移行スナップショット_",
+      "ko": "마이그레이션 스냅샷_",
+      "es": "Instantáneas de migración_",
+      "fr": "Instantanés de migration_",
+      "de": "Migrations-Snapshots_",
+      "ru": "Снимки миграции_"
+    },
+    "迁移快照与历史已导出": {
+      "en": "Migration snapshots and history exported",
+      "ja": "移行スナップショットと履歴をエクスポートしました",
+      "ko": "마이그레이션 스냅샷 및 기록을 내보냈습니다",
+      "es": "Instantáneas e historial de migración exportados",
+      "fr": "Instantanés et historique de migration exportés",
+      "de": "Migrations-Snapshots und Verlauf exportiert",
+      "ru": "Снимки и история миграции экспортированы"
+    },
+    "迁移快照与历史已清理": {
+      "en": "Migration snapshots and history cleared",
+      "ja": "移行スナップショットと履歴を削除しました",
+      "ko": "마이그레이션 스냅샷 및 기록을 정리했습니다",
+      "es": "Instantáneas e historial de migración limpiados",
+      "fr": "Instantanés et historique de migration nettoyés",
+      "de": "Migrations-Snapshots und Verlauf bereinigt",
+      "ru": "Снимки и история миграции очищены"
+    },
+    "迁移快照：": {
+      "en": "Migration snapshots: ",
+      "ja": "移行スナップショット：",
+      "ko": "마이그레이션 스냅샷: ",
+      "es": "Instantáneas de migración: ",
+      "fr": "Instantanés de migration : ",
+      "de": "Migrations-Snapshots: ",
+      "ru": "Снимки миграции: "
+    },
+    "迁移快照：暂无记录": {
+      "en": "Migration snapshots: no records yet",
+      "ja": "移行スナップショット：記録なし",
+      "ko": "마이그레이션 스냅샷: 기록 없음",
+      "es": "Instantáneas de migración: sin registros",
+      "fr": "Instantanés de migration : aucun enregistrement",
+      "de": "Migrations-Snapshots: noch keine Einträge",
+      "ru": "Снимки миграции: записей пока нет"
+    },
+    "重命名后保留": {
+      "en": "Keep and rename",
+      "ja": "名前を付けて保持",
+      "ko": "이름 바꿔 유지",
+      "es": "Conservar y renombrar",
+      "fr": "Conserver et renommer",
+      "de": "Umbenennen und behalten",
+      "ru": "Сохранить с переименованием"
+    },
+    "重复处理": {
+      "en": "Duplicate handling",
+      "ja": "重複の処理",
+      "ko": "중복 처리",
+      "es": "Gestión de duplicados",
+      "fr": "Gestion des doublons",
+      "de": "Duplikatbehandlung",
+      "ru": "Обработка дубликатов"
+    },
+    "重试中…": {
+      "en": "Retrying…",
+      "ja": "再試行中…",
+      "ko": "재시도 중…",
+      "es": "Reintentando…",
+      "fr": "Nouvelle tentative…",
+      "de": "Erneuter Versuch…",
+      "ru": "Повторная попытка…"
+    },
+    "重试失败：": {
+      "en": "Retry failed: ",
+      "ja": "再試行に失敗しました：",
+      "ko": "재시도 실패: ",
+      "es": "Error al reintentar: ",
+      "fr": "Échec de la nouvelle tentative : ",
+      "de": "Erneuter Versuch fehlgeschlagen: ",
+      "ru": "Ошибка повторной попытки: "
+    },
+    "面条": {
+      "en": "Noodles",
+      "ja": "麺",
+      "ko": "국수",
+      "es": "Fideos",
+      "fr": "Nouilles",
+      "de": "Nudeln",
+      "ru": "Лапша"
+    },
+    "饺子": {
+      "en": "Dumplings",
+      "ja": "餃子",
+      "ko": "만두",
+      "es": "Empanadillas",
+      "fr": "Dumplings",
+      "de": "Teigtaschen",
+      "ru": "Цзяоцзы"
+    },
+    "CSV 缺少菜名列（name / 菜名 / 名称）": {
+      "ko": "CSV에 요리 이름 열이 없습니다"
+    },
+    "WebDAV 上传": {
+      "en": "WebDAV upload",
+      "es": "Carga WebDAV",
+      "fr": "Envoi WebDAV",
+      "de": "WebDAV-Upload"
+    },
+    "WebDAV 清理": {
+      "en": "WebDAV cleanup",
+      "fr": "Nettoyage WebDAV"
+    },
+    "请重试": {
+      "en": "Please try again",
+      "ja": "もう一度お試しください",
+      "ko": "다시 시도하세요",
+      "es": "Reinténtalo",
+      "fr": "Veuillez réessayer",
+      "de": "Bitte erneut versuchen",
+      "ru": "Повторите попытку"
+    },
+    "原生媒体回滚失败:": {
+      "en": "Native media rollback failed: ",
+      "ja": "ネイティブメディアのロールバックに失敗しました: ",
+      "ko": "네이티브 미디어 롤백 실패: ",
+      "es": "Error al revertir medios nativos: ",
+      "fr": "Échec du retour arrière des médias natifs : ",
+      "de": "Rollback nativer Medien fehlgeschlagen: ",
+      "ru": "Ошибка отката нативных медиа: "
+    },
+    "IndexedDB 恢复检查失败:": {
+      "en": "IndexedDB restore check failed: ",
+      "ja": "IndexedDB 復元チェックに失敗: ",
+      "ko": "IndexedDB 복원 확인 실패: ",
+      "es": "Fallo al comprobar restauración de IndexedDB: ",
+      "fr": "Échec de la vérification de restauration IndexedDB : ",
+      "de": "IndexedDB-Wiederherstellung prüfen fehlgeschlagen: ",
+      "ru": "Проверка восстановления IndexedDB не удалась: "
+    },
+    "IndexedDB 完整镜像恢复失败:": {
+      "en": "IndexedDB full mirror restore failed: ",
+      "ja": "IndexedDB 完全ミラー復元に失敗: ",
+      "ko": "IndexedDB 전체 미러 복원 실패: ",
+      "es": "Fallo al restaurar la copia completa de IndexedDB: ",
+      "fr": "Échec de la restauration complète du miroir IndexedDB : ",
+      "de": "IndexedDB-Vollspiegel-Wiederherstellung fehlgeschlagen: ",
+      "ru": "Ошибка восстановления полного зеркала IndexedDB: "
+    },
+    "替换当前数据，失败时回滚；建议先导出本机备份。": {
+      "en": "This replaces current data and rolls back on failure. Export a local backup first.",
+      "ja": "現在のデータを置き換え、失敗時は元に戻します。先にローカルバックアップを書き出してください。",
+      "ko": "현재 데이터를 교체하며 실패하면 되돌립니다. 먼저 로컬 백업을 내보내세요.",
+      "es": "Reemplaza los datos actuales y revierte si falla. Exporta antes una copia local.",
+      "fr": "Remplace les données actuelles et revient en arrière en cas d’échec. Exportez d’abord une sauvegarde locale.",
+      "de": "Ersetzt aktuelle Daten und macht bei Fehlern rückgängig. Vorher lokale Sicherung exportieren.",
+      "ru": "Заменяет текущие данные с откатом при ошибке. Сначала экспортируйте локальную копию."
+    },
+    "存储空间不足：已精简历史事件快照，照片与当前数据未删除": {
+      "en": "Low storage: history snapshots were trimmed; photos and current data were kept.",
+      "ja": "容量不足：履歴スナップショットのみ縮小しました。写真と現在のデータは残っています。",
+      "ko": "저장 공간 부족: 기록 스냅샷만 줄였으며 사진과 현재 데이터는 유지됩니다.",
+      "es": "Poco espacio: se recortaron las instantáneas de historial; fotos y datos actuales se conservan.",
+      "fr": "Stockage insuffisant : seules les captures d’historique ont été réduites ; photos et données actuelles conservées.",
+      "de": "Wenig Speicher: Verlaufs-Snapshots wurden gekürzt; Fotos und aktuelle Daten bleiben erhalten.",
+      "ru": "Мало места: сокращены только снимки истории; фото и текущие данные сохранены."
+    },
+    "请使用 HTTPS 连接 WebDAV（HTTP 仅允许本机调试）": {
+      "en": "Use HTTPS for WebDAV (HTTP is for local debugging only).",
+      "ja": "WebDAV は HTTPS で接続してください（HTTP はローカルデバッグ専用）。",
+      "ko": "WebDAV는 HTTPS로 연결하세요(HTTP는 로컬 디버깅 전용).",
+      "es": "Usa HTTPS para WebDAV (HTTP solo para depuración local).",
+      "fr": "Utilisez HTTPS pour WebDAV (HTTP réservé au débogage local).",
+      "de": "WebDAV über HTTPS verbinden (HTTP nur zum lokalen Debuggen).",
+      "ru": "Подключайте WebDAV по HTTPS (HTTP только для локальной отладки)."
+    },
+    "失败：认证失败（HTTP 401），用户名或密码错误，已停止重试": {
+      "en": "Failed: authentication error (HTTP 401), wrong username or password. Retry stopped.",
+      "ja": "失敗：認証エラー（HTTP 401）、ユーザー名またはパスワードが誤っています。再試行を停止しました。",
+      "ko": "실패: 인증 오류(HTTP 401), 사용자 이름 또는 비밀번호가 틀립니다. 재시도를 중단했습니다.",
+      "es": "Fallo: error de autenticación (HTTP 401), usuario o contraseña incorrectos. Reintento detenido.",
+      "fr": "Échec : authentification (HTTP 401), nom d’utilisateur ou mot de passe incorrect. Nouvelle tentative arrêtée.",
+      "de": "Fehlgeschlagen: Authentifizierung (HTTP 401), Benutzername oder Passwort falsch. Wiederholung gestoppt.",
+      "ru": "Ошибка: сбой входа (HTTP 401), неверный логин или пароль. Повтор остановлен."
+    },
+    "失败：远端文件或目录不存在（不自动重试）": {
+      "en": "Failed: remote file or folder not found (no auto-retry).",
+      "ja": "失敗：リモートのファイルまたはフォルダが存在しません（自動再試行なし）。",
+      "ko": "실패: 원격 파일 또는 폴더가 없습니다(자동 재시도 없음).",
+      "es": "Fallo: archivo o carpeta remotos no encontrados (sin reintento automático).",
+      "fr": "Échec : fichier ou dossier distant introuvable (pas de nouvelle tentative).",
+      "de": "Fehlgeschlagen: Remote-Datei oder -Ordner fehlt (kein automatischer Retry).",
+      "ru": "Ошибка: удалённый файл или папка не найдены (без автоповтора)."
+    },
+    "失败：无权限访问，请检查 token 权限与目录（不自动重试）": {
+      "en": "Failed: permission denied. Check token permissions and folder (no auto-retry).",
+      "ja": "失敗：権限がありません。token の権限とフォルダを確認してください（自動再試行なし）。",
+      "ko": "실패: 권한이 없습니다. token 권한과 폴더를 확인하세요(자동 재시도 없음).",
+      "es": "Fallo: acceso denegado. Comprueba permisos del token y la carpeta (sin reintento automático).",
+      "fr": "Échec : accès refusé. Vérifiez les droits du token et le dossier (pas de nouvelle tentative).",
+      "de": "Fehlgeschlagen: Zugriff verweigert. Token-Rechte und Ordner prüfen (kein automatischer Retry).",
+      "ru": "Ошибка: нет доступа. Проверьте права токена и папку (без автоповтора)."
+    },
+    "当前环境不支持 WebCrypto，无法安全保存 token": {
+      "en": "WebCrypto is unavailable; token cannot be stored securely.",
+      "ja": "この環境は WebCrypto に対応しておらず、token を安全に保存できません。",
+      "ko": "현재 환경은 WebCrypto를 지원하지 않아 token을 안전하게 저장할 수 없습니다.",
+      "es": "WebCrypto no está disponible; no se puede guardar el token con seguridad.",
+      "fr": "WebCrypto indisponible ; impossible de stocker le token en sécurité.",
+      "de": "WebCrypto nicht verfügbar; Token kann nicht sicher gespeichert werden.",
+      "ru": "WebCrypto недоступен: токен нельзя безопасно сохранить."
+    },
+    "自动备份到 WebDAV 失败：HTTP 地址未允许明文传输": {
+      "en": "WebDAV auto-backup failed: plaintext HTTP is not allowed.",
+      "ja": "WebDAV 自動バックアップ失敗：平文 HTTP は許可されていません。",
+      "ko": "WebDAV 자동 백업 실패: 평문 HTTP는 허용되지 않습니다.",
+      "es": "Fallo de copia automática a WebDAV: HTTP en claro no permitido.",
+      "fr": "Échec de la sauvegarde auto WebDAV : HTTP en clair non autorisé.",
+      "de": "WebDAV-Auto-Backup fehlgeschlagen: unverschlüsseltes HTTP nicht erlaubt.",
+      "ru": "Ошибка автокопии WebDAV: незашифрованный HTTP запрещён."
+    },
+    "分层失败且 localStorage 完整回写失败，请导出备份": {
+      "en": "Layering and localStorage rewrite both failed. Please export a backup.",
+      "ja": "階層化と localStorage への完全書き戻しに失敗しました。バックアップを書き出してください。",
+      "ko": "계층화와 localStorage 전체 재기록이 모두 실패했습니다. 백업을 내보내세요.",
+      "es": "Fallaron la capa y la reescritura completa en localStorage. Exporta una copia.",
+      "fr": "Échec de la stratification et de la réécriture complète dans localStorage. Exportez une sauvegarde.",
+      "de": "Schichtung und vollständiges Zurückschreiben in localStorage fehlgeschlagen. Backup exportieren.",
+      "ru": "Ошибка слоёв и полной перезаписи localStorage. Экспортируйте резервную копию."
+    },
+    "语音识别不可用或未授权，请用屏幕按钮操作": {
+      "en": "Voice input unavailable or not authorized; use the on-screen buttons.",
+      "ja": "音声認識が利用できないか未許可です。画面のボタンで操作してください。",
+      "ko": "음성 인식을 사용할 수 없거나 권한이 없습니다. 화면 버튼을 사용하세요.",
+      "es": "Reconocimiento de voz no disponible o sin permiso; usa los botones en pantalla.",
+      "fr": "Reconnaissance vocale indisponible ou non autorisée ; utilisez les boutons à l’écran.",
+      "de": "Spracheingabe nicht verfügbar oder nicht erlaubt; Bildschirmtasten verwenden.",
+      "ru": "Голосовой ввод недоступен или нет разрешения; используйте кнопки на экране."
+    },
+    "已有进行中的调度，请先打开「调度台」完成或取消": {
+      "en": "A schedule is already running. Open Dispatch to finish or cancel it first.",
+      "ja": "実行中のスケジュールがあります。先に「指令台」で完了またはキャンセルしてください。",
+      "ko": "진행 중인 일정이 있습니다. 먼저 「관제대」에서 완료하거나 취소하세요.",
+      "es": "Ya hay una programación activa. Abre «Central» para terminarla o cancelarla.",
+      "fr": "Une planification est déjà en cours. Ouvrez « Poste central » pour la terminer ou l’annuler.",
+      "de": "Es läuft bereits eine Planung. Zuerst in der „Zentrale“ beenden oder abbrechen.",
+      "ru": "Уже есть активное расписание. Сначала завершите или отмените его в «Диспетчерской»."
+    },
+    "步骤已变化，请重新为当前步骤添加图片": {
+      "en": "Steps changed. Add images again for the current step.",
+      "ja": "手順が変わりました。現在の手順に画像を追加し直してください。",
+      "ko": "단계가 변경되었습니다. 현재 단계에 이미지를 다시 추가하세요.",
+      "es": "Los pasos cambiaron. Vuelve a añadir imágenes al paso actual.",
+      "fr": "Les étapes ont changé. Ajoutez de nouveau des images à l’étape actuelle.",
+      "de": "Schritte geändert. Bitte Bilder für den aktuellen Schritt erneut hinzufügen.",
+      "ru": "Шаги изменились. Добавьте изображения для текущего шага заново."
+    },
+    "ODT 中没有可读取的文字": {
+      "en": "No readable text in ODT",
+      "ja": "ODT に読める文字がありません",
+      "ko": "ODT에서 읽을 텍스트가 없습니다",
+      "es": "No hay texto legible en ODT",
+      "fr": "Aucun texte lisible dans ODT",
+      "de": "Kein lesbarer Text in ODT",
+      "ru": "В ODT нет читаемого текста"
+    },
+    "PDF 固定为图片翻页": {
+      "en": "PDF always uses image paging",
+      "ja": "PDF は常に画像ページめくりです",
+      "ko": "PDF는 항상 이미지 페이지 넘김입니다",
+      "es": "PDF siempre usa páginas de imagen",
+      "fr": "Le PDF utilise toujours la pagination d’images",
+      "de": "PDF nutzt immer Bildseiten",
+      "ru": "PDF всегда листается как изображения"
+    },
+    "ZIP 解压库未内置": {
+      "en": "ZIP library not built in",
+      "ja": "ZIP 解凍ライブラリが未搭載です",
+      "ko": "ZIP 해제 라이브러리가 내장되지 않았습니다",
+      "es": "Biblioteca ZIP no integrada",
+      "fr": "Bibliothèque ZIP non intégrée",
+      "de": "ZIP-Bibliothek nicht eingebaut",
+      "ru": "Библиотека ZIP не встроена"
+    },
+    "正在启动 P2P 引擎…": {
+      "en": "Starting P2P engine…",
+      "ja": "P2P エンジンを起動中…",
+      "ko": "P2P 엔진 시작 중…",
+      "es": "Iniciando motor P2P…",
+      "fr": "Démarrage du moteur P2P…",
+      "de": "P2P-Engine wird gestartet…",
+      "ru": "Запуск P2P-движка…"
+    },
+    "读取失败": {
+      "en": "Read failed",
+      "ja": "読み込み失敗",
+      "ko": "읽기 실패",
+      "es": "Error de lectura",
+      "fr": "Échec de lecture",
+      "de": "Lesen fehlgeschlagen",
+      "ru": "Ошибка чтения"
+    },
+    "页，其中": {
+      "en": " pages, of which",
+      "ja": "ページ、うち",
+      "ko": "페이지, 그중",
+      "es": " páginas, de las cuales",
+      "fr": " pages, dont",
+      "de": " Seiten, davon",
+      "ru": " стр., из них"
+    },
+    "自定义下载已取消": {
+      "en": "Custom download cancelled",
+      "ja": "カスタムダウンロードをキャンセル",
+      "ko": "사용자 다운로드 취소됨",
+      "es": "Descarga personalizada cancelada",
+      "fr": "Téléchargement personnalisé annulé",
+      "de": "Benutzerdefinierter Download abgebrochen",
+      "ru": "Пользовательская загрузка отменена"
+    },
+    "已移除菜谱书，并删除文件夹中的文本": {
+      "en": "Recipe book removed and its text deleted",
+      "ja": "レシピ本を削除し、フォルダー内のテキストも削除しました",
+      "ko": "레시피북을 제거하고 폴더의 텍스트를 삭제했습니다",
+      "es": "Libro eliminado y texto borrado",
+      "fr": "Livre supprimé et texte effacé",
+      "de": "Rezeptbuch entfernt und Text gelöscht",
+      "ru": "Книга удалена и текст из папки стёрт"
+    },
+    "删除书籍正文失败:": {
+      "en": "Failed to delete book content: ",
+      "ja": "本の本文削除失敗: ",
+      "ko": "책 본문 삭제 실패: ",
+      "es": "Error al borrar contenido: ",
+      "fr": "Échec de suppression du contenu : ",
+      "de": "Buchinhalt löschen fehlgeschlagen: ",
+      "ru": "Не удалось удалить содержимое книги: "
+    },
+    "滚动阅读": {
+      "en": "Scroll to read",
+      "ja": "スクロールして読む",
+      "ko": "스크롤하여 읽기",
+      "es": "Desplaza para leer",
+      "fr": "Faites défiler pour lire",
+      "de": "Zum Lesen scrollen",
+      "ru": "Прокрутите для чтения"
+    },
+    "导入书库包前": {
+      "en": "Before importing library pack",
+      "ja": "書庫パックを取り込む前に",
+      "ko": "서재 패키지를 가져오기 전에",
+      "es": "Antes de importar el paquete",
+      "fr": "Avant d’importer le pack",
+      "de": "Vor dem Import des Bibliothekspakets",
+      "ru": "Перед импортом пакета"
+    },
+    "菜谱书库导入失败：": {
+      "en": "Recipe library import failed: ",
+      "ja": "レシピ書庫の取り込み失敗：",
+      "ko": "레시피 서재 가져오기 실패: ",
+      "es": "Error al importar biblioteca: ",
+      "fr": "Échec d’import de la bibliothèque : ",
+      "de": "Rezeptbibliothek-Import fehlgeschlagen: ",
+      "ru": "Ошибка импорта библиотеки: "
+    },
+    "保存书籍被中止": {
+      "en": "Saving book aborted",
+      "ja": "本の保存を中止しました",
+      "ko": "책 저장 중단됨",
+      "es": "Guardado del libro cancelado",
+      "fr": "Enregistrement du livre interrompu",
+      "de": "Buch speichern abgebrochen",
+      "ru": "Сохранение книги прервано"
+    },
+    "ODT 缺少 content.xml": {
+      "en": "ODT is missing content.xml",
+      "ja": "ODT に content.xml がありません",
+      "ko": "ODT에 content.xml이 없습니다",
+      "es": "Falta content.xml en ODT",
+      "fr": "content.xml manquant dans ODT",
+      "de": "In ODT fehlt content.xml",
+      "ru": "В ODT отсутствует content.xml"
+    },
+    "无法打开 PDF 选择器": {
+      "en": "Cannot open PDF picker",
+      "ja": "PDF 選択を開けません",
+      "ko": "PDF 선택기를 열 수 없습니다",
+      "es": "No se puede abrir el selector PDF",
+      "fr": "Impossible d’ouvrir le sélecteur PDF",
+      "de": "PDF-Auswahl kann nicht geöffnet werden",
+      "ru": "Не удалось открыть выбор PDF"
+    },
+    "读取内存信息失败:": {
+      "en": "Failed to read memory info: ",
+      "ja": "メモリ情報の読み込み失敗: ",
+      "ko": "메모리 정보 읽기 실패: ",
+      "es": "Error al leer memoria: ",
+      "fr": "Échec de lecture mémoire : ",
+      "de": "Speicherinfo lesen fehlgeschlagen: ",
+      "ru": "Не удалось получить сведения о памяти: "
+    },
+    "当前环境不支持 IndexedDB": {
+      "en": "IndexedDB is unavailable here",
+      "ja": "この環境では IndexedDB を利用できません",
+      "ko": "이 환경에서는 IndexedDB를 사용할 수 없습니다",
+      "es": "IndexedDB no disponible",
+      "fr": "IndexedDB indisponible",
+      "de": "IndexedDB nicht verfügbar",
+      "ru": "IndexedDB недоступен"
+    },
+    "P2P 下载中…": {
+      "en": "P2P downloading…",
+      "ja": "P2P ダウンロード中…",
+      "ko": "P2P 다운로드 중…",
+      "es": "Descargando por P2P…",
+      "fr": "Téléchargement P2P…",
+      "de": "P2P-Download…",
+      "ru": "Загрузка P2P…"
+    },
+    "P2P 下载完成：": {
+      "en": "P2P download complete: ",
+      "ja": "P2P ダウンロード完了：",
+      "ko": "P2P 다운로드 완료: ",
+      "es": "Descarga P2P completada: ",
+      "fr": "Téléchargement P2P terminé : ",
+      "de": "P2P-Download abgeschlossen: ",
+      "ru": "Загрузка P2P завершена: "
+    },
+    "文件不是有效的 ZIP 格式（": {
+      "en": "File is not a valid ZIP format (",
+      "ja": "ファイルは有効な ZIP 形式ではありません（",
+      "ko": "파일이 유효한 ZIP 형식이 아닙니다 (",
+      "es": "El archivo no es un ZIP válido (",
+      "fr": "Fichier ZIP invalide (",
+      "de": "Datei ist kein gültiges ZIP (",
+      "ru": "Файл не является корректным ZIP ("
+    },
+    "解析后的正文超过 500MB": {
+      "en": "Parsed content exceeds 500 MB",
+      "ja": "解析後の本文が 500MB を超えています",
+      "ko": "분석된 본문이 500MB를 초과합니다",
+      "es": "El contenido supera 500 MB",
+      "fr": "Le contenu dépasse 500 Mo",
+      "de": "Analysierter Inhalt übersteigt 500 MB",
+      "ru": "Обработанный текст больше 500 МБ"
+    },
+    "P2P 下载确认": {
+      "en": "Confirm P2P download",
+      "ja": "P2P ダウンロード確認",
+      "ko": "P2P 다운로드 확인",
+      "es": "Confirmar descarga P2P",
+      "fr": "Confirmer le téléchargement P2P",
+      "de": "P2P-Download bestätigen",
+      "ru": "Подтвердить загрузку P2P"
+    },
+    "删除书籍失败": {
+      "en": "Failed to delete book",
+      "ja": "本の削除に失敗",
+      "ko": "책 삭제 실패",
+      "es": "Error al eliminar el libro",
+      "fr": "Échec de suppression du livre",
+      "de": "Buch löschen fehlgeschlagen",
+      "ru": "Не удалось удалить книгу"
+    },
+    "磁力链接格式不正确": {
+      "en": "Invalid magnet link",
+      "ja": "マグネットリンクの形式が不正です",
+      "ko": "자석 링크 형식이 잘못되었습니다",
+      "es": "Enlace magnético no válido",
+      "fr": "Lien magnétique invalide",
+      "de": "Ungültiger Magnet-Link",
+      "ru": "Неверный формат magnet-ссылки"
+    },
+    "这本书没有正文，请重新导入": {
+      "en": "This book has no text; import again",
+      "ja": "この本には本文がありません。再取り込みしてください",
+      "ko": "이 책에는 본문이 없습니다. 다시 가져오세요",
+      "es": "Este libro no tiene texto; vuelve a importarlo",
+      "fr": "Ce livre n’a pas de texte ; réimportez-le",
+      "de": "Dieses Buch hat keinen Text; neu importieren",
+      "ru": "В книге нет текста; импортируйте снова"
+    },
+    "正在渲染 PDF：": {
+      "en": "Rendering PDF: ",
+      "ja": "PDF を描画中：",
+      "ko": "PDF 렌더링 중: ",
+      "es": "Renderizando PDF: ",
+      "fr": "Rendu du PDF : ",
+      "de": "PDF wird gerendert: ",
+      "ru": "Рендеринг PDF: "
+    },
+    "请输入有效的磁力链接": {
+      "en": "Enter a valid magnet link",
+      "ja": "有効なマグネットリンクを入力してください",
+      "ko": "유효한 자석 링크를 입력하세요",
+      "es": "Introduce un enlace magnético válido",
+      "fr": "Saisissez un lien magnétique valide",
+      "de": "Bitte gültigen Magnet-Link eingeben",
+      "ru": "Введите корректную magnet-ссылку"
+    },
+    "打包导出失败：": {
+      "en": "Pack export failed: ",
+      "ja": "パック書き出し失敗：",
+      "ko": "패키지 내보내기 실패: ",
+      "es": "Error al exportar paquete: ",
+      "fr": "Échec d’export du pack : ",
+      "de": "Paketexport fehlgeschlagen: ",
+      "ru": "Ошибка экспорта пакета: "
+    },
+    "已加入书库（仅阅读，未导入菜品目录）": {
+      "en": "Added to library (read-only; dishes not imported)",
+      "ja": "書庫に追加（閲覧専用、料理は取り込みません）",
+      "ko": "서재에 추가(읽기 전용, 요리 가져오지 않음)",
+      "es": "Añadido (solo lectura; platos no importados)",
+      "fr": "Ajouté (lecture seule ; recettes non importées)",
+      "de": "Zur Bibliothek hinzugefügt (nur Lesen; Gerichte nicht importiert)",
+      "ru": "Добавлено (только чтение; блюда не импортированы)"
+    },
+    "无法打开下载目录": {
+      "en": "Cannot open download folder",
+      "ja": "ダウンロードフォルダーを開けません",
+      "ko": "다운로드 폴더를 열 수 없습니다",
+      "es": "No se puede abrir la carpeta de descargas",
+      "fr": "Impossible d’ouvrir le dossier de téléchargements",
+      "de": "Download-Ordner kann nicht geöffnet werden",
+      "ru": "Не удалось открыть папку загрузок"
+    },
+    "书籍正文写入校验失败，请重试": {
+      "en": "Book content write check failed; try again",
+      "ja": "本文の書き込み検証に失敗しました。再試行してください",
+      "ko": "책 본문 쓰기 검증 실패. 다시 시도하세요",
+      "es": "Falló la verificación al escribir; reintenta",
+      "fr": "Échec de vérification d’écriture ; réessayez",
+      "de": "Schreibprüfung des Buchinhalts fehlgeschlagen; erneut versuchen",
+      "ru": "Проверка записи текста книги не удалась; повторите"
+    },
+    "当前环境不支持内置 P2P": {
+      "en": "Built-in P2P is unavailable here",
+      "ja": "この環境では内蔵 P2P を利用できません",
+      "ko": "이 환경에서는 내장 P2P를 사용할 수 없습니다",
+      "es": "P2P integrado no disponible",
+      "fr": "P2P intégré indisponible",
+      "de": "Eingebautes P2P nicht verfügbar",
+      "ru": "Встроенный P2P недоступен"
+    },
+    "菜谱书库_": {
+      "en": "Recipe library_",
+      "ja": "レシピ書庫_",
+      "ko": "레시피 서재_",
+      "es": "Biblioteca de recetas_",
+      "fr": "Bibliothèque de recettes_",
+      "de": "Rezeptbibliothek_",
+      "ru": "Библиотека рецептов_"
+    },
+    "PDF 回调失败:": {
+      "en": "PDF callback failed: ",
+      "ja": "PDF コールバック失敗: ",
+      "ko": "PDF 콜백 실패: ",
+      "es": "Error de callback PDF: ",
+      "fr": "Échec du rappel PDF : ",
+      "de": "PDF-Callback fehlgeschlagen: ",
+      "ru": "Ошибка PDF-колбэка: "
+    },
+    "PDF 回调数据无效": {
+      "en": "Invalid PDF callback data",
+      "ja": "PDF コールバックデータが不正です",
+      "ko": "PDF 콜백 데이터가 잘못되었습니다",
+      "es": "Datos de callback PDF no válidos",
+      "fr": "Données de rappel PDF invalides",
+      "de": "Ungültige PDF-Callback-Daten",
+      "ru": "Неверные данные PDF-колбэка"
+    },
+    "已交给浏览器下载": {
+      "en": "Handed to browser for download",
+      "ja": "ブラウザにダウンロードを委ねました",
+      "ko": "브라우저에 다운로드를 맡겼습니다",
+      "es": "Enviado al navegador para descargar",
+      "fr": "Téléchargement confié au navigateur",
+      "de": "An Browser zum Download übergeben",
+      "ru": "Передано в браузер для загрузки"
+    },
+    "存储空间不足，无法导入": {
+      "en": "Not enough storage to import",
+      "ja": "容量不足のため取り込めません",
+      "ko": "저장 공간이 부족하여 가져올 수 없습니다",
+      "es": "Sin espacio suficiente para importar",
+      "fr": "Stockage insuffisant pour importer",
+      "de": "Nicht genug Speicher für Import",
+      "ru": "Недостаточно места для импорта"
+    },
+    "P2P 下载失败": {
+      "en": "P2P download failed",
+      "ja": "P2P ダウンロード失敗",
+      "ko": "P2P 다운로드 실패",
+      "es": "Fallo de descarga P2P",
+      "fr": "Échec du téléchargement P2P",
+      "de": "P2P-Download fehlgeschlagen",
+      "ru": "Ошибка загрузки P2P"
+    },
+    "保存书籍失败:": {
+      "en": "Failed to save book: ",
+      "ja": "本の保存に失敗: ",
+      "ko": "책 저장 실패: ",
+      "es": "Error al guardar libro: ",
+      "fr": "Échec d’enregistrement du livre : ",
+      "de": "Buch speichern fehlgeschlagen: ",
+      "ru": "Не удалось сохранить книгу: "
+    },
+    "正在读取种子…": {
+      "en": "Reading torrent…",
+      "ja": " torrent を読み込み中…",
+      "ko": "토렌트 읽는 중…",
+      "es": "Leyendo torrent…",
+      "fr": "Lecture du torrent…",
+      "de": "Torrent wird gelesen…",
+      "ru": "Чтение торрента…"
+    },
+    "连接": {
+      "en": "Connect",
+      "ja": "接続",
+      "ko": "연결",
+      "es": "Conectar",
+      "fr": "Connecter",
+      "de": "Verbinden",
+      "ru": "Подключить"
+    },
+    "无法打开书籍库": {
+      "en": "Cannot open book library",
+      "ja": "書庫を開けません",
+      "ko": "서재를 열 수 없습니다",
+      "es": "No se puede abrir la biblioteca",
+      "fr": "Impossible d’ouvrir la bibliothèque",
+      "de": "Bibliothek kann nicht geöffnet werden",
+      "ru": "Не удалось открыть библиотеку"
+    },
+    "菜谱书库包超过 24MB": {
+      "en": "Recipe library pack exceeds 24 MB",
+      "ja": "レシピ書庫パックが 24MB を超えています",
+      "ko": "레시피 서재 패키지가 24MB를 초과합니다",
+      "es": "El paquete supera 24 MB",
+      "fr": "Le pack dépasse 24 Mo",
+      "de": "Rezeptbibliothekspaket übersteigt 24 MB",
+      "ru": "Пакет библиотеки больше 24 МБ"
+    },
+    "无法打开种子选择器": {
+      "en": "Cannot open torrent picker",
+      "ja": "torrent 選択を開けません",
+      "ko": "토렌트 선택기를 열 수 없습니다",
+      "es": "No se puede abrir el selector de torrent",
+      "fr": "Impossible d’ouvrir le sélecteur de torrent",
+      "de": "Torrent-Auswahl kann nicht geöffnet werden",
+      "ru": "Не удалось открыть выбор торрента"
+    },
+    "系统下载/": {
+      "en": "System Downloads/",
+      "ja": "システムのダウンロード/",
+      "ko": "시스템 다운로드/",
+      "es": "Descargas del sistema/",
+      "fr": "Téléchargements système/",
+      "de": "System-Downloads/",
+      "ru": "Системные загрузки/"
+    },
+    "读取文件失败": {
+      "en": "Failed to read file",
+      "ja": "ファイルの読み込みに失敗",
+      "ko": "파일 읽기 실패",
+      "es": "Error al leer el archivo",
+      "fr": "Échec de lecture du fichier",
+      "de": "Datei lesen fehlgeschlagen",
+      "ru": "Не удалось прочитать файл"
+    },
+    "导入菜谱书库": {
+      "en": "Import recipe library",
+      "ja": "レシピ書庫をインポート",
+      "ko": "레시피 서재 가져오기",
+      "es": "Importar biblioteca de recetas",
+      "fr": "Importer la bibliothèque de recettes",
+      "de": "Rezeptbibliothek importieren",
+      "ru": "Импорт библиотеки рецептов"
+    },
+    "ZIP 解压库不可用": {
+      "en": "ZIP library unavailable",
+      "ja": "ZIP 解凍ライブラリを利用できません",
+      "ko": "ZIP 해제 라이브러리를 사용할 수 없습니다",
+      "es": "Biblioteca ZIP no disponible",
+      "fr": "Bibliothèque ZIP indisponible",
+      "de": "ZIP-Bibliothek nicht verfügbar",
+      "ru": "Библиотека ZIP недоступна"
+    },
+    "已加入书库（PDF 图片阅读，未导入菜品目录）": {
+      "en": "Added to library (PDF image reading; dishes not imported)",
+      "ja": "書庫に追加（PDF 画像閲覧、料理は取り込みません）",
+      "ko": "서재에 추가(PDF 이미지 읽기, 요리 가져오지 않음)",
+      "es": "Añadido (PDF por imágenes; platos no importados)",
+      "fr": "Ajouté (PDF en images ; recettes non importées)",
+      "de": "Zur Bibliothek hinzugefügt (PDF-Bilder; Gerichte nicht importiert)",
+      "ru": "Добавлено (PDF-изображения; блюда не импортированы)"
+    },
+    "菜谱书库导入失败:": {
+      "en": "Recipe library import failed: ",
+      "ja": "レシピ書庫の取り込み失敗: ",
+      "ko": "레시피 서재 가져오기 실패: ",
+      "es": "Error al importar biblioteca: ",
+      "fr": "Échec d’import de la bibliothèque : ",
+      "de": "Rezeptbibliothek-Import fehlgeschlagen: ",
+      "ru": "Ошибка импорта библиотеки: "
+    },
+    "菜谱书仅阅读导入:": {
+      "en": "Recipe book imported read-only: ",
+      "ja": "レシピ本を閲覧専用で取り込み: ",
+      "ko": "레시피북 읽기 전용 가져오기: ",
+      "es": "Libro importado solo lectura: ",
+      "fr": "Livre importé en lecture seule : ",
+      "de": "Rezeptbuch schreibgeschützt importiert: ",
+      "ru": "Книга импортирована только для чтения: "
+    },
+    "PDF 图片书籍导入:": {
+      "en": "PDF image book import: ",
+      "ja": "PDF 画像書籍の取り込み: ",
+      "ko": "PDF 이미지 책 가져오기: ",
+      "es": "Importar libro PDF: ",
+      "fr": "Import du livre PDF : ",
+      "de": "PDF-Bildbuch importieren: ",
+      "ru": "Импорт PDF-книги: "
+    },
+    "当前环境不支持打开目录": {
+      "en": "This environment cannot open folders",
+      "ja": "この環境ではフォルダーを開けません",
+      "ko": "이 환경에서는 폴더를 열 수 없습니다",
+      "es": "Este entorno no puede abrir carpetas",
+      "fr": "Cet environnement ne peut pas ouvrir de dossier",
+      "de": "Diese Umgebung kann keine Ordner öffnen",
+      "ru": "Среда не поддерживает открытие папок"
+    },
+    "DOCX 中没有可读取的文字": {
+      "en": "No readable text in DOCX",
+      "ja": "DOCX に読める文字がありません",
+      "ko": "DOCX에서 읽을 텍스트가 없습니다",
+      "es": "No hay texto legible en DOCX",
+      "fr": "Aucun texte lisible dans DOCX",
+      "de": "Kein lesbarer Text in DOCX",
+      "ru": "В DOCX нет читаемого текста"
+    },
+    "滚动": {
+      "en": "Scroll",
+      "ja": "スクロール",
+      "ko": "스크롤",
+      "es": "Desplazar",
+      "fr": "Défiler",
+      "de": "Scrollen",
+      "ru": "Прокрутка"
+    },
+    "P2P 已停用": {
+      "en": "P2P disabled",
+      "ja": "P2P は停止中",
+      "ko": "P2P 비활성화됨",
+      "es": "P2P desactivado",
+      "fr": "P2P désactivé",
+      "de": "P2P deaktiviert",
+      "ru": "P2P отключён"
+    },
+    "系统内存压力，已强制保存数据: level=": {
+      "en": "Memory pressure; data force-saved: level=",
+      "ja": "メモリ圧迫のためデータを強制保存: level=",
+      "ko": "메모리 압박으로 데이터 강제 저장: level=",
+      "es": "Presión de memoria; datos guardados: level=",
+      "fr": "Pression mémoire ; données enregistrées : level=",
+      "de": "Speicherdruck; Daten zwangsgespeichert: level=",
+      "ru": "Нехватка памяти; данные принудительно сохранены: level="
+    },
+    "压缩包解压后超过 1.5GB，已停止解析": {
+      "en": "Archive exceeds 1.5 GB after extraction; parsing stopped",
+      "ja": "展開後 1.5GB を超えるため解析を停止しました",
+      "ko": "압축 해제 후 1.5GB를 초과하여 분석을 중단했습니다",
+      "es": "El archivo supera 1,5 GB al extraer; análisis detenido",
+      "fr": "Archive > 1,5 Go après extraction ; analyse arrêtée",
+      "de": "Archiv über 1,5 GB entpackt; Analyse gestoppt",
+      "ru": "Архив больше 1,5 ГБ после распаковки; разбор остановлен"
+    },
+    "正在解析": {
+      "en": "Parsing…",
+      "ja": "解析中…",
+      "ko": "분석 중…",
+      "es": "Analizando…",
+      "fr": "Analyse…",
+      "de": "Analyse…",
+      "ru": "Разбор…"
+    },
+    "已加入书库：": {
+      "en": "Added to library: ",
+      "ja": "書庫に追加：",
+      "ko": "서재에 추가: ",
+      "es": "Añadido a la biblioteca: ",
+      "fr": "Ajouté à la bibliothèque : ",
+      "de": "Zur Bibliothek hinzugefügt: ",
+      "ru": "Добавлено в библиотеку: "
+    },
+    "P2P 已在 API 管理中心停用": {
+      "en": "P2P is disabled in API Management",
+      "ja": "P2P は API 管理センターで無効です",
+      "ko": "P2P가 API 관리 센터에서 비활성화되었습니다",
+      "es": "P2P desactivado en Gestión de API",
+      "fr": "P2P désactivé dans la gestion API",
+      "de": "P2P ist in der API-Verwaltung deaktiviert",
+      "ru": "P2P отключён в центре API"
+    },
+    "取消失败": {
+      "en": "Cancel failed",
+      "ja": "キャンセル失敗",
+      "ko": "취소 실패",
+      "es": "Error al cancelar",
+      "fr": "Échec de l’annulation",
+      "de": "Abbrechen fehlgeschlagen",
+      "ru": "Не удалось отменить"
+    },
+    "缓存清理完成，释放:": {
+      "en": "Cache cleared, freed: ",
+      "ja": "キャッシュ整理完了、解放: ",
+      "ko": "캐시 정리 완료, 확보: ",
+      "es": "Caché limpia, liberado: ",
+      "fr": "Cache effacé, libéré : ",
+      "de": "Cache geleert, freigegeben: ",
+      "ru": "Кэш очищен, освобождено: "
+    },
+    "，解析和阅读可能较慢，确定继续吗？": {
+      "en": "; parsing and reading may be slow. Continue?",
+      "ja": "、解析と閲覧が遅くなる可能性があります。続行しますか？",
+      "ko": ", 분석과 읽기가 느릴 수 있습니다. 계속할까요?",
+      "es": "; el análisis y la lectura pueden ser lentos. ¿Continuar?",
+      "fr": "; l’analyse et la lecture peuvent être lentes. Continuer ?",
+      "de": ", Analyse und Lesen können langsam sein. Fortfahren?",
+      "ru": "; разбор и чтение могут быть медленными. Продолжить?"
+    },
+    "页显示占位图": {
+      "en": " page(s) show placeholders",
+      "ja": "ページはプレースホルダー表示",
+      "ko": "페이지에 자리표시자 표시",
+      "es": " páginas muestran marcadores",
+      "fr": " pages affichent des espaces réservés",
+      "de": " Seiten zeigen Platzhalter",
+      "ru": " стр. с заглушками"
+    },
+    "P2P 会连接 Tracker、DHT 和 Peer，你的 IP 可能对对方可见；请只下载你有权获取的内容。  上传流量与带宽：下载期间会向其他节点上传分片（上传速率上限约 32 KB/s），因此会消耗上传流量；下载完成后自动停止任务、不做长期做种。P2P 使用前台服务保活，可切后台；强行停止 App 会中断。": {
+      "en": "P2P connects to trackers, DHT and peers; your IP may be visible to others. Only download content you have the right to access. Upload usage: while downloading, parts are uploaded to other peers (up to ~32 KB/s), consuming upload traffic; the task stops and does not seed after completion. A foreground service keeps P2P alive in the background; force-stopping the App interrupts it.",
+      "ja": "P2P は Tracker・DHT・Peer に接続し、あなたの IP が相手に表示される場合があります。権利のある内容のみダウンロードしてください。アップロード通信量：ダウンロード中は他のノードへ断片をアップロード（上限約 32 KB/s）するため通信量を消費します。完了後は自動停止し長期シードしません。P2P はフォアグラウンドサービスでバックグラウンド動作します。アプリを強制終了すると中断します。",
+      "ko": "P2P는 Tracker, DHT, Peer에 연결되며 상대에게 IP가 보일 수 있습니다. 권리가 있는 콘텐츠만 다운로드하세요. 업로드 트래픽: 다운로드 중 다른 노드로 조각을 업로드(최대 약 32 KB/s)하므로 트래픽을 사용합니다. 완료 후 자동 중지하며 장기 시딩하지 않습니다. P2P는 포그라운드 서비스로 백그라운드 실행되며, 앱을 강제 종료하면 중단됩니다.",
+      "es": "P2P conecta con trackers, DHT y pares; tu IP puede ser visible. Descarga solo contenido que tengas derecho a obtener. Tráfico de subida: durante la descarga se suben fragmentos (hasta ~32 KB/s), consumiendo datos; al terminar se detiene y no siembra. Un servicio en primer plano mantiene P2P en segundo plano; forzar cierre interrumpe.",
+      "fr": "P2P se connecte aux trackers, DHT et pairs ; votre IP peut être visible. Téléchargez uniquement un contenu autorisé. Trafic montant : des fragments sont envoyés (jusqu’à ~32 Ko/s), consommant des données ; la tâche s’arrête sans partage prolongé. Un service de premier plan maintient P2P en arrière-plan ; forcer l’arrêt l’interrompt.",
+      "de": "P2P verbindet Tracker, DHT und Peers; Ihre IP kann sichtbar sein. Laden Sie nur Inhalte herunter, die Sie nutzen dürfen. Upload-Traffic: Beim Download werden Teile übertragen (bis ca. 32 KB/s), was Datenvolumen verbraucht; danach stoppt die Aufgabe ohne dauerhaftes Seeding. Ein Vordergrunddienst hält P2P aktiv; erzwungenes Beenden unterbricht es.",
+      "ru": "P2P подключается к трекерам, DHT и пирам; ваш IP может быть виден. Скачивайте только разрешённый контент. Исходящий трафик: во время загрузки отдаются части (до ~32 КБ/с), расходуя трафик; после завершения задача останавливается без долгой раздачи. Фоновый сервис поддерживает P2P; принудительная остановка приложения прерывает его."
+    },
+    "自定义下载完成:": {
+      "en": "Custom download complete: ",
+      "ja": "カスタムダウンロード完了: ",
+      "ko": "사용자 다운로드 완료: ",
+      "es": "Descarga personalizada completada: ",
+      "fr": "Téléchargement personnalisé terminé : ",
+      "de": "Benutzerdefinierter Download fertig: ",
+      "ru": "Пользовательская загрузка завершена: "
+    },
+    "正在渲染 PDF…": {
+      "en": "Rendering PDF…",
+      "ja": "PDF を描画中…",
+      "ko": "PDF 렌더링 중…",
+      "es": "Renderizando PDF…",
+      "fr": "Rendu du PDF…",
+      "de": "PDF wird gerendert…",
+      "ru": "Рендеринг PDF…"
+    },
+    "书籍文件超过 500MB": {
+      "en": "Book file exceeds 500 MB",
+      "ja": "書籍ファイルが 500MB を超えています",
+      "ko": "책 파일이 500MB를 초과합니다",
+      "es": "El archivo supera 500 MB",
+      "fr": "Le fichier dépasse 500 Mo",
+      "de": "Buchdatei übersteigt 500 MB",
+      "ru": "Файл книги больше 500 МБ"
+    },
+    "我已了解上传流量，继续下载": {
+      "en": "I understand upload usage; continue download",
+      "ja": "アップロード通信量を理解しました。ダウンロードを続行",
+      "ko": "업로드 트래픽을 이해했습니다. 계속 다운로드",
+      "es": "Entiendo el uso de subida; continuar descarga",
+      "fr": "Je comprends l’usage de l’envoi ; continuer",
+      "de": "Upload-Verbrauch verstanden; weiter laden",
+      "ru": "Понимаю расход на отдачу; продолжить загрузку"
+    },
+    "打开菜谱书失败:": {
+      "en": "Failed to open recipe book: ",
+      "ja": "レシピ本を開けません: ",
+      "ko": "레시피북 열기 실패: ",
+      "es": "Error al abrir libro: ",
+      "fr": "Impossible d’ouvrir le livre : ",
+      "de": "Rezeptbuch öffnen fehlgeschlagen: ",
+      "ru": "Не удалось открыть книгу: "
+    },
+    "请输入有效的 http/https 下载地址": {
+      "en": "Enter a valid http/https download URL",
+      "ja": "有効な http/https ダウンロード URL を入力してください",
+      "ko": "유효한 http/https 다운로드 주소를 입력하세요",
+      "es": "Introduce una URL http/https válida",
+      "fr": "Saisissez une URL http/https valide",
+      "de": "Bitte gültige http/https-Download-URL eingeben",
+      "ru": "Введите корректный http/https URL"
+    },
+    "请选择 .torrent 文件": {
+      "en": "Select a .torrent file",
+      "ja": ".torrent ファイルを選択してください",
+      "ko": ".torrent 파일을 선택하세요",
+      "es": "Selecciona un archivo .torrent",
+      "fr": "Sélectionnez un fichier .torrent",
+      "de": ".torrent-Datei auswählen",
+      "ru": "Выберите файл .torrent"
+    },
+    "清理完成，释放约": {
+      "en": "Cleanup complete, freed approx.",
+      "ja": "整理完了、約",
+      "ko": "정리 완료, 약",
+      "es": "Limpieza completada, liberados aprox.",
+      "fr": "Nettoyage terminé, env. libérés",
+      "de": "Bereinigung fertig, ca. freigegeben",
+      "ru": "Очистка завершена, освобождено ок."
+    },
+    "合并导入": {
+      "en": "Merge import",
+      "ja": "統合してインポート",
+      "ko": "병합 가져오기",
+      "es": "Importar combinando",
+      "fr": "Importer en fusionnant",
+      "de": "Zusammenführen importieren",
+      "ru": "Объединить и импортировать"
+    },
+    "PDF 导入回调失败：": {
+      "en": "PDF import callback failed: ",
+      "ja": "PDF 取り込みコールバック失敗：",
+      "ko": "PDF 가져오기 콜백 실패: ",
+      "es": "Error de callback de importación PDF: ",
+      "fr": "Échec du rappel d’import PDF : ",
+      "de": "PDF-Import-Callback fehlgeschlagen: ",
+      "ru": "Ошибка колбэка импорта PDF: "
+    },
+    "DOCX 缺少 word/document.xml，可能是旧版 DOC 文件": {
+      "en": "DOCX is missing word/document.xml; may be a legacy DOC",
+      "ja": "DOCX に word/document.xml がありません。旧 DOC の可能性があります",
+      "ko": "DOCX에 word/document.xml이 없습니다. 구버전 DOC일 수 있습니다",
+      "es": "Falta word/document.xml; puede ser un DOC antiguo",
+      "fr": "word/document.xml manquant ; ancien DOC possible",
+      "de": "DOCX fehlt word/document.xml; evtl. altes DOC",
+      "ru": "В DOCX нет word/document.xml; возможно, это старый DOC"
+    },
+    "书库包导入": {
+      "en": "Library pack import",
+      "ja": "書庫パックの取り込み",
+      "ko": "서재 패키지 가져오기",
+      "es": "Importar paquete de biblioteca",
+      "fr": "Importer un pack de bibliothèque",
+      "de": "Bibliothekspaket importieren",
+      "ru": "Импорт пакета библиотеки"
+    },
+    "当前环境不支持原生 PDF 阅读，请使用 TXT/EPUB/DOCX": {
+      "en": "Native PDF reading unavailable; use TXT/EPUB/DOCX",
+      "ja": "この環境ではネイティブ PDF 閲覧は非対応です。TXT/EPUB/DOCX を使用してください",
+      "ko": "이 환경에서는 기본 PDF 읽기를 지원하지 않습니다. TXT/EPUB/DOCX를 사용하세요",
+      "es": "Lectura PDF nativa no disponible; usa TXT/EPUB/DOCX",
+      "fr": "Lecture PDF native indisponible ; utilisez TXT/EPUB/DOCX",
+      "de": "Native PDF-Anzeige nicht verfügbar; TXT/EPUB/DOCX nutzen",
+      "ru": "Нативное чтение PDF недоступно; используйте TXT/EPUB/DOCX"
+    },
+    "大文件请使用翻页模式，避免一次渲染整本书": {
+      "en": "For large books use paging to avoid rendering all at once",
+      "ja": "大きな本はページめくりで表示して一度に全体を描画しないでください",
+      "ko": "큰 책은 페이지 넘김 모드로 한 번에 모두 렌더링하지 마세요",
+      "es": "Para libros grandes usa paginación y evita renderizar todo",
+      "fr": "Pour les gros livres, utilisez la pagination",
+      "de": "Große Bücher im Seitenmodus statt alles auf einmal rendern",
+      "ru": "Для больших книг используйте постраничный режим"
+    },
+    "EPUB 中没有可读取的正文": {
+      "en": "No readable content in EPUB",
+      "ja": "EPUB に読める本文がありません",
+      "ko": "EPUB에서 읽을 본문이 없습니다",
+      "es": "No hay contenido legible en EPUB",
+      "fr": "Aucun contenu lisible dans EPUB",
+      "de": "Kein lesbarer Inhalt in EPUB",
+      "ru": "В EPUB нет читаемого содержимого"
+    },
+    "菜谱书不存在": {
+      "en": "Recipe book not found",
+      "ja": "レシピ本が存在しません",
+      "ko": "레시피북이 없습니다",
+      "es": "Libro de recetas no encontrado",
+      "fr": "Livre de recettes introuvable",
+      "de": "Rezeptbuch nicht gefunden",
+      "ru": "Книга рецептов не найдена"
+    },
+    "文件内容为空": {
+      "en": "File is empty",
+      "ja": "ファイルの内容が空です",
+      "ko": "파일 내용이 비어 있습니다",
+      "es": "El archivo está vacío",
+      "fr": "Le fichier est vide",
+      "de": "Datei ist leer",
+      "ru": "Файл пуст"
+    },
+    "，未生成菜品": {
+      "en": "; no dishes generated",
+      "ja": "、料理は生成されませんでした",
+      "ko": "; 생성된 요리가 없습니다",
+      "es": ", no se generaron platos",
+      "fr": "; aucune recette générée",
+      "de": ", keine Gerichte erzeugt",
+      "ru": "; блюда не созданы"
+    },
+    "书库没有可打包的文字书籍（PDF 图片书不支持打包）": {
+      "en": "No text books to pack (PDF image books are not supported)",
+      "ja": "パッケージ可能な文字書籍がありません（PDF 画像本は非対応）",
+      "ko": "패키지할 텍스트 책이 없습니다(PDF 이미지 책 미지원)",
+      "es": "No hay libros de texto para empaquetar (PDF no compatible)",
+      "fr": "Aucun livre texte à empaqueter (PDF non pris en charge)",
+      "de": "Keine Textbücher zum Packen (PDF-Bildbücher nicht unterstützt)",
+      "ru": "Нет текстовых книг для упаковки (PDF-книги не поддерживаются)"
+    },
+    "文件可能已损坏": {
+      "en": "File may be corrupted",
+      "ja": "ファイルが壊れている可能性があります",
+      "ko": "파일이 손상되었을 수 있습니다",
+      "es": "El archivo puede estar dañado",
+      "fr": "Le fichier est peut-être corrompu",
+      "de": "Datei ist möglicherweise beschädigt",
+      "ru": "Файл может быть повреждён"
+    },
+    "下载完成：": {
+      "en": "Download complete: ",
+      "ja": "ダウンロード完了：",
+      "ko": "다운로드 완료: ",
+      "es": "Descarga completada: ",
+      "fr": "Téléchargement terminé : ",
+      "de": "Download abgeschlossen: ",
+      "ru": "Загрузка завершена: "
+    },
+    "PDF 请使用「添加 PDF（图片阅读）」按原生方式导入": {
+      "en": "For PDF use “Add PDF (image reading)” to import natively",
+      "ja": "PDF は「PDF を追加（画像閲覧）」からネイティブ取り込みしてください",
+      "ko": "PDF는 「PDF 추가(이미지 읽기)」로 가져오세요",
+      "es": "Para PDF usa «Añadir PDF (lectura de imágenes)»",
+      "fr": "Pour un PDF, utilisez « Ajouter PDF (lecture d’images) »",
+      "de": "PDF über „PDF hinzufügen (Bildansicht)“ importieren",
+      "ru": "Для PDF используйте «Добавить PDF (просмотр изображений)»"
+    },
+    "请选择 PDF 文件…": {
+      "en": "Select a PDF file…",
+      "ja": "PDF ファイルを選択…",
+      "ko": "PDF 파일 선택…",
+      "es": "Selecciona un archivo PDF…",
+      "fr": "Sélectionnez un fichier PDF…",
+      "de": "PDF-Datei auswählen…",
+      "ru": "Выберите PDF-файл…"
+    },
+    "删除 PDF 页面失败:": {
+      "en": "Failed to delete PDF page: ",
+      "ja": "PDF ページ削除失敗: ",
+      "ko": "PDF 페이지 삭제 실패: ",
+      "es": "Error al borrar página PDF: ",
+      "fr": "Échec de suppression de page PDF : ",
+      "de": "PDF-Seite löschen fehlgeschlagen: ",
+      "ru": "Не удалось удалить страницу PDF: "
+    },
+    "RTF 中没有可读取的文字": {
+      "en": "No readable text in RTF",
+      "ja": "RTF に読める文字がありません",
+      "ko": "RTF에서 읽을 텍스트가 없습니다",
+      "es": "No hay texto legible en RTF",
+      "fr": "Aucun texte lisible dans RTF",
+      "de": "Kein lesbarer Text in RTF",
+      "ru": "В RTF нет читаемого текста"
+    },
+    "页": {
+      "en": "page",
+      "ja": "ページ",
+      "ko": "페이지",
+      "es": "página",
+      "fr": "page",
+      "de": "Seite",
+      "ru": "стр."
+    },
+    "不是有效的菜谱书库包": {
+      "en": "Not a valid recipe library pack",
+      "ja": "有効なレシピ書庫パックではありません",
+      "ko": "유효한 레시피 서재 패키지가 아닙니다",
+      "es": "No es un paquete de biblioteca válido",
+      "fr": "Pack de bibliothèque invalide",
+      "de": "Kein gültiges Rezeptbibliothekspaket",
+      "ru": "Недопустимый пакет библиотеки рецептов"
+    },
+    "大文件已切换到翻页模式，避免一次渲染整本书": {
+      "en": "Large book switched to paging to avoid full rendering",
+      "ja": "大きな本は全体描画を避けるためページめくりに切り替えました",
+      "ko": "큰 책은 전체 렌더링을 피하기 위해 페이지 넘김으로 전환했습니다",
+      "es": "Libro grande cambiado a paginación",
+      "fr": "Gros livre passé en pagination",
+      "de": "Großes Buch auf Seitenmodus umgestellt",
+      "ru": "Большая книга переведена в постраничный режим"
+    },
+    "文件约": {
+      "en": "File approx.",
+      "ja": "ファイル約",
+      "ko": "파일 약",
+      "es": "Archivo aprox.",
+      "fr": "Fichier env.",
+      "de": "Datei ca.",
+      "ru": "Файл ок."
+    },
+    "ZIP 解析失败：": {
+      "en": "ZIP parse failed: ",
+      "ja": "ZIP 解析失敗：",
+      "ko": "ZIP 분석 실패: ",
+      "es": "Error al analizar ZIP: ",
+      "fr": "Échec d’analyse ZIP : ",
+      "de": "ZIP-Analyse fehlgeschlagen: ",
+      "ru": "Ошибка разбора ZIP: "
+    },
+    "已移除菜谱书": {
+      "en": "Recipe book removed",
+      "ja": "レシピ本を削除しました",
+      "ko": "레시피북이 제거되었습니다",
+      "es": "Libro de recetas eliminado",
+      "fr": "Livre de recettes supprimé",
+      "de": "Rezeptbuch entfernt",
+      "ru": "Книга рецептов удалена"
+    },
+    "移除菜谱书": {
+      "en": "Remove recipe book",
+      "ja": "レシピ本を削除",
+      "ko": "레시피북 제거",
+      "es": "Eliminar libro de recetas",
+      "fr": "Supprimer le livre de recettes",
+      "de": "Rezeptbuch entfernen",
+      "ru": "Удалить книгу рецептов"
+    },
+    "存储空间不足，无法保存这本": {
+      "en": "Not enough storage to save this book",
+      "ja": "容量不足のためこの本を保存できません",
+      "ko": "저장 공간이 부족하여 이 책을 저장할 수 없습니다",
+      "es": "Sin espacio para guardar este libro",
+      "fr": "Stockage insuffisant pour ce livre",
+      "de": "Nicht genug Speicher für dieses Buch",
+      "ru": "Недостаточно места для этой книги"
+    },
+    "保存书籍失败": {
+      "en": "Failed to save book",
+      "ja": "本の保存に失敗",
+      "ko": "책 저장 실패",
+      "es": "Error al guardar el libro",
+      "fr": "Échec d’enregistrement du livre",
+      "de": "Buch speichern fehlgeschlagen",
+      "ru": "Не удалось сохранить книгу"
+    },
+    "PDF 书籍": {
+      "en": "PDF book",
+      "ja": "PDF 書籍",
+      "ko": "PDF 책",
+      "es": "Libro PDF",
+      "fr": "Livre PDF",
+      "de": "PDF-Buch",
+      "ru": "Книга PDF"
+    },
+    "无法读取文件头，文件可能已损坏": {
+      "en": "Cannot read file header; file may be corrupted",
+      "ja": "ファイルヘッダーを読めません。壊れている可能性があります",
+      "ko": "파일 헤더를 읽을 수 없습니다. 손상되었을 수 있습니다",
+      "es": "No se puede leer la cabecera; archivo dañado",
+      "fr": "En-tête illisible ; fichier peut-être corrompu",
+      "de": "Dateikopf nicht lesbar; Datei evtl. beschädigt",
+      "ru": "Не удалось прочитать заголовок; файл повреждён"
+    },
+    "缓存已清理": {
+      "en": "Cache cleared",
+      "ja": "キャッシュを整理しました",
+      "ko": "캐시 정리됨",
+      "es": "Caché borrada",
+      "fr": "Cache effacé",
+      "de": "Cache geleert",
+      "ru": "Кэш очищен"
+    },
+    "菜谱书导入失败:": {
+      "en": "Recipe book import failed: ",
+      "ja": "レシピ本の取り込み失敗: ",
+      "ko": "레시피북 가져오기 실패: ",
+      "es": "Error al importar libro: ",
+      "fr": "Échec d’import du livre : ",
+      "de": "Rezeptbuch-Import fehlgeschlagen: ",
+      "ru": "Ошибка импорта книги: "
+    },
+    "打开菜谱书失败：": {
+      "en": "Failed to open recipe book: ",
+      "ja": "レシピ本を開けません：",
+      "ko": "레시피북 열기 실패: ",
+      "es": "Error al abrir libro: ",
+      "fr": "Impossible d’ouvrir le livre : ",
+      "de": "Rezeptbuch öffnen fehlgeschlagen: ",
+      "ru": "Не удалось открыть книгу: "
+    },
+    "已取消 PDF 导入": {
+      "en": "PDF import cancelled",
+      "ja": "PDF の取り込みをキャンセルしました",
+      "ko": "PDF 가져오기 취소됨",
+      "es": "Importación PDF cancelada",
+      "fr": "Import PDF annulé",
+      "de": "PDF-Import abgebrochen",
+      "ru": "Импорт PDF отменён"
+    },
+    "确认移除": {
+      "en": "Confirm removal",
+      "ja": "削除を確認",
+      "ko": "제거 확인",
+      "es": "Confirmar eliminación",
+      "fr": "Confirmer la suppression",
+      "de": "Entfernen bestätigen",
+      "ru": "Подтвердить удаление"
+    },
+    "移除书籍前": {
+      "en": "Before removing the book",
+      "ja": "本を削除する前に",
+      "ko": "책을 제거하기 전에",
+      "es": "Antes de eliminar el libro",
+      "fr": "Avant de supprimer le livre",
+      "de": "Vor dem Entfernen des Buchs",
+      "ru": "Перед удалением книги"
+    },
+    "正在保存菜谱书库": {
+      "en": "Saving recipe library",
+      "ja": "レシピ書庫を保存中",
+      "ko": "레시피 서재 저장 중",
+      "es": "Guardando biblioteca de recetas",
+      "fr": "Enregistrement de la bibliothèque",
+      "de": "Rezeptbibliothek wird gespeichert",
+      "ru": "Сохранение библиотеки рецептов"
+    },
+    "书籍库操作失败": {
+      "en": "Book library operation failed",
+      "ja": "書庫の操作に失敗",
+      "ko": "서재 작업 실패",
+      "es": "Error en la biblioteca",
+      "fr": "Échec de l’opération sur la bibliothèque",
+      "de": "Bibliotheksvorgang fehlgeschlagen",
+      "ru": "Ошибка операции с библиотекой"
+    },
+    "打开书籍库": {
+      "en": "Open book library",
+      "ja": "書庫を開く",
+      "ko": "서재 열기",
+      "es": "Abrir biblioteca",
+      "fr": "Ouvrir la bibliothèque",
+      "de": "Bibliothek öffnen",
+      "ru": "Открыть библиотеку"
+    },
+    "清理完成": {
+      "en": "Cleanup complete",
+      "ja": "整理完了",
+      "ko": "정리 완료",
+      "es": "Limpieza completada",
+      "fr": "Nettoyage terminé",
+      "de": "Bereinigung abgeschlossen",
+      "ru": "Очистка завершена"
+    },
+    "支持 TXT / MD / JSON / DOCX / EPUB / ODT / RTF / HTML；旧版 DOC 请另存为 DOCX": {
+      "en": "Supports TXT / MD / JSON / DOCX / EPUB / ODT / RTF / HTML; save legacy DOC as DOCX",
+      "ja": "TXT / MD / JSON / DOCX / EPUB / ODT / RTF / HTML に対応。旧 DOC は DOCX で保存してください",
+      "ko": "TXT / MD / JSON / DOCX / EPUB / ODT / RTF / HTML 지원. 구 DOC는 DOCX로 저장하세요",
+      "es": "Admite TXT / MD / JSON / DOCX / EPUB / ODT / RTF / HTML; guarda DOC antiguo como DOCX",
+      "fr": "Prend en charge TXT / MD / JSON / DOCX / EPUB / ODT / RTF / HTML ; enregistrez les anciens DOC en DOCX",
+      "de": "Unterstützt TXT / MD / JSON / DOCX / EPUB / ODT / RTF / HTML; altes DOC als DOCX speichern",
+      "ru": "Поддерживаются TXT / MD / JSON / DOCX / EPUB / ODT / RTF / HTML; старый DOC сохраните как DOCX"
+    },
+    "未选择存放位置：导入的书籍会保存到系统下载目录": {
+      "en": "No location selected; imported books go to system Downloads",
+      "ja": "保存先未選択：取り込んだ本はシステムのダウンロードに保存されます",
+      "ko": "저장 위치 미선택: 가져온 책은 시스템 다운로드에 저장됩니다",
+      "es": "Sin ubicación: los libros van a Descargas del sistema",
+      "fr": "Aucun emplacement : les livres iront dans Téléchargements",
+      "de": "Kein Ort gewählt; Bücher werden in System-Downloads gespeichert",
+      "ru": "Место не выбрано; книги сохраняются в системные Загрузки"
+    },
+    "已取消下载": {
+      "en": "Download cancelled",
+      "ja": "ダウンロードをキャンセルしました",
+      "ko": "다운로드 취소됨",
+      "es": "Descarga cancelada",
+      "fr": "Téléchargement annulé",
+      "de": "Download abgebrochen",
+      "ru": "Загрузка отменена"
+    },
+    "读取书籍正文失败:": {
+      "en": "Failed to read book content: ",
+      "ja": "本の本文読み込み失敗: ",
+      "ko": "책 본문 읽기 실패: ",
+      "es": "Error al leer contenido: ",
+      "fr": "Échec de lecture du contenu : ",
+      "de": "Buchinhalt lesen fehlgeschlagen: ",
+      "ru": "Не удалось прочитать содержимое книги: "
+    },
+    "删除书籍文本失败:": {
+      "en": "Failed to delete book text: ",
+      "ja": "本のテキスト削除失敗: ",
+      "ko": "책 텍스트 삭제 실패: ",
+      "es": "Error al borrar texto: ",
+      "fr": "Échec de suppression du texte : ",
+      "de": "Buchtext löschen fehlgeschlagen: ",
+      "ru": "Не удалось удалить текст книги: "
+    }
+  }
+}

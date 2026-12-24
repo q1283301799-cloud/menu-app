@@ -27,4 +27,6 @@ python3 scripts/a11y_audit.py --check
 node tests/run-headless-tests.mjs
 ```
 
-Windows 打包：运行 `scripts/publish_release.ps1 -Version <x.y.z>`，会对签名指纹、字体大小、i18n 一致性、MainActivity/app-core 行数预算与产物 SHA-256 做强制校验。
+Windows 打包：运行 `scripts/publish_release.ps1 -Version <x.y.z>`，会对签名指纹、字体大小、i18n 一致性、MainActivity/app-core 行数预算与产物 SHA-256 做强制校验。Step 3b 默认执行 `clean_clone_verify.ps1 -RebuildArtifacts`：在干净 clone 中重新构建三个 APK 与 portable EXE，并将产物 SHA-256 与暂存发布资产逐一比对；仅在明确知情时使用 `-SkipCleanRebuild` 跳过。
+
+环境清单还记录固定工具链：Node（`.nvmrc`）、Python（`requirements-dev.txt` 精确版本）、JDK（`jdk-17.0.2`）、Android build-tools（`android-14`）与 platform jar（`android-35`）。

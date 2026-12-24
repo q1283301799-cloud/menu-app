@@ -1187,6 +1187,18 @@ window.MenuAutoBackup = {
   toWebdav: autoBackupToWebdav,
   history: ()=>Array.isArray(backupCfg.attemptLog) ? backupCfg.attemptLog.slice() : [],
   retryState: ()=>({ retryCount:Number(backupCfg.retryCount)||0, nextRetryAt:Number(backupCfg.nextRetryAt)||0, lastAutoError:String(backupCfg.lastAutoError||'') }),
+  retryNow: ()=>{
+    if(!backupCfg.auto) return Promise.resolve(false);
+    clearAutoBackupRetry();
+    backupCfg.retryCount = 0; backupCfg.nextRetryAt = 0; saveBackupCfg();
+    return runScheduledAutoBackup(true, { retryAttempt: 1 });
+  },
+  lastFailureReason: ()=>{
+    if(backupCfg.lastAutoError) return String(backupCfg.lastAutoError);
+    const list = Array.isArray(backupCfg.attemptLog) ? backupCfg.attemptLog : [];
+    const lastFail = list.slice().reverse().find(x=>x && !x.ok);
+    return lastFail ? String(lastFail.reason || '自动备份失败') : '';
+  },
   _recordAttempt: recordBackupAttempt
 };
 function clearAutoBackupRetry(){
@@ -1250,6 +1262,23 @@ function startAutoBackupScheduler(){
   if(backupCfg.auto) setTimeout(()=>{ runScheduledAutoBackup(false).catch(()=>{}); }, 5000);
 }
 startAutoBackupScheduler();
+const _backupRetryNowBtn = document.getElementById('backupRetryNow');
+if(_backupRetryNowBtn) _backupRetryNowBtn.onclick = async ()=>{
+  if(!backupCfg.auto){ toast('请先开启自动备份'); return; }
+  const oldText = _backupRetryNowBtn.textContent;
+  _backupRetryNowBtn.disabled = true; _backupRetryNowBtn.textContent = '重试中…';
+  try{
+    const ok = await window.MenuAutoBackup.retryNow();
+    toast(ok ? '自动备份重试成功' : '重试失败：' + window.MenuAutoBackup.lastFailureReason());
+  }finally{ _backupRetryNowBtn.disabled = false; _backupRetryNowBtn.textContent = oldText; updateBackupAttemptUI(); }
+};
+const _backupCopyErrorBtn = document.getElementById('backupCopyError');
+if(_backupCopyErrorBtn) _backupCopyErrorBtn.onclick = async ()=>{
+  const reason = window.MenuAutoBackup.lastFailureReason();
+  if(!reason){ toast('暂无自动备份失败原因'); return; }
+  try{ if(typeof copyText === 'function') await copyText(reason); else await navigator.clipboard.writeText(reason); toast('已复制失败原因'); }
+  catch(e){ toast('复制失败：' + (e.message || e)); }
+};
 
 $('#backupNow').onclick = async ()=>{
   await withLoading('备份中...', async ()=>{

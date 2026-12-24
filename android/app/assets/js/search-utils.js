@@ -19,6 +19,24 @@
     '香菜':['芫荽'], '芫荽':['香菜'], '鸡蛋':['蛋'], '辣椒':['辣'], '包菜':['卷心菜','甘蓝'],
     '红薯':['地瓜'], '地瓜':['红薯'], '玉米':['苞米'], '花生':['落花生'], '酸奶':['优格']
   };
+  /* 常用字/词全拼映射（轻量、可离线；未收录时回退首字母或原字符） */
+  const PINYIN_FULL = {
+    '土豆':'tudou','马铃薯':'malingshu','洋芋':'yangyu','番茄':'fanqie','西红柿':'xihongshi','鸡蛋':'jidan',
+    '鸡':'ji','蛋':'dan','鸭':'ya','鹅':'e','猪':'zhu','肉':'rou','牛':'niu','羊':'yang','鱼':'yu','虾':'xia','蟹':'xie','贝':'bei',
+    '马':'ma','铃':'ling','薯':'shu','番':'fan','茄':'qie','西':'xi','红':'hong','柿':'shi','青':'qing','椒':'jiao','辣':'la',
+    '菜':'cai','白':'bai','菠':'bo','芹':'qin','蒜':'suan','葱':'cong','姜':'jiang','豆':'dou','腐':'fu','米':'mi','面':'mian',
+    '饭':'fan','粥':'zhou','汤':'tang','炒':'chao','蒸':'zheng','煮':'zhu','炖':'dun','烤':'kao','炸':'zha','煎':'jian','拌':'ban','凉':'liang',
+    '甜':'tian','酸':'suan','苦':'ku','咸':'xian','香':'xiang','鲜':'xian','麻':'ma','油':'you','盐':'yan','糖':'tang','醋':'cu','酱':'jiang',
+    '水':'shui','果':'guo','蔬':'shu','花':'hua','生':'sheng','熟':'shu','小':'xiao','大':'da','丝':'si','片':'pian','块':'kuai','条':'tiao',
+    '圆':'yuan','饺':'jiao','包':'bao','馒':'man','头':'tou','饼':'bing','糕':'gao','茶':'cha','奶':'nai','咖':'ka','啡':'fei',
+    '汁':'zhi','酒':'jiu','饮':'yin','料':'liao','冰':'bing','热':'re','冬':'dong','瓜':'gua','南':'nan','北':'bei','胡':'hu','萝':'luo',
+    '卜':'bu','藕':'ou','菇':'gu','蘑':'mo','海':'hai','带':'dai','紫':'zi','蓝':'lan','草':'cao','莓':'mei','桃':'tao','梨':'li',
+    '苹':'ping','橙':'cheng','橘':'ju','柠':'ning','檬':'meng','蕉':'jiao','葡':'pu','萄':'tao','核':'he','仁':'ren',
+    '香菜':'xiangcai','芫荽':'yansui','辣椒':'lajiao','包菜':'baocai','卷心菜':'juanxincai','甘蓝':'ganlan','红薯':'hongshu','地瓜':'digua',
+    '玉米':'yumi','苞米':'baomi','花生':'huasheng','落花生':'luohuasheng','酸奶':'suannai','优格':'youge','牛肉':'niurou','猪肉':'zhurou',
+    '鸡肉':'jirou','排骨':'paigu','豆腐':'doufu','蘑菇':'mogu','米饭':'mifan','炒饭':'chaofan','面条':'miantiao','包子':'baozi','饺子':'jiaozi'
+  };
+  const ALIAS_WEIGHT = 95, FULL_PINYIN_WEIGHT = 88, INITIAL_WEIGHT = 80, SUBSEQ_WEIGHT = 55, TYPO_WEIGHT = 45;
   function normalize(text){
     return String(text == null ? '' : text).toLowerCase()
       .replace(/[\s\u3000]+/g, ' ')
@@ -34,6 +52,21 @@
       const two = s.slice(i, i+2);
       if(two.length === 2 && PINYIN_INITIAL[two]){ out += PINYIN_INITIAL[two]; i++; continue; }
       if(PINYIN_INITIAL[ch]) out += PINYIN_INITIAL[ch];
+    }
+    return out;
+  }
+  function fullPinyin(text){
+    const s = normalize(text);
+    let out = '';
+    for(let i=0;i<s.length;i++){
+      const ch = s[i];
+      if(/[a-z0-9]/.test(ch)){ out += ch; continue; }
+      const tri = s.slice(i, i+3);
+      if(tri.length >= 2 && PINYIN_FULL[tri]){ out += PINYIN_FULL[tri]; i += 2; continue; }
+      const two = s.slice(i, i+2);
+      if(two.length === 2 && PINYIN_FULL[two]){ out += PINYIN_FULL[two]; i++; continue; }
+      if(PINYIN_FULL[ch]) out += PINYIN_FULL[ch];
+      else if(PINYIN_INITIAL[ch]) out += PINYIN_INITIAL[ch];
     }
     return out;
   }
@@ -67,39 +100,74 @@
     Object.keys(merged).forEach(k=>{
       if(q.includes(k)) (merged[k] || []).forEach(a=>{ const v = normalize(a); if(v) set.add(v); });
     });
+    const fp = fullPinyin(q);
+    if(fp && fp !== q) set.add(fp);
     const ini = initials(q);
     if(ini && ini !== q) set.add(ini);
-    return Array.from(set).slice(0, 12);
+    return Array.from(set).slice(0, 16);
   }
-  function matchOne(text, term){
+  function cjkFuzzyHit(text, query){
+    if(!/^[\u4e00-\u9fa5]{2,}$/.test(query) || query.length > 8) return false;
+    const t = normalize(text).replace(/ /g, '');
+    if(t.length < query.length) return false;
+    const maxDist = query.length >= 5 ? 2 : 1;
+    for(let i=0;i<=t.length-query.length;i++){
+      if(typoDistance(query, t.slice(i, i+query.length)) <= maxDist) return true;
+    }
+    return false;
+  }
+  function matchOne(text, term, originalQuery){
     const t = normalize(text);
     const q = normalize(term);
     if(!q) return true;
     if(t.includes(q)) return true;
-    if(initials(t).includes(q) && /^[a-z]+$/.test(q)) return true;
+    const fp = fullPinyin(t);
+    if(/^[a-z0-9]+$/.test(q) && (fp.includes(q) || initials(t).includes(q))) return true;
     if(q.length >= 3 && isSubsequence(q, t)) return true;
     if(q.length >= 4){
       const tokens = t.split(' ').filter(Boolean);
       const maxDist = q.length >= 8 ? 2 : 1;
       if(tokens.some(tok=>tok.length >= 2 && typoDistance(q, tok) <= maxDist)) return true;
     }
+    if(cjkFuzzyHit(t, q) || (originalQuery && cjkFuzzyHit(t, originalQuery))) return true;
     return false;
   }
   function matchText(text, query, aliases){
+    const q = normalize(query);
     const terms = expandTerms(query, aliases);
     if(!terms.length) return true;
-    return terms.some(term=>matchOne(text, term));
+    return terms.some(term=>matchOne(text, term, q));
+  }
+  function scoreDetailed(text, query, aliases){
+    const q = normalize(query);
+    if(!q) return { score: 0, reason: 'empty' };
+    const t = normalize(text);
+    if(!t) return { score: 0, reason: 'none' };
+    if(t === q) return { score: 130, reason: 'exact' };
+    if(t.startsWith(q)) return { score: 120, reason: 'prefix' };
+    if(t.includes(q)) return { score: 110, reason: 'contains' };
+    /* 别名权重：手动/默认别名命中低于直接匹配，高于拼音与容错 */
+    const merged = Object.assign({}, DEFAULT_ALIASES, aliases || {});
+    for(const k of Object.keys(merged)){
+      if(q.includes(k)){
+        for(const a of (merged[k] || [])){
+          const av = normalize(a);
+          if(av && (t === av || t.includes(av))) return { score: ALIAS_WEIGHT, reason: 'alias' };
+        }
+      }
+      if(t.includes(k) && merged[k] && merged[k].some(a=>normalize(a) === q)) return { score: ALIAS_WEIGHT, reason: 'alias' };
+    }
+    const fp = fullPinyin(t);
+    if(/^[a-z0-9]+$/.test(q) && fp.includes(q)) return { score: t.startsWith(q) ? 100 : FULL_PINYIN_WEIGHT, reason: 'pinyin-full' };
+    if(/^[a-z]+$/.test(q) && initials(t).includes(q)) return { score: INITIAL_WEIGHT, reason: 'pinyin-initial' };
+    const terms = expandTerms(query, aliases);
+    for(const term of terms){ if(term !== q && t.includes(term)) return { score: 75, reason: 'expanded' }; }
+    if(q.length >= 3 && t.length >= q.length && isSubsequence(q, t)) return { score: SUBSEQ_WEIGHT, reason: 'subsequence' };
+    if(matchOne(t, q, q)) return { score: TYPO_WEIGHT, reason: 'fuzzy' };
+    return { score: 0, reason: 'none' };
   }
   function scoreText(text, query, aliases){
-    const q = normalize(query);
-    if(!q) return 0;
-    const t = normalize(text);
-    if(t.includes(q)) return 100;
-    if(initials(t).includes(q) && /^[a-z]+$/.test(q)) return 80;
-    const terms = expandTerms(query, aliases);
-    for(const term of terms){ if(t.includes(term)) return 70; }
-    if(terms.some(term=>matchOne(t, term))) return 40;
-    return 0;
+    return scoreDetailed(text, query, aliases).score;
   }
   function mergeRecent(list, query, max){
     const q = String(query || '').trim();
@@ -112,6 +180,9 @@
     DEFAULT_ALIASES: DEFAULT_ALIASES,
     normalize: normalize,
     initials: initials,
+    fullPinyin: fullPinyin,
+    scoreDetailed: scoreDetailed,
+    cjkFuzzyHit: cjkFuzzyHit,
     expandTerms: expandTerms,
     matchText: matchText,
     scoreText: scoreText,

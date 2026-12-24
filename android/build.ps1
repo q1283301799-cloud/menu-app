@@ -22,7 +22,8 @@ if ($here -match '[^\x00-\x7F]') {
     }
 }
 $tools = Join-Path $root 'tools'
-if (-not (Test-Path (Join-Path $tools 'jdk_tmp\jdk-17.0.2'))) {
+if ($env:MENU_ANDROID_TOOLS -and (Test-Path (Join-Path $env:MENU_ANDROID_TOOLS 'jdk_tmp\jdk-17.0.2'))) { $tools = $env:MENU_ANDROID_TOOLS }
+elseif (-not (Test-Path (Join-Path $tools 'jdk_tmp\jdk-17.0.2'))) {
     $fallbackTools = Join-Path (Split-Path -Parent (Split-Path -Parent $here)) 'android-build\tools'
     if (Test-Path (Join-Path $fallbackTools 'jdk_tmp\jdk-17.0.2')) { $tools = $fallbackTools }
 }
@@ -261,3 +262,4 @@ foreach ($f in @($apk, "$root\menu-arm64.apk", "$root\menu-armv7.apk")) {
 if (-not $allGood) { throw 'APK 签名与锁定证书不一致，请勿发布' }
 
 if ($substDrive) { & subst "$substDrive" /D 2>$null | Out-Null }
+

@@ -133,21 +133,18 @@ public class MainActivity extends Activity {
     byte[] pendingCloudBackupBytes = null;
     String pendingCloudBackupName = null;
     private static final int REQ_FONT_FOLDER = 1011;
-    private static final int REQ_PDF_BOOK = 1012;
+    static final int REQ_PDF_BOOK = 1012;
     private static final int REQ_MIGRATION_IMPORT = 1020;
     // v3.132: 成果墙专用原生选图请求码（1007 已被 REQ_TORRENT 占用，不能复用）
     private static final int REQ_WALL_IMAGE = 1021;
     private volatile boolean fontScanning = false;
-    private volatile boolean pdfBookCancelled = false;
     private static final String PREFS = "menu_prefs";
     private static final String DOWNLOADS_ROOT_URI =
             "content://com.android.providers.downloads.documents/root/downloads";
 
-    private WebView web;
+    WebView web;
     private LocalServer server;
     private android.speech.tts.TextToSpeech tts;
-    private android.speech.SpeechRecognizer speechRecognizer;
-    private boolean voicePermissionAsked = false;
     private android.media.AudioManager audioManager;
     private android.content.BroadcastReceiver volumeReceiver;
     private ValueCallback<Uri[]> filePathCallback;
@@ -1250,50 +1247,7 @@ public class MainActivity extends Activity {
     /* ---------------- PDF 书籍：原生渲染为图片 ---------------- */
 
     private void startPdfImport(final Uri uri) {
-        pdfBookCancelled = false;
-        importDialog = ProgressDialog.show(this, "导入 PDF", "正在渲染页面…", true, true);
-        importDialog.setOnCancelListener(new DialogInterface.OnCancelListener() {
-            public void onCancel(DialogInterface dialog) {
-                pdfBookCancelled = true;
-            }
-        });
-        new Thread(new Runnable() {
-            public void run() {
-                importPdfBook(uri);
-            }
-        }).start();
-    }
-
-    private void importPdfBook(final Uri uri) {
-        PdfBookRenderer.render(this, uri, mediaDir, new PdfBookRenderer.Callback() {
-            public boolean isCancelled() { return pdfBookCancelled; }
-            public void onProgress(int done, int total) {
-                notifyJsOnUi("onNativePdfImportProgress", String.valueOf(done), String.valueOf(total));
-            }
-            public void onComplete(final String json) {
-                runOnUiThread(new Runnable() {
-                    public void run() {
-                        dismissImportDialog();
-                        notifyJs("onNativePdfBookImported", json);
-                        toast("PDF 已渲染为图片书籍");
-                    }
-                });
-            }
-            public void onCancel() {
-                notifyJsOnUi("onNativePdfImportCancelled", "");
-                runOnUiThread(new Runnable() {
-                    public void run() { dismissImportDialog(); }
-                });
-            }
-            public void onError(final String message) {
-                runOnUiThread(new Runnable() {
-                    public void run() {
-                        dismissImportDialog();
-                        toast("PDF 导入失败：" + message);
-                    }
-                });
-            }
-        });
+        pdf().start(uri);
     }
 
     void deleteRecursive(File file) {
@@ -1787,24 +1741,24 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String saveMemo(String name, String content) {
-            return saveMemoInternal(name, content);
+            return mediaActions().saveMemoInternal(name, content);
         }
 
         @JavascriptInterface
         public String deleteMemo(String uri, String path, String name) {
-            return deleteMemoInternal(uri, path, name);
+            return mediaActions().deleteMemoInternal(uri, path, name);
         }
 
         /* ---------- 内存 / 缓存 / 下载 ---------- */
 
         @JavascriptInterface
         public String getMemoryInfo() {
-            return memoryInfoJson();
+            return mediaActions().memoryInfoJson();
         }
 
         @JavascriptInterface
         public void clearCache() {
-            clearCacheInternal();
+            mediaActions().clearCacheInternal();
         }
 
         @JavascriptInterface
@@ -1973,39 +1927,19 @@ public class MainActivity extends Activity {
             }
         }
 
-        @JavascriptInterface
+                @JavascriptInterface
         public void pickPdfBook() {
-            runOnUiThread(new Runnable() {
-                public void run() {
-                    try {
-                        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                        intent.addCategory(Intent.CATEGORY_OPENABLE);
-                        intent.setType("application/pdf");
-                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        startActivityForResult(intent, REQ_PDF_BOOK);
-                    } catch (Throwable e) {
-                        toast("无法打开 PDF 选择器");
-                    }
-                }
-            });
+            pdf().pick();
         }
 
         @JavascriptInterface
         public void cancelPdfImport() {
-            pdfBookCancelled = true;
+            pdf().cancel();
         }
 
         @JavascriptInterface
         public void deletePdfBook(final String id) {
-            new Thread(new Runnable() {
-                public void run() {
-                    try {
-                        if (id != null && id.matches("[A-Za-z0-9_-]{1,80}")) {
-                            deleteRecursive(new File(mediaDir, "pdfbooks/" + id));
-                        }
-                    } catch (Throwable ignored) { /* ignore */ }
-                }
-            }).start();
+            pdf().deleteBook(id);
         }
 
         @JavascriptInterface
@@ -2284,54 +2218,54 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String renameImage(String url, String newName) {
             try {
-                File old = resolveImage(url);
-                if (old == null || !old.isFile()) return imageResult(false, "", "", "", "图片不存在");
-                String ext = extensionOf(old.getName());
+                File old = mediaActions().resolveImage(url);
+                if (old == null || !old.isFile()) return mediaActions().imageResult(false, "", "", "", "图片不存在");
+                String ext = mediaActions().extensionOf(old.getName());
                 String safe = sanitizeFileName(newName, ext);
                 if (!safe.toLowerCase(Locale.US).matches(".*\\.(jpg|jpeg|png|webp|gif|bmp)$")) {
                     safe = safe + ext;
                 }
                 File target = new File(old.getParentFile(), safe);
                 if (target.exists() && !target.getCanonicalPath().equals(old.getCanonicalPath())) {
-                    return imageResult(false, "", "", "", "同名文件已存在");
+                    return mediaActions().imageResult(false, "", "", "", "同名文件已存在");
                 }
-                if (!old.renameTo(target)) return imageResult(false, "", "", "", "重命名失败");
-                return imageResult(true, mediaUrl(relativeToMedia(target)), target.getName(),
+                if (!old.renameTo(target)) return mediaActions().imageResult(false, "", "", "", "重命名失败");
+                return mediaActions().imageResult(true, mediaUrl(mediaActions().relativeToMedia(target)), target.getName(),
                         target.getAbsolutePath(), "");
             } catch (Exception e) {
-                return imageResult(false, "", "", "", e.getMessage());
+                return mediaActions().imageResult(false, "", "", "", e.getMessage());
             }
         }
 
         @JavascriptInterface
         public String moveImage(String url, String folder) {
             try {
-                File old = resolveImage(url);
-                if (old == null || !old.isFile()) return imageResult(false, "", "", "", "图片不存在");
-                String safeFolder = sanitizeFolder(folder);
+                File old = mediaActions().resolveImage(url);
+                if (old == null || !old.isFile()) return mediaActions().imageResult(false, "", "", "", "图片不存在");
+                String safeFolder = mediaActions().sanitizeFolder(folder);
                 File dir = safeFolder.isEmpty() ? imagesDir : new File(imagesDir, safeFolder);
                 String root = imagesDir.getCanonicalPath();
                 if (!dir.getCanonicalPath().equals(root)
                         && !dir.getCanonicalPath().startsWith(root + File.separator)) {
-                    return imageResult(false, "", "", "", "目录不合法");
+                    return mediaActions().imageResult(false, "", "", "", "目录不合法");
                 }
-                if (!dir.exists() && !dir.mkdirs()) return imageResult(false, "", "", "", "无法创建目录");
+                if (!dir.exists() && !dir.mkdirs()) return mediaActions().imageResult(false, "", "", "", "无法创建目录");
                 File target = new File(dir, old.getName());
                 if (target.exists() && !target.getCanonicalPath().equals(old.getCanonicalPath())) {
-                    return imageResult(false, "", "", "", "目标目录已有同名文件");
+                    return mediaActions().imageResult(false, "", "", "", "目标目录已有同名文件");
                 }
-                if (!old.renameTo(target)) return imageResult(false, "", "", "", "移动失败");
-                return imageResult(true, mediaUrl(relativeToMedia(target)), target.getName(),
+                if (!old.renameTo(target)) return mediaActions().imageResult(false, "", "", "", "移动失败");
+                return mediaActions().imageResult(true, mediaUrl(mediaActions().relativeToMedia(target)), target.getName(),
                         target.getAbsolutePath(), "");
             } catch (Exception e) {
-                return imageResult(false, "", "", "", e.getMessage());
+                return mediaActions().imageResult(false, "", "", "", e.getMessage());
             }
         }
 
         @JavascriptInterface
         public void deleteImage(String url) {
             try {
-                File file = resolveImage(url);
+                File file = mediaActions().resolveImage(url);
                 if (file != null && file.isFile()) file.delete();
             } catch (Exception ignored) { /* ignore */ }
         }
@@ -3758,7 +3692,7 @@ public class MainActivity extends Activity {
                         if (imagesDir == null) throw new java.io.IOException("应用图片目录不可用");
                         String display = queryDisplayName(uri);
                         String mime = getContentResolver().getType(uri);
-                        String ext = imageExtension(display, mime);
+                        String ext = mediaActions().imageExtension(display, mime);
                         String stored = "img_" + System.currentTimeMillis() + "_" +
                                 UUID.randomUUID().toString().substring(0, 6) + ext;
                         File file = new File(imagesDir, stored);
@@ -3872,7 +3806,7 @@ public class MainActivity extends Activity {
      */
     private String[] importSingleWallImage(Uri uri, String display) throws IOException {
         String mime = getContentResolver().getType(uri);
-        String ext = imageExtension(display, mime);
+        String ext = mediaActions().imageExtension(display, mime);
         String base = "wall_" + System.currentTimeMillis() + "_" +
                 UUID.randomUUID().toString().substring(0, 6);
         try {
@@ -3977,268 +3911,6 @@ public class MainActivity extends Activity {
             try { bmp.recycle(); } catch (Exception ignored) { /* ignore */ }
         }
     }
-
-    private String imageExtension(String name, String mime) {
-        if (name != null) {
-            String lower = name.toLowerCase(Locale.US);
-            for (String ext : new String[]{".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp"}) {
-                if (lower.endsWith(ext)) return ext.equals(".jpeg") ? ".jpg" : ext;
-            }
-        }
-        if (mime != null) {
-            if (mime.contains("png")) return ".png";
-            if (mime.contains("webp")) return ".webp";
-            if (mime.contains("gif")) return ".gif";
-            if (mime.contains("bmp")) return ".bmp";
-        }
-        return ".jpg";
-    }
-
-    private String extensionOf(String name) {
-        if (name == null) return ".jpg";
-        int dot = name.lastIndexOf('.');
-        return dot >= 0 ? name.substring(dot).toLowerCase(Locale.US) : ".jpg";
-    }
-
-    private String sanitizeFolder(String folder) {
-        String safe = folder == null ? "" : folder.trim()
-                .replaceAll("[\\\\/:*?\"<>|]", "_")
-                .replace("..", "_");
-        if (safe.length() > 60) safe = safe.substring(0, 60);
-        return safe;
-    }
-
-    private File resolveImage(String url) throws IOException {
-        if (url == null || mediaDir == null || imagesDir == null) return null;
-        int idx = url.indexOf("/media/");
-        if (idx < 0) return null;
-        String rel = URLDecoder.decode(url.substring(idx + "/media/".length()), "UTF-8");
-        if (!rel.startsWith("images/")) return null;
-        File file = new File(mediaDir, rel).getCanonicalFile();
-        String root = imagesDir.getCanonicalPath();
-        if (!file.getPath().equals(root) && !file.getPath().startsWith(root + File.separator)) return null;
-        return file;
-    }
-
-    private String relativeToMedia(File file) throws IOException {
-        String root = mediaDir.getCanonicalPath();
-        String path = file.getCanonicalPath();
-        if (!path.startsWith(root + File.separator)) return "";
-        return path.substring(root.length() + 1).replace(File.separatorChar, '/');
-    }
-
-    private String imageResult(boolean ok, String url, String name, String path, String error) {
-        try {
-            JSONObject o = new JSONObject();
-            o.put("ok", ok);
-            o.put("url", url == null ? "" : url);
-            o.put("name", name == null ? "" : name);
-            o.put("path", path == null ? "" : path);
-            o.put("error", error == null ? "" : error);
-            return o.toString();
-        } catch (Exception e) {
-            return "{\"ok\":false,\"error\":\"json\"}";
-        }
-    }
-
-    private String saveMemoInternal(String name, String content) {
-        try {
-            String safe = sanitizeMemoName(name);
-            byte[] bytes = (content == null ? "" : content).getBytes("UTF-8");
-            String folderUri = prefs.getString("folder_memo", "");
-            if (!folderUri.isEmpty()) {
-                Uri savedUri = writeToTree(Uri.parse(folderUri), safe, bytes);
-                String location = prefs.getString("folder_name_memo", "所选文件夹");
-                return memoResult(true, safe, location + "/" + safe, location, savedUri.toString(), "");
-            }
-            File out = new File(memoDir, safe);
-            FileOutputStream fos = new FileOutputStream(out);
-            fos.write(bytes);
-            fos.close();
-            return memoResult(true, safe, out.getAbsolutePath(), "App 备忘录目录", "", "");
-        } catch (Exception e) {
-            return memoResult(false, "", "", "", "", e.getMessage());
-        }
-    }
-
-    private String sanitizeMemoName(String name) {
-        String safe = sanitizeFileName(name, ".txt");
-        String lower = safe.toLowerCase(Locale.US);
-        if (!lower.endsWith(".txt") && !lower.endsWith(".md")) safe += ".txt";
-        return safe;
-    }
-
-    private String memoResult(boolean ok, String name, String path, String location, String uri, String error) {
-        try {
-            JSONObject o = new JSONObject();
-            o.put("ok", ok);
-            o.put("name", name == null ? "" : name);
-            o.put("path", path == null ? "" : path);
-            o.put("location", location == null ? "" : location);
-            o.put("uri", uri == null ? "" : uri);
-            o.put("error", error == null ? "" : error);
-            return o.toString();
-        } catch (Exception e) {
-            return "{\"ok\":false,\"error\":\"json\"}";
-        }
-    }
-
-    private String deleteMemoInternal(String uri, String path, String name) {
-        try {
-            String safeName = name == null ? "" : name;
-            if (safeName.isEmpty() && path != null && path.contains("/")) {
-                safeName = path.substring(path.lastIndexOf('/') + 1);
-            }
-            if (uri != null && uri.startsWith("content://")) {
-                try {
-                    if (DocumentsContract.deleteDocument(getContentResolver(), Uri.parse(uri))) {
-                        return memoDeleteResult(true, true, "");
-                    }
-                } catch (Exception ignored) { /* ignore */ }
-            }
-            if (path != null && path.startsWith("/")) {
-                File file = new File(path).getCanonicalFile();
-                String root = memoDir.getCanonicalPath();
-                if (!file.getPath().equals(root) && !file.getPath().startsWith(root + File.separator)) {
-                    return memoDeleteResult(false, false, "文件路径不合法");
-                }
-                if (!file.exists()) return memoDeleteResult(true, false, "");
-                return memoDeleteResult(file.delete(), true, file.exists() ? "删除文件失败" : "");
-            }
-            String folderUri = prefs.getString("folder_memo", "");
-            if (!folderUri.isEmpty() && !safeName.isEmpty()) {
-                if (deleteChildByName(Uri.parse(folderUri), safeName)) {
-                    return memoDeleteResult(true, true, "");
-                }
-            }
-            return memoDeleteResult(true, false, "");
-        } catch (Exception e) {
-            return memoDeleteResult(false, false, e.getMessage());
-        }
-    }
-
-    private boolean deleteChildByName(Uri tree, String name) {
-        Cursor c = null;
-        try {
-            String docId = DocumentsContract.getTreeDocumentId(tree);
-            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
-            c = getContentResolver().query(children,
-                    new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                            DocumentsContract.Document.COLUMN_DISPLAY_NAME},
-                    null, null, null);
-            if (c != null) {
-                while (c.moveToNext()) {
-                    if (name.equals(c.getString(1))) {
-                        Uri doc = DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0));
-                        return DocumentsContract.deleteDocument(getContentResolver(), doc);
-                    }
-                }
-            }
-        } catch (Exception ignored) { /* ignore */ } finally {
-            if (c != null) c.close();
-        }
-        return false;
-    }
-
-    private String memoDeleteResult(boolean ok, boolean deleted, String error) {
-        try {
-            JSONObject o = new JSONObject();
-            o.put("ok", ok);
-            o.put("deleted", deleted);
-            o.put("error", error == null ? "" : error);
-            return o.toString();
-        } catch (Exception e) {
-            return "{\"ok\":false,\"deleted\":false,\"error\":\"json\"}";
-        }
-    }
-
-    private String memoryInfoJson() {
-        try {
-            ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
-            ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
-            if (am != null) am.getMemoryInfo(mi);
-            int pssKb = 0;
-            if (am != null) {
-                Debug.MemoryInfo[] mems = am.getProcessMemoryInfo(new int[]{Process.myPid()});
-                if (mems != null && mems.length > 0) pssKb = mems[0].getTotalPss();
-            }
-            long cache = dirSize(getCacheDir()) + dirSize(getExternalCacheDir());
-            StatFs stat = new StatFs(Environment.getDataDirectory().getPath());
-            Runtime rt = Runtime.getRuntime();
-            JSONObject o = new JSONObject();
-            o.put("ok", true);
-            o.put("total", mi.totalMem);
-            o.put("avail", mi.availMem);
-            o.put("used", Math.max(0, mi.totalMem - mi.availMem));
-            o.put("threshold", mi.threshold);
-            o.put("low", mi.lowMemory);
-            o.put("pss", pssKb * 1024L);
-            o.put("heapUsed", rt.totalMemory() - rt.freeMemory());
-            o.put("heapMax", rt.maxMemory());
-            o.put("cache", cache);
-            o.put("storageTotal", stat.getTotalBytes());
-            o.put("storageFree", stat.getAvailableBytes());
-            return o.toString();
-        } catch (Exception e) {
-            return "{\"ok\":false,\"error\":\"" + e.getMessage() + "\"}";
-        }
-    }
-
-    private long dirSize(File dir) {
-        if (dir == null || !dir.exists()) return 0;
-        if (dir.isFile()) return dir.length();
-        long size = 0;
-        File[] files = dir.listFiles();
-        if (files != null) {
-            for (File f : files) {
-                if (f.isDirectory()) size += dirSize(f);
-                else size += f.length();
-            }
-        }
-        return size;
-    }
-
-    private void deleteContents(File dir) {
-        if (dir == null || !dir.exists()) return;
-        File[] files = dir.listFiles();
-        if (files == null) return;
-        for (File f : files) {
-            if (f.isDirectory()) {
-                deleteContents(f);
-                f.delete();
-            } else {
-                f.delete();
-            }
-        }
-    }
-
-    private void clearCacheInternal() {
-        final String before = memoryInfoJson();
-        runOnUiThread(new Runnable() {
-            public void run() {
-                try {
-                    web.clearCache(true);
-                    web.clearHistory();
-                    web.clearFormData();
-                } catch (Exception ignored) { /* ignore */ }
-            }
-        });
-        new Thread(new Runnable() {
-            public void run() {
-                deleteContents(getCacheDir());
-                deleteContents(getExternalCacheDir());
-                Runtime.getRuntime().gc();
-                System.gc();
-                final String after = memoryInfoJson();
-                runOnUiThread(new Runnable() {
-                    public void run() {
-                        notifyJs("onNativeCacheCleared", before, after);
-                    }
-                });
-            }
-        }).start();
-    }
-
 
     private DownloadProbe probeDownload(String url) {
         return download().probeDownload(url);
@@ -4482,68 +4154,9 @@ public class MainActivity extends Activity {
         return "http://127.0.0.1:" + port + "/media/" + Uri.encode(stored, "/");
     }
 
-    private void startVoiceInternal() {
-        try {
-            if (android.os.Build.VERSION.SDK_INT < 8
-                    || !android.speech.SpeechRecognizer.isRecognitionAvailable(this)) {
-                notifyJs("onVoiceError", "unavailable");
-                return;
-            }
-            if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
-                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                if (voicePermissionAsked) {
-                    notifyJs("onVoiceError", "denied");
-                    return;
-                }
-                voicePermissionAsked = true;
-                requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQ_AUDIO);
-                return;
-            }
-            stopVoiceInternal();
-            speechRecognizer = android.speech.SpeechRecognizer.createSpeechRecognizer(this);
-            speechRecognizer.setRecognitionListener(new android.speech.RecognitionListener() {
-                public void onReadyForSpeech(android.os.Bundle params) { }
-                public void onBeginningOfSpeech() { }
-                public void onRmsChanged(float rmsdB) { }
-                public void onBufferReceived(byte[] buffer) { }
-                public void onEndOfSpeech() { }
-                public void onEvent(int eventType, android.os.Bundle params) { }
-                public void onPartialResults(android.os.Bundle partialResults) { }
-                public void onResults(android.os.Bundle results) {
-                    String text = "";
-                    try {
-                        java.util.ArrayList<String> list = results == null ? null
-                                : results.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
-                        if (list != null && !list.isEmpty() && list.get(0) != null) text = list.get(0);
-                    } catch (Throwable ignored) { /* ignore */ }
-                    notifyJs("onVoiceResult", text);
-                }
-                public void onError(int error) {
-                    String reason = (error == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS)
-                            ? "denied" : ("error_" + error);
-                    notifyJs("onVoiceError", reason);
-                }
-            });
-            android.content.Intent intent = new android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-            intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                    android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-            intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "zh-CN");
-            intent.putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 3);
-            speechRecognizer.startListening(intent);
-        } catch (Throwable e) {
-            notifyJs("onVoiceError", "unavailable");
-        }
-    }
+    private void startVoiceInternal() { voice().start(); }
 
-    private void stopVoiceInternal() {
-        try {
-            if (speechRecognizer != null) {
-                speechRecognizer.stopListening();
-                speechRecognizer.destroy();
-            }
-        } catch (Throwable ignored) { /* ignore */ }
-        speechRecognizer = null;
-    }
+    private void stopVoiceInternal() { voice().stop(); }
 
     void notifyJs(String function, String... args) {
         if (web == null) return;
@@ -4616,6 +4229,12 @@ public class MainActivity extends Activity {
         return musicManager;
     }
 
+    private NativePdfManager pdfManager;
+    private NativePdfManager pdf() {
+        if (pdfManager == null) pdfManager = new NativePdfManager(this);
+        return pdfManager;
+    }
+
 
     /* v3.146 拆出的原生辅助类委托 */
     private NativeP2PManager p2pManager;
@@ -4639,5 +4258,19 @@ public class MainActivity extends Activity {
         if (alarmManager == null) alarmManager = new NativeAlarmManager(this);
         return alarmManager;
     }
+
+    /* v3.155 拆出的语音 / 媒体文本辅助管理器 */
+    private NativeVoiceManager voiceManager;
+    private NativeVoiceManager voice() {
+        if (voiceManager == null) voiceManager = new NativeVoiceManager(this);
+        return voiceManager;
+    }
+
+    private NativeMediaActions mediaActionsManager;
+    private NativeMediaActions mediaActions() {
+        if (mediaActionsManager == null) mediaActionsManager = new NativeMediaActions(this);
+        return mediaActionsManager;
+    }
+
 
 }

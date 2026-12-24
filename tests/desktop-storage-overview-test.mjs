@@ -1,5 +1,5 @@
 // v3.126 桌面端存储容量总览原生扫描单测。
-// 从 desktop/main.js 抽取 storageBreakdownInfo 相关函数，在 vm 沙箱内扫描真实临时目录。
+// 从 desktop/media.js 抽取 storageBreakdownInfo 相关函数，在 vm 沙箱内扫描真实临时目录。
 // Usage: node desktop-storage-overview-test.mjs
 import fs from 'node:fs';
 import os from 'node:os';
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
-const mainSrc = fs.readFileSync(path.join(repoRoot, 'desktop/main.js'), 'utf8');
+const mainSrc = fs.readFileSync(path.join(repoRoot, 'desktop/media.js'), 'utf8');
 const start = mainSrc.indexOf('const DESKTOP_STORAGE_FOLDER_KINDS');
 const end = mainSrc.indexOf('\nfunction hardwareInfo(', start);
 if (start < 0 || end < 0) { console.error('cannot locate storage breakdown section'); process.exit(1); }
@@ -48,7 +48,7 @@ put(path.join(parentCustom, 'loose.bin'), 400);
 put(path.join(childCustom, 'child.bin'), 100);
 
 const sandbox = {
-  console, fs, path, Buffer, setTimeout, setImmediate, clearTimeout,
+  console, fs, path, Buffer, setTimeout, setImmediate, clearTimeout, Date, Math, Promise,
   mediaRoot: () => media,
   memosDefaultDir: () => memos,
   userDataDir: () => userdata,
@@ -67,6 +67,8 @@ const sandbox = {
     font: childCustom                  // v3.127: child folder keeps its own category
   } }
 };
+sandbox.notifyJs = () => {};
+sandbox.ctx = sandbox;
 const ctx = vm.createContext(sandbox);
 vm.runInContext(block, ctx);
 const info = vm.runInContext('storageBreakdownInfo()', ctx);

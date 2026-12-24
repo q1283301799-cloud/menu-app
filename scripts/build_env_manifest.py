@@ -49,6 +49,9 @@ def main():
     gradle_path = os.path.join(ROOT, 'android', 'app', 'build.gradle')
     gradle = open(gradle_path, encoding='utf-8').read() if os.path.exists(gradle_path) else ''
     sdk = re.search(r'compileSdk\s+(\d+)', gradle)
+    jdk_pin = re.search(r'jdk_tmp\\jdk-([\d.]+)', build_ps1) if build_ps1 else None
+    bt_pin = re.search(r'bt_tmp\\android-(\d+)', build_ps1) if build_ps1 else None
+    pf_pin = re.search(r'pf_tmp\\android-(\d+)', build_ps1) if build_ps1 else None
     data = {
         'generatedAt': datetime.now(timezone.utc).isoformat(),
         'os': platform.platform(),
@@ -58,7 +61,15 @@ def main():
         'java': cmd_version(['java', '-version']) or os.environ.get('JAVA_HOME', ''),
         'javac': cmd_version(['javac', '-version']),
         'androidCompileSdk': sdk.group(1) if sdk else 'unknown',
-        'androidBuildTools': 'AGP managed' + ((' (compileSdk %s)' % sdk.group(1)) if sdk else ''),
+        'androidBuildTools': ('android-' + bt_pin.group(1)) if bt_pin else ('AGP managed' + ((' (compileSdk %s)' % sdk.group(1)) if sdk else '')),
+        'androidPlatformJar': ('android-' + pf_pin.group(1)) if pf_pin else 'unknown',
+        'androidJdkPin': ('jdk-' + jdk_pin.group(1)) if jdk_pin else 'unknown',
+        'pinnedVersions': {
+            'node': open(os.path.join(ROOT, '.nvmrc'), encoding='utf-8').read().strip() if os.path.exists(os.path.join(ROOT, '.nvmrc')) else '',
+            'python': open(os.path.join(ROOT, 'requirements-dev.txt'), encoding='utf-8').read().strip() if os.path.exists(os.path.join(ROOT, 'requirements-dev.txt')) else '',
+            'androidBuildTools': ('android-' + bt_pin.group(1)) if bt_pin else '',
+            'androidJdk': ('jdk-' + jdk_pin.group(1)) if jdk_pin else '',
+        },
         'lockHashesSha256': {rel: sha256(os.path.join(ROOT, rel)) for rel in LOCK_FILES if os.path.exists(os.path.join(ROOT, rel))},
     }
     text = json.dumps(data, ensure_ascii=False, indent=2) + '\n'

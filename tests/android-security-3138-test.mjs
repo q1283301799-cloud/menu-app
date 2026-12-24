@@ -16,13 +16,13 @@ ok('SimpleTimerService registered', /android:name="\.SimpleTimerService"/.test(m
 
 const preload = read('desktop/preload.js');
 ok('preload uses contextBridge, no window.AndroidBridge assignment', /contextBridge\.exposeInMainWorld\('AndroidBridge'/.test(preload) && !/window\.AndroidBridge\s*=/.test(preload) && !/ipcRenderer\.on\('native-callback'/.test(preload));
-const dmain = read('desktop/main.js');
+const dmain = ['main','ipc','backup','media','migration','download','update'].map(f=>read('desktop/'+f+'.js')).join('\n');
 ok('Electron contextIsolation + sandbox', /contextIsolation:\s*true/.test(dmain) && /sandbox:\s*true/.test(dmain) && /nodeIntegration:\s*false/.test(dmain));
 ok('desktop notifyJs executes in main world', /executeJavaScript/.test(dmain) && !/webContents\.send\('native-callback'/.test(dmain));
 ok('desktop version ' + DESKTOP_VERSION, JSON.parse(read('desktop/package.json')).version === DESKTOP_VERSION && DESKTOP_VERSION === APP_VERSION + '.0');
 
 const idx = read('android/app/assets/index.html');
-const core = ['core-utils.js','app-core.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
+const core = ['core-utils.js','app-core.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
 const idxAll = idx + '\n' + core;
 ok('index CSP meta present', /http-equiv="Content-Security-Policy"/.test(idx) && /script-src 'self' 'unsafe-inline'/.test(idx));
 ok('CSS extracted to css/app.css', fs.existsSync(path.join(R, 'android/app/assets/css/app.css')) && new RegExp('href="/css/app\\.css\\?v=' + APP_VERSION.replace(/\\./g, '\\.') + '"').test(idx) && !/<style>\n@font-face/.test(idx));

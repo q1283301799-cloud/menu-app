@@ -95,21 +95,58 @@ async function renderDiag(){
     el.textContent = '诊断收集失败：' + (e.message||e);
   }
 }
-function redactDiagDeep(v, depth){
+const DIAG_SECRET_KEY_RE = /(?:^|_|\b)(?:token|access_?token|refresh_?token|password|passwd|pwd|secret|authorization|cookie|credential|magnet)(?:$|_|\b)/i;
+function redactDiagString(v){
+  return String(v)
+    .replace(/((?:access_?|refresh_?)?token|password|passwd|pwd|secret|authorization|cookie|credential)(\s*[=:]\s*)("?)([^\s&"',;]+)/gi, '$1$2$3***')
+    .replace(/(Bearer\s+)[A-Za-z0-9._-]+/gi, '$1***')
+    .replace(/(Basic\s+)[A-Za-z0-9+/=._-]+/gi, '$1***')
+    .replace(/magnet:\?[^\s"')]+/gi, 'magnet:?***')
+    .replace(/([A-Za-z]:\\Users\\[^\\\s"']+\\)[^\s"']*/g, '$1***')
+    .replace(/\/data\/(user|data|media|storage)\/[^\s"')]+/g, '/data/$1/***')
+    .replace(/\/storage\/emulated\/0\/[^\s"')]+/g, '/storage/emulated/0/***')
+    .replace(/\/(?:home|Users|root)\/[^\s"')]+/g, '/***');
+}
+function redactDiagDeep(v, depth, keyName){
   if(depth > 6) return v;
-  if(typeof v === 'string'){
-    return v.replace(/((?:access_)?token|password|passwd|pwd|secret|authorization)(\s*[=:]\s*)("?)([^\s&"',;]+)/gi, '$1$2$3***')
-      .replace(/(Bearer\s+)[A-Za-z0-9._-]+/gi, '$1***')
-      .replace(/\/data\/(user|data|media|storage)\/[^\s"')]+/g, '/data/$1/***')
-      .replace(/\/storage\/emulated\/0\/[^\s"')]+/g, '/storage/emulated/0/***');
-  }
+  if(keyName && DIAG_SECRET_KEY_RE.test(String(keyName))) return '***';
+  if(typeof v === 'string') return redactDiagString(v);
   if(Array.isArray(v)) return v.map(x=>redactDiagDeep(x, (depth||0)+1));
   if(v && typeof v === 'object'){
     const out = {};
-    Object.keys(v).forEach(k=>{ out[k] = redactDiagDeep(v[k], (depth||0)+1); });
+    Object.keys(v).forEach(k=>{ out[k] = DIAG_SECRET_KEY_RE.test(k) ? '***' : redactDiagDeep(v[k], (depth||0)+1, k); });
     return out;
   }
   return v;
+}
+function collectEnvironmentSummary(){
+  let appVersion = '';
+  try{ appVersion = typeof getAppVersionKey === 'function' ? String(getAppVersionKey()) : ''; }catch(_e){ appVersion = ''; }
+  let bridgeVersion = '';
+  try{ if(window.AndroidBridge && AndroidBridge.getAppVersion) bridgeVersion = String(AndroidBridge.getAppVersion() || ''); }catch(_e){ bridgeVersion = ''; }
+  let desktopVersion = '';
+  try{ const dapi = window.desktopApi; desktopVersion = dapi && dapi.getPlatform ? String(dapi.getPlatform() || '') : ''; }catch(_e){ desktopVersion = ''; }
+  const ua = String(navigator.userAgent || '');
+  const wv = /(Chrome|Chromium)\/([\d.]+)/i.exec(ua);
+  const env = {
+    appVersion: appVersion || bridgeVersion,
+    bridgeVersion: bridgeVersion,
+    desktopPlatform: desktopVersion,
+    platform: navigator.platform || '',
+    language: navigator.language || appCfg && appCfg.lang || '',
+    timezone: '',
+    screen: `${screen.width}x${screen.height}@${window.devicePixelRatio || 1}`,
+    viewport: `${window.innerWidth}x${window.innerHeight}`,
+    webview: wv ? wv[0] : '',
+    online: !!navigator.onLine,
+    persistentStorage: !!(navigator.storage && navigator.storage.persist),
+    indexedDB: ('indexedDB' in window) ? 'available' : 'unavailable',
+    memoryGb: navigator.deviceMemory || 0,
+    cores: navigator.hardwareConcurrency || 0
+  };
+  try{ env.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; }catch(_e){}
+  const summary = `v${env.appVersion || '?'} · ${env.platform || 'unknown'} · ${env.language || '?'} · ${env.timezone || '?'} · ${env.viewport} · WebView ${env.webview || 'unknown'} · cores ${env.cores || '?'} · mem ${env.memoryGb || '?'}GB`;
+  return { environment: env, environmentSummary: summary };
 }
 function readDiagCrashLog(){
   try{
@@ -118,12 +155,16 @@ function readDiagCrashLog(){
   return '';
 }
 window.__menuRedactDiagnostics = redactDiagDeep;
+window.__menuCollectEnvironmentSummary = collectEnvironmentSummary;
 async function exportDiagnostics(){
   try{
     await renderDiag();
+    const envInfo = collectEnvironmentSummary();
     const data = {
       appVersion: getAppVersionKey(),
       generatedAt: new Date().toISOString(),
+      environment: envInfo.environment,
+      environmentSummary: envInfo.environmentSummary,
       perf: { ...PERF },
       device: {
         ua: navigator.userAgent, cores: navigator.hardwareConcurrency || 0,

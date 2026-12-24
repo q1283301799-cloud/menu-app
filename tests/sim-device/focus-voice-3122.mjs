@@ -190,7 +190,7 @@ const desk = await ev(`(()=>{ const sv0=AndroidBridge.startVoiceCommand; delete 
   AndroidBridge.startVoiceCommand=sv0; MenuFocus.refreshChrome(); return r; })()`);
 ok('VOICE-03/02 desktop (no voice bridge) hides voice button', desk && desk.avail === false && desk.disp === 'none', JSON.stringify(desk));
 
-const java = await (async () => { const fs = await import('node:fs'); return fs.readFileSync(path.join(__dirname, '../../android/app/src/com/dsh/menu/MainActivity.java'), 'utf8'); })();
+const java = await (async () => { const fs = await import('node:fs'); const dir=path.join(__dirname, '../../android/app/src/com/dsh/menu'); return fs.readdirSync(dir).filter(f=>f.endsWith('.java')).map(f=>fs.readFileSync(path.join(dir,f),'utf8')).join('\n'); })();
 ok('Android bridge exposes isVoiceInputAvailable/startVoiceCommand/stopVoiceCommand/hasTtsEngine/ocrImage', /public boolean isVoiceInputAvailable\(\)/.test(java) && /public void startVoiceCommand\(\)/.test(java) && /public void stopVoiceCommand\(\)/.test(java) && /public boolean hasTtsEngine\(\)/.test(java) && /public String ocrImage\(/.test(java) && /RECORD_AUDIO/.test(java));
 
 const out = { total: results.length, passed: results.filter(r => r.pass).length, failed: results.filter(r => !r.pass), errors: errors.slice(0, 10) };

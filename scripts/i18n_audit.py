@@ -34,7 +34,7 @@ def js_module_files():
         return []
     core = os.path.normcase(os.path.abspath(CORE))
     return [os.path.join(JS_DIR, f) for f in sorted(os.listdir(JS_DIR))
-            if f.endswith('.js') and not f.startswith('i18n-auto') and f != 'i18n-core.js' and os.path.normcase(os.path.abspath(os.path.join(JS_DIR, f))) != core]
+            if f.endswith('.js') and not f.startswith('i18n-auto') and f not in ('i18n-core.js', 'search-utils.js') and os.path.normcase(os.path.abspath(os.path.join(JS_DIR, f))) != core]
 
 
 def strip_html(src):
@@ -208,7 +208,7 @@ def js_chinese_literals(core):
     for v in collect_js_strings(core):
         if CJK.search(v) and 2 <= len(v) <= 160:
             v = v.replace('\\n', ' ').strip()
-            if v and not re.match(r'^[\u4e00-\u9fff]{1,3}[:：]$', v):
+            if v and not re.match(r'^[\u4e00-\u9fff]{1,3}[:：]$', v) and not any(ch in v for ch in ('<', '>', '"')):
                 found.add(v)
     return found
 

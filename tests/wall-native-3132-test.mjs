@@ -7,7 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const java = fs.readFileSync(path.join(root, 'android/app/src/com/dsh/menu/MainActivity.java'), 'utf8');
 const js = ['wall-module.js', 'diary-module.js', 'media-service.js', 'menu-modules.js'].map(f => fs.readFileSync(path.join(root, 'android/app/assets/js', f), 'utf8')).join('\n');
-const html = fs.readFileSync(path.join(root, 'android/app/assets/index.html'), 'utf8') + '\n' + ['core-utils.js', 'app-core.js', 'diagnostics.js', 'storage-overview.js', 'i18n-core.js', 'state-migration.js', 'backup-domain.js'].map(ff => fs.readFileSync(path.join(root, 'android/app/assets/js', ff), 'utf8')).join('\n');
+const html = fs.readFileSync(path.join(root, 'android/app/assets/index.html'), 'utf8') + '\n' + ['core-utils.js', 'app-core.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js', 'diagnostics.js', 'storage-overview.js', 'i18n-core.js', 'state-migration.js', 'backup-domain.js'].map(ff => fs.readFileSync(path.join(root, 'android/app/assets/js', ff), 'utf8')).join('\n');
 const checks = [];
 const add = (name, cond, detail = '') => { checks.push({ name, pass: !!cond, detail }); console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${cond ? '' : ' | ' + detail}`); };
 const has = (text, needle) => text.includes(needle);

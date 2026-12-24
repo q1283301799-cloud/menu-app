@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.154**（Android versionCode 171；Windows 桌面版 3.154.0）
+> 当前源码版本：**3.156**（Android versionCode 173；Windows 桌面版 3.156.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.154：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.156：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.154 升级：P0 数据安全：自动备份失败指数退避重试与历史记录、同步冲突列表/合并前快照/一键回滚/时钟漂移钳制、可回放迁移步骤链与迁移前后快照；P0 发布门禁：依赖漏洞 high+critical 阻塞、可复现构建环境清单、无障碍静态审计、真机与签名现状如实记录；P1 拆分与性能：app-core 再拆 core-utils/pantry-extras 并下调预算到 10960；新模块纳入 checkJs；缩略图 LRU 清理与下载线程池；拼音/别名/容错搜索与筛选持久化；P2 功能：只读菜谱包与二维码导入、CSV/Markdown/JSON 通用导入、周计划拖拽与锁定、采购按库存净需求/预算/临期推荐；仍缺：真机与真实账号验收、商业代码签名证书；MainActivity/desktop main 继续拆分与长句机翻人工校对。
+> v3.156 升级：P1 拆分：app-core 再拆 book-module.js（7020 行，预算 7100）；MainActivity 拆出 NativePdfManager（4276 行，预算 4320）；NativeMediaActions 真实 Java 编译行为测试 15 项通过；修复拆分回归：toolMemRefresh 顶层引用 book-module 中 function 导致初始化中断，改为安全委托并由浏览器回归覆盖；P2 多语言与无障碍：人工校对覆盖 307 条，7 语言 2913/2913 全覆盖，截断风险 471->439，阈值收紧 450；a11y 0 warning；P1 自动化：浏览器搜索/导入真实操作回归、perf 6000 次保存与堆增长硬阈值、桌面/Android 行为级 parity、dependency gate 回归与 npmjs 固定源、clean clone 重建失败诊断、发布门禁补 a11y/字体/构建环境清单；仍缺：真机与真实账号验收、商业代码签名证书；本轮未在 Windows 重建 APK/EXE。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.154；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.156；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

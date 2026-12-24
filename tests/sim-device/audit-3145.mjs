@@ -1,4 +1,4 @@
-// v3.154 回归：百度 token 设备级加密/旧明文迁移/清除、WebDAV HTTP 警示与远端轮转、P2P 每次确认、
+// v3.156 回归：百度 token 设备级加密/旧明文迁移/清除、WebDAV HTTP 警示与远端轮转、P2P 每次确认、
 // IndexedDB 回退记录、旧版 PBKDF2 120000 备份解密兼容、CrashReporter/PdfBookRenderer/BootId 门禁。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -117,25 +117,26 @@ ok('legacy 120000-iteration PBKDF2 backup decrypts on new version; new backup us
 
 // 7. 静态契约：远端轮转保留 3 份、原生 list/delete、拆分类、崩溃日志信息、任务 BOOT_ID、无密码日志、门禁脚本与 CI
 const cloudSrc = read('android/app/assets/js/cloud-adapters.js');
-const coreSrc = ['core-utils.js','app-core.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
+const coreSrc = ['core-utils.js','app-core.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
 const mainSrc = read('android/app/src/com/dsh/menu/MainActivity.java');
 const webdavSrc = read('android/app/src/com/dsh/menu/WebDavClient.java');
 const baiduSrc = read('android/app/src/com/dsh/menu/BaiduNetdiskClient.java');
 const taskSrc = read('android/app/src/com/dsh/menu/NativeTaskManager.java');
 const crashSrc = read('android/app/src/com/dsh/menu/CrashReporter.java');
 const pdfSrc = read('android/app/src/com/dsh/menu/PdfBookRenderer.java');
+const nativePdfSrc = read('android/app/src/com/dsh/menu/NativePdfManager.java');
 const ciSrc = read('.github/workflows/ci.yml');
 ok('cloud adapters keep 3 remote snapshots and use timestamp names; native list/delete wired for WebDAV & Baidu',
   /REMOTE_KEEP = 3/.test(cloudSrc) && /function snapshotName/.test(cloudSrc) && /function pruneSnapshots/.test(cloudSrc) && /baiduNetdiskList/.test(mainSrc) && /baiduNetdiskDelete/.test(mainSrc) && /webdavList/.test(mainSrc) && /webdavDelete/.test(mainSrc) && /static String list/.test(webdavSrc) && /static String delete/.test(webdavSrc) && /list\(/.test(baiduSrc) && /delete\(/.test(baiduSrc));
 ok('WebDAV rotation keeps 3 snapshots and never logs password', /pruneWebdavSnapshots/.test(coreSrc) && /webdavSnapshotName/.test(coreSrc) && !/log\.(info|warn|error)\([^\n]*\bpass\b/.test(coreSrc) && !/logInfo\([^\n]*password/i.test(cloudSrc));
 ok('MainActivity split PdfBookRenderer/CrashReporter, CrashReporter records device/WebView/version/ABI, lines <= 6320',
-  /PdfBookRenderer/.test(mainSrc) && /CrashReporter/.test(mainSrc) && /class PdfBookRenderer/.test(pdfSrc) && /class CrashReporter/.test(crashSrc) && /Build\.MODEL/.test(crashSrc) && /WebView|getDefaultUserAgent|webViewVersion/i.test(crashSrc) && /getAppVersion|versionName/i.test(crashSrc) && /ABI|SUPPORTED_ABIS/.test(crashSrc) && mainSrc.trimEnd().split(/\r?\n/).length <= 6320);
+  /NativePdfManager/.test(mainSrc) && /PdfBookRenderer/.test(nativePdfSrc) && /CrashReporter/.test(mainSrc) && /class PdfBookRenderer/.test(pdfSrc) && /class CrashReporter/.test(crashSrc) && /Build\.MODEL/.test(crashSrc) && /WebView|getDefaultUserAgent|webViewVersion/i.test(crashSrc) && /getAppVersion|versionName/i.test(crashSrc) && /ABI|SUPPORTED_ABIS/.test(crashSrc) && mainSrc.trimEnd().split(/\r?\n/).length <= 6320);
 ok('NativeTaskManager task id includes per-process BOOT_ID and cleanup only removes finished running-safe tasks',
   /BOOT_ID/.test(taskSrc) && /SecureRandom/.test(taskSrc) && /newBootId/.test(taskSrc) && /nt_/.test(taskSrc) && /!\"running\"\.equals\(t\.state\)/.test(taskSrc) && /finishedAt > 0 && t\.finishedAt < cutoff/.test(taskSrc));
 ok('blocking CI static gates wired (MainActivity budget / bare save / README sync / APK entries + 16KB)',
   /scripts\/check_static_gates\.py/.test(ciSrc) && /scripts\/sync_version\.py --check/.test(ciSrc) && /code_audit\.py --check/.test(ciSrc) && /no-backslash \+ 16KB alignment/.test(ciSrc));
 ok('timer/accessibility + partial translation + desktop verified phase present',
-  /prefers-reduced-motion/.test(read('android/app/assets/css/app.css')) && /prefers-contrast/.test(read('android/app/assets/css/app.css')) && /role="alert"/.test(read('android/app/assets/index.html')) && /部分翻译/.test(read('android/app/assets/index.html')) && /verified/.test(read('desktop/main.js')) && /SHA-256 校验通过/.test(coreSrc));
+  /prefers-reduced-motion/.test(read('android/app/assets/css/app.css')) && /prefers-contrast/.test(read('android/app/assets/css/app.css')) && /role="alert"/.test(read('android/app/assets/index.html')) && /部分翻译/.test(read('android/app/assets/index.html')) && /verified/.test(read('desktop/download.js')) && /SHA-256 校验通过/.test(coreSrc));
 
 const failed = results.filter(r => !r.pass);
 console.log(JSON.stringify({ suite: 'audit-3145.mjs', total: results.length, passed: results.length - failed.length, failed: failed.map(x => x.name) }, null, 2));

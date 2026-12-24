@@ -1,4 +1,4 @@
-// v3.127 桌面端原子写入单测：从 desktop/main.js 抽取 atomicWriteFileSync，在临时目录验证
+// v3.127 桌面端原子写入单测：从 desktop/backup.js 抽取 atomicWriteFileSync，在临时目录验证
 // 正常写入、覆盖旧内容、二进制、rename 失败/写入失败时原文件保持完整且不残留临时文件。
 // Usage: node desktop-atomic-write-test.mjs
 import fs from 'node:fs';
@@ -9,9 +9,9 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
-const mainSrc = fs.readFileSync(path.join(repoRoot, 'desktop/main.js'), 'utf8');
+const mainSrc = fs.readFileSync(path.join(repoRoot, 'desktop/backup.js'), 'utf8');
 const start = mainSrc.indexOf('function atomicWriteFileSync(');
-const end = mainSrc.indexOf('\nfunction saveNativePhotoDataUrl(', start);
+const end = mainSrc.indexOf('\nfunction createBackupModule', start);
 if (start < 0 || end < 0) { console.error('cannot locate atomicWriteFileSync'); process.exit(1); }
 const block = mainSrc.slice(start, end);
 

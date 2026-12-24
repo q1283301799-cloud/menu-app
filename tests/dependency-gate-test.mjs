@@ -1,0 +1,32 @@
+#!/usr/bin/env node
+// v3.156 依赖漏洞阈值门禁回归：high/critical 阻断、低危放行、npm 报告错误阻断、CI 固定 npmjs 源
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'depgate-'));
+let fail = 0; const ok = (n,c,d='') => { console.log((c?'PASS ':'FAIL ')+n+(c?'':' :: '+d)); if(!c) fail++; };
+const run = files => spawnSync('python3', [path.join(root, 'scripts/dependency_gate.py'), ...files], { encoding: 'utf8' });
+const write = (name, obj) => { const p = path.join(tmp, name); fs.writeFileSync(p, JSON.stringify(obj)); return p; };
+const cleanNpm = write('clean-npm.json', { vulnerabilities: {}, metadata: { vulnerabilities: { high: 0, critical: 0 } } });
+const cleanPip = write('clean-pip.json', []);
+let r = run([cleanNpm, cleanPip]);
+ok('无高危漏洞放行', r.status === 0, r.stdout + r.stderr);
+const highNpm = write('high-npm.json', { vulnerabilities: { lodash: { severity: 'high' } }, metadata: { vulnerabilities: { high: 1, critical: 0 } } });
+r = run([highNpm, cleanPip]);
+ok('npm high 阻塞', r.status !== 0 && /FAIL dependency high: lodash/.test(r.stdout), r.stdout);
+const critNpm = write('crit-npm.json', { vulnerabilities: { electron: { severity: 'critical' } }, metadata: { vulnerabilities: { high: 0, critical: 1 } } });
+r = run([critNpm, cleanPip]);
+ok('npm critical 阻塞', r.status !== 0 && /critical/.test(r.stdout), r.stdout);
+const lowNpm = write('low-npm.json', { vulnerabilities: { x: { severity: 'moderate' } }, metadata: { vulnerabilities: { moderate: 1 } } });
+r = run([lowNpm, cleanNpm]);
+ok('moderate 不阻断', r.status === 0, r.stdout);
+const errNpm = write('err-npm.json', { error: { code: 'E404', detail: 'not found' }, message: '404 Not Found - npm audit' });
+r = run([errNpm, cleanPip]);
+ok('npm audit 404/错误报告不会静默放过', r.status !== 0 && /npm audit failed/.test(r.stdout), r.stdout);
+const pipVuln = write('vuln-pip.json', [{ name: 'fonttools', vulns: [{ id: 'GHSA-test' }] }]);
+r = run([cleanNpm, pipVuln]);
+ok('pip 漏洞阻塞', r.status !== 0 && /FAIL dependency/.test(r.stdout), r.stdout);
+const ci = fs.readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8');
+ok('CI 依赖审计固定 npmjs 源且指定审计文件', /NPM_CONFIG_REGISTRY:\s*https:\/\/registry\.npmjs\.org\//.test(ci) && /npm audit --registry=https:\/\/registry\.npmjs\.org/.test(ci) && /dependency_gate\.py npm-audit-root\.json npm-audit-desktop\.json pip-audit\.json/.test(ci));
+fs.rmSync(tmp, { recursive: true, force: true });
+if (fail) process.exit(1);
+console.log('PASS dependency gate regression');

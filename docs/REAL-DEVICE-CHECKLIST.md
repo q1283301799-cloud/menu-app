@@ -186,3 +186,17 @@
 - `python scripts/dependency_gate.py`：npm / pip audit high+critical 阻塞
 - `python scripts/build_env_manifest.py`：记录 Node/Python/JDK/Android build-tools 与锁文件 SHA-256
 - `python scripts/build_i18n_auto.py --from-cache --check` + `i18n_quality.py`：7 语言覆盖、占位符、术语表与脏数据
+## v3.155 追加勾选（真机项仍待实测）
+
+> 2026-12-23 v3.155 自动化已完成：Java 34 文件 javac 编译通过、桌面 checkJs/ESLint 0 warning、i18n 2886/2886 与回归测试、a11y 0 warning、搜索/导入回归。以下真机/真实账号项未实测，保持未勾选。
+
+- [ ] 全量备份（照片/日记/成果墙/饮品）→ 卸载重装 → 恢复，核对文件数、SHA-256 与图片字节
+- [ ] 真实 WebDAV / 百度网盘上传、列表、轮转与恢复
+- [ ] 双机局域网发现、扫码配对、P2P 长任务与清理策略
+- [ ] 真机 7 语言逐页抽查、TalkBack、大字体、深色对比度、计时器静音/勿扰
+- [ ] 另一台电脑上自签名 EXE 的 SmartScreen 实测
+
+
+## v3.156 追加说明（真机项仍未实测）
+
+> 2026-12-24 v3.156 自动化：book-module 拆分与 checkJs、MainActivity 再拆 NativePdfManager、NativeMediaActions 真实 Java 编译行为测试 15 项；浏览器搜索/导入真实操作 9 项；perf 6000 次保存与堆增长硬阈值；桌面/Android 行为级 parity 8 项；依赖门禁回归 7 项；a11y 0 warning、i18n 2913/2913、截断风险 439（阈值 450）。下面真机/真实账号/商业签名项仍未验证，保持未勾选。

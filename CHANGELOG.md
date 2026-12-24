@@ -1,5 +1,25 @@
 # 更新记录
 
+## v3.156 — 2026-12-24
+
+- **继续拆分 app-core / MainActivity**：抽出 `book-module.js`（1234 行：菜谱书导入/拆分/存放/打包与 TXT/MD/JSON/PDF/DOCX/EPUB/ODT/RTF/HTML 多格式解析），`app-core.js` 8246 → 7020 行，预算 7100；抽出 `NativePdfManager.java`（PDF 选择/渲染/取消/删除），`MainActivity.java` 4334 → 4276 行，预算 4380 → 4320；新增 `tests/native-media-actions-test.mjs` 真实 javac 编译并验证 NativeMediaActions 15 项行为（含 `../` 越界拒绝）。
+- **修复拆分引入的运行时回归**：`app-core.js` 顶层 `#toolMemRefresh.onclick = refreshToolInfo` 在 `book-module.js` 加载前触发 ReferenceError，连带导致 `APP_VERSION_FALLBACK` 未初始化；改为加载后安全委托。由新增浏览器真实操作回归发现。
+- **多语言与无障碍**：`i18n_audit.py` 排除 `search-utils.js` 拼音数据与 HTML/模板片段噪声；人工校对人高频错误/设置/权限/备份/PDF/迁移条目，`manual-overrides.json` 174 → 307 条，7 语言 2913/2913 全覆盖，截断风险 471 → 439，阈值收紧到 450，占位符/假名泄漏/换行/空译文 0。
+- **自动化与发布门禁**：新增浏览器真实操作回归 `tests/sim-device/search-import-ux-3156.mjs`（全拼/别名/错别字搜索、CSV 上传、字段映射编辑、重复策略 rename、失败行报告）；`perf-3124.mjs` 增加 6000 次连续保存与堆增长硬阈值（总耗时 ≤120s、平均 ≤20ms、堆增长 ≤30MB）；新增 `tests/parity-behavior-3156.mjs` 桌面/Android 行为级 parity；新增 `tests/dependency-gate-test.mjs` 并固定 CI npmjs 源，`dependency_gate.py` high/critical 阻塞保留；`clean_clone_verify.ps1 -RebuildArtifacts` 失败输出字节数/哈希/环境/清单诊断 JSON；`publish_release.ps1` 接入 `a11y_audit.py`、`subset_fonts.py`、`build_env_manifest.py` 并上传 `build-env-manifest.json`；新增 NativeMedia/parity/dependency 回归进入 CI。
+- **如实说明**：仍为本地自签名，未购买商业代码签名证书；真实 Android 真机 / 真实 WebDAV 与百度网盘账号验收仍未执行；桌面/Android 行为级 parity 覆盖共享纯函数与关键桥接契约，不等同于真机端到端；本轮未在 Windows 实际重建 APK/EXE，也未推送 GitHub Release。
+
+## v3.155 — 2026-12-23
+
+- **桌面拆分为 6 个模块**：`desktop/main.js` 2285 → 183 行，仅保留装配与生命周期；拆出 `ipc.js`（同步/异步 IPC 分发与提醒）、`backup.js`、`media.js`、`migration.js`、`download.js`、`update.js`，使用工厂注入共享上下文；新增 `types/desktop-globals.d.ts` 与 `tsconfig.desktop.checkjs.json`，桌面全部 JS 纳入 checkJs 并加入 `npm run qa`；桌面原子写入/存储概览/迁移/parity 测试同步改为读取新模块，迁移测试 32/32（含 JDK javac，本机需 JDK 在 PATH）。
+- **Android 继续迁移**：抽出 `NativeMediaActions.java`（286 行）与 `NativeVoiceManager.java`（76 行），`MainActivity.java` 4643 → 4334 行；全部 34 个 Java 源文件用 JDK 17 + android-35 `android.jar` + libs 实际 javac 编译通过；行数预算 MainActivity 4680 → 4380，并在 `code_audit.py` 增加两个新类的行数预算。
+- **app-core 再拆三域**：抽出 `settings-theme.js`（316 行）、`dish-crud.js`（1116 行）、`stats-plan.js`（1256 行），`app-core.js` 10928 → 8246 行；三个模块加入 `index.html` 与 `tsconfig.core.checkjs.json`，预算 10960 → 8300，全部测试的核心源码聚合列表同步加入新模块。
+- **搜索与导入增强**：`search-utils.js` 新增 `PINYIN_FULL/fullPinyin/scoreDetailed/cjkFuzzyHit`，支持全拼、别名权重（95）、全拼（88）、首字母（80）、子序列（55）与错别字容错（45）评分；`recipe-import.js` 增加字段映射下拉编辑、重复策略 `skip/overwrite/rename`（覆盖保留原 id/评分/收藏/图片）、失败行 CSV 导出；新增 `tests/search-import-enhancement-test.mjs`（10 项通过）。
+- **多语言质量**：7 语言按需字典保持 loader 约 3KB、单语言文件拆分；`i18n/manual-overrides.json` 扩至 174 条，修复 29 个含占位符 key 的译文（含复数/长句与 ja/ko 缺失）；重新生成后 7 语言 2886/2886 全覆盖，占位符不一致 0、CJK/假名泄漏 0、空译文 0；新增 `tests/i18n-quality-regression.mjs` 覆盖按需加载、占位符一致、换行/假名、人工校对数量与缺失 key 回退。
+- **无障碍**：`index.html` 补 60 个控件 `aria-label`；`a11y_audit.py` 增加焦点顺序（无正 tabindex）、动态字号（rem/clamp/text-size-adjust）、对比度（prefers-contrast）与 reduced-motion 维度审计；`app.css` 补 `text-size-adjust: 100%`；当前 0 critical / 0 warning，四维度全部 ok。
+- **数据安全与可观测性**：`backup-domain.js` 增加自动备份立即重试与失败原因复制；`menu-modules.js` 增加同步冲突快照容量裁剪（未解决 200 / 已解决 30 / 总 1.5MB）、清理与导出；`state-migration.js` 增加迁移快照信息、导出与清理；`diagnostics.js` 增加深度脱敏（token/password/secret/magnet、WebDAV/Bearer、Windows/Unix/Android 路径）与环境摘要并写入诊断导出。
+- **发布与门禁**：`code_audit.py`/`check_static_gates.py` 预算与 `ci_check.py` 桌面聚合源码检查同步更新，`npm run qa` 0 error / 0 warning 且三类 tsc 均通过；CI 新增 i18n 与搜索/导入回归步骤。已保留依赖漏洞阈值、构建环境清单、干净 clone 源包/SHA256SUMS 校验、未签名/指纹不符阻塞等门禁。
+- **如实说明**：真实 Android 手机/真实 WebDAV、百度网盘账号的真机验收仍未执行；Windows EXE 仍为本地自签名，商业代码签名证书未购买；长句机翻仍需继续人工校对；本轮未在 Windows 环境重建 APK/EXE，也未推送 GitHub Release。
+
 ## v3.154 — 2026-12-23
 
 - **P0 数据安全**：自动备份失败增加 30s / 2min / 8min 指数退避重试、最近 20 条尝试历史与下次重试时间（数据安全页可见）；同步合并前自动快照，冲突列表支持逐条选择本机/远端并一键回滚到合并前；设备时钟漂移超过 10 分钟时钳制远端时间戳；迁移改为可回放版本步骤链（v2 同步安全 / v3 锁定与最近搜索 / v4 只读菜谱包与无障碍）并保存迁移前后快照（>2MB 跳过）和历史。

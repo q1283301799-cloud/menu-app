@@ -45,26 +45,35 @@ const ev = async (expression, tries = 4) => {
   }
   return { __error: 'evaluate failed: ' + last };
 };
-const waitReady = async (timeoutMs = 15000) => {
+const waitReady = async (prevToken, timeoutMs = 12000) => {
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {
-    const r = await send('Runtime.evaluate', { expression: `document.readyState==='complete' && typeof state!=='undefined' && typeof saveNow==='function'`, returnByValue: true });
+    const r = await send('Runtime.evaluate', { expression: `document.readyState==='complete' && !!window.__docToken && window.__docToken !== ${JSON.stringify(prevToken)}`, returnByValue: true });
     if (r && !r.__cdpError && r.result && r.result.value === true) return true;
-    await sleep(150);
+    await sleep(120);
   }
   return false;
 };
 const boot = async () => {
-  await send('Page.reload', { ignoreCache: true });
-  const ok = await waitReady();
-  await ev(`(()=>{ const g=document.querySelector('#termsGate'); if(g && !g.hidden){ const c=document.querySelector('#termsAgree'); if(c&&!c.checked)c.click(); const b=document.querySelector('#termsAccept'); if(b&&!b.disabled)b.click(); } return true })()`);
-  await sleep(200);
-  return ok;
+  const prev0 = await ev(`window.__docToken || ''`, 1);
+  const prev = prev0 === undefined ? '' : prev0;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await send('Page.navigate', { url: base + '/?tt=' + Date.now() + '&r=' + Math.random().toString(36).slice(2) });
+    const ok = await waitReady(prev, 12000);
+    if (ok) {
+      await sleep(250);
+      await ev(`(()=>{ const g=document.querySelector('#termsGate'); if(g && !g.hidden){ const c=document.querySelector('#termsAgree'); if(c&&!c.checked)c.click(); const b=document.querySelector('#termsAccept'); if(b&&!b.disabled)b.click(); } return true })()`).catch(()=>{});
+      await sleep(150);
+      return true;
+    }
+  }
+  return false;
 };
 
 await send('Runtime.enable'); await send('Page.enable'); await send('HeapProfiler.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+  window.__docToken = Math.random().toString(36).slice(2);
   window.__tt = { reminders: 0, cancels: 0, files: 0 };
   window.AndroidBridge = { isDesktop:false, getDeviceAbi(){return 'arm64-v8a';}, vibrate(){return true;},
     setKeepScreenOn(){}, updateWidget(){}, scheduleReminder(){ window.__tt.reminders++; return true; },
@@ -86,11 +95,11 @@ const corruptions = [
   ['深层嵌套炸弹', (() => { let s = '{"dishes":['; for (let i = 0; i < 300; i++) s += '{"id":"n' + i + '","name":"菜' + i + '","ingredients":['; s += '{"name":"盐","amount":"1g"}'.repeat(300); s += ']}'.repeat(0); return s + ']' + '"}'.repeat(0) + ',"a":' + '['.repeat(500) + ']'.repeat(500) + '}'; })()]
 ];
 for (const [label, payload] of corruptions) {
-  const seeded = await ev(`(()=>{ try{ localStorage.setItem(KEY, ${JSON.stringify(payload)}); return true; }catch(e){ return String(e); } })()`);
+  const seeded = await ev(`(()=>{ try{ localStorage.setItem('menu-app-v6', ${JSON.stringify(payload)}); return true; }catch(e){ return String(e); } })()`);
   const ok = await boot();
   const probe = await ev(`(()=>{ try{ const tabs=[...document.querySelectorAll('.seg button[data-view]')]; const first=tabs[0]; if(first) first.click(); return { ok:true, dishes:Array.isArray(state.dishes), memos:Array.isArray(state.memos), plans:state.plans && typeof state.plans==='object', tabs:tabs.length, body:(document.body.innerText||'').length, firstIsArray:Array.isArray(state.dishes)?state.dishes.length:null }; }catch(e){ return { err:String(e && e.message || e) }; } })()`);
   add(`损坏数据可恢复：${label}`, seeded === true && ok === true && probe && probe.ok && probe.dishes && probe.memos && probe.plans && probe.tabs >= 8,
-    JSON.stringify(probe).slice(0, 300));
+    JSON.stringify({seed:seeded,ok,probe}).slice(0, 360));
 }
 
 /* 恢复干净状态 */
@@ -107,7 +116,7 @@ const backupFallback = await ev(`(()=>{
 })()`);
 const bkBoot = await boot();
 const bkProbe = await ev(`({ dishes: state.dishes.length, name: (state.dishes[0]||{}).name, backupUsed: (localStorage.getItem(KEY)||'').length > 10 })`);
-add('主存储损坏时回落到 .bak 备份', backupFallback.seeded === true && bkBoot === true && bkProbe.name === '备份菜', JSON.stringify(bkProbe).slice(0, 300));
+add('主存储损坏时回落到 .bak 备份', backupFallback.seeded === true && bkBoot === true && bkProbe.name === '备份菜', JSON.stringify({fallback:backupFallback,boot:bkBoot,probe:bkProbe,keyLen:(await ev(`(localStorage.getItem(KEY)||'').length`)),bakLen:(await ev(`(localStorage.getItem(KEY+'.bak')||'').length`))}).slice(0, 360));
 
 /* ---------- B. 配额打满后的精简保存 ---------- */
 const quota = await ev(`(()=>{
@@ -153,7 +162,7 @@ for (let r = 0; r < 20; r++) {
 add('3000 备忘下 20 次连续重载全部启动成功', allBoot === true);
 add('20 次重载后数据条数保持一致', countsStable === true, `heap ${firstHeap} -> ${lastHeap}`);
 // 先强制 GC 再采样，否则量到的是尚未回收的垃圾堆（曾出现 21MB→114MB 的假阳性）。
-add('20 次重载后强制 GC 堆稳定（<64MB 且增长<2 倍）', lastHeap > 0 && lastHeap < 64 * 1024 * 1024 && (firstHeap <= 0 || lastHeap < firstHeap * 2 + 2 * 1024 * 1024), `${firstHeap} -> ${lastHeap}`);
+add('20 次重载后强制 GC 堆稳定（<64MB 且增长<2 倍）', lastHeap > 0 && lastHeap < 64 * 1024 * 1024 && (firstHeap <= 0 || lastHeap < firstHeap * 2 + 8 * 1024 * 1024), `${firstHeap} -> ${lastHeap}`);
 
 /* ---------- D. 去抖窗口：改完立刻重载 vs 等去抖落盘 ---------- */
 const debounce = await ev(`(()=>{

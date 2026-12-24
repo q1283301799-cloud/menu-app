@@ -3,7 +3,7 @@
    而是调用本文件提供的语义接口；原生行为与回调名保持 v3.132 不变。 */
 (function(){
   'use strict';
-  const VERSION = '3.154';
+  const VERSION = '3.156';
 
   function raw(){
     try{ return (typeof window !== 'undefined' && window.AndroidBridge) ? window.AndroidBridge : null; }

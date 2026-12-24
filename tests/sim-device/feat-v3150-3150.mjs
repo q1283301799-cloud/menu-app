@@ -1,5 +1,5 @@
 import { APP_VERSION } from '../_version.mjs';
-// v3.154 新增回归：ESLint/checkJs 门禁、增长/历史数据始终分层写入 IndexedDB、字体子集、
+// v3.156 新增回归：ESLint/checkJs 门禁、增长/历史数据始终分层写入 IndexedDB、字体子集、
 // 8 语言自动补全字典（i18n-auto.js）与静态覆盖、EXE 自签名脚本与文档（如实说明自签名限制）。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,7 +17,7 @@ const size = rel => exists(rel) ? fs.statSync(path.join(root, rel)).size : 0;
 
 /* ---------------- 静态结构检查 ---------------- */
 const indexSrc = read('android/app/assets/index.html');
-const coreSrc = ['core-utils.js','app-core.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
+const coreSrc = ['core-utils.js','app-core.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
 const drinksSrc = read('android/app/assets/js/drinks-module.js');
 const growthSrc = read('android/app/assets/js/v3148-module.js');
 const ciYml = exists('.github/workflows/ci.yml') ? read('.github/workflows/ci.yml') : '';
@@ -29,9 +29,9 @@ const autoPath = 'android/app/assets/js/i18n-auto.js';
 const hasAuto = exists(autoPath);
 const autoSrc = hasAuto ? read(autoPath) : '';
 const splitSrc = ['en','ja','ko','es','fr','de','ru'].map(l => exists('android/app/assets/js/i18n-auto-' + l + '.js') ? read('android/app/assets/js/i18n-auto-' + l + '.js') : '').join('\n');
-ok('static: ESLint flat config + TypeScript checkJs config + npm qa scripts + CI gate',
+ok('static: ESLint flat config + TypeScript checkJs config (含桌面) + npm qa scripts + CI gate',
   exists('eslint.config.mjs') && exists('tsconfig.checkjs.json') && exists('types/menu-globals.d.ts') &&
-  pkg.scripts && pkg.scripts.lint === 'eslint .' && pkg.scripts.typecheck === 'tsc -p tsconfig.checkjs.json && tsc -p tsconfig.core.checkjs.json' && pkg.scripts.qa && exists('tsconfig.core.checkjs.json') && read('tsconfig.core.checkjs.json').includes('app-core.js') &&
+  pkg.scripts && pkg.scripts.lint === 'eslint .' && pkg.scripts.typecheck.includes('tsconfig.checkjs.json') && pkg.scripts.typecheck.includes('tsconfig.core.checkjs.json') && pkg.scripts.typecheck.includes('tsconfig.desktop.checkjs.json') && pkg.scripts.qa && exists('tsconfig.core.checkjs.json') && ['app-core.js','settings-theme.js','dish-crud.js','stats-plan.js', 'book-module.js'].every(x=>read('tsconfig.core.checkjs.json').includes(x)) &&
   !!pkg.devDependencies && pkg.devDependencies.eslint && pkg.devDependencies.typescript && exists('package-lock.json') &&
   ciYml.includes('npm ci') && ciYml.includes('npm run qa') && read('tsconfig.checkjs.json').includes('checkJs'),
   'lint/checkJs gate markers missing');
@@ -53,9 +53,9 @@ ok('static: EXE self-sign script + public cert + CODE-SIGNING doc honestly state
   read('scripts/sign_windows_exe.ps1').includes('CreateSelfSigned') && read('docs/CODE-SIGNING.md').includes('自签名') &&
   read('docs/CODE-SIGNING.md').includes('不会消除 SmartScreen') && read('docs/CODE-SIGNING.md').includes('BA3893E5EFA4E44FB651B71EAB4503E75104D92D'),
   'code-signing artifacts missing');
-ok('static: docs updated for v3.154 (CHANGELOG / REAL-DEVICE-CHECKLIST / PRIVACY)',
-  changelog.includes('## v' + APP_VERSION) && checklist.includes('## v3.154 追加勾选') && privacy.includes('v3.154') &&
-  APP_VERSION === '3.154', JSON.stringify({ ver: APP_VERSION }));
+ok('static: docs updated for v3.156 (CHANGELOG / REAL-DEVICE-CHECKLIST / PRIVACY)',
+  changelog.includes('## v' + APP_VERSION) && /## v3\.156 追加/.test(checklist) && privacy.includes('v3.156') &&
+  APP_VERSION === '3.156', JSON.stringify({ ver: APP_VERSION }));
 
 /* ---------------- 连接页面 ---------------- */
 const tabs = await fetch(`http://127.0.0.1:${port}/json/list`).then(r => r.json());

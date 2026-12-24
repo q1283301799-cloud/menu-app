@@ -23,13 +23,10 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
-const mainSrc = fs.readFileSync(path.join(repoRoot, 'desktop/main.js'), 'utf8');
-const startMarker = '/* ===================== Data migration ZIP (desktop) ===================== */';
-const endMarker = '\nfunction copyFileToImages(';
-const sIdx = mainSrc.indexOf(startMarker);
-const eIdx = mainSrc.indexOf(endMarker, sIdx);
-if (sIdx < 0 || eIdx < 0) throw new Error('desktop migration segment markers not found');
-const migrationBlock = mainSrc.slice(sIdx, eIdx);
+const mainSrc = fs.readFileSync(path.join(repoRoot, 'desktop/main.js'), 'utf8') + '\n' + fs.readFileSync(path.join(repoRoot, 'desktop/ipc.js'), 'utf8');
+const migrationSrc = fs.readFileSync(path.join(repoRoot, 'desktop/migration.js'), 'utf8');
+const migrationModule = { exports: {} };
+new Function('module', 'exports', 'require', migrationSrc)(migrationModule, migrationModule.exports, null);
 const results = [];
 const check = (name, pass, detail = '') => { results.push({ name, pass: !!pass, detail }); console.log(`${pass ? 'PASS' : 'FAIL'} ${name}${pass ? '' : ' | ' + String(detail).slice(0, 400)}`); };
 const sha256 = p => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
@@ -92,8 +89,10 @@ const sandbox = {
     }
   }
 };
+const exportedMigration = migrationModule.exports(sandbox);
+Object.assign(sandbox, exportedMigration);
+if (exportedMigration.__internals) Object.assign(sandbox, exportedMigration.__internals);
 const ctx = vm.createContext(sandbox);
-vm.runInContext(migrationBlock, ctx, { filename: 'desktop-main-migration-block.js' });
 const run = (code) => vm.runInContext(code, ctx);
 const setState = (st) => { sandbox.desktopState = st; };
 
@@ -228,7 +227,7 @@ let e4 = ''; try { await run(`stageDesktopMigrationArchive(${JSON.stringify(unli
 check('unlisted file inside archive rejected', /清单外文件/.test(e4), e4);
 
 // Static check: handleAsync commit sends callback; JS waits for callback
-check('desktop handleAsync commit-migration-archive notifies JS callback', /case 'commit-migration-archive':\s*\{\s*const result = desktopMigrationCommit\(String\(args\[0\] \|\| ''\)\);\s*notifyJs\('onMigrationArchiveCommitted',\s*\[JSON\.stringify\(result\)\]\);\s*return true;\s*\}/.test(mainSrc));
+check('desktop handleAsync commit-migration-archive notifies JS callback', /case 'commit-migration-archive':\s*\{\s*const result = (?:ctx\.)?desktopMigrationCommit\(String\(args\[0\] \|\| ''\)\);\s*(?:ctx\.)?notifyJs\('onMigrationArchiveCommitted',\s*\[JSON\.stringify\(result\)\]\);\s*return true;\s*\}/.test(mainSrc));
 
 // --- Phase 4: real Java ZipInputStream / ZipOutputStream cross-compatibility ---
 const javaBin = fs.existsSync(path.join(repoRoot, 'android/tools/jdk_tmp/jdk-17.0.2/bin/java.exe'))

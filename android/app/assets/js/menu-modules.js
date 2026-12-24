@@ -452,6 +452,30 @@
     return pkg;
   }
   let mergeConflicts = [];
+  const CONFLICT_MAX_UNRESOLVED = 200, CONFLICT_MAX_RESOLVED = 30, CONFLICT_MAX_BYTES = 1536 * 1024;
+  function pruneSyncConflicts(){
+    try{
+      if(!state.sync) return 0;
+      const list = Array.isArray(state.sync.conflicts) ? state.sync.conflicts : [];
+      const unresolved = list.filter(c=>c && !c.resolved).slice(-CONFLICT_MAX_UNRESOLVED);
+      const resolved = list.filter(c=>c && c.resolved).slice(-CONFLICT_MAX_RESOLVED);
+      let out = unresolved.concat(resolved);
+      let dropped = 0;
+      while(out.length && JSON.stringify(out).length > CONFLICT_MAX_BYTES && out.length > 1){ out.shift(); dropped++; }
+      state.sync.conflicts = out;
+      return dropped;
+    }catch(_e){ return 0; }
+  }
+  function clearResolvedConflicts(){
+    if(!state.sync || !Array.isArray(state.sync.conflicts)) return 0;
+    const before = state.sync.conflicts.length;
+    state.sync.conflicts = state.sync.conflicts.filter(c=>c && !c.resolved);
+    return before - state.sync.conflicts.length;
+  }
+  function exportSyncConflicts(){
+    const list = (state.sync && Array.isArray(state.sync.conflicts)) ? state.sync.conflicts : [];
+    return JSON.stringify({ type:'menu-sync-conflicts', version:1, exportedAt:new Date().toISOString(), count:list.length, conflicts:list }, null, 2);
+  }
   function pushSyncConflict(entity, local, remote, kept){
     try{
       ensureSyncState();
@@ -462,9 +486,7 @@
         remoteSyncAt: Number(remote.syncAt)||0, localSyncAt: Number(local.syncAt)||0,
         remoteDevice: String(remote.syncDevice||''), localDevice: String(local.syncDevice||'')
       });
-      const unresolved = state.sync.conflicts.filter(c=>!c.resolved);
-      const resolved = state.sync.conflicts.filter(c=>c.resolved).slice(-50);
-      state.sync.conflicts = unresolved.concat(resolved);
+      pruneSyncConflicts();
     }catch(e){ if(typeof log!=='undefined') log.warn('同步冲突副本保存失败: ' + (e.message||e)); }
   }
   /* v3.139 同步冲突协议：同 ID 双方都改过时按 syncAt 新者胜出，同时完整保留双方版本为冲突副本；
@@ -618,7 +640,24 @@
       return true;
     }catch(e){ toast('回滚失败：' + (e.message || e)); return false; }
   }
-  window.__menuSyncConflicts = { render: renderSyncConflicts, resolve: resolveSyncConflict, rollback: restorePreMergeSnapshot };
+  window.__menuSyncConflicts = { render: renderSyncConflicts, resolve: resolveSyncConflict, rollback: restorePreMergeSnapshot, prune: pruneSyncConflicts, clearResolved: clearResolvedConflicts, exportJson: exportSyncConflicts };
+  const _syncConflictClearBtn = document.getElementById('syncConflictClear');
+  if(_syncConflictClearBtn) _syncConflictClearBtn.onclick = async ()=>{
+    const n = clearResolvedConflicts();
+    if(n > 0){ save('import'); renderSyncConflicts(); toast('已清理 ' + n + ' 条已解决冲突副本'); }
+    else toast('暂无已解决的冲突副本');
+  };
+  const _syncConflictExportBtn = document.getElementById('syncConflictExport');
+  if(_syncConflictExportBtn) _syncConflictExportBtn.onclick = async ()=>{
+    try{
+      const text = exportSyncConflicts();
+      if(typeof writeFileSmart === 'function'){
+        const wr = await writeFileSmart('同步冲突副本_' + new Date().toISOString().slice(0,19).replace(/[:T]/g,'-') + '.json', text, null, 'download');
+        if(wr && wr.ok){ toast('冲突副本已导出'); return; }
+      }
+      toast('导出冲突副本失败');
+    }catch(e){ toast('导出失败：' + (e.message || e)); }
+  };
   function syncInfo(){
     try{ renderSyncConflicts(); }catch(_e){}
     const el = $('#syncDeviceInfo');

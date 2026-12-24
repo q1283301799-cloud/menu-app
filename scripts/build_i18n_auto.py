@@ -69,6 +69,7 @@ JS_DIR = os.path.join(ROOT, 'android', 'app', 'assets', 'js')
 OUT = os.path.join(JS_DIR, 'i18n-auto.js')
 GLOSSARY = os.path.join(ROOT, 'i18n', 'glossary.json')
 CACHE = os.path.join(ROOT, 'i18n', 'translation-cache.json')
+MANUAL_OVERRIDES_FILE = os.path.join(ROOT, 'i18n', 'manual-overrides.json')
 LANG_FILE = lambda lang: os.path.join(JS_DIR, 'i18n-auto-%s.js' % lang)
 LOADER_HEAD = (
     '/* v3.151 多语言按需加载器（离线）：不再一次性加载 7 语言 1.6MB 字典。\n'
@@ -311,6 +312,12 @@ def main():
             if lm:
                 base_keys[lang] = set(re.findall(r"(?:'((?:\\.|[^'\\])*)'|\"((?:\\.|[^\"\\])*)\")\s*:", lm.group(1)))
                 base_keys[lang] = {a or b for a, b in base_keys[lang]}
+    manual_file = {}
+    if os.path.exists(MANUAL_OVERRIDES_FILE):
+        try:
+            manual_file = json.load(open(MANUAL_OVERRIDES_FILE, encoding='utf-8')).get('overrides', {})
+        except Exception as e:
+            print('WARN manual overrides load failed: %s' % e)
     files = {OUT: LOADER_HEAD + LOADER_JS}
     covers = {}
     for lang in LANGS:
@@ -325,6 +332,8 @@ def main():
                 v = MANUAL_OVERRIDES[k][lang]
             if k in glossary_terms and isinstance(glossary_terms[k], dict) and glossary_terms[k].get(lang):
                 v = glossary_terms[k][lang]
+            if k in manual_file and isinstance(manual_file[k], dict) and manual_file[k].get(lang):
+                v = manual_file[k][lang]
             fallback = False
             if isinstance(v, str):
                 v = re.sub(r'\.{4,}', ' ', v)

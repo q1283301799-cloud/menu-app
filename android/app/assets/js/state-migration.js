@@ -802,3 +802,62 @@ function migrateAndValidate(raw){
   log.info(`数据加载完成：${out.dishes.length} 道菜，${Object.keys(out.plans).length} 天菜单，${out.memos.length} 条备忘，${out.diary.length} 篇日记`);
   return out;
 }
+
+/* v3.155 迁移快照与历史：一键导出 / 清理 */
+function migrationSnapshotsSummary(){
+  const read = (k)=>{ try{ return safeParseJSON(safeLS.get(k), null); }catch(_e){ return null; } };
+  const pre = read(MIGRATION_PRE_KEY), post = read(MIGRATION_POST_KEY);
+  let hist = []; try{ hist = safeParseJSON(safeLS.get(MIGRATION_HISTORY_KEY), []); }catch(_e){ hist = []; }
+  return { pre: pre, post: post, history: Array.isArray(hist) ? hist : [], bytes: [MIGRATION_PRE_KEY, MIGRATION_POST_KEY, MIGRATION_HISTORY_KEY].reduce((n,k)=>n + String(safeLS.get(k) || '').length, 0) };
+}
+function migrationSnapshotsExportText(){
+  const s = migrationSnapshotsSummary();
+  return JSON.stringify({ type:'menu-migration-snapshots', version:1, exportedAt:new Date().toISOString(), pre:s.pre, post:s.post, history:s.history }, null, 2);
+}
+function clearMigrationSnapshots(){
+  [MIGRATION_PRE_KEY, MIGRATION_POST_KEY, MIGRATION_HISTORY_KEY].forEach(k=>{ try{ safeLS.remove(k); }catch(_e){} });
+  renderMigrationSnapInfo();
+}
+function renderMigrationSnapInfo(){
+  const el = document.getElementById('migrationSnapInfo');
+  if(!el) return;
+  const s = migrationSnapshotsSummary();
+  if(!s.pre && !s.post && !s.history.length){ el.textContent = '迁移快照：暂无记录'; return; }
+  el.textContent = '迁移快照：' + (s.pre ? '迁移前已保存' : '迁移前无') + ' · ' + (s.post ? '迁移后已保存' : '迁移后无') + ' · 历史 ' + s.history.length + ' 条 · 约 ' + Math.max(1, Math.round(s.bytes / 1024)) + 'KB';
+}
+async function migrationExportSnapshots(){
+  try{
+    const text = migrationSnapshotsExportText();
+    const name = '迁移快照_' + new Date().toISOString().slice(0,19).replace(/[:T]/g,'-') + '.json';
+    if(typeof writeFileSmart === 'function'){
+      const wr = await writeFileSmart(name, text, null, 'download');
+      if(wr && wr.ok){ if(typeof toast === 'function') toast('迁移快照与历史已导出'); return true; }
+    }
+    const blob = new Blob([text], { type:'application/json;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+    if(typeof toast === 'function') toast('迁移快照与历史已导出');
+    return true;
+  }catch(e){ if(typeof toast === 'function') toast('导出迁移快照失败：' + (e.message || e)); return false; }
+}
+async function migrationClearSnapshotsConfirm(){
+  const s = migrationSnapshotsSummary();
+  if(!s.pre && !s.post && !s.history.length){ if(typeof toast === 'function') toast('暂无可清理的迁移快照'); return false; }
+  let ok = true;
+  if(typeof confirmDanger === 'function') ok = await confirmDanger('清理迁移快照与历史', '将删除迁移前后的自动快照与迁移历史记录（不影响当前菜品数据），确定继续？', '清理');
+  if(!ok) return false;
+  clearMigrationSnapshots();
+  if(typeof toast === 'function') toast('迁移快照与历史已清理');
+  return true;
+}
+window.MenuMigrationSnapshots = { summary: migrationSnapshotsSummary, exportText: migrationSnapshotsExportText, exportJson: migrationExportSnapshots, clear: clearMigrationSnapshots, clearWithConfirm: migrationClearSnapshotsConfirm, renderInfo: renderMigrationSnapInfo };
+(function bindMigrationSnapshotUI(){
+  const bind = ()=>{
+    const ex = document.getElementById('migrationSnapExport');
+    if(ex) ex.onclick = ()=>migrationExportSnapshots();
+    const cl = document.getElementById('migrationSnapClear');
+    if(cl) cl.onclick = ()=>migrationClearSnapshotsConfirm();
+    renderMigrationSnapInfo();
+  };
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind); else bind();
+})();
