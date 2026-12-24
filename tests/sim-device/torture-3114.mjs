@@ -45,10 +45,10 @@ const ev = async (expression, tries = 4) => {
   }
   return { __error: 'evaluate failed: ' + last };
 };
-const waitReady = async (prevToken, timeoutMs = 12000) => {
+const waitReady = async (prevToken, timeoutMs = 12000, expectedUrl = '') => {
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {
-    const r = await send('Runtime.evaluate', { expression: `document.readyState==='complete' && !!window.__docToken && window.__docToken !== ${JSON.stringify(prevToken)}`, returnByValue: true });
+    const r = await send('Runtime.evaluate', { expression: `document.readyState==='complete' && !!window.__docToken && window.__docToken !== ${JSON.stringify(prevToken)} && (!${JSON.stringify(expectedUrl)} || location.href === ${JSON.stringify(expectedUrl)})`, returnByValue: true });
     if (r && !r.__cdpError && r.result && r.result.value === true) return true;
     await sleep(120);
   }
@@ -56,13 +56,41 @@ const waitReady = async (prevToken, timeoutMs = 12000) => {
 };
 const boot = async () => {
   const prev0 = await ev(`window.__docToken || ''`, 1);
-  const prev = prev0 === undefined ? '' : prev0;
+  const prev = typeof prev0 === 'string' ? prev0 : '';
   for (let attempt = 0; attempt < 2; attempt++) {
-    await send('Page.navigate', { url: base + '/?tt=' + Date.now() + '&r=' + Math.random().toString(36).slice(2) });
-    const ok = await waitReady(prev, 12000);
+    const navUrl = base + '/?tt=' + Date.now() + '&r=' + Math.random().toString(36).slice(2);
+    await send('Page.navigate', { url: navUrl });
+    const ok = await waitReady(prev, 12000, navUrl);
     if (ok) {
       await sleep(250);
-      await ev(`(()=>{ const g=document.querySelector('#termsGate'); if(g && !g.hidden){ const c=document.querySelector('#termsAgree'); if(c&&!c.checked)c.click(); const b=document.querySelector('#termsAccept'); if(b&&!b.disabled)b.click(); } return true })()`).catch(()=>{});
+      // IndexedDB 镜像恢复/损坏回退可能触发一次自动 reload：等待应用全局状态就绪且文档 token 稳定，避免在导航中途求值
+      for (let attempt = 0; attempt < 3; attempt++) {
+        for (let i = 0; i < 60; i++) {
+          const r = await send('Runtime.evaluate', { expression: `document.readyState==='complete' && typeof state!=='undefined' && typeof flushSave==='function' && typeof backupCfg!=='undefined' && typeof idbRecoveryPending!=='undefined' && idbRecoveryPending===false`, returnByValue: true });
+          if (r && !r.__cdpError && r.result && r.result.value === true) break;
+          await sleep(100);
+        }
+        const tok1 = await ev(`window.__docToken || ''`, 1);
+        await sleep(800);
+        const tok2 = await ev(`window.__docToken || ''`, 1);
+        const stable = await send('Runtime.evaluate', { expression: `document.readyState==='complete' && typeof state!=='undefined' && typeof flushSave==='function' && typeof backupCfg!=='undefined' && typeof idbRecoveryPending!=='undefined' && idbRecoveryPending===false`, returnByValue: true });
+        if (tok1 && tok1 === tok2 && stable && !stable.__cdpError && stable.result && stable.result.value === true) break;
+      }
+      const termsClicked = await ev(`(()=>{ const g=document.querySelector('#termsGate'); if(g && !g.hidden){ const c=document.querySelector('#termsAgree'); if(c&&!c.checked)c.click(); const b=document.querySelector('#termsAccept'); if(b&&!b.disabled){ b.click(); return true; } } return false })()`).catch(()=>false);
+      if(termsClicked === true){
+        // 同意条款后应用会 location.reload()：必须等新文档脚本就绪且再次稳定，避免在导航中途求值
+        await sleep(500);
+        const end = Date.now() + 10000;
+        while (Date.now() < end) {
+          const r = await send('Runtime.evaluate', { expression: `document.readyState==='complete' && typeof state!=='undefined' && typeof flushSave==='function' && typeof save==='function' && typeof backupCfg!=='undefined' && typeof idbRecoveryPending!=='undefined' && idbRecoveryPending===false && (()=>{ const g=document.querySelector('#termsGate'); return !g || g.hidden; })()`, returnByValue: true });
+          if (r && !r.__cdpError && r.result && r.result.value === true) break;
+          await sleep(120);
+        }
+        const tA = await ev(`window.__docToken || ''`, 1);
+        await sleep(500);
+        const tB = await ev(`window.__docToken || ''`, 1);
+        if (!tA || tA !== tB) return false;
+      }
       await sleep(150);
       return true;
     }

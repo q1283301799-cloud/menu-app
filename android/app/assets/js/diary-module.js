@@ -8,7 +8,7 @@ function diaryThumbUrl(url){
    平台能力：原生选图经 MenuMedia（PlatformBridge），照片保存经 MenuMedia 队列。 */
 (function(){
   'use strict';
-  const VERSION = '3.156';
+  const VERSION = '3.158';
   const $ = (sel, root)=> (root || document).querySelector(sel);
   const esc = (v)=> (typeof escapeHtml === 'function' ? escapeHtml(v) : String(v == null ? '' : v).replace(/[&<>"']/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])));
   const today = ()=> (window.TimeUtil && TimeUtil.today) ? TimeUtil.today() : (typeof localDateStr === 'function' ? localDateStr() : new Date().toISOString().slice(0,10));
@@ -28,6 +28,15 @@ function diaryThumbUrl(url){
     if(!state.diary.every(d=>d && typeof d === 'object' && d.id)) state.diary = state.diary.map(d=>d && typeof d === 'object' && d.id ? d : { id:uidSafe(), date:today(), title:'烹饪日记', dishName:'', cookTime:0, rating:0, content:'', photos:[], createdAt:Date.now(), updatedAt:Date.now() });
   }
   let diaryDraftPhotos = [];
+  let diaryOriginalPhotos = [];
+  let diaryExitBusy = false;
+  window.__diaryEditorCtx = {
+    getPhotos: ()=>diaryDraftPhotos.slice(),
+    setPhotos: (v)=>{ diaryDraftPhotos = Array.isArray(v) ? v.slice() : []; },
+    getOriginal: ()=>diaryOriginalPhotos.slice(),
+    setOriginal: (v)=>{ diaryOriginalPhotos = Array.isArray(v) ? v.slice() : []; },
+    setExitBusy: (v)=>{ diaryExitBusy = !!v; }
+  };
   function saveDiaryPhotoData(dataUrl){
     return window.MenuMedia.saveDiaryPhotoData(dataUrl);
   }
@@ -51,10 +60,14 @@ function diaryThumbUrl(url){
     box.innerHTML = diaryDraftPhotos.map((url, i)=>`<div class="diary-editor-photo"><img src="${esc(url)}" alt="日记照片 ${i+1}"><button type="button" data-diary-photo-del="${i}" aria-label="删除照片 ${i+1}">×</button></div>`).join('');
     box.querySelectorAll('[data-diary-photo-del]').forEach(b=>b.onclick=()=>{ diaryDraftPhotos.splice(Number(b.dataset.diaryPhotoDel), 1); renderDiaryEditorPhotos(); });
   }
-  function openDiaryEditor(id){
+  function openDiaryEditor(id, snapshot){
     ensureDiaryState();
-    const d = id ? state.diary.find(x=>x.id === id) : null;
-    diaryDraftPhotos = d && Array.isArray(d.photos) ? d.photos.slice(0, 9) : [];
+    const existing = id ? state.diary.find(x=>x.id === id) : null;
+    const d = snapshot ? Object.assign({}, snapshot) : existing;
+    window.__diaryEditingId = (existing && existing.id) || (d && d.id) || '';
+  const sourcePhotos = (d && Array.isArray(d.photos)) ? d.photos.slice(0, 9) : [];
+    diaryDraftPhotos = sourcePhotos.slice();
+    diaryOriginalPhotos = (snapshot && Array.isArray(snapshot._originalPhotos)) ? snapshot._originalPhotos.slice() : sourcePhotos.slice();
     const dishes = state.dishes || [];
     const dishOptions = '<option value="">自定义 / 暂不关联菜品</option>' + dishes.map(x=>`<option value="${esc(x.id)}" ${d && d.dishId === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
     openModal(`<h3>${d ? '编辑日记' : '写烹饪日记'}</h3>
@@ -71,7 +84,8 @@ function diaryThumbUrl(url){
       <div class="diary-editor-photos" id="diaryEditorPhotos"></div>
       <div class="actions"><button class="btn" id="diaryCancelBtn" type="button">取消</button><button class="btn primary" id="diarySaveBtn" type="button">保存日记</button></div>`);
     renderDiaryEditorPhotos();
-    $('#diaryCancelBtn').onclick = closeModal;
+    $('#diaryCancelBtn').onclick = ()=>{ handleDiaryCancel(); };
+    modalOnDismiss = ()=>{ handleDiaryExitAfterClose(); };
     $('#diaryAddPhoto').onclick = ()=>{
       // v3.131: Android 端改走原生 SAF 选图（pickImage 支持多选，取消/失败有明确回调），不再依赖 WebView 文件输入
       const media = window.MenuMedia;
@@ -115,7 +129,7 @@ function diaryThumbUrl(url){
         for(const f of files){
           if(diaryDraftPhotos.length >= 9){ toast('每篇日记最多 9 张照片'); break; }
           try{
-            const data = await compressImage(f, 1000, 0.8);
+            const data = (window.MenuMediaLibrary && MenuMediaLibrary.compressImageFile) ? (await MenuMediaLibrary.compressImageFile(f)).dataUrl : await compressImage(f, 1000, 0.8);
             const url = await saveDiaryPhotoData(data);
             if(url){ diaryDraftPhotos.push(url); ok++; } else failed++;
           }catch(err){ failed++; }
@@ -145,12 +159,21 @@ function diaryThumbUrl(url){
         createdAt: (d && d.createdAt) || Date.now(),
         updatedAt: Date.now()
       };
-      if(d) Object.assign(d, entry); else state.diary.push(entry);
+      if(d && d.id){
+        const target = state.diary.find(x=>x.id === d.id);
+        if(target) Object.assign(target, entry); else state.diary.push(entry);
+      }else state.diary.push(entry);
       if(state.diary.length > 2000) state.diary = state.diary.slice(-2000);
-      save('diary'); closeModal(); renderDiaryPage();
+      save('diary');
+      // 保存后清理被移除的旧照片（仍被其他日记/菜品/草稿引用时保留）
+      const nowPhotos = new Set(entry.photos);
+      diaryOriginalPhotos.forEach(u=>{ if(u && !nowPhotos.has(u) && window.MenuMediaLibrary) MenuMediaLibrary.deleteIfUnreferenced(u); });
+      modalOnDismiss = null;
+      closeModal(); renderDiaryPage();
       toast('日记已保存');
     };
   }
+
   function createDiaryDraft(d, sessionId){
     if(!d || !d.id) return null;
     ensureDiaryState();
@@ -210,11 +233,19 @@ function diaryThumbUrl(url){
     box.querySelectorAll('[data-diary-edit]').forEach(b=>b.onclick=()=>openDiaryEditor(b.dataset.diaryEdit));
     box.querySelectorAll('[data-diary-del]').forEach(b=>b.onclick=async()=>{
       const entry = state.diary.find(x=>x.id === b.dataset.diaryDel); if(!entry) return;
-      const ok = await confirmDanger('删除日记', '将删除《' + (entry.title || '烹饪日记') + '》，不会自动保留。', '删除');
+      let usageExtra = '';
+      try{ if(window.MenuMediaExtras && MenuMediaExtras.remainingAfterDiary){ const labels = MenuMediaExtras.remainingAfterDiary(entry); usageExtra = '；' + MenuMediaExtras.remainingText(labels); } }catch(_){ }
+      const ok = await confirmDanger('删除日记', '将删除《' + (entry.title || '烹饪日记') + '》，照片与文字会移入回收站，可在媒体中心恢复' + usageExtra + '。', '删除');
       if(!ok) return;
+      if(window.MenuMediaExtras && MenuMediaExtras.trashDiary){ try{ MenuMediaExtras.trashDiary(entry); }catch(_){ } }
       state.diary = state.diary.filter(x=>x.id !== entry.id);
-      save('diary'); renderDiaryPage(); if(window.MenuWall && typeof MenuWall.renderAchievementWall === 'function') MenuWall.renderAchievementWall();
-      toast('已删除日记');
+      save('diary');
+      if(!(window.MenuMediaExtras && MenuMediaExtras.trashDiary)){
+        const photos = Array.isArray(entry.photos) ? entry.photos.slice() : [];
+        if(window.MenuMediaLibrary) photos.forEach(u=>{ try{ MenuMediaLibrary.deleteIfUnreferenced(u); }catch(_){ } });
+      }
+      renderDiaryPage(); if(window.MenuWall && typeof MenuWall.renderAchievementWall === 'function') MenuWall.renderAchievementWall();
+      toast('已移入回收站');
     });
     box.querySelectorAll('[data-diary-open]').forEach(img=>img.onclick=()=>{
       const entry = state.diary.find(x=>x.id === img.dataset.diaryOpen); if(!entry) return;
@@ -224,6 +255,7 @@ function diaryThumbUrl(url){
     });
   }
   $('#diaryNew') && ($('#diaryNew').onclick = ()=>openDiaryEditor(null));
+  $('#diaryDraftsBtn') && ($('#diaryDraftsBtn').onclick = ()=>{ if(window.MenuDrafts) MenuDrafts.openLibrary('diary'); });
   // v3.130: 搜索输入防抖 80ms，连续输入不再每次按键都整表重排（筛选下拉立即生效）
   let diarySearchTimer = null;
   $('#diarySearch') && ($('#diarySearch').oninput = ()=>{ if(diarySearchTimer) clearTimeout(diarySearchTimer); diarySearchTimer = setTimeout(()=>{ diarySearchTimer = null; renderDiaryPage(); }, 80); });

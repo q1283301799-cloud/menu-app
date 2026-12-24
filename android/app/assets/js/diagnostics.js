@@ -95,12 +95,14 @@ async function renderDiag(){
     el.textContent = '诊断收集失败：' + (e.message||e);
   }
 }
-const DIAG_SECRET_KEY_RE = /(?:^|_|\b)(?:token|access_?token|refresh_?token|password|passwd|pwd|secret|authorization|cookie|credential|magnet)(?:$|_|\b)/i;
+const DIAG_SECRET_KEY_RE = /(?:^|_|\b)(?:token|access_?token|refresh_?token|password|passwd|pwd|secret|authorization|cookie|credential|magnet|api[_-]?key|apikey|access[_-]?key|secret[_-]?key|private[_-]?key)(?:$|_|\b)/i;
 function redactDiagString(v){
   return String(v)
-    .replace(/((?:access_?|refresh_?)?token|password|passwd|pwd|secret|authorization|cookie|credential)(\s*[=:]\s*)("?)([^\s&"',;]+)/gi, '$1$2$3***')
     .replace(/(Bearer\s+)[A-Za-z0-9._-]+/gi, '$1***')
     .replace(/(Basic\s+)[A-Za-z0-9+/=._-]+/gi, '$1***')
+    .replace(/((?:access_?|refresh_?)?token|password|passwd|pwd|secret|authorization|cookie|credential)(\s*[=:]\s*)("?)(?!(?:Bearer|Basic)\s)([^\s&"',;]+)/gi, '$1$2$3***')
+    .replace(/\bsk-[A-Za-z0-9._-]{8,}\b/g, 'sk-***')
+    .replace(/((?:x-api-key|api[_-]?key|apikey|access[_-]?key|secret[_-]?key|private[_-]?key)(\s*[=:]\s*))("?)([^\s&"',;]+)/gi, '$1$3***')
     .replace(/magnet:\?[^\s"')]+/gi, 'magnet:?***')
     .replace(/([A-Za-z]:\\Users\\[^\\\s"']+\\)[^\s"']*/g, '$1***')
     .replace(/\/data\/(user|data|media|storage)\/[^\s"')]+/g, '/data/$1/***')

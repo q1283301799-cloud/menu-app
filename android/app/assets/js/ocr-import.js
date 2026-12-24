@@ -6,6 +6,9 @@
   const $ = s => document.querySelector(s);
   const DRAFT_KEY = 'menu_ocr_draft_v1';
   const KEY_LS = 'menu_ocr_key_v1';
+  const OCR_DEVICE_SECRET_KEY = 'menu-device-secret-v1';
+  const OCR_KDF_ITERATIONS = 250000;
+  let ocrKeyCache = '';
   const LOW_CONF = 0.8;
   let draft = null;
   let busy = false;
@@ -27,7 +30,65 @@
     return { enabled: o.enabled === true, endpoint: String(o.endpoint || '').trim(), model: String(o.model || '').trim() || 'gpt-4o-mini' };
   }
   function onlineConfigured(){ const o = onlineCfg(); return !!(o.enabled && /^https?:\/\//i.test(o.endpoint)); }
-  function onlineKey(){ try{ return localStorage.getItem(KEY_LS) || ''; }catch(e){ return ''; } }
+  /* 与云端 token 一致的设备级加密：PBKDF2(250000) + AES-256-GCM，禁止新写入明文 */
+  function bytesToBase64(bytes){ let bin=''; for(let i=0;i<bytes.length;i++) bin += String.fromCharCode(bytes[i]); return btoa(bin); }
+  function base64ToBytes(b64){ const bin=atob(String(b64||'')); const out=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) out[i]=bin.charCodeAt(i); return out; }
+  function ocrDeviceSecret(){
+    if(!window.crypto || !crypto.subtle) throw new Error('当前环境不支持 WebCrypto，无法加密保存密钥');
+    let sec='';
+    try{ sec = localStorage.getItem(OCR_DEVICE_SECRET_KEY) || ''; }catch(e){}
+    if(!sec){
+      const rnd = crypto.getRandomValues(new Uint8Array(32));
+      sec = bytesToBase64(rnd);
+      try{ localStorage.setItem(OCR_DEVICE_SECRET_KEY, sec); }catch(e){ throw new Error('无法写入本机密钥存储'); }
+    }
+    return sec;
+  }
+  async function ocrDeriveKey(salt){
+    const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(ocrDeviceSecret()), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name:'PBKDF2', salt, iterations:OCR_KDF_ITERATIONS, hash:'SHA-256' }, material, { name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']);
+  }
+  async function encryptOcrKey(plain){
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await ocrDeriveKey(salt);
+    const cipher = await crypto.subtle.encrypt({ name:'AES-GCM', iv }, key, new TextEncoder().encode(String(plain == null ? '' : plain)));
+    return { magic:'MENU_DEVICE_ENC_V1', kdf:'PBKDF2', iterations:OCR_KDF_ITERATIONS, cipher:'AES-GCM', purpose:'ocr-key', salt:bytesToBase64(salt), iv:bytesToBase64(iv), data:bytesToBase64(new Uint8Array(cipher)) };
+  }
+  async function decryptOcrKey(pkg){
+    if(!pkg || pkg.magic !== 'MENU_DEVICE_ENC_V1' || pkg.kdf !== 'PBKDF2' || Number(pkg.iterations) !== OCR_KDF_ITERATIONS || pkg.cipher !== 'AES-GCM') throw new Error('OCR 密钥密文格式无效');
+    const key = await ocrDeriveKey(base64ToBytes(pkg.salt));
+    const plain = await crypto.subtle.decrypt({ name:'AES-GCM', iv:base64ToBytes(pkg.iv) }, key, base64ToBytes(pkg.data));
+    return new TextDecoder().decode(plain);
+  }
+  function isEncryptedOcrKey(raw){
+    try{ const o=JSON.parse(String(raw||'')); return !!(o && o.magic==='MENU_DEVICE_ENC_V1' && o.kdf==='PBKDF2' && o.cipher==='AES-GCM'); }catch(e){ return false; }
+  }
+  async function onlineKey(){
+    if(ocrKeyCache) return ocrKeyCache;
+    let raw=''; try{ raw = localStorage.getItem(KEY_LS) || ''; }catch(e){ return ''; }
+    if(!raw) return '';
+    if(!isEncryptedOcrKey(raw)){
+      /* 旧版明文自动迁移为设备密文，兼容已保存用户 */
+      try{ const enc = await encryptOcrKey(raw); localStorage.setItem(KEY_LS, JSON.stringify(enc)); ocrKeyCache = raw; return raw; }catch(e){ return raw; }
+    }
+    try{ ocrKeyCache = String(await decryptOcrKey(JSON.parse(raw)) || ''); return ocrKeyCache; }catch(e){ return ''; }
+  }
+  function clearOcrKeyMemory(){ ocrKeyCache = ''; }
+  async function saveOcrKey(plain){
+    const v = String(plain == null ? '' : plain).trim();
+    if(!v){ clearSavedOcrKey(); return false; }
+    const enc = await encryptOcrKey(v);
+    localStorage.setItem(KEY_LS, JSON.stringify(enc));
+    ocrKeyCache = v;
+    return true;
+  }
+  function clearSavedOcrKey(){ ocrKeyCache=''; try{ localStorage.removeItem(KEY_LS); }catch(e){} }
+  async function ocrKeySaved(){ try{ const raw=localStorage.getItem(KEY_LS)||''; if(!raw) return false; if(!isEncryptedOcrKey(raw)){ await onlineKey(); } return !!localStorage.getItem(KEY_LS); }catch(e){ return false; } }
+  function updateOcrKeyState(){
+    const el = $('#ocrKeyState'); if(!el) return;
+    ocrKeySaved().then(has=>{ el.textContent = has ? '已加密保存（PBKDF2 + AES-GCM，仅本机）' : '未设置'; }).catch(()=>{});
+  }
 
   /* ---------------- 引擎能力检测 ---------------- */
   function bridgeAvailable(){ return !!(window.AndroidBridge && typeof AndroidBridge.ocrImage === 'function'); }
@@ -193,7 +254,7 @@
     setStatus('正在上传并识别…');
     try{
       const headers = { 'Content-Type': 'application/json' };
-      const k = onlineKey(); if(k) headers['Authorization'] = 'Bearer ' + k;
+      const k = await onlineKey(); if(k) headers['Authorization'] = 'Bearer ' + k;
       const body = {
         model: o.model,
         temperature: 0,
@@ -425,8 +486,8 @@
           <label class="ocr-cfg-row"><input type="checkbox" id="ocrOnlineEnable" style="width:auto"> 启用在线 OCR（需用户确认才会上传图片）</label>
           <label class="ocr-cfg-row">接口地址 <input type="text" id="ocrOnlineEndpoint" placeholder="https://…/v1/chat/completions" maxlength="300" style="flex:1;min-width:140px"></label>
           <label class="ocr-cfg-row">模型 <input type="text" id="ocrOnlineModel" placeholder="gpt-4o-mini" maxlength="60" style="flex:0 0 130px"></label>
-          <label class="ocr-cfg-row">密钥 <input type="password" id="ocrOnlineKey" placeholder="仅保存在本机" maxlength="200" style="flex:1;min-width:140px" autocomplete="off"></label>
-          <button class="btn sm" id="ocrOnlineSave" type="button">保存在线设置</button>
+          <label class="ocr-cfg-row">密钥 <input type="password" id="ocrOnlineKey" placeholder="留空保留已保存密钥；仅本机加密存储" maxlength="200" style="flex:1;min-width:140px" autocomplete="off"></label>
+          <div class="ocr-cfg-row"><span class="memo-meta" id="ocrKeyState">检查中…</span><button class="btn sm" id="ocrOnlineSave" type="button">保存在线设置</button><button class="btn sm" id="ocrOnlineClear" type="button">清除密钥</button></div>
         </details>
       </div>`;
     try{ anchor.insertAdjacentHTML('afterend', html); }catch(e){ return; }
@@ -445,14 +506,23 @@
     $('#ocrOnlineEnable').checked = o.enabled;
     $('#ocrOnlineEndpoint').value = o.endpoint;
     $('#ocrOnlineModel').value = o.model;
-    try{ $('#ocrOnlineKey').value = onlineKey(); }catch(e){}
-    $('#ocrOnlineSave').onclick = () => {
+    updateOcrKeyState();
+    $('#ocrOnlineSave').onclick = async () => {
       const c = cfg();
       c.ocrOnline = { enabled: !!$('#ocrOnlineEnable').checked, endpoint: String($('#ocrOnlineEndpoint').value || '').trim().slice(0, 300), model: String($('#ocrOnlineModel').value || '').trim().slice(0, 60) || 'gpt-4o-mini' };
-      try{ const k = String($('#ocrOnlineKey').value || '').trim(); if(k) localStorage.setItem(KEY_LS, k); else localStorage.removeItem(KEY_LS); }catch(e){}
+      const k = String($('#ocrOnlineKey').value || '').trim();
+      if(k){
+        try{ await saveOcrKey(k); $('#ocrOnlineKey').value=''; toastSafe('OCR 密钥已加密保存（仅本机）'); }
+        catch(e){ toastSafe('OCR 密钥保存失败：' + (e && e.message || e)); }
+      }
       saveCfgSafe();
+      updateOcrKeyState();
       refreshEngineTag();
-      toastSafe(c.ocrOnline.enabled && onlineConfigured() ? '在线 OCR 已启用（上传前会再次确认）' : '在线 OCR 设置已保存（未启用）');
+      if(!k) toastSafe(c.ocrOnline.enabled && onlineConfigured() ? '在线 OCR 已启用（上传前会再次确认）' : '在线 OCR 设置已保存（未启用）');
+    };
+    $('#ocrOnlineClear').onclick = () => {
+      clearSavedOcrKey(); $('#ocrOnlineKey').value=''; updateOcrKeyState();
+      toastSafe('已清除本机保存的 OCR 密钥');
     };
     refreshEngineTag();
   }
@@ -493,8 +563,12 @@
     saveDraftToLibrary, clearDraft: clearDraftOnly, getDraft: () => draft,
     detectEngine, refreshEngineTag, ingestPasteFallback,
     _cfg: { DRAFT_KEY, LOW_CONF },
+    _keyStore: { keyName: KEY_LS, onlineKey, saveKey: saveOcrKey, clearKey: clearSavedOcrKey, clearMemory: clearOcrKeyMemory },
     get lastRun(){ return lastRun; }
   };
+
+  window.addEventListener('pagehide', clearOcrKeyMemory);
+  window.addEventListener('beforeunload', clearOcrKeyMemory);
 
   if(document.readyState === 'complete') setTimeout(init, 50);
   else window.addEventListener('load', () => setTimeout(init, 50));

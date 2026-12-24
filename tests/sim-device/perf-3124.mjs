@@ -189,8 +189,8 @@ ok('loadState <= 150ms (500 dishes / 300 batches / 2000 memos / 10000 history)'.
 ok('cold start to interactive <= 1200ms (headless)', !!perf && perf.interactiveAt <= 1200, JSON.stringify({ interactiveAt: perf && perf.interactiveAt }));
 ok('first screen dish render <= 200ms', renderMs && maxOf(renderMs.ms) <= 200, JSON.stringify(renderMs));
 ok('search first result <= 120ms and each keystroke <= 120ms', searchMs && searchMs.first <= 120 && maxOf(searchMs.each) <= 120, JSON.stringify(searchMs));
-// 500 菜品夹具下购物页含购物清单+库存聚合，无头软件渲染环境实测 100~210ms；阈值按 250ms 硬阻断明显退化
-ok('tab switch main-thread cost (JS+layout) each <= 250ms', switchMs && Object.values(switchMs).every(v => v == null || v.block <= 250), JSON.stringify(switchMs));
+// 500 菜品/300 库存批次夹具下购物页已做聚合查找、批量渲染裁剪与 content-visibility 优化，实测约 36ms；恢复 100ms 硬阈值
+ok('tab switch main-thread cost (JS+layout) each <= 100ms', switchMs && Object.values(switchMs).every(v => v == null || v.block <= 100), JSON.stringify(switchMs));
 ok('single save <= 18ms average (after JIT warmup)', saveMs && saveMs.avg <= 18, JSON.stringify(saveMs));
 ok('JS heap after load <= 60MB', mem && mem.heapMB > 0 && mem.heapMB <= 60, JSON.stringify(mem));
 ok('6000 sustained saves total <= 120000ms and avg <= 20ms', save6000 && save6000.totalMs <= 120000 && save6000.avgMs <= 20, JSON.stringify(save6000));

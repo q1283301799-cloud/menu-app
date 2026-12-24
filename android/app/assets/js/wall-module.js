@@ -8,7 +8,7 @@ function wallThumbUrl(url){
    平台能力：成果墙专用选图经 PlatformBridge；旧版回退选图经 MenuMedia；照片保存经 MenuMedia。 */
 (function(){
   'use strict';
-  const VERSION = '3.156';
+  const VERSION = '3.158';
   const $ = (sel, root)=> (root || document).querySelector(sel);
   const esc = (v)=> (typeof escapeHtml === 'function' ? escapeHtml(v) : String(v == null ? '' : v).replace(/[&<>"']/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])));
   const today = ()=> (window.TimeUtil && TimeUtil.today) ? TimeUtil.today() : (typeof localDateStr === 'function' ? localDateStr() : new Date().toISOString().slice(0,10));
@@ -131,10 +131,12 @@ function wallThumbUrl(url){
     grid.querySelectorAll('[data-wall-edit]').forEach(b=>b.onclick=()=>openWallEdit(b.dataset.wallEdit));
     grid.querySelectorAll('[data-wall-del]').forEach(b=>b.onclick=async()=>{
       const item = state.wallImages.find(w=>w && typeof w === 'object' && w.id === b.dataset.wallDel); if(!item) return;
-      const ok = await confirmDanger('删除成果图', '将从成果墙移除这张照片（不会删除图片目录里的原文件）。', '删除');
+      const ok = await confirmDanger('删除成果图', '将移除这张成果图及其关联引用，并同步删除不再被其他位置使用的图片文件。', '删除');
       if(!ok) return;
       state.wallImages = state.wallImages.filter(w=>!w || typeof w !== 'object' || w.id !== item.id);
-      save('wall'); renderAchievementWall(); renderDiaryPage(); if(typeof renderImageWall === 'function') renderImageWall(); toast('已删除');
+      save('wall');
+      if(item.url && window.MenuMediaLibrary){ try{ MenuMediaLibrary.deleteIfUnreferenced(item.url); }catch(_){ } }
+      renderAchievementWall(); renderDiaryPage(); if(typeof renderImageWall === 'function') renderImageWall(); toast('已删除');
     });
   }
   // v3.132: 成果墙专用的原生选图链路（独立 pickWallImages / onNativeWallImagePicked / onNativeWallImagePickDone），
@@ -247,7 +249,7 @@ function wallThumbUrl(url){
     try{
       for(const f of files){
         try{
-          const data = await compressImage(f, 1200, 0.82);
+          const data = (window.MenuMediaLibrary && MenuMediaLibrary.compressImageFile) ? (await MenuMediaLibrary.compressImageFile(f, { quality:0.86 })).dataUrl : await compressImage(f, 1200, 0.82);
           const url = await saveWallPhotoData(data);
           if(!url){ failed++; continue; }
           const item = { id:uidSafe(), url, name:String(f.name || '菜品成果').replace(/\.[a-z0-9]{2,6}$/i, '').slice(0, 80) || '菜品成果', caption:'', date:today(), dishId:'', dishName:'', createdAt:Date.now() };

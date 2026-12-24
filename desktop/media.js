@@ -581,6 +581,42 @@ function notifyJs(name, args) {
     ).catch(() => { });
   } catch (_) { }
 }
+  function deleteMediaUrl(url) {
+    try {
+      const file = resolveMediaFromUrl(String(url || ''));
+      if (!file || !isInside(mediaRoot(), file)) return false;
+      if (!fs.existsSync(file)) return false;
+      const st = fs.statSync(file);
+      if (!st.isFile()) return false;
+      fs.unlinkSync(file);
+      return true;
+    } catch (_) { return false; }
+  }
+  function listMediaFiles() {
+    const out = [];
+    const walk = (dir, relPrefix, type) => {
+      try {
+        if (!dir || !fs.existsSync(dir)) return;
+        const entries = fs.readdirSync(dir, { withFileTypes: true });
+        for (const ent of entries) {
+          const full = path.join(dir, ent.name);
+          const rel = relPrefix ? relPrefix + '/' + ent.name : ent.name;
+          if (ent.isDirectory()) walk(full, rel, type);
+          else if (ent.isFile()) {
+            try {
+              const st = fs.statSync(full);
+              out.push({ name: ent.name, url: ctx.localOrigin + '/media/' + rel.split('/').map(encodeURIComponent).join('/'), type, size: st.size, mtime: st.mtimeMs });
+            } catch (_) { }
+          }
+        }
+      } catch (_) { }
+    };
+    const imgRoot = imagesDir();
+    const vidRoot = videosDir();
+    walk(imgRoot, 'images', 'image');
+    walk(vidRoot, 'videos', 'video');
+    return JSON.stringify({ ok: true, files: out });
+  }
   async function handleOpenVideo(args) {
     const name = String(args[0] || ''), source = String(args[1] || '');
     let target = '';
@@ -622,7 +658,7 @@ function notifyJs(name, args) {
     parseDataUrl, mimeToExt, imageRelFromUrl, resolveMediaFromUrl, mimeFor, ensureDesktopThumb, serveFile,
     createLocalServer, closeLocalServer: () => { if (server) { try { server.close(); } catch (_) { } } },
     memoryInfo, videoStorageInfo, storageBreakdownInfo, startDesktopStorageBreakdown,
-    hardwareInfo, localeState, notifyJs, handleOpenVideo, handleOpenFolder
+    hardwareInfo, localeState, notifyJs, handleOpenVideo, handleOpenFolder, deleteMediaUrl, listMediaFiles
   };
 }
 module.exports = createMediaModule;

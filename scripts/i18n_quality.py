@@ -98,8 +98,8 @@ def main():
         errors.append('超长译文 %d 条（示例 %s）' % (len(too_long), too_long[:3]))
     if cjk_leak:
         errors.append('非日文译文残留中文 %d 条（示例 %s）' % (len(cjk_leak), cjk_leak[:3]))
-    if len(truncation_risk) > 450:
-        errors.append('短文案译文疑似截断/膨胀风险 %d 条，超过阈值 450' % len(truncation_risk))
+    if truncation_risk:
+        errors.append('短文案译文疑似截断/膨胀风险 %d 条，阈值已降为 0' % len(truncation_risk))
     if fallback > MAX_FALLBACK:
         errors.append('回退中文原文条目 %d 超过上限 %d' % (fallback, MAX_FALLBACK))
 

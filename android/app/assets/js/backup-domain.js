@@ -114,6 +114,12 @@ function showRestorePreviewConfirm(data, title, action){
   return confirmDanger(title || '恢复备份', r.text + '\n\n' + (action || '将用备份内容替换当前同名数据，确定继续？'), '确认恢复');
 }
 
+function backupReadDrafts(){
+  try{ const a = JSON.parse(localStorage.getItem('menu-drafts-v1') || '[]'); return Array.isArray(a) ? a.slice(0, 200) : []; }catch(_){ return []; }
+}
+function backupReadMediaTrash(){
+  try{ const a = JSON.parse(localStorage.getItem('menu-media-trash-v1') || '[]'); return Array.isArray(a) ? a.slice(0, 300) : []; }catch(_){ return []; }
+}
 function buildBackupData(){
   const data = {
     type: 'menu-auto-backup',
@@ -136,7 +142,9 @@ function buildBackupData(){
     drinkLog: clone(state.drinkLog || []),
     priceHistory: clone(state.priceHistory || {}),
     bookBookmarks: clone(state.bookBookmarks || {}),
-    diet: clone(state.diet || { allergens:[], avoid:[] })
+    diet: clone(state.diet || { allergens:[], avoid:[] }),
+    drafts: backupReadDrafts(),
+    mediaTrash: backupReadMediaTrash()
   };
   if(backupCfg.includeMenu) data.plans = clone(state.plans);
   return data;
@@ -166,6 +174,8 @@ function backupMediaRefs(){
   (state.dishes || []).forEach(d=>{ if(d && d.video && typeof d.video === 'object') add([d.video.url], 'dish-video', d.id, '视频/菜品'); });
   (state.diary || []).forEach(d=>add(d && d.photos, 'diary-photo', d && d.id, '图片/日记'));
   (state.wallImages || []).forEach(w=>add(w && typeof w === 'object' ? [w.url] : [w], 'wall-photo', w && w.id, '图片/成果墙'));
+  backupReadDrafts().forEach(dr=>{ if(dr){ add(dr.media, 'draft', dr.id, '草稿'); add((dr.payload || {}).images, 'draft', dr.id, '草稿'); add((dr.payload || {}).stepImages, 'draft', dr.id, '草稿'); if(dr.payload && dr.payload.video) add([dr.payload.video.url], 'draft', dr.id, '草稿'); } });
+  backupReadMediaTrash().forEach(t=>{ if(t){ if(t.url) add([t.url], 'trash', t.id, '回收站'); add(t.urls, 'trash', t.id, '回收站'); } });
   /* PDF 图片书的每一页也纳入完整备份（恢复时写回 media/pdfbooks/<pdfId>/） */
   (state.books || []).forEach(b=>{
     if(!b || b.kind !== 'pdf-images' || !b.pdfId) return;
@@ -895,9 +905,19 @@ async function applyFullBackup(data, opts){
     }
     if(data.shop && typeof data.shop === 'object') state.shop = data.shop;
     if(data.appCfg && typeof data.appCfg === 'object') appCfg = Object.assign({}, appCfg, data.appCfg);
+    try{
+      if(Array.isArray(data.drafts)) localStorage.setItem('menu-drafts-v1', JSON.stringify(data.drafts.slice(0, 200)));
+      if(Array.isArray(data.mediaTrash)) localStorage.setItem('menu-media-trash-v1', JSON.stringify(data.mediaTrash.slice(0, 300)));
+    }catch(_){ }
     normalizeMediaStateUrls(new Set(mediaInfo.videoNames || []));
     saveCfg();
     flushSave();
+    try{
+      if(window.MenuMediaExtras && MenuMediaExtras.scanMissing){
+        MenuMediaExtras.audit('restore', '恢复备份：草稿 ' + (Array.isArray(data.drafts) ? data.drafts.length : 0) + ' 条，回收站 ' + (Array.isArray(data.mediaTrash) ? data.mediaTrash.length : 0) + ' 项');
+        setTimeout(()=>{ MenuMediaExtras.scanMissing().then(r=>{ if(r && r.missing && r.missing.length && typeof log === 'object') log.warn('恢复后发现 ' + r.missing.length + ' 个媒体缺失，可在媒体中心→缺失修复处理'); }).catch(()=>{}); }, 800);
+      }
+    }catch(_){ }
     toast('恢复完成' + (restoredPhotos ? '，已恢复 ' + restoredPhotos + ' 个媒体' : '') + (opts.mediaAlreadyRestored ? '，已迁移 ' + (opts.restoredFiles || 0) + ' 个文件' : '') + (publicRestored ? '，公共目录 ' + publicRestored + ' 个' : '') + ((failedPhotos || publicFailed) ? '，' + (failedPhotos + publicFailed) + ' 个需处理' : '') + '，正在重新加载…');
     setTimeout(()=>location.reload(), (failedPhotos || publicFailed) ? 2800 : 700);
   }catch(e){

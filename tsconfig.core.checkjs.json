@@ -22,6 +22,10 @@
     "android/app/assets/js/settings-theme.js",
     "android/app/assets/js/dish-crud.js",
     "android/app/assets/js/stats-plan.js",
-    "android/app/assets/js/book-module.js"
+    "android/app/assets/js/book-module.js",
+    "android/app/assets/js/sensors-calc.js",
+    "android/app/assets/js/music-tools.js",
+    "android/app/assets/js/storage-layer.js",
+    "android/app/assets/js/tools-hub.js"
   ]
 }

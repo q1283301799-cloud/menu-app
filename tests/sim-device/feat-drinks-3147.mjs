@@ -1,5 +1,5 @@
 import { APP_VERSION } from '../_version.mjs';
-// v3.156 新增回归：饮品库增强（原生 ZXing 扫描桥 / OFF 100ml+糖+封面图+按名称搜索 / 模拟拍摄降质条码图片 /
+// v3.157 新增回归：饮品库增强（原生 ZXing 扫描桥 / OFF 100ml+糖+封面图+按名称搜索 / 模拟拍摄降质条码图片 /
 // 糖分编辑与列表显示 / 喝一杯摄入记录与统计汇总 / 三餐搭配饮品推荐 / 加入购物清单 / 导出 JSON / 英文界面 /
 // 备份与恢复预览含 drinkLog / 升版脚本与版本解耦静态契约）。
 import fs from 'node:fs';
@@ -52,8 +52,8 @@ ok('static: api-center parses *_100ml first with *_100g fallback, sugar & image 
   apiSrc.includes('function drinkImageUrl(p)') && apiSrc.includes('function mapDrinkProduct(p)') && apiSrc.includes('per100Basis') && apiSrc.includes('imageUrl') &&
   apiSrc.includes('async function searchDrinkProducts(term)') && apiSrc.includes('window.searchDrinkProducts = searchDrinkProducts') && apiSrc.includes('page_size=12') && apiSrc.includes('image_front_small_url'),
   'api-center markers missing');
-ok('static: drinks-module v3.156 exports new APIs, uses T()/TF() i18n and aria labels',
-  drinksSrc.includes("const VERSION = '3.156'") && /function T\(zh\)/.test(drinksSrc) && /function TF\(zh, vars\)/.test(drinksSrc) &&
+ok('static: drinks-module v3.157 exports new APIs, uses T()/TF() i18n and aria labels',
+  drinksSrc.includes("const VERSION = '" + APP_VERSION + "'") && /function T\(zh\)/.test(drinksSrc) && /function TF\(zh, vars\)/.test(drinksSrc) &&
   ['renderDrinkIntakeSummary', 'renderPlanDrinkSuggestion', 'pickPlanDrink', 'planPeriod', 'logDrink', 'addToShoppingList', 'exportDrinksJson', 'searchDrinksByName', 'detectBarcodeFromCanvas'].every(k => drinksSrc.includes(k + ':') || drinksSrc.includes(k + ' =') || drinksSrc.includes(k + ',') || drinksSrc.includes('function ' + k)) &&
   drinksSrc.includes('scanBarcodeBase64') && drinksSrc.includes('aria-label=') && drinksSrc.includes('state.drinkLog'),
   'drinks-module markers missing');

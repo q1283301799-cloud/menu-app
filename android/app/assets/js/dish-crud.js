@@ -169,6 +169,7 @@ $('#dietChip') && ($('#dietChip').onclick = ()=>{ filterDietOnly = !filterDietOn
   }catch(_e){}
 })();
 $('#addBtn').onclick = ()=>openForm(null);
+$('#dishDraftsBtn') && ($('#dishDraftsBtn').onclick = ()=>{ if(window.MenuDrafts) MenuDrafts.openLibrary('dish'); });
 $('#favChip').onclick = ()=>{
   filterFavOnly = !filterFavOnly;
   dishRenderLimit = 40;
@@ -288,10 +289,13 @@ function openDetail(id){
   };
   $('#dEdit').onclick = ()=>openForm(id);
   $('#dDel').onclick = async ()=>{
-    const ok = await confirmDanger('永久删除菜品', `确定永久删除「${d.name}」？删除后不可恢复，该菜品会从所有菜单中移除。`, '永久删除');
+    let usageExtra = '';
+    try{ if(window.MenuMediaExtras && MenuMediaExtras.remainingAfterDish){ const labels = MenuMediaExtras.remainingAfterDish(d); usageExtra = '；' + MenuMediaExtras.remainingText(labels); } }catch(_){ }
+    const ok = await confirmDanger('删除菜品', `确定删除「${d.name}」？菜品及其图片/视频会移入回收站，可在媒体中心恢复${usageExtra}。`, '删除');
     if(!ok) return;
     const remainingDishes = state.dishes.filter(x=>x.id!==id);
-    cleanupDishMedia(d, remainingDishes);
+    if(window.MenuMediaExtras && MenuMediaExtras.trashDish){ try{ MenuMediaExtras.trashDish(d, remainingDishes); }catch(_){ cleanupDishMedia(d, remainingDishes); } }
+    else cleanupDishMedia(d, remainingDishes);
     state.dishes = remainingDishes;
     Object.values(state.plans).forEach(p=>{
       ['breakfast','lunch','dinner'].forEach(k=>{
@@ -309,6 +313,8 @@ let tempImages = [];
 let tempVideo = null;
 let originalVideoUrl = '';
 let originalStepImages = [];
+let currentDishDraftId = null;
+let dishExitBusy = false;
 
 function setVideoImportUI(show, text){
   const info = $('#videoImportInfo');
@@ -334,6 +340,7 @@ window.onNativeVideoImportNotice = function(msg){
   if(msg) toast(msg);
   log.info('视频导入提示: ' + msg);
 };
+let nativeVideoCompress = null;
 window.onNativeVideoPicked = function(name, url, size){
   setVideoImportUI(false);
   if(!$('#vName')){
@@ -342,10 +349,42 @@ window.onNativeVideoPicked = function(name, url, size){
   }
   tempVideo = { name: name || '视频', size: Number(size) || 0, url };
   renderVideoBox();
-  toast((window.AndroidBridge && AndroidBridge.isDesktop) ? '视频已保存到电脑' : '视频已保存到手机');
   log.info('视频已存入' + ((window.AndroidBridge && AndroidBridge.isDesktop) ? '电脑: ' : '手机: ') + (name || url));
+  if(!(window.MenuMediaLibrary && MenuMediaLibrary.compressVideoFile && window.AndroidBridge && AndroidBridge.importVideoData) || !/^http:\/\/127\.0\.0\.1:\d+\/media\/videos\//.test(String(url))){
+    toast((window.AndroidBridge && AndroidBridge.isDesktop) ? '视频已保存到电脑' : '视频已保存到手机');
+    return;
+  }
+  (async()=>{
+    try{
+      if(Number(size) > 80 * 1024 * 1024){ toast('视频已保存到手机'); return; }
+      setVideoImportUI(true, '正在压缩视频到 720P…');
+      const resp = await fetch(url);
+      if(!resp.ok) throw new Error('读取视频失败');
+      const blob = await resp.blob();
+      const file = new File([blob], name || 'video.mp4', { type: blob.type || 'video/mp4' });
+      const vres = await withTimeout(MenuMediaLibrary.compressVideoFile(file, { timeoutMs: 30000 }), 35000, '视频压缩');
+      if(!vres || !vres.compressed || !vres.dataUrl){ setVideoImportUI(false); toast('视频已保存到手机'); return; }
+      const outName = String(name || '视频').replace(/\.[a-z0-9]+$/i, '') + (/\.mp4$/i.test(vres.mime || '') ? '.mp4' : '.webm');
+      nativeVideoCompress = { originalUrl:url, name:outName, width:vres.width, height:vres.height };
+      AndroidBridge.importVideoData('__compress__', outName, vres.dataUrl);
+    }catch(e){
+      setVideoImportUI(false);
+      toast('视频已保存到手机（720P 压缩不可用）');
+      log.warn('原生视频压缩回退原文件: ' + ((e && e.message) || e));
+    }
+  })();
 };
 window.onNativeVideoMigrated = function(dishId, url, name, size){
+  if(dishId === '__compress__'){
+    const pending = nativeVideoCompress; nativeVideoCompress = null;
+    setVideoImportUI(false);
+    if(!$('#vName')){ try{ if(window.AndroidBridge && AndroidBridge.deleteVideo) AndroidBridge.deleteVideo(url); }catch(_){ } return; }
+    tempVideo = { name: name || (pending && pending.name) || '视频', size: Number(size) || 0, url };
+    renderVideoBox();
+    toast('视频已压缩到 720P');
+    if(pending && pending.originalUrl && pending.originalUrl !== url){ try{ if(window.AndroidBridge && AndroidBridge.deleteVideo) AndroidBridge.deleteVideo(pending.originalUrl); }catch(_){ } }
+    return;
+  }
   migratingVideoIds.delete(dishId);
   const d = state.dishes.find(x => x.id === dishId);
   if(!d) return;
@@ -382,17 +421,32 @@ let tempIngredients = [];
 let tempStepImages = [];
 let pendingStepImageIndex = -1;
 
-function openForm(id){
-  editId = id || null;
-  const d = id
-    ? state.dishes.find(x=>x.id===id)
-    : { name:'', cat:state.cats[0]||'', tags:[], images:[], stepImages:[], url:'', steps:'', video:null, rating:0, favorite:false, ingredients:[] };
+function openForm(id, draftPayload, draftId){
+  editId = (draftPayload && draftPayload.editId) || id || null;
+  currentDishDraftId = draftId || null;
+  const base = { name:'', cat:state.cats[0]||'', tags:[], images:[], stepImages:[], url:'', steps:'', video:null, rating:0, favorite:false, servings:2, cookMinutes:0, difficulty:'easy', ingredients:[] };
+  let d;
+  if(draftPayload){
+    d = Object.assign({}, base, draftPayload, {
+      images: Array.isArray(draftPayload.images) ? draftPayload.images.slice() : [],
+      stepImages: Array.isArray(draftPayload.stepImages) ? draftPayload.stepImages.slice() : [],
+      ingredients: Array.isArray(draftPayload.ingredients) ? clone(draftPayload.ingredients) : [],
+      video: draftPayload.video ? { ...draftPayload.video } : null,
+      rating: Number(draftPayload.rating) || 0,
+      favorite: !!draftPayload.favorite
+    });
+  }else if(id){
+    d = state.dishes.find(x=>x.id===id) || base;
+  }else{
+    d = base;
+  }
   tempImages = [...(d.images||[])];
   tempStepImages = Array.isArray(d.stepImages) ? d.stepImages.slice(0,30).map(x=>typeof x === 'string' ? x : '') : [];
   originalStepImages = tempStepImages.slice();
   pendingStepImageIndex = -1;
   tempVideo  = d.video ? { ...d.video } : null;
-  originalVideoUrl = (d.video && d.video.url) ? d.video.url : '';
+  originalVideoUrl = (draftPayload && typeof draftPayload.originalVideoUrl === 'string') ? draftPayload.originalVideoUrl : ((d.video && d.video.url) ? d.video.url : '');
+  if(draftPayload && Array.isArray(draftPayload.originalStepImages)) originalStepImages = draftPayload.originalStepImages.slice(0,30);
   tempRating = d.rating || 0;
   tempFavorite = !!d.favorite;
   tempIngredients = clone(d.ingredients || []);
@@ -492,7 +546,8 @@ function openForm(id){
     await withLoading('处理图片...', async ()=>{
       for(const f of files){
         try {
-          tempImages.push(await withTimeout(compressImage(f), 15000, '图片压缩'));
+          const cimg = window.MenuMediaLibrary && MenuMediaLibrary.compressImageFile ? await MenuMediaLibrary.compressImageFile(f) : { dataUrl: await compressImage(f) };
+          tempImages.push(cimg.dataUrl);
         }
         catch(err){ log.error('图片读取失败: ' + (err.message||err)); toast('图片读取失败'); }
       }
@@ -511,7 +566,7 @@ function openForm(id){
     if(idx >= stepCount){ toast('步骤已变化，请重新为当前步骤添加图片'); renderStepImagesInForm(); return; }
     await withLoading('处理步骤图片...', async ()=>{
       try{
-        const data = await withTimeout(compressImage(f), 15000, '步骤图片压缩');
+        const data = (window.MenuMediaLibrary && MenuMediaLibrary.compressImageFile) ? (await withTimeout(MenuMediaLibrary.compressImageFile(f), 15000, '步骤图片压缩')).dataUrl : await withTimeout(compressImage(f), 15000, '步骤图片压缩');
         const old = tempStepImages[idx];
         tempStepImages[idx] = data;
         renderStepImagesInForm();
@@ -555,19 +610,24 @@ function openForm(id){
     }
     await withLoading('读取视频...', async ()=>{
       try{
-        const data = await withTimeout(readAsDataURL(f), 30000, '视频读取');
-        tempVideo = { name: f.name, size: f.size, data };
+        let vres = null;
+        if(window.MenuMediaLibrary && MenuMediaLibrary.compressVideoFile){
+          vres = await withTimeout(MenuMediaLibrary.compressVideoFile(f, { timeoutMs: 40000 }), 45000, '视频压缩');
+        }
+        const data = (vres && vres.dataUrl) ? vres.dataUrl : await withTimeout(readAsDataURL(f), 30000, '视频读取');
+        const outName = (vres && vres.compressed) ? f.name.replace(/\.[a-z0-9]+$/i, '') + (/\.mp4$/i.test(vres.mime || '') ? '.mp4' : '.webm') : f.name;
+        tempVideo = { name: outName, size: (vres && vres.compressed ? (vres.size || Math.round(data.length * 0.75)) : f.size), data, width: vres && vres.width, height: vres && vres.height, compressed: !!(vres && vres.compressed) };
         renderVideoBox();
+        if(vres && vres.compressed) toast('视频已压缩到 ' + vres.width + '×' + vres.height + '（720P 上限）');
       }catch(err){ log.error('视频读取失败: ' + (err.message||err)); toast('视频读取失败'); }
     });
     e.target.value = '';
   };
   $('#vClear').onclick = ()=>{
-    if(tempVideo && tempVideo.url && window.AndroidBridge && AndroidBridge.deleteVideo){
-      try{ AndroidBridge.deleteVideo(tempVideo.url); }catch(e){ /* ignore */ }
-    }
+    // 不在编辑中直接删文件：保存时清理旧视频，取消时按“草稿/直接退出”决定是否清理新视频
     tempVideo = null;
     renderVideoBox();
+    if(typeof scheduleDishDraft === 'function') scheduleDishDraft();
   };
   $$('#formStars .star').forEach(st=>{
     st.onclick = ()=>{
@@ -597,24 +657,10 @@ function openForm(id){
     renderStepImagesInForm();
     if(typeof scheduleDishDraft === 'function') scheduleDishDraft();
   });
-  $('#fCancel').onclick = ()=>{
-    clearDishDraft();
-    if(tempVideo && tempVideo.url && tempVideo.url !== originalVideoUrl
-        && window.AndroidBridge && AndroidBridge.deleteVideo){
-      try{ AndroidBridge.deleteVideo(tempVideo.url); }catch(e){ /* ignore */ }
-    }
-    tempVideo = null;
-    originalVideoUrl = '';
-    pendingStepImageIndex = -1;
-    const newStepImgs = tempStepImages.filter((u,i)=>u && u !== originalStepImages[i]);
-    tempStepImages = [];
-    originalStepImages = [];
-    newStepImgs.forEach(u=>{ if(!isStepImageStillReferenced(u)) safeDeleteImage(u); });
-    tempImages = [];
-    closeModal();
-  };
+  $('#fCancel').onclick = ()=>{ handleDishCancel(); };
   $('#fSave').onclick = saveDish;
-  if(!editId) restoreDishDraft();
+  modalOnDismiss = ()=>{ if(!dishExitBusy) handleDishExitAfterClose(); };
+  if(!editId && !draftPayload) restoreDishDraft();
 }
 const DISH_DRAFT_KEY = 'menu-dish-draft-v1';
 let dishDraftTimer = null;
@@ -717,27 +763,21 @@ function isNativeImageUrl(src){
 }
 function cleanupDishMedia(dish, remainingDishes){
   if(!dish) return;
-  const remaining = Array.isArray(remainingDishes) ? remainingDishes : [];
-  const imageRefs = new Set();
-  remaining.forEach(d=>{
-    (d.images||[]).forEach(url=>imageRefs.add(url));
-    (d.stepImages||[]).forEach(url=>{ if(url) imageRefs.add(url); });
-  });
-  const videoRefs = new Set();
-  remaining.forEach(d=>{ if(d.video && d.video.url) videoRefs.add(d.video.url); });
-  const seenImages = new Set();
-  const dishUrls = (dish.images || []).concat((dish.stepImages || []).filter(Boolean));
-  dishUrls.forEach(url=>{
-    if(!url || seenImages.has(url) || imageRefs.has(url)) return;
-    seenImages.add(url);
-    if(isNativeImageUrl(url) && window.PlatformBridge && PlatformBridge.canDeleteImage()){
-      try{ PlatformBridge.deleteImage(url); }catch(e){ log.warn('删除菜品图片失败: ' + (e.message||e)); }
+  const remaining = Array.isArray(remainingDishes) ? remainingDishes : (state.dishes || []);
+  const st = Object.assign({}, state, { dishes: remaining });
+  const urls = [];
+  (dish.images || []).forEach(u=>{ if(u) urls.push(u); });
+  (dish.stepImages || []).forEach(u=>{ if(u) urls.push(u); });
+  if(dish.video && dish.video.url) urls.push(dish.video.url);
+  const lib = window.MenuMediaLibrary;
+  const seen = new Set();
+  urls.forEach(url=>{
+    if(!url || seen.has(url)) return;
+    seen.add(url);
+    if(lib && typeof lib.deleteIfUnreferenced === 'function'){
+      try{ lib.deleteIfUnreferenced(url, st); }catch(e){ log.warn('删除菜品媒体失败: ' + ((e && e.message) || e)); }
     }
   });
-  if(dish.video && dish.video.url && !videoRefs.has(dish.video.url)
-      && window.AndroidBridge && AndroidBridge.deleteVideo){
-    try{ AndroidBridge.deleteVideo(dish.video.url); }catch(e){ log.warn('删除菜品视频失败: ' + (e.message||e)); }
-  }
 }
 function imageNameFromUrl(src){
   try{ return decodeURIComponent(src.split('/').pop() || '图片'); }catch(e){ return '图片'; }
@@ -762,14 +802,30 @@ function bridgeImageCall(method, ...args){
   }
 }
 function safeDeleteImage(url){
-  if(!url || !isNativeImageUrl(url)) return;
+  if(!url) return;
+  if(window.MenuMediaLibrary && typeof MenuMediaLibrary.deleteIfUnreferenced === 'function'){
+    try{ MenuMediaLibrary.deleteIfUnreferenced(url); return; }catch(e){ log.warn('删除图片失败: ' + ((e && e.message) || e)); }
+  }
+  if(!isNativeImageUrl(url)) return;
   if(window.PlatformBridge && PlatformBridge.canDeleteImage()){
     try{ PlatformBridge.deleteImage(url); }catch(e){ log.warn('删除图片失败: ' + (e.message||e)); }
+  }
+}
+function safeDeleteVideo(url){
+  if(!url) return;
+  if(window.MenuMediaLibrary && typeof MenuMediaLibrary.deleteIfUnreferenced === 'function'){
+    try{ MenuMediaLibrary.deleteIfUnreferenced(url); return; }catch(_){ }
+  }
+  if(window.AndroidBridge && AndroidBridge.deleteVideo){
+    try{ AndroidBridge.deleteVideo(url); }catch(_){ }
   }
 }
 function isStepImageStillReferenced(url){
   if(!url) return false;
   if(tempImages.includes(url) || tempStepImages.includes(url)) return true;
+  if(window.MenuMediaLibrary && typeof MenuMediaLibrary.isReferenced === 'function'){
+    try{ return MenuMediaLibrary.isReferenced(url); }catch(_){ }
+  }
   return (state.dishes || []).some(d=>(d.images||[]).includes(url) || (d.stepImages||[]).includes(url));
 }
 function stepImageUrlsInForm(){
@@ -1100,17 +1156,32 @@ function saveDish(){
     state.dishes.push({ id: uid(), ...data });
   }
   pendingStepImageIndex = -1;
-  save('dishes'); closeModal();
+  save('dishes');
+  modalOnDismiss = null;
+  closeModal();
+  if(currentDishDraftId && window.MenuDrafts){
+    try{ MenuDrafts.remove(currentDishDraftId, { deleteMedia:false }); }catch(_){ }
+    currentDishDraftId = null;
+  }
   if(oldDish) cleanupDishMedia(oldDish, state.dishes);
   tempStepImages = [];
   originalStepImages = [];
   clearDishDraft();
-  if(originalVideoUrl && (!tempVideo || tempVideo.url !== originalVideoUrl)
-      && window.AndroidBridge && AndroidBridge.deleteVideo){
-    try{ AndroidBridge.deleteVideo(originalVideoUrl); }catch(e){ /* ignore */ }
-  }
+  if(originalVideoUrl && (!tempVideo || tempVideo.url !== originalVideoUrl)) safeDeleteVideo(originalVideoUrl);
   originalVideoUrl = '';
+  tempVideo = null;
+  tempImages = [];
   renderFilterChips(); renderDishes(); renderMeals(); renderWeek();
+  try{ if(typeof MenuMediaLibrary !== 'undefined' && MenuMediaLibrary.renderSummary) MenuMediaLibrary.renderSummary(); }catch(_){ }
   toast(editId ? '已保存' : '已添加');
   log.info((editId?'编辑':'新增') + '菜品: ' + data.name);
 }
+window.MenuDish = {
+  openForm: openForm,
+  openDraft: function(draft){
+    if(!draft) return;
+    const p = Object.assign({}, draft.payload || {});
+    if(!p.editId && draft.sourceId) p.editId = draft.sourceId;
+    openForm(p.editId || null, p, draft.id);
+  }
+};

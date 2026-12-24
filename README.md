@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.156**（Android versionCode 173；Windows 桌面版 3.156.0）
+> 当前源码版本：**3.158**（Android versionCode 175；Windows 桌面版 3.158.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.156：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.158：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.156 升级：P1 拆分：app-core 再拆 book-module.js（7020 行，预算 7100）；MainActivity 拆出 NativePdfManager（4276 行，预算 4320）；NativeMediaActions 真实 Java 编译行为测试 15 项通过；修复拆分回归：toolMemRefresh 顶层引用 book-module 中 function 导致初始化中断，改为安全委托并由浏览器回归覆盖；P2 多语言与无障碍：人工校对覆盖 307 条，7 语言 2913/2913 全覆盖，截断风险 471->439，阈值收紧 450；a11y 0 warning；P1 自动化：浏览器搜索/导入真实操作回归、perf 6000 次保存与堆增长硬阈值、桌面/Android 行为级 parity、dependency gate 回归与 npmjs 固定源、clean clone 重建失败诊断、发布门禁补 a11y/字体/构建环境清单；仍缺：真机与真实账号验收、商业代码签名证书；本轮未在 Windows 重建 APK/EXE。
+> v3.158 升级：P0 安全：在线 OCR APIKEY 改为 PBKDF2(250000)+AES-256-GCM 设备密文存储，输入不明文回填，pagehide 清理内存缓存，新增显式清除按钮；诊断脱敏补 api_key/sk-/Bearer，新增 scripts/secret_scan.py 并接入 CI 与发布门禁；P1 拆分：app-core 再拆 storage-layer.js（550 行）与 tools-hub.js（497 行），app-core 4775/4900 行；MainActivity 拆出 NativeFontManager.java（156 行），主类 4179/4220 行，真实 javac 编译行为测试通过；P1 性能与门禁：新增 1200 菜品/4000 备忘/20000 历史/400 书大规模性能套件；adb-device-smoke.ps1 采集真机冷启动 TotalTime 与 PSS 并执行阈值，输出 JSON 报告；P2 多语言：Android 原生通知/弹窗/小组件中文硬编码审计脚本与基线门禁；res/values 7 个语言目录补齐 7 条核心资源字符串；新增 docs/I18N-NATIVE-AUDIT.md；P2 回归：新增 parity-behavior-3158 桌面/Android 备份预览、退避策略、饮品条码与容量、成果墙聚合行为级回归；OCR 套件补加密存储/清除/pagehide/脱敏断言。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.156；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.158；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

@@ -1,5 +1,5 @@
 import { APP_VERSION } from '../_version.mjs';
-// v3.156 回归：备份工具拆分/恢复预览差异、远端保留 3/5/10 与校验标签、定时自动备份失败可见、
+// v3.157 回归：备份工具拆分/恢复预览差异、远端保留 3/5/10 与校验标签、定时自动备份失败可见、
 // OCR 懒加载（进入工具页/按需加载）、MainActivity 第二批拆分与门禁、云客户端错误分类、i18n/安全扫描清单。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -46,7 +46,7 @@ const prev = await ev(`(()=>{
   const p = window.MenuBackupTools.buildBackupPreview({
     dishes:[1,2,3], diary:[1], wallImages:[1,2], books:[1], music:[1,2], memos:[1,2,3,4],
     mediaFiles:[1,2,3,4], booksContent:[1,2], musicContent:[1], checksum:'abc', createdAt:'2026-12-22T00:00:00Z',
-    manifest:{ appVersion:'3.156', backupVersion:2 }
+    manifest:{ appVersion:'3.157', backupVersion:2 }
   }, { dishes:[1], diary:[1,1], wallImages:[], books:[1,1], music:[], memos:[] });
   const text = window.MenuBackupTools.previewText(p);
   const r = buildRestorePreview({ dishes:[1,2], diary:[], mediaFiles:[1], checksum:'x' });
@@ -137,8 +137,8 @@ read('.github/workflows/ci.yml');
 const i18nDoc = fs.existsSync(path.join(root, 'docs/I18N-TODO.md')) ? read('docs/I18N-TODO.md') : '';
 const secDoc = fs.existsSync(path.join(root, 'docs/SECURITY-SCAN.md')) ? read('docs/SECURITY-SCAN.md') : '';
 const releaseScript = fs.existsSync(path.join(root, 'scripts/publish_release.ps1')) ? read('scripts/publish_release.ps1') : '';
-ok('static gates keep MainActivity budget at 4320, helper budgets wired, i18n/security docs exist',
-  /MAIN_BUDGET = 4320/.test(gates) && /MainActivity\.java': 4320/.test(audit) && /NativeMigrationManager\.java': 1500/.test(audit) && /部分翻译/.test(i18nDoc) && /未覆盖可见中文条目/.test(i18nDoc) && /依赖与安全扫描报告/.test(secDoc) && /Electron/.test(secDoc) && /libtorrent4j/.test(secDoc) && fs.existsSync(path.join(root, 'scripts/i18n_audit.py')) && fs.existsSync(path.join(root, 'scripts/security_scan.py')), JSON.stringify({ gates: /MAIN_BUDGET = 4320/.test(gates), i18n: i18nDoc.length, sec: secDoc.length }));
+ok('static gates keep MainActivity budget at 4220, helper budgets wired, i18n/security docs exist',
+  /MAIN_BUDGET = 4220/.test(gates) && /MainActivity\.java': 4220/.test(audit) && /NativeMigrationManager\.java': 1500/.test(audit) && /部分翻译/.test(i18nDoc) && /未覆盖可见中文条目/.test(i18nDoc) && /依赖与安全扫描报告/.test(secDoc) && /Electron/.test(secDoc) && /libtorrent4j/.test(secDoc) && fs.existsSync(path.join(root, 'scripts/i18n_audit.py')) && fs.existsSync(path.join(root, 'scripts/security_scan.py')), JSON.stringify({ gates: /MAIN_BUDGET = 4220/.test(gates), i18n: i18nDoc.length, sec: secDoc.length }));
 
 ok('release automation + signed-build documentation scripts present', /publish_release\.ps1/.test(releaseScript) || fs.existsSync(path.join(root, 'scripts/publish_release.ps1')), releaseScript.length);
 

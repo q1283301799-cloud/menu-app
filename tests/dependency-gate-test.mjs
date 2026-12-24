@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// v3.156 依赖漏洞阈值门禁回归：high/critical 阻断、低危放行、npm 报告错误阻断、CI 固定 npmjs 源
+// v3.157 依赖漏洞阈值门禁回归：high/critical 阻断、低危放行、npm 报告错误阻断、CI 固定 npmjs 源
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'depgate-'));

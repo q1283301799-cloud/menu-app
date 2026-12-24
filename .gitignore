@@ -51,3 +51,7 @@ desktop/electron-win.zip
 
 # Generated release environment manifest (written by publish_release.ps1 Step3a)
 build-env-manifest.json
+
+# Python cache
+__pycache__/
+*.pyc

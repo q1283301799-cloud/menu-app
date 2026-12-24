@@ -1,0 +1,43 @@
+{
+  "total": 580,
+  "categories": {
+    "Other": 516,
+    "Notification": 24,
+    "Dialog": 24,
+    "Toast": 5,
+    "Widget": 11
+  },
+  "files": {
+    "BaiduNetdiskClient.java": 27,
+    "CookingTimerService.java": 8,
+    "CrashReporter.java": 9,
+    "DownloadService.java": 6,
+    "FileTreeUtils.java": 7,
+    "LanDiscovery.java": 2,
+    "LanPairing.java": 2,
+    "LanSyncServer.java": 1,
+    "LocalServer.java": 8,
+    "MainActivity.java": 202,
+    "MenuWidgetProvider.java": 11,
+    "MigrationZip.java": 44,
+    "NativeAlarmManager.java": 10,
+    "NativeBackupBridge.java": 13,
+    "NativeBarcodeScanner.java": 4,
+    "NativeDownloadManager.java": 11,
+    "NativeFontManager.java": 3,
+    "NativeMediaActions.java": 4,
+    "NativeMediaRestore.java": 2,
+    "NativeMigrationManager.java": 92,
+    "NativeMusicManager.java": 4,
+    "NativeP2PManager.java": 12,
+    "NativePdfManager.java": 5,
+    "P2PManager.java": 14,
+    "P2PService.java": 10,
+    "PdfBookRenderer.java": 12,
+    "PlayerActivity.java": 17,
+    "ReminderReceiver.java": 1,
+    "ReminderScheduler.java": 6,
+    "SimpleTimerService.java": 12,
+    "WebDavClient.java": 21
+  }
+}

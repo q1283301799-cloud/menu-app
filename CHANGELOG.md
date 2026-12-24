@@ -1,5 +1,25 @@
 # 更新记录
 
+## v3.158 — 2026-12-24
+
+- **媒体与草稿增强（13 项）**：新增 `media-extras.js` / `draft-extras.js`，实现媒体回收站（7/30 天到期自动清理、恢复、彻底删除、保留非引用文件）、孤立媒体扫描清理、SHA-256 重复媒体识别合并、缺失媒体检查与占位图/重新关联/移除引用、媒体使用地图、草稿自动保存恢复、草稿冲突字段对比、草稿搜索/类型筛选/置顶/批量删除/导出分享、压缩预设与低分辨率跳过、压缩预览与任务队列、视频首帧封面与时长/分辨率元信息、备份恢复纳入草稿与媒体回收站、操作审计日志；`feat-media-extras-3159.mjs` 16 项通过。
+- **设置 → 数据 → 内容总管理**：在存储容量总览下方新增视频/图片/日记总管理，支持汇总数量与占用、逐项打开预览/跳转引用、批量删除；与媒体使用地图结合展示菜品/步骤/日记/成果墙/草稿引用及“删除后仍被哪些位置保留引用”，并补充“仅 Wi-Fi 压缩上传”“低电量暂停压缩”开关。
+- **i18n 同步**：7 语言覆盖补齐至 3292/3292 key，新增媒体/草稿/总管理文案全部纳入按需字典，质量门禁通过。
+- **在线 OCR APIKEY 安全加固**：`ocr-import.js` 使用设备密钥 + PBKDF2(250000) + AES-256-GCM 加密存储 `menu_ocr_key_v1`（`MENU_DEVICE_ENC_V1` 密文信封），兼容旧明文自动迁移；输入框不再回填明文，`pagehide`/`beforeunload` 清理内存缓存，新增 `#ocrOnlineClear` 显式清除按钮与 `#ocrKeyState` 状态；`diagnostics.js` 脱敏规则补充 `api[_-]?key`/`apikey`/`access_key`/`secret_key`/`private_key`、`sk-...`、`Authorization: Bearer`；新增 `scripts/secret_scan.py` 扫描 tracked/未跟踪文件并接入 CI 与发布门禁。
+- **继续拆分大文件**：`app-core.js` 抽出 `storage-layer.js`（550 行：IndexedDB 分层写入/恢复/按域保存队列）与 `tools-hub.js`（497 行：工具中心子页/覆盖层/烧土豆入口/硬件信息），主文件 4775/4900 行；`MainActivity.java` 抽出 `NativeFontManager.java`（156 行：字体文件夹导入、扫描、列表），主类 4179/4220 行；三个新模块纳入 checkJs/预算门禁，`tsc --noEmit` 与真实 `javac` 编译行为测试通过。
+- **性能基线与真机门禁**：新增 `tests/sim-device/perf-large-3158.mjs`（1200 菜品 / 600 批次 / 4000 备忘 / 20000 历史 / 400 书），固定大列表冷启动、搜索、切页、堆占用阈值；`scripts/adb-device-smoke.ps1` 增加 `am start -W` 冷启动 `TotalTime`、`dumpsys meminfo` PSS 采集与阈值失败，可输出 JSON 报告。
+- **Android 原生 i18n 审计**：新增 `scripts/i18n_native_audit.py`（`--write`/`--check`）盘点上文 Java 中通知/弹窗/小组件/Toast 硬编码中文并设基线门禁；`res/values-en/de/es/fr/ja/ko/ru/strings.xml` 补齐 7 条核心资源字符串；输出 `docs/I18N-NATIVE-AUDIT.md`。当前硬编码基线 580 条（Notification 24 / Dialog 24 / Widget 11 / Toast 5 / Other 516），后续新增会被 CI 阻断。
+- **行为级 parity 回归**：新增 `tests/parity-behavior-3158.mjs` 覆盖桌面/Android 备份恢复预览、自动备份退避策略、饮品条码规范化/容量解析、成果墙聚合去重，以及桌面不暴露 Android-only P2P 桥接；`ocr-3122.mjs` 补充加密存储、清除按钮、pagehide、诊断脱敏回归。
+- **如实说明**：真机 ADB 性能采集与完整无头套件需在对应设备/环境执行；Windows 构建与 GitHub Release 如环境不可用则未执行。
+
+## v3.157 — 2026-12-24
+
+- **购物页性能压到 100ms 内**：`stats-plan.js` 的 `collectIngredients` 用 `Map` 建立菜品索引，`renderShopping` 预构造 `pantrySet` 替代逐项 `pantryMatch` 扫描；`.pantry-item,.shopping-item` 与 `.pantry-group` 增加 `content-visibility:auto` 与 `contain-intrinsic-size`；`perf-3124.mjs` 切页硬阈值恢复为 100ms，单跑购物页 36.1ms，完整无头套件内 25.2ms（sync 14.6 / layout 10.6）。
+- **i18n 长句人工校对归零**：`i18n/manual-overrides.json` 307 → 452 条，针对 148 个中文 key / 439 条截断风险逐语言补写人工译文；`build_i18n_auto.py --from-cache` 重建后 7 语言 2913/2913 覆盖，占位符不一致 0、CJK 泄漏 0、空译文 0、截断风险 0；`i18n_quality.py` 截断风险阈值由 450 收紧为 0。
+- **app-core 继续拆分**：抽出 `sensors-calc.js`（563 行：指南针/高度仪/计算器）与 `music-tools.js`（649 行：背景音乐与浮动唱片播放器），`app-core.js` 7020 → 5814 行；`index.html` 按序加载，两个模块纳入 `tsconfig.core.checkjs.json`，`tsc --noEmit` 通过；行数预算 `7100 → 5900`（`check_static_gates.py` / `code_audit.py` / 相关测试同步）。
+- **验证**：`perf-3124.mjs` 单套件通过；完整无头套件 50 个入口全部通过（`ALL SUITES PASSED`，EXIT 0，日志含 500 菜品/2000 备忘/10000 烹饪历史压测）；`check_static_gates.py`、`i18n_quality.py`、`i18n_audit.py`、`code_audit.py --check`、`tsc -p tsconfig.core.checkjs.json --noEmit` 全部通过。
+- **如实说明**：`MainActivity.java` 仍为 4276/4320 行，本轮未继续拆 Java 域；真实 Android 真机 / 真实 WebDAV 与百度网盘账号验收仍未执行；Windows EXE 仍为本地自签名，未购买商业代码签名证书。
+
 ## v3.156 — 2026-12-24
 
 - **继续拆分 app-core / MainActivity**：抽出 `book-module.js`（1234 行：菜谱书导入/拆分/存放/打包与 TXT/MD/JSON/PDF/DOCX/EPUB/ODT/RTF/HTML 多格式解析），`app-core.js` 8246 → 7020 行，预算 7100；抽出 `NativePdfManager.java`（PDF 选择/渲染/取消/删除），`MainActivity.java` 4334 → 4276 行，预算 4380 → 4320；新增 `tests/native-media-actions-test.mjs` 真实 javac 编译并验证 NativeMediaActions 15 项行为（含 `../` 越界拒绝）。

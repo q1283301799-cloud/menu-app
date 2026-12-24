@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">메뉴</string>
+    <string name="shortcut_cook">요리 시작</string>
+    <string name="shortcut_cook_long">메뉴를 열고 요리 시작</string>
+    <string name="shortcut_shop">장보기 목록</string>
+    <string name="shortcut_shop_long">장보기 목록 열기</string>
+    <string name="widget_title">메뉴 · 주방 도우미</string>
+    <string name="widget_hint">탭하여 열기</string>
+</resources>

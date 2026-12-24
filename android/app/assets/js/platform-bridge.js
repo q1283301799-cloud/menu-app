@@ -3,7 +3,7 @@
    而是调用本文件提供的语义接口；原生行为与回调名保持 v3.132 不变。 */
 (function(){
   'use strict';
-  const VERSION = '3.156';
+  const VERSION = '3.158';
 
   function raw(){
     try{ return (typeof window !== 'undefined' && window.AndroidBridge) ? window.AndroidBridge : null; }
@@ -37,6 +37,12 @@
   function canDeleteImage(){
     return hasMethod('deleteImage');
   }
+  function canDeleteVideo(){
+    return hasMethod('deleteVideo');
+  }
+  function canListMediaFiles(){
+    return hasMethod('listMediaFiles');
+  }
   function canPickFolder(){
     return hasMethod('pickFolder');
   }
@@ -51,6 +57,8 @@
     hasFolderApi: hasFolderApi,
     canSaveFileEx: canSaveFileEx,
     canDeleteImage: canDeleteImage,
+    canDeleteVideo: canDeleteVideo,
+    canListMediaFiles: canListMediaFiles,
     canPickFolder: canPickFolder,
     pickImage: function(){ return invoke('pickImage', []); },
     pickWallImages: function(){ return invoke('pickWallImages', []); },
@@ -58,6 +66,8 @@
     saveDiaryPhoto: function(dataUrl){ return invoke('saveDiaryPhoto', [dataUrl]); },
     saveFileEx: function(name, base64, kind){ return invoke('saveFileEx', [name, base64, kind]); },
     deleteImage: function(url){ return invoke('deleteImage', [url]); },
+    deleteVideo: function(url){ return invoke('deleteVideo', [url]); },
+    listMediaFiles: function(){ return invoke('listMediaFiles', []); },
     pickFolder: function(kind){ return invoke('pickFolder', [kind]); }
   };
 })();

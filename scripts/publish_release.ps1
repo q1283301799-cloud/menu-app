@@ -29,7 +29,9 @@ if (-not $SkipChecks) {
       @('python', 'scripts\check_static_gates.py'),
       @('python', 'scripts\sync_version.py', '--check'),
       @('python', 'scripts\security_scan.py', '--check'),
+      @('python', 'scripts\secret_scan.py'),
       @('python', 'scripts\i18n_audit.py', '--check'),
+      @('python', 'scripts\i18n_native_audit.py', '--check'),
       @('python', 'scripts\build_i18n_auto.py', '--from-cache', '--check'),
       @('python', 'scripts\i18n_quality.py'),
       @('python', 'scripts\release_audit.py'),
@@ -132,10 +134,11 @@ $notes.Add('')
 $notes.Add("发布日期：$([DateTime]::Now.ToString('yyyy-MM-dd'))")
 $notes.Add('')
 $notes.Add('## 本版重点')
-$notes.Add('- P1 拆分与可靠性：app-core 再拆 book-module.js（7027/7100 行）；MainActivity 拆出 NativePdfManager（4276/4320 行）；修复 toolMemRefresh 顶层引用拆分函数导致的初始化回归；NativeMediaActions 真实 Java 编译行为测试 15 项通过。')
-$notes.Add('- P1 自动化：浏览器搜索/导入真实操作回归 9 项；perf 6000 次连续保存与堆增长硬阈值；桌面/Android 行为级 parity 8 项；dependency_gate 回归 7 项并固定 CI npmjs 源；clean clone 重建失败诊断 JSON；发布门禁接入 a11y/subset_fonts/build_env_manifest 并上传环境清单。')
-$notes.Add('- P2 多语言与无障碍：人工校对覆盖 307 条，7 语言 2913/2913 全覆盖，截断风险 471→439（阈值 450）；a11y 0 critical / 0 warning；npm run qa 0 error / 0 warning。')
-$notes.Add('- 如实说明：真机/真实账号验收与商业代码签名证书仍未完成；桌面/Android 行为级 parity 仅覆盖共享纯函数与关键桥接契约，不等同真机端到端；长句机翻仍有 439 条截断风险待继续人工复核。')
+$notes.Add('- P1 性能：购物页菜品 Map 索引 + pantrySet + content-visibility；切页 100ms 硬阈值恢复，完整无头套件实测购物页 25.2ms（单跑 36.1ms）。')
+$notes.Add('- P2 多语言：人工校对覆盖 307→452 条，截断风险 439→0 并收紧阈值为 0；7 语言 2913/2913 全覆盖，占位符合规、CJK 泄漏 0。')
+$notes.Add('- P1 拆分：app-core 7020→5814 行，再拆 sensors-calc.js（563 行）与 music-tools.js（649 行），预算 7100→5900；两模块纳入 checkJs 且 tsc 通过。')
+$notes.Add('- 验证：完整无头套件 50 个入口全部通过；check_static_gates / i18n_quality / i18n_audit / code_audit 通过。')
+$notes.Add('- 如实说明：MainActivity 仍 4276/4220 行待继续拆域；真机与真实账号验收、商业代码签名证书仍未完成。')
 $notes.Add('')
 $notes.Add('## 资产清单、用途与 SHA-256')
 $notes.Add('')

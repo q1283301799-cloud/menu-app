@@ -776,7 +776,7 @@
     if(qs('#kkStyle')) return;
     const stEl = document.createElement('style'); stEl.id = 'kkStyle';
     stEl.textContent = `
-.pantry-group{border:1px solid var(--line,rgba(128,128,128,.25));border-radius:12px;padding:8px 10px;margin-bottom:8px;background:var(--card,#fff)}
+.pantry-group{border:1px solid var(--line,rgba(128,128,128,.25));border-radius:12px;padding:8px 10px;margin-bottom:8px;background:var(--card,#fff);content-visibility:auto;contain-intrinsic-size:auto 96px}
 .pantry-group .pantry-item{border:0;padding:0 0 4px;margin:0;background:transparent}
 .pantry-batchcount{font-size:12px;color:var(--muted,#888)}
 .pantry-batches{margin-top:4px;display:flex;flex-direction:column;gap:4px}

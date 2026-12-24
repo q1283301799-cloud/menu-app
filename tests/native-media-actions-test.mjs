@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// v3.156 NativeMediaActions 行为回归：纯文件辅助 + 路径解析/越界防护（真实 Java 编译执行）
+// v3.157 NativeMediaActions 行为回归：纯文件辅助 + 路径解析/越界防护（真实 Java 编译执行）
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let fail = 0; const ok = (n,c,d='') => { console.log((c?'PASS ':'FAIL ')+n+(c?'':' :: '+d)); if(!c) fail++; };
@@ -42,6 +42,8 @@ public class NativeMediaActionsProbe {
     check("resolveImage decodes and resolves under images", resolved != null && resolved.getPath().endsWith("images/a b.jpg"), String.valueOf(resolved));
     check("resolveImage rejects traversal", m.resolveImage("http://x/media/images/../secret.txt") == null, "not null");
     check("relativeToMedia returns posix relative", "images/a b.jpg".equals(m.relativeToMedia(resolved)), m.relativeToMedia(resolved));
+    NativeFontManager fm = new NativeFontManager(host);
+    check("fontExtension ttf/otf/woff2/woff/empty", "ttf".equals(fm.fontExtension("A.TTF")) && "otf".equals(fm.fontExtension("b.Otf")) && "woff2".equals(fm.fontExtension("c.woff2")) && "woff".equals(fm.fontExtension("d.WOFF")) && "".equals(fm.fontExtension("bad.exe")) && "".equals(fm.fontExtension(null)), fm.fontExtension("A.TTF"));
     if (fail > 0) System.exit(1);
   }
 }`;

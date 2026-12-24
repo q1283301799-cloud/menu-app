@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// v3.156 桌面 / Android 行为级 parity：同一共享纯函数在两种平台桥接下输出一致，且关键平台桥接能力存在
+// v3.157 桌面 / Android 行为级 parity：同一共享纯函数在两种平台桥接下输出一致，且关键平台桥接能力存在
 import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'; import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const js = f => fs.readFileSync(path.join(root, 'android/app/assets/js/' + f), 'utf8');

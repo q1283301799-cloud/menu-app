@@ -1,5 +1,4 @@
 {
-  "_comment": "v3.155 人工校对覆盖：针对自动机翻回退或语义错误的 UI 短句/错误提示/饮品库文案",
   "overrides": {
     "下载失败：": {
       "en": "Download failed: ",
@@ -760,14 +759,19 @@
       "de": "backup.json im Migrationspaket ist beschädigt"
     },
     "未找到「{q}」相关的成品饮料，可换个关键词或手动添加。": {
-      "de": "Keine Fertiggetränke für „{q}“ gefunden; anderen Suchbegriff versuchen oder manuell hinzufügen."
+      "de": "Keine Fertiggetränke für „{q}“ gefunden; anderen Suchbegriff versuchen oder manuell hinzufügen.",
+      "es": "No se encontró la bebida «{q}»; pruebe otra palabra o añádala manualmente.",
+      "ru": "Напиток «{q}» не найден; попробуйте другое слово или добавьте вручную."
     },
     "已找到 {n} 款成品饮料，点「填入」打开预填编辑器。": {
       "ru": "Найдено готовых напитков: {n}. Нажмите «Заполнить», чтобы открыть редактор с предзаполнением.",
       "ja": "{n} 件の市販飲料が見つかりました。「挿入」を押して事前入力エディタを開きます。"
     },
     "已从 Open Food Facts 搜索「{q}」填入：请核对后保存。": {
-      "ru": "Найдено в Open Food Facts по запросу «{q}» и заполнено: проверьте и сохраните."
+      "ru": "Найдено в Open Food Facts по запросу «{q}» и заполнено: проверьте и сохраните.",
+      "es": "Rellenado desde Open Food Facts con «{q}»: revise y guarde.",
+      "de": "Aus Open Food Facts mit „{q}“ ausgefüllt: bitte prüfen und speichern.",
+      "fr": "Rempli depuis Open Food Facts pour « {q} » : vérifiez puis enregistrez."
     },
     "(导入": {
       "en": "(Imported",
@@ -932,12 +936,12 @@
       "ru": "Ошибка экспорта снимков миграции: "
     },
     "将删除迁移前后的自动快照与迁移历史记录（不影响当前菜品数据），确定继续？": {
-      "en": "This will delete the automatic snapshots before/after migration and migration history (current dish data is not affected). Continue?",
+      "en": "This deletes migration snapshots and history (current dish data is not affected). Continue?",
       "ja": "移行前後の自動スナップショットと移行履歴を削除します（現在の料理データには影響しません）。続行しますか？",
       "ko": "마이그레이션 전후 자동 스냅샷과 마이그레이션 기록을 삭제합니다(현재 요리 데이터에는 영향 없음). 계속할까요?",
-      "es": "Se eliminarán las instantáneas automáticas previas y posteriores a la migración y el historial (no afecta a los platos actuales). ¿Continuar?",
-      "fr": "Les instantanés automatiques avant/après migration et l'historique seront supprimés (les plats actuels ne sont pas affectés). Continuer ?",
-      "de": "Automatische Snapshots vor/nach der Migration und der Migrationsverlauf werden gelöscht (aktuelle Gerichte bleiben unberührt). Fortfahren?",
+      "es": "Se eliminarán las copias y el historial de migración (los platos actuales no se afectan). ¿Continuar?",
+      "fr": "Cela supprime les instantanés et l’historique de migration (les plats actuels restent intacts). Continuer ?",
+      "de": "Dies löscht Migrations-Snapshots und -Verlauf (aktuelle Gerichte bleiben unberührt). Fortfahren?",
       "ru": "Будут удалены автоматические снимки до/после миграции и история миграции (текущие блюда не затрагиваются). Продолжить?"
     },
     "已复制失败原因": {
@@ -2509,6 +2513,726 @@
       "fr": "Échec de suppression du texte : ",
       "de": "Buchtext löschen fehlgeschlagen: ",
       "ru": "Не удалось удалить текст книги: "
+    },
+    "已自动保存错误日志，您可以继续使用。如问题反复出现，请在「数据」页导出日志反馈。": {
+      "en": "Error log saved. You can keep using the app. If it repeats, export logs from Data to report.",
+      "es": "Registro de errores guardado. Puede seguir usando la app. Si se repite, exporte los registros en Datos.",
+      "fr": "Journal d’erreurs enregistré. Continuez à utiliser l’app. Si cela se répète, exportez les journaux dans Données.",
+      "de": "Fehlerprotokoll gespeichert. Sie können weiterarbeiten. Bei Wiederholung Logs unter Daten exportieren.",
+      "ru": "Журнал ошибок сохранён. Можно продолжать работу. Если повторится, экспортируйте логи в разделе Данные."
+    },
+    "没有识别到可用文字，可能是图片过暗或模糊，请换一张清晰照片，或改用文字粘贴导入。": {
+      "en": "No usable text found. The photo may be dark or blurry. Try a clearer photo or paste the text instead.",
+      "es": "No se encontró texto útil. La foto puede estar oscura o borrosa. Use una foto más clara o pegue el texto.",
+      "fr": "Aucun texte lisible. La photo est peut-être sombre ou floue. Utilisez une photo plus nette ou collez le texte.",
+      "de": "Kein nutzbarer Text erkannt. Foto ggf. zu dunkel oder unscharf. Bitte helleres Foto nutzen oder Text einfügen.",
+      "ru": "Текст не распознан. Фото может быть тёмным или размытым. Сделайте более чёткое фото или вставьте текст."
+    },
+    "金币可在「升级」里提升速度、托盘、顾客上限与耐心；解锁自动厨师后可一键自动经营。": {
+      "en": "Coins upgrade speed, tray, customer limit and patience; unlock Auto Chef for one-tap management.",
+      "es": "Las monedas mejoran velocidad, bandeja, límite de clientes y paciencia; desbloquea el chef automático.",
+      "fr": "Les pièces améliorent vitesse, plateau, clients et patience ; débloquez le chef auto pour gérer en un geste.",
+      "de": "Münzen verbessern Tempo, Tablett, Kundenlimit und Geduld; Auto-Koch für Ein-Klick-Betrieb freischalten.",
+      "ru": "Монеты улучшают скорость, поднос, лимит гостей и терпение; откройте Автошефа для работы в одно касание."
+    },
+    "分享菜品、图片、标签；不包含库存、日记、备份或个人数据。导入后会标记为只读来源。": {
+      "es": "Comparte platos, fotos y etiquetas; sin inventario, diario, copias ni datos personales. Marca solo lectura.",
+      "fr": "Partage plats, images et tags ; sans stock, journal, sauvegardes ni données perso. Source en lecture seule.",
+      "de": "Teilt Gerichte, Bilder, Tags; ohne Vorrat, Tagebuch, Backups oder Persönliches. Als Nur-Lese-Quelle markiert.",
+      "ru": "Делится блюдами, фото и тегами; без запасов, дневника, копий и личных данных. Отмечается только для чтения."
+    },
+    "我已阅读并同意《使用守则与隐私声明》，理解数据保存在本机、计时器可能受系统限制。": {
+      "es": "Acepto Condiciones y Privacidad; los datos se guardan en el equipo y los temporizadores pueden limitarse.",
+      "fr": "J’accepte Conditions et Confidentialité ; données locales, minuteurs parfois limités par le système.",
+      "de": "Ich akzeptiere Nutzungsbedingungen und Datenschutz; Daten bleiben lokal, Timer können begrenzt sein.",
+      "ru": "Принимаю Условия и Политику приватности; данные хранятся локально, таймеры могут ограничиваться системой."
+    },
+    "菜品步骤、食材用量、营养信息和计时结果仅供参考，不构成医疗、营养或食品安全建议。": {
+      "es": "Pasos, cantidades, nutrición y tiempos son referencia; no son consejo médico, nutricional ni de seguridad alimentaria.",
+      "fr": "Étapes, quantités, nutrition et minutage indicatifs ; pas de conseil médical, nutritionnel ou de sécurité alimentaire.",
+      "de": "Schritte, Mengen, Nährwerte, Zeiten nur Hinweise; keine medizinische, Ernährungs- oder Lebensmittelsicherheitsberatung.",
+      "ru": "Шаги, количества, питание и таймеры даны для справки; это не медицинские, нутриционные или пищевые рекомендации."
+    },
+    "4. 小游戏：点【赶尸铃】推进；迷路/灯灭点【引魂灯】；符纸失效点【镇尸符】。": {
+      "en": "4. Mini-game: tap Corpse Bell to advance; if lost or lights out tap Soul Lamp; if talisman fails tap Sealing Talisman.",
+      "es": "4. Minijuego: Campana para avanzar; Lámpara de Almas si te pierdes o se apaga la luz; Talismán Sellador si falla.",
+      "fr": "4. Mini-jeu : Cloche pour avancer ; Lampe des Âmes si égaré/lumière éteinte ; Talisman de Sceau si talisman usé.",
+      "de": "4. Mini-Spiel: Glocke für Fortschritt; Seelenlampe bei verirrt/Licht aus; Siegel-Talisman bei Talisman-Versagen.",
+      "ru": "4. Мини-игра: Колокол — шаг; Лампа душ — если заблудились/свет погас; Талисман печати — если талисман не сработал."
+    },
+    "当前设备没有可用的图片文字识别引擎（未内置 OCR 模型，也未配置在线识别）。": {
+      "en": "No image text recognition engine is available on this device (no built-in OCR model and no online OCR configured).",
+      "es": "No hay motor de OCR disponible en este dispositivo (sin modelo OCR integrado ni OCR en línea configurado).",
+      "fr": "Aucun moteur de reconnaissance de texte disponible (pas de modèle OCR intégré ni d’OCR en ligne configuré).",
+      "de": "Keine Texterkennung verfügbar (kein eingebautes OCR-Modell und kein Online-OCR konfiguriert).",
+      "ru": "На устройстве нет движка распознавания текста (нет встроенной OCR-модели и не настроен онлайн-OCR)."
+    },
+    "深色模式会同步影响整个 App；菜谱阅读器还可以单独选择纸白、米黄或夜间背景。": {
+      "en": "Dark mode applies across the app; the recipe reader can also use paper white, cream or night backgrounds separately.",
+      "es": "El modo oscuro afecta toda la app; el lector de recetas puede elegir fondo papel, crema o noche por separado.",
+      "fr": "Le mode sombre s’applique à toute l’app ; le lecteur de recettes peut choisir séparément un fond papier, crème ou nuit.",
+      "de": "Der Dunkelmodus gilt für die ganze App; der Rezeptleser kann separat Papierweiß, Creme oder Nacht wählen.",
+      "ru": "Тёмная тема действует во всём приложении; читалка рецептов может отдельно выбрать фон «бумага», «крем» или «ночь»."
+    },
+    "不得对本应用进行逆向工程、破解、恶意篡改，或以自动化方式批量抓取、攻击本应用。": {
+      "es": "No se permite ingeniería inversa, cracking, alteración maliciosa, ni extracción o ataque automatizado a esta aplicación.",
+      "fr": "Ingénierie inverse, contournement, altération malveillante et extraction ou attaque automatisée sont interdits.",
+      "de": "Reverse Engineering, Cracken, böswillige Änderungen sowie automatisiertes Auslesen oder Angriffe sind untersagt.",
+      "ru": "Запрещены обратная разработка, взлом, вредоносные изменения, автоматизированный сбор данных и атаки."
+    },
+    "另一台设备点「扫描配对码」扫这张二维码，会自动填入主机 IP、端口和配对码。": {
+      "en": "On the other device tap “Scan pairing code” and scan this QR code to auto-fill host IP, port and pairing code.",
+      "es": "En el otro dispositivo toca «Escanear código de emparejamiento» y escanea este QR para rellenar IP, puerto y código.",
+      "fr": "Sur l’autre appareil, touchez « Scanner le code d’appairage » et scannez ce QR pour remplir l’IP, le port et le code.",
+      "de": "Auf dem anderen Gerät „Kopplungscode scannen“ tippen und QR scannen; IP, Port und Code werden gefüllt.",
+      "ru": "На другом устройстве нажмите «Сканировать код сопряжения» и отсканируйте QR, чтобы подставить IP, порт и код."
+    },
+    "菜品 · 摇菜 · 三餐 · 周计划 · 购物 · 计时 · 备忘 · 工具": {
+      "es": "Platos · Aleatorio · Comidas · Semana · Compra · Temporizador · Notas · Herramientas",
+      "de": "Gerichte · Zufall · Mahlzeiten · Woche · Einkauf · Timer · Notizen · Tools",
+      "ru": "Блюда · Случайное · Рацион · Неделя · Покупки · Таймер · Заметки · Инструменты"
+    },
+    "自动保留最近 3 份快照（可改为 5/10 份），点击列表选择要恢复的版本": {
+      "en": "Keeps the latest 3 snapshots automatically (can change to 5/10); tap a list item to choose a version to restore.",
+      "es": "Guarda automáticamente las últimas 3 copias (puede ser 5/10); toque una en la lista para elegir qué versión restaurar.",
+      "fr": "Garde les 3 derniers instantanés (modifiable 5/10) ; touchez un élément pour choisir la version à restaurer.",
+      "de": "Speichert automatisch die letzten 3 Snapshot-Versionen (änderbar auf 5/10); zum Wiederherstellen in der Liste antippen.",
+      "ru": "Хранит последние 3 снимка (можно 5/10); нажмите на пункт, чтобы выбрать версию для восстановления."
+    },
+    "不得利用本应用制作、存储、传播违法、侵权、暴力、色情、诈骗或其他不当内容。": {
+      "es": "No use la app para contenido ilegal, infractor, violento, sexual, fraudulento o inadecuado.",
+      "fr": "N’utilisez pas l’app pour des contenus illégaux, violents, sexuels, frauduleux, contrefaits ou inappropriés.",
+      "de": "Keine illegalen, rechtsverletzenden, gewalttätigen, sexuellen, betrügerischen oder unangemessenen Inhalte nutzen.",
+      "ru": "Не используйте приложение для незаконного, оскорбительного, насильственного, сексуального или мошеннического контента."
+    },
+    "图片识别失败：{err}。请手动输入条码后点「条码添加」，或直接手动添加。": {
+      "es": "Error de reconocimiento: {err}. Introduzca el código manualmente y pulse «Añadir por código» o añada a mano.",
+      "fr": "Échec de reconnaissance : {err}. Saisissez le code manuellement puis « Ajouter par code », ou ajoutez à la main.",
+      "de": "Bilderkennung fehlgeschlagen: {err}. Barcode manuell eingeben, „Per Code hinzufügen“ oder manuell anlegen.",
+      "ru": "Ошибка распознавания: {err}. Введите штрихкод вручную и нажмите «Добавить по коду» или добавьте вручную."
+    },
+    "恢复会覆盖当前同名字段；失败时回滚内存状态与已写入的书籍/音乐/媒体事务。": {
+      "es": "Restaurar sobrescribe campos del mismo nombre; si falla, revierte memoria y transacciones de libros/música/media.",
+      "fr": "La restauration écrase les champs de même nom ; échec = annulation de la mémoire et des transactions déjà écrites.",
+      "de": "Wiederherstellen überschreibt gleichnamige Felder; bei Fehler Rollback von Speicher und bereits geschriebenen Vorgängen.",
+      "ru": "Восстановление перезаписывает одноимённые поля; при сбое откат памяти и записанных операций книг/музыки/медиа."
+    },
+    "视频保存在 App 的私有外部目录；备份和导出只会写入你手动选择的文件夹。": {
+      "es": "Los vídeos van al directorio externo privado de la app; copias y exportación solo escriben en la carpeta elegida.",
+      "fr": "Les vidéos sont dans le dossier externe privé de l’app ; sauvegardes et export n’écrivent que dans le dossier choisi.",
+      "de": "Videos liegen im privaten externen App-Verzeichnis; Backups und Export schreiben nur in den manuell gewählten Ordner.",
+      "ru": "Видео хранится в приватной внешней папке приложения; резервные копии и экспорт пишутся только в выбранную вами папку."
+    },
+    "5. 失控 3 次或倒计时结束即失败；失败会退回基础符/铃/灯各 1 个。": {
+      "fr": "5. 3 pertes de contrôle ou fin du compte à rebours = échec ; échec renvoie 1 talisman/cloche/lampe de base.",
+      "ru": "5. 3 срыва контроля или окончание таймера — поражение; при нём возвращаются базовые талисман/колокол/лампа по 1 шт."
+    },
+    "点左下的生土豆、盐、芝士等原料，原料会进入托盘。点「清空」可一键倒掉托盘。": {
+      "de": "Unten links Zutaten wie rohe Kartoffeln, Salz, Käse antippen; sie landen auf dem Tablett. „Leeren“ leert es."
+    },
+    "如果只写文件名，会自动保留原扩展名；所有菜品对这张图片的引用会同步更新。": {
+      "en": "If only a file name is given, the original extension is kept; all dish references to this image update together.",
+      "es": "Si solo escribe el nombre, se conserva la extensión; las referencias de platos a esta imagen se actualizan.",
+      "fr": "Si seul le nom est saisi, l’extension est conservée ; toutes les références des plats à cette image sont mises à jour.",
+      "de": "Bei nur einem Dateinamen bleibt die Endung erhalten; alle Gericht-Verweise auf dieses Bild werden aktualisiert.",
+      "ru": "Если указать только имя, расширение сохранится; все ссылки блюд на это изображение обновятся одновременно."
+    },
+    "薯条进炸锅，土豆泥进蒸锅。托盘里的原料和配方完全一致时，点机器开始烹饪。": {
+      "en": "Fries go in the fryer, mashed potatoes in the steamer. When tray ingredients match the recipe, tap the machine to cook.",
+      "es": "Patatas fritas a la freidora, puré a la olla al vapor. Si la bandeja coincide con la receta, toque la máquina.",
+      "fr": "Frites dans la friteuse, purée au cuiseur vapeur. Si le plateau correspond à la recette, touchez la machine.",
+      "de": "Fritten in die Fritteuse, Püree in den Dampfgarer. Wenn Tablett zum Rezept passt, Maschine antippen.",
+      "ru": "Картофель фри — во фритюрницу, пюре — в пароварку. Если поднос совпадает с рецептом, нажмите машину для готовки."
+    },
+    "部分目录文件数量超过统计上限，实际占用可能更大；已统计到的容量仍可参考。": {
+      "en": "Some folders exceed the counting limit, so actual usage may be higher; the counted size is still a useful reference.",
+      "es": "Algunas carpetas superan el límite de conteo; el uso real puede ser mayor, pero el tamaño contado sirve de referencia.",
+      "fr": "Certains dossiers dépassent la limite de comptage ; l’usage réel peut être plus élevé, le total reste indicatif.",
+      "de": "Einige Ordner überschreiten das Zähl limit; reale Belegung kann höher sein, die gezählte Größe ist ein Anhaltspunkt.",
+      "ru": "Число файлов в папках превышает лимит; реальный объём может быть больше, подсчитанный размер — ориентир."
+    },
+    "如 柠檬 1 个榨汁 + 气泡水 300ml + 蜂蜜 10g，加冰摇匀": {
+      "es": "Ej.: zumo de 1 limón + 300 ml de agua con gas + 10 g de miel; añada hielo y agite.",
+      "fr": "Ex. : jus d’1 citron + 300 ml d’eau gazeuse + 10 g de miel ; ajoutez des glaçons et mélangez.",
+      "de": "Z. B. Saft 1 Zitrone + 300 ml Sprudelwasser + 10 g Honig; mit Eis gut schütteln.",
+      "ru": "Напр.: сок 1 лимона + 300 мл газированной воды + 10 г мёда; добавьте лёд и взболтайте."
+    },
+    "将按修改时间合并云端记录；同 ID 双方都改过时会保留双方版本为冲突副本": {
+      "es": "Se fusionan registros remotos por fecha de modificación; si ambos cambiaron el mismo ID se guardan copias en conflicto.",
+      "fr": "Fusion par date de modification ; si les deux modifient le même ID, les versions sont gardées en conflit.",
+      "de": "Zusammenführung nach Änderungszeit; bei beidseitiger Änderung gleicher ID bleiben Konfliktkopien erhalten.",
+      "ru": "Слияние по времени изменения; при изменении одного ID с обеих сторон сохраняются конфликтные копии."
+    },
+    "localStorage 缺失，已从 IndexedDB 镜像恢复并重载": {
+      "de": "localStorage fehlt; Zustand aus IndexedDB-Spiegel wiederhergestellt und neu geladen.",
+      "ru": "localStorage отсутствует; состояние восстановлено из зеркала IndexedDB и перезагружено."
+    },
+    "7. 完成 3 次后可雇 NPC 自动处理普通亡客，特殊亡客仍需手动。": {
+      "en": "7. After 3 completions you can hire an NPC to auto-handle normal lost souls; special ones still need manual work.",
+      "es": "7. Tras 3 partidas puede contratar un NPC para clientes normales; los especiales siguen siendo manuales.",
+      "fr": "7. Après 3 parties, un PNJ gère les clients normaux automatiquement ; les spéciaux restent manuels.",
+      "de": "7. Nach 3 Runden kann ein NPC normale Gäste automatisch übernehmen; spezielle bleiben manuell.",
+      "ru": "7. После 3 забегов можно нанять NPC для обычных гостей; особых всё равно нужно обрабатывать вручную."
+    },
+    "用于菜品警示和购物清单汇总；只按食材名称做文本匹配，不能替代专业判断。": {
+      "en": "Used for dish warnings and shopping summaries; matches ingredient names only, not professional advice.",
+      "es": "Para avisos de platos y resumen de compra; solo compara nombres de ingredientes, no sustituye juicio profesional.",
+      "fr": "Pour alertes de plats et résumé de courses ; simple correspondance de noms d’ingrédients, pas un avis professionnel.",
+      "de": "Für Gericht-Hinweise und Einkaufssummen; nur Textabgleich von Zutaten, kein professioneller Rat.",
+      "ru": "Для предупреждений о блюдах и сводки покупок; только совпадение названий, не профессиональная оценка."
+    },
+    "请先填写百度网盘 access_token（由官方 OAuth 获取）": {
+      "en": "Enter the Baidu Netdisk access_token (obtained via official OAuth) first.",
+      "es": "Introduzca primero el access_token de Baidu Netdisk (obtenido por OAuth oficial).",
+      "fr": "Saisissez d’abord l’access_token de Baidu Netdisk (obtenu via OAuth officiel).",
+      "de": "Bitte zuerst den Baidu-Netdisk-access_token (über offizielles OAuth) eingeben.",
+      "ru": "Сначала укажите access_token Baidu Netdisk (получается через официальный OAuth)."
+    },
+    "目录是 App 图片目录下的子文件夹；移动后图片 URL 会自动更新。": {
+      "es": "El directorio es una subcarpeta del directorio de imágenes de la app; las URL de imagen se actualizan al mover.",
+      "fr": "Le dossier est un sous-dossier du dossier d’images de l’app ; les URL des images sont mises à jour après déplacement.",
+      "de": "Der Ordner ist ein Unterordner des App-Bilderordners; nach dem Verschieben werden Bild-URLs automatisch aktualisiert.",
+      "ru": "Папка — подпапка каталога изображений приложения; после перемещения URL изображений обновляются автоматически."
+    },
+    "书库已移到主界面的独立快捷卡片，导入、阅读和菜谱包管理都在那里完成。": {
+      "en": "The library is now a separate shortcut card on Home; import, reading and recipe pack management are all done there.",
+      "ko": "서재는 메인 화면의 별도 바로가기 카드로 이동했으며 가져오기, 읽기, 레시피 팩 관리를 모두 여기서 합니다.",
+      "es": "La biblioteca es una tarjeta de acceso directo en Inicio; importación, lectura y paquetes se gestionan allí.",
+      "fr": "La bibliothèque est une carte d’accès direct sur l’accueil ; import, lecture et packs de recettes s’y gèrent.",
+      "de": "Die Bibliothek ist eine Schnellzugriffskarte der Startseite; Import, Lesen und Rezeptpakete liegen dort.",
+      "ru": "Библиотека вынесена в отдельную карточку на главной; импорт, чтение и управление наборами рецептов теперь там."
+    },
+    "多线程下载使用前台服务保活，可切到后台；通知栏会显示“后台下载中”。": {
+      "en": "Multi-thread downloads use a foreground service and can run in background; notifications show “Downloading”.",
+      "es": "Las descargas multihilo usan servicio en primer plano y siguen en segundo plano; la notificación muestra «Descargando».",
+      "fr": "Téléchargements multithread via service de premier plan, actifs en arrière-plan ; notification « Téléchargement ».",
+      "de": "Mehrthread-Downloads laufen per Vordergrunddienst weiter; im Hintergrund zeigt die Meldung „Download läuft“.",
+      "ru": "Многопоточные загрузки работают через службу переднего плана и в фоне; в уведомлении отображается «Загрузка в фоне»."
+    },
+    "机器做好后点机器取出成品，再点订单匹配的顾客。做错或送错都不会收钱。": {
+      "en": "When ready, tap the machine to collect the dish, then tap the matching customer. Wrong dishes or customers earn nothing.",
+      "es": "Cuando esté listo, toque la máquina para recoger el plato y luego al cliente que coincide. Equivocarse no da dinero.",
+      "fr": "Prêt : touchez la machine pour prendre le plat, puis le bon client. Erreur de plat ou de client : aucun gain.",
+      "de": "Fertig: Maschine antippen, Gericht nehmen, dann passenden Kunden antippen. Falsch = kein Geld.",
+      "ru": "Готово: нажмите машину, возьмите блюдо, затем нужного гостя. Ошибка с блюдом или гостем не даёт денег."
+    },
+    "顾客右侧排队，头顶显示要的餐品和耐心条。耐心归零会走单，连击也会断。": {
+      "en": "Customers queue right with order and patience bar overhead. Zero patience loses the order and resets the combo.",
+      "es": "Clientes esperan a la derecha con pedido y barra de paciencia; a cero se pierde el pedido y se corta la racha.",
+      "fr": "Clients en file à droite avec commande et barre de patience ; à zéro, commande perdue et série cassée.",
+      "de": "Kunden stehen rechts mit Bestellung und Geduldsbalken. Bei Null geht die Bestellung verloren und die Serie bricht ab."
+    },
+    "8. 中途退出会暂停并保存进度，回来可继续，不会重复发奖或扣道具。": {
+      "en": "8. Exiting pauses and saves progress; return to continue, with no repeated rewards or item deductions.",
+      "ko": "8. 중간에 나가면 일시정지 및 저장되며, 돌아와 계속할 수 있고 보상·아이템이 중복 처리되지 않습니다.",
+      "es": "8. Salir pausa y guarda el progreso; al volver se continúa sin repetir premios ni descontar objetos.",
+      "fr": "8. Quitter met en pause et sauvegarde ; on reprend ensuite sans réattribuer de récompense ni déduire d’objet.",
+      "de": "8. Beim Verlassen wird pausiert und gespeichert; Fortsetzen ohne doppelte Belohnungen oder Gegenstände.",
+      "ru": "8. Выход ставит паузу и сохраняет прогресс; возврат продолжит без повторных наград и списаний."
+    },
+    "展示菜品图片和背景图；点图片可预览并单独保存，也可以一次保存全部。": {
+      "en": "Shows dish photos and cover images; tap one to preview and save individually, or save all at once.",
+      "es": "Muestra fotos de platos y portadas; toque una para verla y guardarla, o guárdelas todas de una vez.",
+      "fr": "Affiche photos de plats et couvertures ; touchez-en une pour l’aperçu et l’enregistrer, ou tout enregistrer.",
+      "de": "Zeigt Gericht- und Titelbilder; eins antippen für Vorschau und Einzelspeichern oder alle auf einmal speichern.",
+      "ru": "Показывает фото блюд и обложки; нажмите на изображение для просмотра и сохранения или сохраните все сразу."
+    },
+    "需要手机已安装对应网盘 App；通过系统分享或文件选择器完成上传。": {
+      "en": "Requires the matching cloud drive app installed; upload via system share or the file picker.",
+      "es": "Requiere la app correspondiente de nube instalada; suba mediante compartir del sistema o el selector de archivos.",
+      "fr": "L’app de cloud correspondante doit être installée ; envoyez via le partage système ou le sélecteur de fichiers.",
+      "de": "Die passende Cloud-App muss installiert sein; Upload über Systemfreigabe oder Dateiauswahl.",
+      "ru": "Требуется установленное приложение нужного облака; загрузка через системное «Поделиться» или выбор файла."
+    },
+    "在法律允许的最大范围内，使用本应用产生的一切风险由使用者自行承担。": {
+      "es": "En la máxima medida permitida por ley, todo uso de esta app es bajo su propio riesgo.",
+      "fr": "Dans la limite permise par la loi, l’utilisation de cette app se fait à vos risques.",
+      "ru": "В пределах, допускаемых законом, ответственность за использование приложения несёт пользователь."
+    },
+    "铃：推进 · 灯：迷路/灯灭 · 符：符纸失效 · 绳：挡一次失控": {
+      "es": "Campana: avanzar · Luz: perdido/luz apagada · Talismán: falla · Cuerda: bloquea un fallo de control",
+      "de": "Glocke: Fortschritt · Lampe: verirrt/Licht aus · Talisman: versagt · Seil: blockt einen Kontrollverlust"
+    },
+    "使用手机磁力计和加速度计；远离磁铁和金属，必要时画 8 字校准。": {
+      "en": "Uses phone magnetometer and accelerometer; keep away from magnets and metal; calibrate with a figure 8 if needed.",
+      "es": "Usa magnetómetro y acelerómetro del móvil; evite imanes y metal; calibre trazando un 8 si hace falta.",
+      "fr": "Utilise le magnétomètre et l’accéléromètre ; éloignez aimants et métaux ; calibrez en traçant un 8 si besoin.",
+      "de": "Nutzt Magnetometer und Beschleunigungssensor; Magnete/Metall meiden; bei Bedarf mit Achter-Schleife kalibrieren.",
+      "ru": "Использует магнитометр и акселерометр; избегайте магнитов и металла; при необходимости калибруйте «восьмёркой»."
+    },
+    "语音识别不可用或权限被拒绝，已关闭语音按钮，可继续用屏幕按钮操作": {
+      "en": "Voice recognition unavailable or permission denied; voice button disabled, on-screen buttons still work.",
+      "es": "Reconocimiento de voz no disponible o permiso denegado; botón de voz desactivado, puede seguir con botones en pantalla.",
+      "de": "Spracherkennung nicht verfügbar oder verweigert; Sprach-Taste aus, Bildschirmtasten bleiben nutzbar.",
+      "ru": "Распознавание речи недоступно или нет разрешения; голосовая кнопка отключена, можно пользоваться кнопками на экране.",
+      "fr": "Reconnaissance vocale indisponible ou refusée ; bouton vocal désactivé, les boutons à l’écran restent utilisables."
+    },
+    "请识别这张菜谱图片中的全部文字，逐行原样输出，不要添加任何解释。": {
+      "en": "Recognize all text in this recipe image and output it line by line exactly, without any explanation.",
+      "es": "Reconozca todo el texto de esta imagen de receta y devuélvalo línea por línea tal cual, sin explicaciones.",
+      "de": "Erkenne den gesamten Text in diesem Rezeptbild und gib ihn Zeile für Zeile unverändert aus, ohne Erklärungen.",
+      "ru": "Распознай весь текст на этом изображении рецепта и выведи его построчно дословно, без пояснений."
+    },
+    "恢复时同时复制媒体到公共目录（按 图片/视频/音频/文档 分类）": {
+      "es": "Al restaurar, copia también los medios al almacenamiento público (Imágenes/Vídeos/Audio/Documentos).",
+      "ru": "При восстановлении также копировать медиа в общую папку (Изображения/Видео/Аудио/Документы)."
+    },
+    "条码查询失败（{err}）：已预填条形码，可直接手动填写后保存。": {
+      "es": "Error de consulta ({err}): código ya rellenado; complete los datos manualmente y guarde.",
+      "fr": "Échec de recherche ({err}) : code déjà prérempli ; complétez manuellement puis enregistrez.",
+      "de": "Barcode-Suche fehlgeschlagen ({err}): Barcode vorausgefüllt; Daten manuell ergänzen und speichern.",
+      "ru": "Ошибка поиска по штрихкоду ({err}): код уже подставлен; заполните данные вручную и сохраните."
+    },
+    "当前为静音/勿扰模式：铃声可能被系统限制，横幅与振动仍会提示。": {
+      "en": "Silent/Do Not Disturb is on: ringer may be limited by the system, but banners and vibration still alert you.",
+      "es": "Modo silencio/No molestar activo: el timbre puede limitarse; avisos y vibración seguirán alertando.",
+      "de": "Lautlos/Nicht stören aktiv: Klingelton kann eingeschränkt sein; Banner und Vibration melden sich weiterhin.",
+      "ru": "Включён без звука/Не беспокоить: звонок может ограничиваться системой, но баннеры и вибрация продолжат оповещать.",
+      "fr": "Mode silencieux/Ne pas déranger : sonnerie limitée, mais bannières et vibrations fonctionnent."
+    },
+    "汇总所有备忘录里的 `- [ ]` 待办，点一下即可完成或恢复。": {
+      "de": "Sammelt alle `- [ ]`-To-dos aus Notizen; einmal tippen zum Erledigen oder Wiederherstellen."
+    },
+    "通过并行烹饪调度完成，点击「编辑」补充今天的火候、调味和心得。": {
+      "en": "Completed via parallel cooking schedule; tap Edit to add today’s heat, seasoning and notes.",
+      "es": "Hecho con cocción paralela; toque Editar para añadir temperatura, sazón y notas de hoy.",
+      "fr": "Réalisé via cuisson parallèle ; touchez Modifier pour ajouter feu, assaisonnement et notes.",
+      "de": "Per paralleler Kochplanung erstellt; „Bearbeiten“ für Hitze, Würzung und Notizen von heute.",
+      "ru": "Готово при параллельной готовке; нажмите «Изменить», чтобы добавить нагрев, приправы и заметки."
+    },
+    "导入 PDF / DOCX / EPUB / TXT 开始阅读": {
+      "es": "Importe PDF / DOCX / EPUB / TXT para empezar a leer",
+      "fr": "Importez PDF / DOCX / EPUB / TXT pour commencer la lecture",
+      "de": "PDF / DOCX / EPUB / TXT importieren und lesen"
+    },
+    "界面语言与 GitHub 项目入口已移到工具页右上角齿轮设置。": {
+      "es": "El idioma de la interfaz y el enlace de GitHub están en el engranaje superior derecho de Herramientas."
+    },
+    "自动上传已开启：请先填写 WebDAV 密码，否则不会自动上传": {
+      "es": "Subida automática activada: introduzca la contraseña de WebDAV o no se subirá.",
+      "fr": "Téléversement auto activé : saisissez le mot de passe WebDAV, sinon rien n’est envoyé.",
+      "ru": "Автозагрузка включена: укажите пароль WebDAV, иначе загрузка не выполнится."
+    },
+    "每天按同样的单日总数、三餐数量和分类权重生成，互不覆盖其他周。": {
+      "de": "Jeden Tag mit gleicher Gesamtzahl, Mahlzeitenzahl und Kategoriegewicht generiert; andere Wochen bleiben unverändert."
+    },
+    "在本地运行核心不变量与历史 BUG 回归测试，不上传任何数据。": {
+      "ru": "Локально запускает проверки инвариантов и регрессий старых ошибок; данные никуда не отправляются."
+    },
+    "正在整理全部数据（菜品、菜单、库存、备忘、书库、音乐、设置）…": {
+      "ru": "Подготовка данных (блюда, меню, запасы, заметки, книги, музыка, настройки)…"
+    },
+    "点「菜谱」查看所有配方、所需原料、对应机器、售价和解锁天数。": {
+      "en": "Tap Recipes to view all recipes, ingredients, matching machines, prices and unlock days.",
+      "es": "Toque Recetas para ver recetas, ingredientes, máquinas, precios y días de desbloqueo.",
+      "fr": "Touchez Recettes pour voir recettes, ingrédients, machines, prix et jours de déblocage.",
+      "de": "„Rezepte“ zeigt alle Rezepte, Zutaten, passende Maschinen, Preise und Freischalttage."
+    },
+    "支持加减乘除和括号；不使用 eval，输入过长或除零会提示。": {
+      "fr": "Addition, soustraction, multiplication, division et parenthèses ; sans eval ; message si trop long ou division par zéro.",
+      "ru": "Поддержка +, −, ×, ÷ и скобок; без eval; подсказка при длинном вводе или делении на ноль."
+    },
+    "还没有烹饪日记。点「＋ 写日记」记录今天的菜品、照片和心得。": {
+      "de": "Noch kein Kochtagebuch. Auf „+ Tagebuch schreiben“ tippen für Gerichte, Fotos und Notizen."
+    },
+    "安装包下载完成，SHA-256 校验通过，正在准备校验结果…": {
+      "ru": "Установочный пакет загружен, SHA-256 проверен, подготовка результата…"
+    },
+    "封面图片 URL 需以 http(s):// 开头（可留空）": {
+      "ru": "URL обложки должен начинаться с http(s):// (можно оставить пустым)"
+    },
+    "存储不足，已仅精简历史事件快照保存；内存与日记照片完整保留": {
+      "en": "Storage low: only a slim history snapshot was saved; memos and diary photos are intact.",
+      "es": "Poco espacio: solo se guardó un resumen del historial; notas y fotos del diario están intactas.",
+      "fr": "Stockage faible : seul un résumé de l’historique est enregistré ; notes et photos du journal sont intactes.",
+      "de": "Speicher knapp: nur ein schlanker Verlaufs-Snapshot gespeichert; Notizen und Tagebuchfotos bleiben erhalten.",
+      "ru": "Мало места: сохранён только краткий снимок истории; заметки и фото дневника сохранены."
+    },
+    "带 * 为必填；条形码、规格与营养信息可按包装填写或留空。": {
+      "ko": "* 필수; 바코드, 규격, 영양 정보는 포장에 따라 입력하거나 비워 둘 수 있습니다.",
+      "es": "* Obligatorio; código, formato y nutrición pueden rellenarse según el envase o dejarse vacío.",
+      "fr": "* Obligatoire ; code-barres, format et nutrition peuvent être remplis d’après l’emballage ou laissés vides.",
+      "de": "* Pflicht; Barcode, Format und Nährwerte können laut Verpackung ausgefüllt oder leer gelassen werden.",
+      "ru": "* Обязательно; штрихкод, фасовку и состав можно заполнить по упаковке или оставить пустыми."
+    },
+    "未找到文字粘贴导入入口，请在“工具”页查找“菜谱导入增强”": {
+      "es": "No se encontró la entrada de pegado; busque «Importar receta» en Herramientas.",
+      "fr": "Entrée de collage introuvable ; cherchez « Import recettes » dans Outils.",
+      "ru": "Не найдено поле вставки текста; найдите «Импорт рецептов» на странице Инструменты."
+    },
+    "本应用用于个人菜品、菜单、购物清单和烹饪计时的记录与管理。": {
+      "es": "App para registrar platos personales, menús, compras y temporizadores de cocina.",
+      "fr": "App de gestion personnelle : plats, menus, listes de courses et minuteurs de cuisine.",
+      "de": "App zur Verwaltung persönlicher Gerichte, Menüs, Einkaufslisten und Küchentimer.",
+      "ru": "Приложение для личных блюд, меню, списков покупок и кухонных таймеров."
+    },
+    "当前环境不支持自动安装，请手动下载并核对 SHA-256：": {
+      "fr": "Installation auto non prise en charge ; téléchargez manuellement et vérifiez SHA-256 :",
+      "ru": "Автоустановка недоступна; скачайте вручную и сверьте SHA-256:"
+    },
+    "保质期可留空；购物清单会标注「家中已有」，不会自动删除。": {
+      "en": "Expiry may be blank; shopping list marks “At home”, and it is not auto-deleted.",
+      "es": "La caducidad puede quedar vacía; la compra marca «En casa» y no se borra automáticamente.",
+      "fr": "Date facultative ; la liste marque « À la maison » et ne supprime rien automatiquement.",
+      "de": "Haltbarkeit darf leer sein; Einkaufsliste markiert „Zu Hause“ und löscht nichts automatisch.",
+      "ru": "Срок можно не указывать; список покупок отметит «Есть дома» и ничего не удалит автоматически."
+    },
+    "按分类权重分配；同一顿饭内不重复，三餐之间也尽量不重复。": {
+      "en": "Distributed by category weight; no repeats within a meal, and repeats across meals are minimized.",
+      "es": "Distribuido por peso de categoría; sin repetir en una comida y evitando repetir entre comidas.",
+      "fr": "Réparti selon le poids des catégories ; pas de doublon dans un repas et le moins possible entre repas.",
+      "de": "Nach Kategoriegewicht verteilt; keine Wiederholung in einer Mahlzeit und möglichst keine zwischen Mahlzeiten.",
+      "ru": "Распределение по весу категорий; без повторов в приёме пищи и с минимумом повторов между ними."
+    },
+    "1. 餐厅顾客等太久或夜间会出现亡客任务，最多 6 个。": {
+      "es": "1. Si un cliente espera demasiado o es de noche llegan encargos de no-muertos, hasta 6.",
+      "ru": "1. Если гость слишком долго ждёт или наступает ночь, появляются задания нежити, максимум 6."
+    },
+    "可同时运行多个计时器；到点循环响铃，直到点「停止铃声」。": {
+      "es": "Varios temporizadores a la vez; alarman en bucle hasta pulsar «Detener sonido».",
+      "fr": "Plusieurs minuteurs simultanés ; sonnent en boucle jusqu’à « Arrêter le son ».",
+      "de": "Mehrere Timer gleichzeitig; klingeln in Schleife bis „Ton stoppen“.",
+      "ru": "Несколько таймеров одновременно; звонят по кругу до «Остановить звук»."
+    },
+    "每个成员可单独设置过敏原和忌口；做菜和购物时会分别提醒。": {
+      "es": "Cada miembro puede fijar alérgenos y restricciones; cocina y compra avisan por separado.",
+      "fr": "Chaque membre règle allergènes et restrictions ; cuisine et courses alertent séparément.",
+      "de": "Jedes Mitglied kann Allergene und Einschränkungen setzen; Kochen und Einkauf warnen getrennt.",
+      "ru": "Каждый участник задаёт аллергены и ограничения; готовка и покупки предупреждают отдельно."
+    },
+    "请遵守你所在地区的法律法规以及所在平台的账号与内容规范。": {
+      "es": "Cumpla las leyes locales y las normas de cuenta y contenido de su plataforma.",
+      "fr": "Respectez les lois locales et les règles de compte et de contenu de votre plateforme.",
+      "de": "Befolgen Sie lokale Gesetze sowie Konto- und Inhaltsregeln Ihrer Plattform.",
+      "ru": "Соблюдайте местные законы и правила аккаунта и контента вашей платформы."
+    },
+    "超时（长时间没有进度），请检查文件是否过大或存储空间不足": {
+      "es": "Tiempo agotado sin progreso; compruebe si el archivo es demasiado grande o falta espacio.",
+      "de": "Zeitüberschreitung ohne Fortschritt; Datei zu groß oder Speicherplatz knapp?",
+      "ru": "Тайм-аут без прогресса; проверьте размер файла и свободное место."
+    },
+    "选择备份文件后会先显示恢复预览与差异摘要，确认后才写入。": {
+      "es": "Tras elegir la copia se muestra vista previa y diferencias; no se escribe hasta confirmar.",
+      "fr": "Après choix du fichier, aperçu et différences s’affichent ; écriture après confirmation.",
+      "de": "Nach Dateiauswahl erscheinen Vorschau und Unterschiede; Schreiben erst nach Bestätigen.",
+      "ru": "После выбора копии показываются предпросмотр и различия; запись — после подтверждения."
+    },
+    "清理不会删除菜品、图片原文件、视频原文件、备忘录或备份。": {
+      "ru": "Очистка не удаляет блюда, исходные фото и видео, заметки и резервные копии."
+    },
+    "开启后先按库存中临期/过期食材匹配菜品，再用权重补足。": {
+      "en": "When on, first matches dishes with expiring or expired stock, then fills by weight.",
+      "es": "Activado, primero busca platos con stock caducado o próximo a caducar, luego completa por peso.",
+      "fr": "Activé : associe d’abord les plats aux stocks proches/expirés, puis complète par poids.",
+      "de": "Aktiv: paart zuerst Gerichte mit bald ablaufendem/abgelaufenem Vorrat, dann nach Gewicht.",
+      "ru": "Вкл.: сначала подбирает блюда из скоропортящихся/просроченных запасов, затем добирает по весу."
+    },
+    "选择 2–8 道菜，自动生成并行时间轴；支持后台恢复。": {
+      "en": "Pick 2–8 dishes to generate a parallel timeline automatically; resume in background is supported.",
+      "es": "Elija 2–8 platos y genere un cronograma paralelo; se puede reanudar en segundo plano.",
+      "fr": "Choisissez 2 à 8 plats pour générer une frise parallèle ; reprise en arrière-plan.",
+      "de": "2–8 Gerichte wählen, parallele Zeitachse wird erzeugt; Fortsetzen im Hintergrund möglich.",
+      "ru": "Выберите 2–8 блюд — создаётся параллельная шкала; продолжение в фоне поддерживается."
+    },
+    "低端机或发热时选择「流畅」，会关闭毛玻璃、阴影和动画。": {
+      "ko": "저사양 기기나 발열 시 「부드럽게」를 선택하면 블러, 그림자, 애니메이션이 꺼집니다.",
+      "es": "En equipos modestos o con calor, elija «Suave» para desactivar desenfoque, sombras y animaciones.",
+      "fr": "Sur appareil modeste ou en cas de chauffe, « Fluide » coupe flou, ombres et animations.",
+      "de": "Bei schwachen Geräten oder Hitze schaltet „Flüssig“ Unschärfe, Schatten und Animationen ab."
+    },
+    "在线识别需要把图片上传到你配置的接口，请确认是否继续。": {
+      "fr": "La reconnaissance en ligne envoie l’image à votre interface configurée ; confirmer ?",
+      "de": "Online-Erkennung lädt das Bild in Ihre konfigurierte Schnittstelle hoch; fortfahren?",
+      "ru": "Онлайн-распознавание загрузит фото в настроенный вами сервис; продолжить?"
+    },
+    "请把菜谱文字粘贴到“菜谱导入增强”文本框，再点解析预览": {
+      "fr": "Collez le texte de la recette dans « Import recettes », puis touchez Analyser.",
+      "ru": "Вставьте текст рецепта в «Импорт рецептов» и нажмите «Разобрать»."
+    },
+    "当前环境不支持自动发现，请手动填写主机 IP 与端口": {
+      "en": "Auto-discovery is unsupported here; enter the host IP and port manually.",
+      "es": "Descubrimiento automático no disponible; introduzca IP y puerto del host manualmente.",
+      "fr": "Découverte auto non prise en charge ; saisissez l’IP et le port de l’hôte à la main.",
+      "de": "Automatische Erkennung nicht verfügbar; Host-IP und Port manuell eingeben.",
+      "ru": "Автопоиск недоступен; введите IP и порт хоста вручную."
+    },
+    "本地 OCR 引擎不可用（模型未下载或系统不支持）。": {
+      "en": "Local OCR engine unavailable (model not downloaded or unsupported by system).",
+      "es": "Motor OCR local no disponible (modelo no descargado o no compatible).",
+      "fr": "Moteur OCR local indisponible (modèle non téléchargé ou non compatible).",
+      "de": "Lokale OCR-Engine nicht verfügbar (Modell fehlt oder System nicht unterstützt).",
+      "ru": "Локальный OCR недоступен (модель не загружена или не поддерживается)."
+    },
+    "随时查看当前《使用守则与隐私声明》，不需要重新同意。": {
+      "en": "View the Usage Rules and Privacy Statement anytime without agreeing again.",
+      "es": "Consulte las Condiciones y la Privacidad cuando quiera, sin volver a aceptar.",
+      "fr": "Consultez Conditions et Confidentialité à tout moment, sans réaccepter.",
+      "de": "Nutzungsregeln und Datenschutz jederzeit ansehen, ohne erneut zuzustimmen.",
+      "ru": "Условия и Политику можно открыть в любой момент без повторного согласия."
+    },
+    "食材营养 API 已停用，可在 API 管理中心启用": {
+      "ru": "API питания ингредиентов отключён; включите его в центре управления API."
+    },
+    "），请再输入主机上显示的配对码，或直接扫主机二维码。": {
+      "ru": "), затем введите код с хоста или отсканируйте его QR-код."
+    },
+    "首次安装与版本更新时，守则弹窗会展示本次更新摘要。": {
+      "en": "On first install and updates, the rules dialog shows a summary of this update.",
+      "es": "En la primera instalación y actualizaciones, el diálogo muestra un resumen de cambios.",
+      "fr": "À la première installation et aux mises à jour, la fenêtre affiche le résumé des nouveautés.",
+      "de": "Bei Erstinstallation und Updates zeigt der Dialog eine Zusammenfassung dieses Updates.",
+      "ru": "При первой установке и обновлении окно правил показывает сводку изменений."
+    },
+    "语言设置会立即应用到主要界面文案；非中文为部分翻译": {
+      "ko": "언어 설정은 주요 화면 문구에 즉시 적용되며, 비중국어는 일부 번역입니다.",
+      "es": "El idioma se aplica al instante al texto principal; fuera de chino la traducción es parcial.",
+      "fr": "La langue s’applique aussitôt aux textes principaux ; hors chinois, traduction partielle.",
+      "ru": "Язык сразу применяется к основным текстам; кроме китайского перевод частичный."
+    },
+    "当前环境不支持扫码，请手动输入 IP、端口和配对码": {
+      "es": "Escaneo no disponible aquí; introduzca IP, puerto y código manualmente.",
+      "fr": "Scan non disponible ici ; saisissez IP, port et code manuellement."
+    },
+    "每 100ml 营养（可选，按包装营养成分表填写）": {
+      "es": "Nutrición por 100 ml (opcional, según la tabla del envase)",
+      "fr": "Nutrition pour 100 ml (facultatif, d’après l’emballage)",
+      "de": "Nährwerte pro 100 ml (optional, laut Verpackung)",
+      "ru": "Питательная ценность на 100 мл (необязательно, по упаковке)"
+    },
+    "密度为常见估算值，不同品牌、研磨度和温度会有差异。": {
+      "de": "Dichte ist ein gängiger Schätzwert; Marke, Mahlgrad und Temperatur können abweichen."
+    },
+    "使用上方 WebDAV 地址和密码；只做手动同步。": {
+      "ru": "Использовать WebDAV-адрес и пароль выше; только ручная синхронизация."
+    },
+    "当前浏览器不支持选择文件夹，将下载到默认下载目录": {
+      "en": "This browser cannot pick a folder; files will download to the default folder.",
+      "es": "Este navegador no permite elegir carpeta; se descargará en Descargas.",
+      "fr": "Ce navigateur ne permet pas de choisir un dossier ; téléchargement dans Téléchargements.",
+      "de": "Dieser Browser kann keinen Ordner wählen; Download landet im Standardordner.",
+      "ru": "Браузер не умеет выбирать папку; файл скачается в папку загрузок по умолчанию."
+    },
+    "本次启动未触发 IndexedDB 回退或修复。": {
+      "es": "En este arranque no se activó ninguna recuperación de IndexedDB.",
+      "de": "Bei diesem Start wurde kein IndexedDB-Fallback ausgelöst."
+    },
+    "运行自检可检查书库正文缺失、孤立内容和存储状态。": {
+      "es": "El autodiagnóstico revisa texto faltante de libros, huérfanos y estado de almacenamiento.",
+      "fr": "L’auto-test vérifie textes manquants, contenus orphelins et état du stockage.",
+      "ru": "Самопроверка ищет пропавшие тексты, осиротевшие данные и состояние хранилища."
+    },
+    "可长按图片保存，或点击「保存图片」写入下载目录。": {
+      "fr": "Touchez longuement l’image pour l’enregistrer, ou « Enregistrer l’image » dans Téléchargements.",
+      "de": "Bild lange antippen zum Speichern oder „Bild speichern“ in den Download-Ordner.",
+      "ru": "Нажмите и удерживайте фото или выберите «Сохранить изображение» в папку загрузок."
+    },
+    "远端暂无备份快照（上传后自动保留最近 3 份）。": {
+      "fr": "Aucun instantané distant (les 3 derniers sont gardés après envoi).",
+      "de": "Kein Remote-Snapshot vorhanden (nach Upload werden 3 behalten)."
+    },
+    "localStorage 不可用，降级为内存模式": {
+      "de": "localStorage nicht verfügbar; Rückfall auf den Speichermodus.",
+      "ru": "localStorage недоступен; режим памяти вместо хранилища."
+    },
+    "选择菜品后按本地食材库估算；未匹配食材会列出。": {
+      "es": "Estimado con la base local tras elegir platos; se listan los ingredientes sin coincidencia.",
+      "fr": "Estimé avec la base locale après choix des plats ; les ingrédients sans correspondance sont listés.",
+      "de": "Nach Gerichtauswahl mit lokaler Datenbank geschätzt; nicht passende Zutaten werden gelistet."
+    },
+    "条码查询失败（{err}）：可手动填写后保存。": {
+      "ru": "Ошибка запроса кода ({err}): данные можно ввести вручную и сохранить."
+    },
+    "，浏览器模式需载入内存，可能较慢。仍要添加吗？": {
+      "ru": ", браузерный режим загружает в память и может быть медленным. Всё равно добавить?"
+    },
+    "未选择图片保存文件夹（将保存到系统下载目录）": {
+      "es": "Sin carpeta de guardado elegida (se guardará en Descargas del sistema)"
+    },
+    "当前筛选下没有照片，换个分类或清空搜索试试。": {
+      "fr": "Aucune photo dans ce filtre ; changez de catégorie ou effacez la recherche."
+    },
+    "可以改用“文字粘贴导入”，不需要联网或模型。": {
+      "ru": "Можно выбрать «Импорт текста», интернет и модель не нужны."
+    },
+    "远端暂无可恢复的加密备份（上传后自动保留最近": {
+      "ru": "На удалённом устройстве нет зашифрованной копии для восстановления (хранятся последние"
+    },
+    "失败：网络或服务端暂时不可用，可稍后重试（": {
+      "en": "Failed: network or server temporarily unavailable; try again later (",
+      "es": "Error: red o servidor no disponible; reintente más tarde (",
+      "fr": "Échec : réseau ou serveur indisponible ; réessayez plus tard (",
+      "de": "Fehler: Netz oder Server nicht verfügbar; später erneut versuchen (",
+      "ru": "Ошибка: сеть или сервер недоступны; повторите позже ("
+    },
+    "浏览器环境已下载备份文件，可手动上传到网盘": {
+      "fr": "Le navigateur a téléchargé le fichier de sauvegarde ; envoyez-le au cloud manuellement."
+    },
+    "全新安装只需选择一次，之后可在设置中修改。": {
+      "ru": "При новой установке выбрать один раз; потом можно изменить в настройках."
+    },
+    "没有识别到有效菜品（需含 name/菜名）": {
+      "ru": "Действительные блюда не найдены (нужны name/название)"
+    },
+    "这是刚刚从汉娜太空土豆培育公司买的土豆。": {
+      "es": "Estas patatas se acaban de comprar a Hanna Space Potato.",
+      "fr": "Ces pommes de terre viennent d’être achetées à Hanna Space Potato.",
+      "de": "Diese Kartoffeln wurden gerade bei Hanna Space Potato gekauft.",
+      "ru": "Эта картошка только что куплена у Hanna Space Potato."
+    },
+    "WebDAV 远端（需本次会话输入密码）": {
+      "ru": "WebDAV-хранилище (пароль ввести в этой сессии)"
+    },
+    "不是有效的数据迁移包（缺少完整备份数据）": {
+      "ru": "Недействительный пакет миграции (нет полной резервной копии)"
+    },
+    "你来帮我烤汉娜烧土豆吧，客人马上就到！": {
+      "es": "¡Ayúdame a asar las patatas de Hanna, que ya llegan clientes!",
+      "fr": "Aide-moi à rôtir les pommes de terre de Hanna, les clients arrivent !",
+      "de": "Hilf mir, Hannas Kartoffeln zu braten, die Gäste kommen gleich!"
+    },
+    "网盘文件不是 MenuApp 完整备份": {
+      "ru": "Файл в облаке не является полной копией MenuApp"
+    },
+    "百度网盘备份已恢复并通过完整性校验：": {
+      "en": "Baidu Netdisk backup restored and integrity verified:",
+      "es": "Copia de Baidu Netdisk restaurada y verificada:",
+      "fr": "Sauvegarde Baidu Netdisk restaurée et intégrité vérifiée :",
+      "de": "Baidu-Netdisk-Backup wiederhergestellt und geprüft:",
+      "ru": "Резервная копия Baidu Netdisk восстановлена и проверена:"
+    },
+    "已清除本机保存的百度网盘 token": {
+      "es": "Token de Baidu Netdisk local eliminado.",
+      "fr": "Jeton Baidu Netdisk local effacé."
+    },
+    "早餐 + 午餐 + 晚餐必须等于总数": {
+      "fr": "Petit-déjeuner + déjeuner + dîner doit égaler le total.",
+      "de": "Frühstück + Mittag + Abend muss der Gesamtzahl entsprechen."
+    },
+    "自动厨师：自动接单→取料→烹饪→送餐": {
+      "fr": "Chef auto : commander → prendre → cuisiner → servir.",
+      "ru": "Автошеф: приём → продукты → готовка → подача."
+    },
+    "来源：Open Food Facts": {
+      "de": "Quelle: Open Food Facts"
+    },
+    "未找到结果，可尝试换关键词或手动录入": {
+      "ru": "Ничего не найдено; измените запрос или добавьте вручную."
+    },
+    "token 密文 KDF 参数无效": {
+      "en": "Invalid token ciphertext KDF parameters",
+      "es": "Parámetros KDF del token cifrado no válidos",
+      "fr": "Paramètres KDF du jeton chiffré invalides",
+      "de": "Ungültige KDF-Parameter für verschlüsselten Token"
+    },
+    "会清空所有已记录的日志，确定继续？": {
+      "en": "This clears all saved logs. Continue?",
+      "es": "Se borrarán todos los registros guardados. ¿Continuar?",
+      "fr": "Cela efface tous les journaux enregistrés. Continuer ?",
+      "de": "Alle gespeicherten Protokolle werden gelöscht. Fortfahren?",
+      "ru": "Все сохранённые журналы будут удалены. Продолжить?"
+    },
+    "会清空本周所有三餐安排，确定继续？": {
+      "es": "Se borrará toda la planificación de comidas de esta semana. ¿Continuar?",
+      "fr": "Toute la planification des repas de la semaine sera effacée. Continuer ?",
+      "de": "Alle Mahlzeiten dieser Woche werden gelöscht. Fortfahren?",
+      "ru": "Всё расписание приёмов пищи на этой неделе будет очищено. Продолжить?"
+    },
+    "IndexedDB 分层保存完成:": {
+      "ru": "Сохранение по уровням IndexedDB завершено:"
+    },
+    "WebDAV 加密备份上传成功 ·": {
+      "ru": "Шифрованная копия WebDAV загружена ·"
+    },
+    "准备好食材，按菜品详情开始制作。": {
+      "en": "Prepare the ingredients and start cooking from the dish details.",
+      "es": "Prepare los ingredientes y cocine según los detalles del plato.",
+      "fr": "Préparez les ingrédients et lancez la cuisson depuis la fiche du plat.",
+      "de": "Zutaten vorbereiten und anhand der Gerichtdetails mit dem Kochen starten."
+    },
+    "将删除全部操作前快照，确定继续？": {
+      "en": "This deletes all pre-operation snapshots. Continue?",
+      "es": "Se eliminarán todas las copias previas a operaciones. ¿Continuar?",
+      "fr": "Tous les instantanés avant opération seront supprimés. Continuer ?",
+      "de": "Alle Snapshots vor Aktionen werden gelöscht. Fortfahren?",
+      "ru": "Все снимки перед операциями будут удалены. Продолжить?"
+    },
+    "已开启明文 HTTP（不安全）。": {
+      "es": "HTTP en claro activado (inseguro).",
+      "de": "Unverschlüsseltes HTTP aktiviert (unsicher)."
+    },
+    "只会清除历史记录，不会删除菜品。": {
+      "fr": "Seul l’historique est effacé ; les plats restent."
+    },
+    "点击原料放到托盘，再点炸锅/蒸锅": {
+      "de": "Zutaten antippen → Tablett, dann Fritteuse/Dampfgarer antippen"
+    },
+    "点原料→点机器→点顾客": {
+      "es": "Toque ingrediente → máquina → cliente",
+      "de": "Zutat antippen → Maschine → Kunden"
+    },
+    "赶尸绳挡住了一次失控！": {
+      "fr": "La corde a bloqué un nouveau déséquilibre !"
+    },
+    "1 杯水 = ? g": {
+      "es": "1 taza de agua = ? g",
+      "fr": "1 tasse d’eau = ? g",
+      "ru": "1 стакан воды = ? г",
+      "en": "1 cup of water = ? g"
+    },
+    "1 斤 = ? g": {
+      "es": "1 libra (jin) = ? g",
+      "fr": "1 jin = ? g",
+      "de": "1 Jin = ? g",
+      "ru": "1 цзинь = ? г"
+    },
+    "· 目标：本机 ·": {
+      "es": "· Destino: este dispositivo ·",
+      "fr": "· Cible : cet appareil ·"
+    },
+    "不是本应用作者制作": {
+      "es": "No creado por el autor de esta app"
+    },
+    "· 浏览器配额已用": {
+      "fr": "· Quota du navigateur utilisée"
+    },
+    "加粗 Ctrl+B": {
+      "ru": "Жирный Ctrl+B"
+    },
+    "，正在重新加载…": {
+      "ru": ", перезагрузка…"
+    },
+    "暂停 · 剩": {
+      "es": "Pausa · faltan"
+    },
+    "同步下载": {
+      "de": "Sync-Download"
+    },
+    "喝一杯": {
+      "es": "Bebe un vaso"
+    },
+    "咖啡": {
+      "es": "Café"
+    },
+    "早餐": {
+      "es": "Desayuno"
+    },
+    "胡椒": {
+      "es": "Pimienta"
+    },
+    "花椒": {
+      "es": "Pimienta de Sichuan"
+    },
+    "苹果": {
+      "es": "Manzana"
+    },
+    "可乐": {
+      "de": "Cola"
+    },
+    "火腿": {
+      "de": "Schinken"
+    },
+    "白菜": {
+      "de": "Chinakohl"
     }
   }
 }

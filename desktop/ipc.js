@@ -17,6 +17,9 @@ function createIpcModule(ctx){
       }
       case 'webdav-upload': return ctx.webdavUpload(args[0], args[1], args[2], args[3]);
       case 'webdav-download': return ctx.webdavDownload(args[0], args[1], args[2]);
+      case 'delete-image':
+      case 'delete-video': return !!ctx.deleteMediaUrl(args[0]);
+      case 'list-media-files': return ctx.listMediaFiles ? ctx.listMediaFiles() : JSON.stringify({ ok:false, files:[], error:'not_supported' });
       default: throw new Error('未知桌面桥接操作: ' + action);
     }
   }

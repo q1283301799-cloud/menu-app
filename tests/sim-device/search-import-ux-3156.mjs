@@ -1,4 +1,4 @@
-// v3.156 浏览器真实操作回归：搜索全拼/别名/错别字 + CSV 字段映射/重复策略/失败行报告
+// v3.157 浏览器真实操作回归：搜索全拼/别名/错别字 + CSV 字段映射/重复策略/失败行报告
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.argv[2] || 9574);
@@ -18,10 +18,10 @@ const send = (method, params = {}) => new Promise(resolve => { const id = ++seq;
 const ev = async expression => { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) return { __error: r.exceptionDetails.exception?.description || r.exceptionDetails.text }; return r.result?.value; };
 await send('Runtime.enable'); await send('Page.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__sim = true; window.AndroidBridge = { getDeviceAbi(){ return 'arm64-v8a'; }, getAppVersion(){ return '3.156'; }, saveFileEx(){ return true; }, decodeImageFile(){ return ''; } };` });
+await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__sim = true; window.AndroidBridge = { getDeviceAbi(){ return 'arm64-v8a'; }, getAppVersion(){ return '3.157'; }, saveFileEx(){ return true; }, decodeImageFile(){ return ''; } };` });
 await send('Page.navigate', { url: base + '/?ux3156=' + Date.now() });
 await sleep(1200);
-await ev(`localStorage.clear(); localStorage.setItem('menu-terms-accepted:3.156:v2','yes'); localStorage.setItem('menu-locale-chosen','1'); localStorage.setItem('menu-locale-value','zh-CN');`);
+await ev(`localStorage.clear(); localStorage.setItem('menu-terms-accepted:3.157:v2','yes'); localStorage.setItem('menu-locale-chosen','1'); localStorage.setItem('menu-locale-value','zh-CN');`);
 await send('Page.reload', { ignoreCache: true });
 await sleep(2000);
 if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#termsGate').hidden`)) {

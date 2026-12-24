@@ -733,12 +733,13 @@ function getShoppingRange(){
 }
 function collectIngredients(dates){
   const map = {};
+  const dishById = new Map((state.dishes||[]).map(d=>[d.id, d]));
   dates.forEach(date=>{
     const p = state.plans[date];
     if(!p) return;
     ['breakfast','lunch','dinner'].forEach(k=>{
       (p[k]||[]).forEach(id=>{
-        const d = state.dishes.find(x=>x.id===id);
+        const d = dishById.get(id);
         if(!d || !d.ingredients) return;
         const baseS = Math.max(1, Number(d.servings) || 2);
         const targetS = Math.max(1, Number(d.defaultServings) || baseS);
@@ -1062,6 +1063,7 @@ function renderShopping(){
     const map = collectIngredients(dates);
     const netOn = shopNetPantryEnabled();
     const netCheckbox = $('#shopNetPantry'); if(netCheckbox) netCheckbox.checked = netOn;
+    const pantrySet = new Set((state.pantry||[]).map(p=>pantryNormalize(p.name)).filter(Boolean));
     const coveredNames = new Set();
     if(netOn){
       Object.keys(map).forEach(name=>{
@@ -1114,7 +1116,7 @@ function renderShopping(){
         const price = shopPrice(name);
         return `<div class="shopping-item ${checked?'checked':''}" data-name="${esc(name)}">
           <input type="checkbox" ${checked?'checked':''} data-check="${esc(name)}">
-          <span class="si-name">${esc(name)}${pantryMatch(name) ? '<span class="pantry-have">家中已有</span>' : ''}</span>
+          <span class="si-name">${esc(name)}${pantrySet.has(pantryNormalize(name)) ? '<span class="pantry-have">家中已有</span>' : ''}</span>
           <span class="si-amount">${amountStr ? esc(amountStr) : ''}</span>
           <input class="si-price" type="number" min="0" step="0.01" inputmode="decimal" data-price="${esc(name)}" value="${price || ''}" placeholder="价格">
         </div>`;

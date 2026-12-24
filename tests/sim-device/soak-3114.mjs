@@ -43,9 +43,13 @@ await send('Page.navigate', { url: base + '/?soak=' + Date.now() });
 await sleep(800);
 await ev(`localStorage.clear(); localStorage.setItem('menu-locale-chosen','1'); localStorage.setItem('menu-locale-value','zh-CN');`);
 await send('Page.reload', { ignoreCache: true });
-await sleep(1600);
-await ev(`(()=>{ if(document.querySelector('#termsGate') && !document.querySelector('#termsGate').hidden){ const c=document.querySelector('#termsAgree'); if(c&&!c.checked)c.click(); const b=document.querySelector('#termsAccept'); if(b&&!b.disabled)b.click(); } return true })()`);
-await sleep(300);
+await sleep(600);
+for(let i=0;i<150;i++){
+  const ready=await ev(`(()=>{ const g=document.querySelector('#termsGate'); if(g && !g.hidden){ const c=document.querySelector('#termsAgree'); if(c&&!c.checked)c.click(); const b=document.querySelector('#termsAccept'); if(b&&!b.disabled)b.click(); return true; } return false; })()`);
+  if(ready===true) break;
+  await sleep(100);
+}
+await sleep(400);
 await ev(`(()=>{ state.dishes=[]; for(let i=0;i<80;i++) state.dishes.push({id:'k'+i,name:'菜'+i,cat:['菜类','汤类','主食类','早餐'][i%4],tags:[],ingredients:[{name:'食材'+(i%9),amount:'50g'}],steps:'1. 切 5 分钟\\n2. 炒 8 分钟',images:[],cookMinutes:10+i%30,difficulty:'easy',servings:2,favorite:i%5===0,rating:i%6}); state.plans={}; save(); renderDishes(); if(window.mm3114Refresh) mm3114Refresh(); return true })()`);
 await sleep(200);
 

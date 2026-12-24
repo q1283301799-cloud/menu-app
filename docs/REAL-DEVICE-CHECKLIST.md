@@ -200,3 +200,15 @@
 ## v3.156 追加说明（真机项仍未实测）
 
 > 2026-12-24 v3.156 自动化：book-module 拆分与 checkJs、MainActivity 再拆 NativePdfManager、NativeMediaActions 真实 Java 编译行为测试 15 项；浏览器搜索/导入真实操作 9 项；perf 6000 次保存与堆增长硬阈值；桌面/Android 行为级 parity 8 项；依赖门禁回归 7 项；a11y 0 warning、i18n 2913/2913、截断风险 439（阈值 450）。下面真机/真实账号/商业签名项仍未验证，保持未勾选。
+
+## v3.157 追加说明（真机项仍未实测）
+
+> 2026-12-24 v3.157 自动化：购物页性能优化后切页主线程 100ms 硬阈值恢复（全量套件内 25.2ms / 单跑 36.1ms）；i18n 人工覆盖扩到 452 条、截断风险 439→0 且阈值收紧为 0；app-core 再拆 sensors-calc.js（563 行）与 music-tools.js（649 行）至 5814 行并纳入 checkJs，预算 5900。下面真机/真实账号/商业签名项仍未验证，保持未勾选。
+
+## v3.158 追加说明（真机性能采集脚本 / 原生 i18n / 安全回归）
+
+> 2026-12-24 v3.158 自动化：OCR APIKEY 设备加密（PBKDF2 250000 + AES-256-GCM）、清除按钮、pagehide 清理、诊断脱敏与 `scripts/secret_scan.py`；`app-core.js` 拆出 `storage-layer.js` / `tools-hub.js` 至 4775/4900 行，`MainActivity.java` 拆出 `NativeFontManager.java` 至 4179/4220 行；新增大规模无头性能套件 `perf-large-3158.mjs`（1200 菜品 / 4000 备忘 / 20000 历史 / 400 书）；新增 `scripts/i18n_native_audit.py` 与 `res/values-xx` 7 语言核心字符串；新增 `tests/parity-behavior-3158.mjs`。以下真机项仍需连接设备后逐项实测并勾选。
+
+- [ ] 真机性能采集：`pwsh -NoProfile -File scripts\adb-device-smoke.ps1 -Apk android\menu-arm64.apk -ColdStartLimitMs 2500 -PssLimitMb 300 -ReportPath tests\sim-device\artifacts\device-perf.json`，记录冷启动 `TotalTime`、PSS、Android 版本/机型/WebView 版本；超过阈值直接失败。
+- [ ] 真机大库实测：导入 ≥1000 道菜谱与大图片书库，记录冷启动、搜索首结果、滚动帧率与内存峰值；与无头 `perf-large-3158-report.json` 对照。
+- [ ] 原生文案抽查：`docs/I18N-NATIVE-AUDIT.md` 中 Notification / Dialog / Widget / Toast 清单在高频路径逐条确认（中文系统 + 英文系统各一次）；硬编码新增会被 `i18n_native_audit.py --check` 阻断。

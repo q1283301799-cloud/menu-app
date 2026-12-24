@@ -62,7 +62,7 @@ await ev(`(()=>{
   if(typeof window.__openMovedTool==='function') window.__openMovedTool('ocrImportCard');
   return true;
 })()`);
-/* v3.156: OCR 改为按需懒加载，用条件轮询等待模块与卡片就绪（不再依赖固定 sleep） */
+/* v3.157: OCR 改为按需懒加载，用条件轮询等待模块与卡片就绪（不再依赖固定 sleep） */
 for(let i = 0; i < 60; i++){
   const ready = await ev(`!!(window.MenuOcr && document.querySelector('#ocrImportCard') && document.querySelector('#ocrPickBtn'))`);
   if(ready) break;
@@ -168,11 +168,24 @@ ok('OCR-07 black/empty image returns friendly empty result instead of crashing',
 ok('OCR-07 rotated image recognized dish name + steps', r6.rot && r6.rot.ok && r6.rot.name === '回锅肉' && r6.rot.steps === 2, JSON.stringify(r6.rot));
 
 /* ---------- 7. privacy: OCR key never enters backup ---------- */
-const r7 = await ev(`(async()=>{ localStorage.setItem('menu_ocr_key_v1', 'sk-secret-ocr-key-123'); const b=await buildFullBackupData(); const s=JSON.stringify(b);
-  const cfgS=JSON.stringify(appCfg||{}); localStorage.removeItem('menu_ocr_key_v1');
-  return { inBackup:s.indexOf('sk-secret-ocr-key-123')>=0, inCfg:cfgS.indexOf('sk-secret-ocr-key-123')>=0 };
+const r7 = await ev(`(async()=>{ const k=MenuOcr._keyStore; k.clearKey();
+  await k.saveKey('sk-secret-ocr-key-123');
+  const raw=localStorage.getItem(k.keyName)||'';
+  const enc=raw.indexOf('MENU_DEVICE_ENC_V1')>=0 && raw.indexOf('sk-secret-ocr-key-123')<0;
+  const readBack=await k.onlineKey();
+  const b=await buildFullBackupData(); const s=JSON.stringify(b);
+  const cfgS=JSON.stringify(appCfg||{}); const bS=JSON.stringify(b);
+  window.dispatchEvent(new Event('pagehide'));
+  const afterPagehide=await k.onlineKey();
+  let redactOk=true, redacted='';
+  try{ const r=window.__menuRedactDiagnostics({ text:'api_key=sk-secret-ocr-key-123 Authorization: Bearer abc.def.ghi', apiKey:'sk-secret-ocr-key-123' }); redacted=JSON.stringify(r); redactOk=redacted.indexOf('sk-secret-ocr-key-123')<0 && redacted.indexOf('abc.def.ghi')<0; }catch(e){ redactOk=false; redacted=String(e&&e.message||e); }
+  const clearBtn=document.querySelector('#ocrOnlineClear'); if(clearBtn) clearBtn.click();
+  const afterClear=localStorage.getItem(k.keyName);
+  return { enc, readBack, inBackup:s.indexOf('sk-secret-ocr-key-123')>=0, inCfg:cfgS.indexOf('sk-secret-ocr-key-123')>=0, inB:bS.indexOf('sk-secret-ocr-key-123')>=0, afterPagehide, redactOk, redacted, afterClear };
 })()`);
-ok('OCR online key stored only locally and never exported in full backup', r7.inBackup === false && r7.inCfg === false, JSON.stringify(r7));
+ok('OCR online key is device-encrypted (PBKDF2+AES-GCM) and decrypts only on demand', r7.enc && r7.readBack === 'sk-secret-ocr-key-123' && r7.afterPagehide === 'sk-secret-ocr-key-123', JSON.stringify(r7));
+ok('OCR key never exported in full backup/config and diagnostics redact key/Bearer', r7.inBackup === false && r7.inCfg === false && r7.inB === false && r7.redactOk, JSON.stringify(r7));
+ok('OCR explicit clear button removes encrypted key from localStorage', r7.afterClear === null, JSON.stringify({ afterClear:r7.afterClear }));
 
 const out = { total: results.length, passed: results.filter(r => r.pass).length, failed: results.filter(r => !r.pass), errors: errors.slice(0, 10) };
 console.log(JSON.stringify(out, null, 2));

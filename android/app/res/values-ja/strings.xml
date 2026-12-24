@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">メニュー</string>
+    <string name="shortcut_cook">料理を始める</string>
+    <string name="shortcut_cook_long">メニューを開いて料理を始める</string>
+    <string name="shortcut_shop">買い物リスト</string>
+    <string name="shortcut_shop_long">買い物リストを開く</string>
+    <string name="widget_title">メニュー・キッチンアシスタント</string>
+    <string name="widget_hint">タップして開く</string>
+</resources>

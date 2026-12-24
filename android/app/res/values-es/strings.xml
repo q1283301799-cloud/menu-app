@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Menú</string>
+    <string name="shortcut_cook">Empezar a cocinar</string>
+    <string name="shortcut_cook_long">Abrir Menú y empezar a cocinar</string>
+    <string name="shortcut_shop">Lista de compras</string>
+    <string name="shortcut_shop_long">Abrir lista de compras</string>
+    <string name="widget_title">Menú · Ayudante de cocina</string>
+    <string name="widget_hint">Toca para abrir</string>
+</resources>

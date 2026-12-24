@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// v3.156 多语言回归：按需加载、占位符一致、复数/长句截断风险、缺失 key 回退
+// v3.157 多语言回归：按需加载、占位符一致、复数/长句截断风险、缺失 key 回退
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';

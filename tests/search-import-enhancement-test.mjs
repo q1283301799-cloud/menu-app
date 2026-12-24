@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// v3.156 搜索与导入增强回归：全拼/别名/错别字容错 + 字段映射 + 重复策略 + 失败行报告
+// v3.157 搜索与导入增强回归：全拼/别名/错别字容错 + 字段映射 + 重复策略 + 失败行报告
 import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'; import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const js = rel => fs.readFileSync(path.join(root, 'android/app/assets/js', rel), 'utf8');

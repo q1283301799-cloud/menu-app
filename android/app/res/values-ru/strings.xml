@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Меню</string>
+    <string name="shortcut_cook">Начать готовить</string>
+    <string name="shortcut_cook_long">Открыть Меню и начать готовить</string>
+    <string name="shortcut_shop">Список покупок</string>
+    <string name="shortcut_shop_long">Открыть список покупок</string>
+    <string name="widget_title">Меню · Помощник на кухне</string>
+    <string name="widget_hint">Нажмите, чтобы открыть</string>
+</resources>

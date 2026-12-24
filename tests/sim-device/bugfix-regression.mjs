@@ -107,7 +107,7 @@ ok('backup manifest has stable file identity/hash/path', backupRes && backupRes.
 const removedUi = await ev(`(()=>{ const nav=document.querySelector('[data-view="lib"]'); if(nav) nav.click(); return { graphCard:!!document.querySelector('#graphCard'), tagCard:!!document.querySelector('#tagCard'), graphBtn:!!document.querySelector('.view-subnav [data-panel="graphCard"]'), tagBtn:!!document.querySelector('.view-subnav [data-panel="tagCard"]'), explore:!!document.querySelector('#graphExplore'), graphDish:!!document.querySelector('#graphDish'), tagBox:!!document.querySelector('#tagGroupsBox'), tagDish:!!document.querySelector('#tagDish'), openToolPanel: typeof window.openToolPanel==='function', stateFields: ('graphEdges' in state) || ('tagGroups' in state), libSubnav: !!document.querySelector('#v-lib .view-subnav'), libSubnavPanels: Array.from(document.querySelectorAll('#v-lib .view-subnav [data-panel]')).map(b=>b.dataset.panel || '') }; })()`);
 ok('v3.107 recipe explorer removed from UI/state', removedUi && !removedUi.graphCard && !removedUi.graphBtn && !removedUi.explore && !removedUi.graphDish && !removedUi.stateFields, JSON.stringify(removedUi));
 ok('v3.107 two-level tag tool removed from UI/state', removedUi && !removedUi.tagCard && !removedUi.tagBtn && !removedUi.tagBox && !removedUi.tagDish && !removedUi.stateFields, JSON.stringify(removedUi));
-// v3.156：菜品页新增「菜品 / 饮品库」子选项导航；只允许这两个入口，已移除的图谱/标签子面板不得回归。
+// v3.157：菜品页新增「菜品 / 饮品库」子选项导航；只允许这两个入口，已移除的图谱/标签子面板不得回归。
 ok('v3.107 remaining secondary panel opener & lib view intact', removedUi && removedUi.openToolPanel && removedUi.libSubnav && Array.isArray(removedUi.libSubnavPanels) && removedUi.libSubnavPanels.length === 2 && removedUi.libSubnavPanels[0] === '' && removedUi.libSubnavPanels[1] === 'drinkLibraryCard', JSON.stringify(removedUi));
 
 // v3.108: unified appearance image wall keeps dish images + background only; cook wall/diary gone.
@@ -377,7 +377,7 @@ ok('v3.113 sync merge restores media files and carries diary/wall lists', /__men
 // ---------- v3.109: recycle bin and recipe version history removed ----------
 const removed109 = await ev(`({ trashCard:!!document.querySelector('#trashCard'), versionCard:!!document.querySelector('#versionCard'), versionDish:!!document.querySelector('#versionDish'), hasTrashState:('trash' in state), hasVersionState:('dishVersions' in state), mmTrash:typeof window.mmTrashPut, mmVersion:typeof window.mmSaveDishVersion, renderTrash:typeof window.renderTrash, renderVersions:typeof window.renderVersions })`);
 ok('v3.109 trash/version-history UI and state fields removed', removed109 && !removed109.trashCard && !removed109.versionCard && !removed109.versionDish && removed109.hasTrashState === false && removed109.hasVersionState === false && removed109.mmTrash === 'undefined' && removed109.mmVersion === 'undefined' && removed109.renderTrash === 'undefined' && removed109.renderVersions === 'undefined', JSON.stringify(removed109).slice(0,400));
-ok('v3.109 removed trash/version-history logic from source', !/mmTrashPut|mmSaveDishVersion|renderTrash|renderVersions|dishVersions|state\.trash/.test(moduleSrc) && !/id="trashCard"|id="versionCard"|id="versionDish"/.test(indexSrc) && !/回收站移|移入回收站|菜谱版本历史/.test(indexSrc.replace(/APP_CHANGELOG[\s\S]*?\];/, '')));
+ok('v3.109 removed trash/version-history logic from source', !/mmTrashPut|mmSaveDishVersion|renderTrash|renderVersions|dishVersions|state\.trash/.test(moduleSrc) && !/id="trashCard"|id="versionCard"|id="versionDish"/.test(indexSrc) && !/回收站移|菜谱版本历史/.test(indexSrc.replace(/APP_CHANGELOG[\s\S]*?\];/, '')));
 
 const delete109 = await ev(`(async()=>{
   const oldD=state.dishes, oldM=state.memos, oldConfirm=confirmDanger, oldDelImg=window.AndroidBridge && window.AndroidBridge.deleteImage, oldDelMemo=window.AndroidBridge && window.AndroidBridge.deleteMemo, oldSave=window.AndroidBridge && window.AndroidBridge.saveFileEx;
@@ -395,6 +395,9 @@ const delete109 = await ev(`(async()=>{
     save(); renderDishes(); openDetail('del109'); await wait(50);
     document.querySelector('#dDel').click(); await wait(90);
     out.dishGone=!(state.dishes||[]).some(d=>d.id==='del109');
+    out.imgKept=!window.__deletedImg.includes(img);
+    out.trashHas=window.MenuMediaExtras ? MenuMediaExtras.listTrash().some(t=>t.kind==='dish'&&t.payload&&t.payload.id==='del109') : false;
+    if(window.MenuMediaExtras) MenuMediaExtras.listTrash().filter(t=>t.kind==='dish'&&t.payload&&t.payload.id==='del109').forEach(t=>MenuMediaExtras.purgeTrash(t.id));
     out.imgDeleted=window.__deletedImg.includes(img);
     out.noTrashField=!('trash' in state);
     closeModal();
@@ -426,7 +429,7 @@ const delete109 = await ev(`(async()=>{
   }
   return out;
 })()`);
-ok('v3.109 dish delete is permanent and cleans unused image', delete109 && delete109.dishGone === true && delete109.imgDeleted === true && delete109.noTrashField === true && !delete109.err, JSON.stringify(delete109).slice(0,400));
+ok('v3.158 dish delete enters media recycle bin; purge cleans unused image', delete109 && delete109.dishGone === true && delete109.trashHas === true && delete109.imgKept === true && delete109.imgDeleted === true && delete109.noTrashField === true && !delete109.err, JSON.stringify(delete109).slice(0,400));
 ok('v3.109 memo delete calls native deleteMemo and keeps record on failure', delete109 && delete109.memoBtn === true && delete109.memoGone === true && delete109.memoNative && delete109.memoNative.name === 'md109.txt' && delete109.memoKeptOnFail === true && !delete109.err, JSON.stringify({gone:delete109&&delete109.memoGone,nat:delete109&&delete109.memoNative,kept:delete109&&delete109.memoKeptOnFail,err:delete109&&delete109.err}).slice(0,400));
 
 ok('no runtime exceptions', errors.filter(e => !/mojo|net::ERR/i.test(e)).length === 0, errors.join(' | ').slice(0, 500));

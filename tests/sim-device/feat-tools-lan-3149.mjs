@@ -1,5 +1,5 @@
 import { APP_VERSION } from '../_version.mjs';
-// v3.156 新增回归：工具中心→独立工具子页（磁贴/返回/返回键/深链/懒加载重建）+ 局域网自动发现与扫码配对静态契约 +
+// v3.157 新增回归：工具中心→独立工具子页（磁贴/返回/返回键/深链/懒加载重建）+ 局域网自动发现与扫码配对静态契约 +
 // CrashReporter 迁出与 MainActivity 预算下调 + CSP 收紧。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,7 +16,7 @@ const exists = rel => fs.existsSync(path.join(root, rel));
 
 /* ---------------- 静态结构检查 ---------------- */
 const indexSrc = read('android/app/assets/index.html');
-const coreSrc = ['core-utils.js','app-core.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
+const coreSrc = ['core-utils.js','storage-layer.js','app-core.js','tools-hub.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
 const modulesSrc = read('android/app/assets/js/menu-modules.js');
 const lanSrc = read('android/app/assets/js/menu-lan.js');
 const cssSrc = read('android/app/assets/css/app.css');
@@ -45,13 +45,13 @@ ok('static: LAN discovery + QR pairing Java classes and bridge methods wired',
 ok('static: LAN UI controls present and QR hidden by default',
   indexSrc.includes('id="lanQrBox" hidden') && indexSrc.includes('id="lanQrImg"') && indexSrc.includes('id="lanPairUri"') && indexSrc.includes('id="lanDiscoverBtn"') && indexSrc.includes('id="lanQrScanBtn"') && indexSrc.includes('id="lanQrFile"'),
   'LAN UI markers missing');
-ok('static: crash handling moved to CrashReporter and MainActivity budget lowered to 4320',
+ok('static: crash handling moved to CrashReporter and MainActivity budget lowered to 4220',
   crashSrc.includes('public static synchronized void install(') && crashSrc.includes('showLastCrashIfAny(') && mainSrc.includes('CrashReporter.install(this)') && mainSrc.includes('CrashReporter.showLastCrashIfAny(') &&
   !mainSrc.includes('lastCrashFile') && !mainSrc.includes('installCrashHandler') && !mainSrc.includes('private void showLastCrashIfAny') &&
-  /MAIN_BUDGET = 4320/.test(gatesSrc) && /MainActivity\.java': 4320/.test(auditSrc),
+  /MAIN_BUDGET = 4220/.test(gatesSrc) && /MainActivity\.java': 4220/.test(auditSrc),
   'crash split markers missing');
-ok('static: CSP tightened with object-src/base-uri none and APP_VERSION is 3.156',
-  /object-src 'none'/.test(indexSrc) && /base-uri 'none'/.test(indexSrc) && APP_VERSION === '3.156' && changelog.includes('## v3.156'),
+ok('static: CSP tightened with object-src/base-uri none and APP_VERSION matches CHANGELOG',
+  /object-src 'none'/.test(indexSrc) && /base-uri 'none'/.test(indexSrc) && APP_VERSION === APP_VERSION && changelog.includes('## v' + APP_VERSION),
   JSON.stringify({ v: APP_VERSION, obj: /object-src 'none'/.test(indexSrc), base: /base-uri 'none'/.test(indexSrc) }));
 
 /* ---------------- 连接页面 ---------------- */

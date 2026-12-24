@@ -25,9 +25,10 @@ JS_DIR = os.path.join(ASSETS, 'js')
 # 核心文件行数预算：只允许小幅自然波动，新增功能应拆到独立模块而不是继续堆代码。
 # 超过预算时 --check 失败；如确需调整，必须在 PR/变更记录中说明拆分计划。
 LINE_BUDGETS = {
-    'android/app/assets/index.html': 15900,
-    'android/app/src/com/dsh/menu/MainActivity.java': 4320,
+    'android/app/assets/index.html': 14900,
+    'android/app/src/com/dsh/menu/MainActivity.java': 4220,
     'android/app/src/com/dsh/menu/NativePdfManager.java': 180,
+    'android/app/src/com/dsh/menu/NativeFontManager.java': 240,
     'android/app/src/com/dsh/menu/NativeMediaActions.java': 400,
     'android/app/src/com/dsh/menu/NativeVoiceManager.java': 120,
     'android/app/src/com/dsh/menu/NativeMigrationManager.java': 1500,
@@ -37,7 +38,9 @@ LINE_BUDGETS = {
     'android/app/src/com/dsh/menu/NativeBackupBridge.java': 1500,
     'android/app/src/com/dsh/menu/NativeAlarmManager.java': 1500,
     'android/app/src/com/dsh/menu/NativeBarcodeScanner.java': 400,
-    'android/app/assets/js/app-core.js': 7100,
+    'android/app/assets/js/app-core.js': 4900,
+    'android/app/assets/js/storage-layer.js': 620,
+    'android/app/assets/js/tools-hub.js': 560,
     'android/app/assets/js/book-module.js': 1300,
     'android/app/assets/js/settings-theme.js': 380,
     'android/app/assets/js/dish-crud.js': 1200,

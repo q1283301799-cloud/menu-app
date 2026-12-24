@@ -187,6 +187,8 @@ ok('saving edit trims removed trailing step image and deletes old orphan file', 
 /* ---------- 5. 取消编辑时回收新选步骤图，不动已保存图 ---------- */
 await ev(`(()=>{ openForm(null); const ta=document.querySelector('#fSteps'); ta.value='1. 单独一步'; ta.dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('#fName').value='临时菜'; window.__v3128.deleted=[]; document.querySelector('#stepImgBox [data-step-pick="0"]').click(); window.onNativeImagePicked('cancel.jpg','http://127.0.0.1:1/media/images/steps/cancel.jpg',100); document.querySelector('#fCancel').click(); return true; })()`);
 await sleep(100);
+await ev(`(()=>{ const b=document.querySelector('[data-draft-choice="discard"]'); if(b) b.click(); return true; })()`);
+await sleep(100);
 const cancelRes = await ev(`({ deleted:window.__v3128.deleted.slice(), modal:!!document.querySelector('#modal.show'), rows:Array.isArray(state.dishes)&&state.dishes.some(d=>d.name==='临时菜') })`);
 ok('cancel form deletes newly picked orphan step image and does not save dish', cancelRes.deleted.some(u=>u.endsWith('/steps/cancel.jpg')) && cancelRes.modal === false && cancelRes.rows === false, JSON.stringify(cancelRes));
 

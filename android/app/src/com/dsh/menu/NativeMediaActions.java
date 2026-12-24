@@ -15,6 +15,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.net.URLDecoder;
 import java.util.Locale;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** v3.155 拆自 MainActivity：图片/备忘文件辅助、内存与缓存统计、清理。 */
@@ -227,6 +228,55 @@ final class NativeMediaActions {
         } catch (Exception e) {
             return "{\"ok\":false,\"error\":\"" + e.getMessage() + "\"}";
         }
+    }
+
+    String listMediaFiles() {
+        try {
+            JSONArray files = new JSONArray();
+            collectMediaFiles(host.imagesDir, "images", "image", files);
+            collectMediaFiles(host.mediaDir == null ? null : new File(host.mediaDir, "videos"), "videos", "video", files);
+            if (host.mediaDir != null) {
+                File[] root = host.mediaDir.listFiles();
+                if (root != null) {
+                    for (File f : root) {
+                        if (!f.isFile()) continue;
+                        String n = f.getName().toLowerCase(Locale.US);
+                        if (n.matches(".*\\.(mp4|webm|mov|m4v|mkv)$")) addMediaFile(f, "v_" + f.getName(), "video", files);
+                    }
+                }
+            }
+            JSONObject out = new JSONObject();
+            out.put("ok", true);
+            out.put("files", files);
+            return out.toString();
+        } catch (Throwable e) {
+            return "{\"ok\":false,\"files\":[],\"error\":\"list_failed\"}";
+        }
+    }
+
+    private void collectMediaFiles(File dir, String relPrefix, String type, JSONArray out) {
+        if (dir == null || !dir.exists() || !dir.isDirectory()) return;
+        File[] list = dir.listFiles();
+        if (list == null) return;
+        for (File f : list) {
+            if (f.isDirectory()) {
+                collectMediaFiles(f, relPrefix + "/" + f.getName(), type, out);
+            } else if (f.isFile()) {
+                addMediaFile(f, relPrefix + "/" + f.getName(), type, out);
+            }
+        }
+    }
+
+    private void addMediaFile(File f, String rel, String type, JSONArray out) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("name", f.getName());
+            o.put("url", host.mediaUrl(rel));
+            o.put("type", type);
+            o.put("size", f.length());
+            o.put("mtime", f.lastModified());
+            out.put(o);
+        } catch (Throwable ignored) { /* ignore */ }
     }
 
     long dirSize(File dir) {
