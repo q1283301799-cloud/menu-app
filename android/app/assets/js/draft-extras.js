@@ -3,7 +3,7 @@
    若页面崩溃或误关闭，下次启动提示恢复。 */
 (function(){
   'use strict';
-  const VERSION = '3.158';
+  const VERSION = '3.159';
   const AUTOSAVE_KEY = 'menu-draft-autosave-v1';
   const $ = (s, r)=> (r || document).querySelector(s);
   const esc = (v)=> String(v == null ? '' : v).replace(/[&<>"']/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));

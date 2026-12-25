@@ -47,7 +47,7 @@ ok('Assert-ApkAssets runs on unsigned, universal, arm64 and armv7 APKs',
 
 ok('LocalServer has installed-APK asset fallback with forward slash path',
   server.includes('getApplicationInfo().sourceDir') === false && // passed from MainActivity
-  main.includes('new LocalServer(getAssets(), "index.html", mediaDir, getApplicationInfo().sourceDir)') &&
+  main.includes('new LocalServer(this, getAssets(), "index.html", mediaDir, getApplicationInfo().sourceDir)') &&
   server.includes('zf.getEntry("assets/" + path)') && server.includes('readApkAsset'));
 
 ok('MainActivity debug WebView stays opt-in via intent extra',

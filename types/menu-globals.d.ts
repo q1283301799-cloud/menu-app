@@ -9,6 +9,13 @@ declare var MenuNative: any;
 declare var MenuNativeTasks: any;
 declare var PlatformBridge: any;
 declare var MenuMedia: any;
+declare var MenuMediaLibrary: any;
+declare var MenuMediaExtras: any;
+declare var MenuDrafts: any;
+declare var MenuSettingsSubnav: any;
+declare function handleDiaryCancel(...args: any[]): any;
+declare function handleDiaryExitAfterClose(...args: any[]): any;
+declare var modalOnDismiss: any;
 declare var log: {
   (...args: any[]): any;
   warn: (...args: any[]) => any;

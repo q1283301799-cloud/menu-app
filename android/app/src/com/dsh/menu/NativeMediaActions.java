@@ -245,6 +245,7 @@ final class NativeMediaActions {
                     }
                 }
             }
+            NativeCustomMedia.appendTo(host, files);
             JSONObject out = new JSONObject();
             out.put("ok", true);
             out.put("files", files);

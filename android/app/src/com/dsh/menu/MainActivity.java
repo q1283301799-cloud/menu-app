@@ -144,6 +144,8 @@ public class MainActivity extends Activity {
 
     WebView web;
     private LocalServer server;
+
+    int localServerPort() { return server == null ? 18765 : server.getPort(); }
     private android.speech.tts.TextToSpeech tts;
     private android.media.AudioManager audioManager;
     private android.content.BroadcastReceiver volumeReceiver;
@@ -390,7 +392,7 @@ public class MainActivity extends Activity {
             if (memoBase == null) memoBase = getFilesDir();
             memoDir = new File(memoBase, "menu-memos");
             if (!memoDir.exists()) memoDir.mkdirs();
-            server = new LocalServer(getAssets(), "index.html", mediaDir, getApplicationInfo().sourceDir);
+            server = new LocalServer(this, getAssets(), "index.html", mediaDir, getApplicationInfo().sourceDir);
             server.start();
             if (getIntent() != null && getIntent().getBooleanExtra("debug_webview", false)) {
                 WebView.setWebContentsDebuggingEnabled(true);
@@ -2161,6 +2163,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void deleteImage(String url) {
             try {
+                if (url != null && url.contains(NativeCustomMedia.PATH_PREFIX)) { NativeCustomMedia.delete(MainActivity.this, url); return; }
                 File file = mediaActions().resolveImage(url);
                 if (file != null && file.isFile()) file.delete();
             } catch (Exception ignored) { /* ignore */ }
@@ -2537,6 +2540,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void deleteVideo(String url) {
             try {
+                if (url != null && url.contains(NativeCustomMedia.PATH_PREFIX)) { NativeCustomMedia.delete(MainActivity.this, url); return; }
                 int idx = url == null ? -1 : url.indexOf("/media/");
                 if (idx < 0) return;
                 String name = url.substring(idx + 7);

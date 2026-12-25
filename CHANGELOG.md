@@ -1,5 +1,13 @@
 # 更新记录
 
+## v3.159 — 2026-12-25
+
+- **内容总管理识别自定义文件夹**：设置 → 数据 → 内容总管理现在会读取用户通过“选择文件夹”绑定的自定义文件夹（Android SAF `folder_<kind>`、桌面端 `desktopState.folders`）里的图片/视频；列表显示“自定义文件夹 · 文件夹名”，支持打开预览、归属地图、批量移入回收站、恢复与彻底删除，媒体中心也支持按“自定义文件夹”筛选。Android 新增 `NativeCustomMedia.java` 负责递归枚举/删除与 `/custom-media/` 令牌解析，`LocalServer` 通过 SAF 流式提供 Range 读取；桌面新增 `desktop/custom-media.js` 与 `/custom-media/` 受控路由（校验路径不越出所选目录）；孤立媒体扫描继续排除自定义文件夹，避免一键清理误删用户目录文件。
+- **设置页子标签导航**：新增 `settings-subnav.js`，为 通用 / 外观 / 数据 / API / 关于 5 个主标签页自动生成吸顶子标签条，覆盖界面语言、GitHub 项目及全部设置卡片；支持横向滚动、点击平滑定位与当前项高亮，桌面端横跨双列栅格。
+- **修复桌面端打包清单**：`desktop/package.json` 的 `files` 补全 `backup.js`、`media.js`、`custom-media.js`、`migration.js`、`download.js`、`update.js`、`ipc.js`，避免 portable EXE 只带 `main.js`/`preload.js` 导致启动缺模块。
+- **存储稳定性修复**：IndexedDB 分层水合后补走 `migrateAndValidate`，避免绕过提醒/宴席等数组容量上限；异步 `.bak` 备份轮转增加“备份槽已更新”检测，避免过期轮转覆盖刚写入的本地备份（修复 `stress-3114.mjs` 与 `torture-3114.mjs` 失败）。
+- **回归**：新增无头套件 `feat-settings-custom-3159.mjs` 覆盖自定义文件夹视频/图片展示、预览、回收站恢复、彻底删除、媒体中心筛选、孤立扫描排除与 5 页设置子标签定位；`stress-3114.mjs` 16/16、`torture-3114.mjs` 23/23 复验通过。
+
 ## v3.158 — 2026-12-24
 
 - **媒体与草稿增强（13 项）**：新增 `media-extras.js` / `draft-extras.js`，实现媒体回收站（7/30 天到期自动清理、恢复、彻底删除、保留非引用文件）、孤立媒体扫描清理、SHA-256 重复媒体识别合并、缺失媒体检查与占位图/重新关联/移除引用、媒体使用地图、草稿自动保存恢复、草稿冲突字段对比、草稿搜索/类型筛选/置顶/批量删除/导出分享、压缩预设与低分辨率跳过、压缩预览与任务队列、视频首帧封面与时长/分辨率元信息、备份恢复纳入草稿与媒体回收站、操作审计日志；`feat-media-extras-3159.mjs` 16 项通过。

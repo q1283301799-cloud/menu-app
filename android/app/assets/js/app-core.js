@@ -3787,7 +3787,7 @@ updateUnitConverter();
 /* v3.158：工具中心子页、设置/书库覆盖层、烧土豆入口与硬件信息已拆到 tools-hub.js */
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.158';
+const APP_VERSION_FALLBACK = '3.159';
 
 function getAppVersionKey(){
   let version = '';
@@ -3798,6 +3798,12 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+{ version:'3.159', date:'2026-12-25', requireReConsent:false, summary:[
+'内容总管理：设置 → 数据 → 内容总管理现可识别用户自选自定义文件夹中的图片/视频；Android 通过 SAF 递归枚举并由本地服务受控流式读取（支持 Range），桌面端通过 /custom-media 路由读取；列表显示所在文件夹，支持打开预览、按文件夹筛选、进入回收站/恢复/彻底删除，孤立媒体扫描不会误清理自定义文件夹',
+'设置子标签：通用/外观/数据/API/关于 5 个主标签页均自动生成吸顶子标签导航，覆盖所有设置卡片与项目，点击快速滚动定位；移动端横向滚动、桌面端横跨双列栅格',
+'修复桌面端打包清单：desktop/package.json 补全 backup/media/custom-media/migration/download/update/ipc 模块，避免 portable EXE 缺失运行时模块',
+'新增 feat-settings-custom-3159 无头回归覆盖自定义文件夹内容枚举/预览/回收站/删除/筛选与 5 页设置子标签；仍缺真机 SAF 实机验收与 Windows 重建'
+]},
 { version:'3.158', date:'2026-12-24', requireReConsent:false, summary:[
 'P0 安全：在线 OCR APIKEY 改为 PBKDF2(250000)+AES-256-GCM 设备密文存储，输入不明文回填，pagehide 清理内存缓存，新增显式清除按钮；诊断脱敏补 api_key/sk-/Bearer，新增 scripts/secret_scan.py 并接入 CI 与发布门禁',
 'P1 拆分：app-core 再拆 storage-layer.js（550 行）与 tools-hub.js（497 行），app-core 4775/4900 行；MainActivity 拆出 NativeFontManager.java（156 行），主类 4179/4220 行，真实 javac 编译行为测试通过',

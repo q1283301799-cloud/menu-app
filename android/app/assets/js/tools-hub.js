@@ -219,6 +219,7 @@ function initSettingsOverlay(){
       toast('界面语言已切换');
     };
   }
+  try{ if(window.MenuSettingsSubnav && MenuSettingsSubnav.build) MenuSettingsSubnav.build(); }catch(e){ log.warn('subnav build failed: ' + (e.message || e)); }
   $$('#settingsTabs [data-settings-tab]').forEach(btn=>{
     btn.onclick = ()=>switchSettingsTab(btn.dataset.settingsTab);
   });
@@ -287,6 +288,7 @@ function switchSettingsTab(tab){
   if(dh) dh.classList.toggle('on', active === 'data');
   if(ap) ap.classList.toggle('on', active === 'api');
   if(ab) ab.classList.toggle('on', active === 'about');
+  try{ if(window.MenuSettingsSubnav && MenuSettingsSubnav.activate) MenuSettingsSubnav.activate(active); }catch(e){ log.warn('subnav activate failed: ' + (e.message || e)); }
   if(active === 'api'){
     try{ if(typeof window.renderApiCenter === 'function') window.renderApiCenter(); }catch(e){ log.warn('刷新 API 管理中心失败: ' + (e.message||e)); }
   }

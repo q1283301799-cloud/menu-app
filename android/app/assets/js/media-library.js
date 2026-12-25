@@ -6,7 +6,7 @@
    4. 上传图片按 1080P（横屏 1920×1080 / 竖屏 1080×1920）压缩，上传视频尝试按 720P（1280×720）压缩。 */
 (function(){
   'use strict';
-  const VERSION = '3.158';
+  const VERSION = '3.159';
   const DRAFTS_KEY = 'menu-drafts-v1';
   const IMAGE_MAX_WIDTH = 1920;
   const IMAGE_MAX_HEIGHT = 1080;
@@ -59,7 +59,7 @@
   }
   function isManagedUrl(url){
     const u = normalizeUrl(url);
-    return /\/media\/(images|videos)\//i.test(u);
+    return /\/media\/(images|videos)\//i.test(u) || /\/custom-media\//i.test(u);
   }
   function kindOf(url){
     const u = normalizeUrl(url);

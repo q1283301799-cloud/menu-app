@@ -115,6 +115,23 @@ function buildLayeredLightJson(full, meta){
   light.__idbLayered = meta;
   return JSON.stringify(light);
 }
+function capHydratedState(){
+  const capFirst=(key, max)=>{ if(Array.isArray(state[key]) && state[key].length > max) state[key] = state[key].slice(0, max); };
+  const capLast=(key, max)=>{ if(Array.isArray(state[key]) && state[key].length > max) state[key] = state[key].slice(-max); };
+  capFirst('reminders', 200);
+  capFirst('memos', 50000);
+  capFirst('books', 100);
+  capFirst('music', 100);
+  capLast('banquets', 100);
+  capLast('expenses', 5000);
+  capLast('cookHistory', 300);
+  capLast('drinkLog', 3000);
+  capLast('dietEvents', 2000);
+  capLast('leftovers', 200);
+  capLast('diary', 2000);
+  capLast('wallImages', 500);
+  if(state.shop && Array.isArray(state.shop.custom) && state.shop.custom.length > 200) state.shop.custom = state.shop.custom.slice(0, 200);
+}
 async function hydrateLayeredStateFromIdb(markerOverride){
   let marker = markerOverride || bootLayerMarker;
   if(!marker){
@@ -136,6 +153,8 @@ async function hydrateLayeredStateFromIdb(markerOverride){
       restored[dom] = JSON.parse(rec.json);
     }
     for(const dom of meta.domains) state[dom] = restored[dom];
+    // v3.159：分层水合后补上容量上限（保持增长/书签等域原样恢复，不丢弃未经过完整校验流程的合法数据）
+    try{ capHydratedState(); }catch(e){ log.warn('IndexedDB hydrated caps failed: ' + (e.message || e)); }
     try{ normalizeMediaStateUrls(null); }catch(e){ /* ignore */ }
     idbLayerActive = true;
     idbLayerHydrationFailed = false;
@@ -436,7 +455,7 @@ const IDB_BACKUP_KEY = 'state-backup';
 function rotateBackupDeferred(previousJson){
   const previous = typeof previousJson === 'string' ? previousJson : '';
   if(!previous) return Promise.resolve(false);
-  const run = (raw)=>{
+  const run = (raw, expectedBak)=>{
     try{
       if(!raw || !safeParseJSON(raw, null)) return Promise.resolve(false);
       const rec = { json:raw, bytes:raw.length, savedAt:Date.now(), schemaVersion:(typeof DATA_VERSION!=='undefined'?DATA_VERSION:4), checksum:idbChecksum(raw), kind:'local-backup' };
@@ -452,38 +471,43 @@ function rotateBackupDeferred(previousJson){
         })).then(()=>{ stored = true; }).catch(e=>{ log.warn('IndexedDB 备份槽写入失败: ' + (e.message||e)); }));
       }
       if(raw.length < 2 * 1024 * 1024){
-        const ok = safeLS.set(KEY_BACKUP, raw);
-        if(ok) stored = true;
-        else log.warn('localStorage 旧版备份槽写入失败（继续保留 IndexedDB 备份槽）');
+        // v3.159：异步备份轮转不得覆盖请求之后新写入的备份槽（如导入/测试/他标签页刚更新的 .bak）
+        if(safeLS.get(KEY_BACKUP) === expectedBak){
+          const ok = safeLS.set(KEY_BACKUP, raw);
+          if(ok) stored = true;
+          else log.warn('localStorage 旧版备份槽写入失败（继续保留 IndexedDB 备份槽）');
+        }else{
+          log.debug('backup slot changed, skip stale rotation');
+        }
       }
       return Promise.all(tasks).then(()=>{ if(stored) saveLastBackupAt = Date.now(); return stored; });
     }catch(e){ log.warn('备份轮转失败: ' + (e.message||e)); return Promise.resolve(false); }
   };
   // 队列化：轮转进行中再次保存时新请求不能直接丢弃，否则备份会长期停在旧快照；只保留最新一份待写快照。
   if(backupRotateBusy){
-    if(!backupRotateNext) backupRotateNext = { previous, resolvers: [] };
-    else backupRotateNext.previous = previous;
+    if(!backupRotateNext) backupRotateNext = { previous, expectedBak:safeLS.get(KEY_BACKUP), resolvers: [] };
+    else { backupRotateNext.previous = previous; backupRotateNext.expectedBak = safeLS.get(KEY_BACKUP); }
     return new Promise(resolve=>backupRotateNext.resolvers.push(resolve));
   }
-  const runOnce = (raw)=>new Promise(resolve=>{
-    const exec = ()=>{ Promise.resolve(run(raw)).then(v=>resolve(v)).catch(()=>resolve(false)); };
+  const runOnce = (raw, expectedBak)=>new Promise(resolve=>{
+    const exec = ()=>{ Promise.resolve(run(raw, expectedBak)).then(v=>resolve(v)).catch(()=>resolve(false)); };
     if(typeof requestIdleCallback === 'function') requestIdleCallback(exec, { timeout: 600 });
     else setTimeout(exec, 0);
   });
-  const drain = (raw)=>{
-    const p = runOnce(raw);
+  const drain = (raw, expectedBak)=>{
+    const p = runOnce(raw, expectedBak);
     backupRotateBusy = p.then(result=>{
       if(backupRotateNext){
         const nx = backupRotateNext;
         backupRotateNext = null;
-        return drain(nx.previous).then(v=>{ nx.resolvers.forEach(resolve=>resolve(v)); return result; });
+        return drain(nx.previous, nx.expectedBak).then(v=>{ nx.resolvers.forEach(resolve=>resolve(v)); return result; });
       }
       backupRotateBusy = null;
       return result;
     });
     return backupRotateBusy;
   };
-  return drain(previous);
+  return drain(previous, safeLS.get(KEY_BACKUP));
 }
 function saveNow(){
   if(!savePending && !saveTimer && !saveMaxTimer) return;

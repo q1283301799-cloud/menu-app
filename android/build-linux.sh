@@ -97,7 +97,10 @@ with zipfile.ZipFile(apk, 'a', zipfile.ZIP_DEFLATED) as z:
         z.write(f'{native}/{abi}/libtorrent4j.so', f'lib/{abi}/libtorrent4j.so')
 PY
 echo "== 6/7 zipalign"
-"$bt/zipalign" -f -P 16 4 "$out/unsigned.apk" "$out/aligned.apk"
+# build-tools 35+ 才支持 -P 16（16KB 页对齐）；旧版自动退回 -p 避免直接构建失败
+ZL_ALIGN="-f 4"
+if "$bt/zipalign" 2>&1 | grep -q -- " -P "; then ZL_ALIGN="-f -P 16 4"; fi
+"$bt/zipalign" $ZL_ALIGN "$out/unsigned.apk" "$out/aligned.apk"
 echo "== 7/7 sign"
 rm -f "$root/menu.apk" "$root/menu-arm64.apk" "$root/menu-armv7.apk" "$root"/menu*.apk.idsig
 "$bt/apksigner" sign --ks "$ks" --ks-pass "pass:$store_pass" --key-pass "pass:$key_pass" --ks-key-alias "$ks_alias" --out "$root/menu.apk" "$out/aligned.apk"
@@ -105,7 +108,7 @@ for pair in "arm64-v8a:armeabi-v7a:menu-arm64.apk" "armeabi-v7a:arm64-v8a:menu-a
   IFS=: read -r abi other file <<< "$pair"
   cp "$out/unsigned.apk" "$out/abi-$abi.apk"
   (cd "$out" && zip -q -d "abi-$abi.apk" "lib/$other/libtorrent4j.so" >/dev/null 2>&1 || true)
-  "$bt/zipalign" -f -P 16 4 "$out/abi-$abi.apk" "$out/abi-$abi-aligned.apk"
+  "$bt/zipalign" $ZL_ALIGN "$out/abi-$abi.apk" "$out/abi-$abi-aligned.apk"
   "$bt/apksigner" sign --ks "$ks" --ks-pass "pass:$store_pass" --key-pass "pass:$key_pass" --ks-key-alias "$ks_alias" --out "$root/$file" "$out/abi-$abi-aligned.apk"
   rm -f "$root/$file.idsig"
 done

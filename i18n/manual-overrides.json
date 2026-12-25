@@ -3233,6 +3233,15 @@
     },
     "白菜": {
       "de": "Chinakohl"
+    },
+    "自定义文件夹": {
+      "en": "Custom folder",
+      "ja": "カスタムフォルダ",
+      "ko": "사용자 지정 폴더",
+      "es": "Carpeta personalizada",
+      "fr": "Dossier personnalisé",
+      "de": "Benutzerdefinierter Ordner",
+      "ru": "Пользовательская папка"
     }
   }
 }

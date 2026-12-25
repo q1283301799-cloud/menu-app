@@ -3,7 +3,7 @@
    视频封面与媒体信息、媒体使用地图、缺失媒体修复、审计日志。 */
 (function(){
   'use strict';
-  const VERSION = '3.158';
+  const VERSION = '3.159';
   const TRASH_KEY = 'menu-media-trash-v1';
   const AUDIT_KEY = 'menu-media-audit-v1';
   const META_KEY = 'menu-media-meta-v1';
@@ -19,7 +19,8 @@
   const fmtTime = (t)=>{ try{ return new Date(Number(t) || Date.now()).toLocaleString(); }catch(_){ return ''; } };
   const clone = (x)=> { try{ return JSON.parse(JSON.stringify(x)); }catch(_){ return x; } };
   const norm = (u)=> lib() ? lib().normalizeUrl(u) : String(u || '').trim();
-  const managed = (u)=> lib() ? lib().isManagedUrl(u) : /\/media\/(images|videos)\//i.test(String(u || ''));
+  const managed = (u)=> lib() ? lib().isManagedUrl(u) : /\/media\/(images|videos)\/|\/custom-media\//i.test(String(u || ''));
+  const isCustomMediaUrl = (u)=> /\/custom-media\//i.test(String(u || ''));
   const kindOf = (u)=> lib() ? lib().kindOf(u) : (/\.(mp4|webm|mov|m4v|mkv)(\?|#|$)/i.test(String(u)) ? 'video' : 'image');
 
   function audit(action, detail){
@@ -246,6 +247,7 @@
     const a = readTrash(); const idx = a.findIndex(x=>x.id === id); if(idx < 0) return false;
     const rec = a[idx];
     const urls = rec.kind === 'media' ? [norm(rec.url)] : (rec.urls || []).map(norm).filter(Boolean);
+    if(urls.length){ const gone = new Set(urls); hubCache.custom = (hubCache.custom || []).filter(x=>!gone.has(norm(x.url))); hubCache.customLoadedAt = 0; }
     let deleted = 0;
     urls.forEach(u=>{
       if(!u || !managed(u)) return;
@@ -291,7 +293,7 @@
     const out = disk.map(f=>{
       const url = norm(f.url || f.path || f.name);
       return { url, name:f.name || url.split('/').pop(), type:f.type || kindOf(url), size:Number(f.size) || 0, mtime:Number(f.mtime || f.lastModified) || 0 };
-    }).filter(f=>f.url && !refs.has(f.url) && !trash.has(f.url));
+    }).filter(f=>f.url && !isCustomMediaUrl(f.url) && !refs.has(f.url) && !trash.has(f.url));
     out.sort((a,b)=>b.size-a.size);
     return { supported:true, files:out, totalBytes:out.reduce((s,f)=>s + f.size, 0) };
   }
@@ -493,8 +495,24 @@
 
   /* ---------------- 数据页：内容总管理（视频/图片/日记） ---------------- */
   const hubState = { tab:'video' };
-  const hubCache = { items:[] };
-  function hubMediaList(tab){ return (lib() && lib().listMedia ? lib().listMedia() : []).filter(x=>x.type === tab); }
+  const hubCache = { items:[], custom:[], customLoadedAt:0, renderToken:0 };
+  function trashUrlSet(){ const set = new Set(); readTrash().forEach(t=>{ if(t.kind === 'media') set.add(norm(t.url)); else (t.urls || []).forEach(u=>set.add(norm(u))); }); return set; }
+  function absorbCustomFiles(disk){
+    hubCache.custom = (Array.isArray(disk) ? disk : []).filter(f=>f && isCustomMediaUrl(f.url)).map(f=>{
+      const url = norm(f.url); const type = f.type || kindOf(url); const folder = f.folder || f.folderKind || '';
+      return { url, name:f.name || String(url).split('/').pop() || '媒体', type, size:Number(f.size) || 0, mtime:Number(f.mtime) || 0,
+        source:'custom', folderKind:f.folderKind || '', folder, label:'自定义文件夹' + (folder ? ' · ' + folder : ''), owners:['custom'] };
+    });
+    hubCache.customLoadedAt = Date.now();
+    return hubCache.custom;
+  }
+  async function refreshCustomCache(){ try{ const disk = await listDiskFiles(); absorbCustomFiles(disk); }catch(_){ absorbCustomFiles([]); } return hubCache.custom; }
+  function hubMediaList(tab){
+    const base = (lib() && lib().listMedia ? lib().listMedia() : []).filter(x=>x.type === tab);
+    const trash = trashUrlSet(); const have = new Set(base.map(x=>norm(x.url)));
+    const extra = (hubCache.custom || []).filter(x=>x.type === tab && !trash.has(norm(x.url)) && !have.has(norm(x.url)));
+    return base.concat(extra);
+  }
   function hubDiaries(){ return (state.diary || []).filter(Boolean).slice().sort((a,b)=>Number(b.updatedAt || b.createdAt || 0) - Number(a.updatedAt || a.createdAt || 0)); }
   function hubKeyOfDiary(d, i){ return String(d.id || d.date || ('idx' + i)); }
   function hubItems(tab){
@@ -504,7 +522,7 @@
   function hubSummaryText(){
     const vids = hubMediaList('video'), imgs = hubMediaList('image'), diaries = hubDiaries();
     const mm = getMetaMap();
-    const sum = arr=>arr.reduce((s,x)=>s + (Number((mm[norm(x.url)] || {}).size) || 0), 0);
+    const sum = arr=>arr.reduce((s,x)=>s + (Number((mm[norm(x.url)] || {}).size) || Number(x.size) || 0), 0);
     const drafts = (()=>{ try{ const a = JSON.parse(localStorage.getItem('menu-drafts-v1') || '[]'); return Array.isArray(a) ? a.length : 0; }catch(_){ return 0; } })();
     const parts = [
       `视频 ${vids.length} 个${sum(vids) ? '（' + fmtSize(sum(vids)) + '）' : ''}`,
@@ -540,11 +558,12 @@
     const m = getMeta(it.url) || {};
     const refsNow = detailedRefs(it.url);
     const refLabels = Array.from(new Set(refsNow.map(r=>r.label)));
-    const info = [it.label || (it.owners || []).join('/') || '未归属'];
+    const info = [it.source === 'custom' ? ('自定义文件夹' + (it.folder ? ' · ' + it.folder : '')) : (it.label || (it.owners || []).join('/') || '未归属')];
     if(refLabels.length > 1) info.push('引用 ' + refLabels.length + ' 处：' + refLabels.join(' / '));
     if(m.width && m.height) info.push(m.width + '×' + m.height);
     if(m.duration) info.push(Math.round(m.duration) + '秒');
-    if(m.size) info.push(fmtSize(m.size));
+    const sizeNow = Number(m.size || it.size || 0);
+    if(sizeNow) info.push(fmtSize(sizeNow));
     const thumb = tab === 'video'
       ? (m.poster ? `<img src="${esc(m.poster)}" alt="" style="width:56px;height:42px;object-fit:cover;border-radius:8px">` : '<span style="font-size:22px">🎬</span>')
       : `<img src="${esc(it.url)}" alt="" loading="lazy" style="width:44px;height:44px;object-fit:cover;border-radius:8px">`;
@@ -571,7 +590,8 @@
       const media = entry.kind === 'video'
         ? `<video id="hubOpenVideo" src="${esc(it.url)}" poster="${esc(m.poster || '')}" controls autoplay playsinline style="width:100%;max-height:55vh;border-radius:10px;background:#000"></video>`
         : `<img src="${esc(it.url)}" alt="" style="width:100%;max-height:55vh;object-fit:contain;border-radius:10px;background:#000">`;
-      const meta = [it.label || (it.owners || []).join('/'), m.width && m.height ? m.width + '×' + m.height : '', m.duration ? Math.round(m.duration) + ' 秒' : '', m.size ? fmtSize(m.size) : ''].filter(Boolean).join(' · ');
+      const sizeNow = Number(m.size || it.size || 0);
+      const meta = [it.source === 'custom' ? ('自定义文件夹' + (it.folder ? ' · ' + it.folder : '')) : (it.label || (it.owners || []).join('/')), m.width && m.height ? m.width + '×' + m.height : '', m.duration ? Math.round(m.duration) + ' 秒' : '', sizeNow ? fmtSize(sizeNow) : ''].filter(Boolean).join(' · ');
       const refsNow = detailedRefs(it.url);
       const rows = refsNow.length ? refsNow.map((r,i)=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)"><span style="flex:1;font-size:12px">${esc(r.label)}</span><button class="mini" type="button" data-hub-jump="${i}">跳转</button></div>`).join('') : '<span class="hint">当前没有引用位置</span>';
       window.openModal(`<h3>${entry.kind === 'video' ? '视频' : '图片'}</h3><p class="hint" style="margin:0 0 8px;word-break:break-all">${esc(it.name || '')}${meta ? ' · ' + esc(meta) : ''}</p>${media}
@@ -612,8 +632,14 @@
     renderDataHub(); toast('已删除 ' + list.length + ' 项');
     return true;
   }
-  function renderDataHub(){
+  async function renderDataHub(){
     const summary = $('#dataMediaSummary'); if(!summary) return;
+    const token = ++hubCache.renderToken;
+    const overlay = $('#settingsOverlay');
+    if(overlay && overlay.classList.contains('open')){
+      await refreshCustomCache();
+      if(token !== hubCache.renderToken) return;
+    }
     const vids = hubMediaList('video'), imgs = hubMediaList('image'), diaries = hubDiaries();
     summary.textContent = hubSummaryText();
     const tabVideo = $('#dataHubTabVideo'), tabImage = $('#dataHubTabImage'), tabDiary = $('#dataHubTabDiary');
@@ -642,20 +668,21 @@
   const panelState = { tab:'all', filter:'all', sort:'name', date:'all', orphanResult:null, dupes:null, missing:null };
   function tabBtn(id, label){ return `<button class="tools-tab ${panelState.tab === id ? 'on' : ''}" type="button" data-me-tab="${id}">${esc(label)}</button>`; }
   function mediaListHtml(){
-    let items = lib().listMedia().map((it, i)=>Object.assign({}, it, { idx:i, meta:getMeta(it.url) || {} }));
+    let items = rawItems().map((it, i)=>Object.assign({}, it, { idx:i }));
     if(panelState.filter === 'image') items = items.filter(x=>x.type === 'image');
     if(panelState.filter === 'video') items = items.filter(x=>x.type === 'video');
     if(panelState.filter === 'dish') items = items.filter(x=>(x.owners || []).includes('dish'));
     if(panelState.filter === 'diary') items = items.filter(x=>(x.owners || []).some(o=>o === 'diary' || o === 'diary-draft'));
     if(panelState.filter === 'wall') items = items.filter(x=>(x.owners || []).includes('wall'));
     if(panelState.filter === 'draft') items = items.filter(x=>(x.owners || []).includes('draft'));
+    if(panelState.filter === 'custom') items = items.filter(x=>(x.owners || []).includes('custom'));
     if(panelState.date !== 'all'){
       const cut = Date.now() - (panelState.date === '7' ? 7 : 30) * 86400000;
-      items = items.filter(x=>Number((x.meta || {}).updatedAt || 0) >= cut);
+      items = items.filter(x=>Number((x.meta || {}).updatedAt || x.mtime || 0) >= cut);
     }
     items.sort((a,b)=>{
-      if(panelState.sort === 'size') return Number(b.meta.size || 0) - Number(a.meta.size || 0);
-      if(panelState.sort === 'date') return Number(b.meta.updatedAt || 0) - Number(a.meta.updatedAt || 0);
+      if(panelState.sort === 'size') return Number((b.meta || {}).size || b.size || 0) - Number((a.meta || {}).size || a.size || 0);
+      if(panelState.sort === 'date') return Number((b.meta || {}).updatedAt || b.mtime || 0) - Number((a.meta || {}).updatedAt || a.mtime || 0);
       return String(a.name).localeCompare(String(b.name));
     });
     if(!items.length) return '<p class="empty">暂无应用内图片或视频文件</p>';
@@ -665,7 +692,8 @@
       const info = [it.type === 'video' ? '视频' : '图片', it.label || (it.owners || []).join('/') || '未归属', refsNow.length ? '使用中' : '未被引用'];
       if(meta.width && meta.height) info.push(meta.width + '×' + meta.height);
       if(meta.duration) info.push(Math.round(meta.duration) + '秒');
-      if(meta.size) info.push(fmtSize(meta.size));
+      const sizeNow = Number(meta.size || it.size || 0);
+      if(sizeNow) info.push(fmtSize(sizeNow));
       const thumb = it.type === 'video'
         ? (meta.poster ? `<img src="${esc(meta.poster)}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:8px">` : '<span style="font-size:22px">🎬</span>')
         : `<img src="${esc(it.url)}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:8px" loading="lazy">`;
@@ -676,8 +704,8 @@
           <div style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.name)}</div>
           <div class="hint" style="margin:0;font-size:11px">${esc(info.join(' · '))}</div>
         </div>
-        <button class="mini" type="button" data-media-usage="${i}">归属</button>
-        <button class="btn sm danger" type="button" data-media-del="${i}">删除</button>
+        <button class="mini" type="button" data-media-usage="${esc(it.url)}">归属</button>
+        <button class="btn sm danger" type="button" data-media-del="${esc(it.url)}">删除</button>
       </div>`;
     }).join('');
   }
@@ -699,7 +727,7 @@
     let body = '';
     if(tab === 'all'){
       body = `<div class="row" style="gap:6px;flex-wrap:wrap;margin:0 0 8px">
-        <select id="meFilter" aria-label="筛选媒体" style="flex:1;min-width:110px"><option value="all">全部归属</option><option value="image">仅图片</option><option value="video">仅视频</option><option value="dish">菜品</option><option value="diary">日记</option><option value="wall">成果墙</option><option value="draft">草稿</option></select>
+        <select id="meFilter" aria-label="筛选媒体" style="flex:1;min-width:110px"><option value="all">全部归属</option><option value="image">仅图片</option><option value="video">仅视频</option><option value="dish">菜品</option><option value="diary">日记</option><option value="wall">成果墙</option><option value="draft">草稿</option><option value="custom">自定义文件夹</option></select>
         <select id="meSort" aria-label="媒体排序" style="flex:1;min-width:100px"><option value="name">按名称</option><option value="size">按大小</option><option value="date">按时间</option></select>
         <select id="meDate" aria-label="媒体日期" style="flex:1;min-width:100px"><option value="all">全部时间</option><option value="7">近 7 天</option><option value="30">近 30 天</option></select>
         <button class="btn sm" id="meBatchDel" type="button">批量移入回收站</button>
@@ -726,7 +754,7 @@
     }
     let summary = tab === 'trash' ? `回收站 ${trash.length} 项` : '';
     if(tab === 'all'){
-      const all = lib().listMedia(); const mm = getMetaMap(); const by = { dish:0, diary:0, wall:0, draft:0 };
+      const all = rawItems(); const mm = getMetaMap(); const by = { dish:0, diary:0, wall:0, draft:0 };
       all.forEach(it=>{ const sz = Number((mm[norm(it.url)] || {}).size) || 0; const oo = it.owners || []; if(oo.includes('dish')) by.dish += sz; if(oo.some(o=>o === 'diary' || o === 'diary-draft')) by.diary += sz; if(oo.includes('wall')) by.wall += sz; if(oo.includes('draft')) by.draft += sz; });
       summary = `共 ${all.length} 个媒体文件（图片 ${all.filter(x=>x.type === 'image').length}，视频 ${all.filter(x=>x.type === 'video').length}）· 菜品 ${fmtSize(by.dish)} · 日记 ${fmtSize(by.diary)} · 成果墙 ${fmtSize(by.wall)} · 草稿 ${fmtSize(by.draft)}`;
     }
@@ -737,7 +765,14 @@
       <div class="actions"><button class="btn" id="mediaMgrClose" type="button">关闭</button></div>`;
     bindPanel();
   }
-  function rawItems(){ return lib().listMedia().filter(it=>managed(it.url)).map((it,i)=>Object.assign({}, it, { meta:getMeta(it.url) || {} })); }
+  function rawItems(){
+    const base = lib().listMedia().filter(it=>managed(it.url)).map(it=>Object.assign({}, it, { meta:getMeta(it.url) || {} }));
+    const trash = trashUrlSet(); const have = new Set(base.map(x=>norm(x.url)));
+    const custom = (hubCache.custom || []).filter(x=>!trash.has(norm(x.url)) && !have.has(norm(x.url)) && managed(x.url)).map(x=>Object.assign({}, x, {
+      meta:Object.assign({ size:x.size, mtime:x.mtime }, getMeta(x.url) || {})
+    }));
+    return base.concat(custom);
+  }
   function bindPanel(){
     $$('[data-me-tab]').forEach(b=>b.onclick = ()=>{ panelState.tab = b.dataset.meTab; renderPanel(); });
     const close = $('#mediaMgrClose'); if(close) close.onclick = ()=> window.closeModal();
@@ -749,14 +784,15 @@
     const exportList = $('#meExport'); if(exportList) exportList.onclick = ()=>{ const ok = exportReport('media-inventory-' + Date.now() + '.json', { exportedAt:Date.now(), items:lib().listMedia(), trash:listTrash(), meta:getMetaMap() }); toast(ok ? '媒体清单已导出' : '导出失败'); };
     const usageHelp = $('#meUsageHelp'); if(usageHelp) usageHelp.onclick = ()=> toast('点击每项的「归属」查看引用位置并跳转');
     const itemsNow = rawItems();
+    const findItem = (url)=> itemsNow.find(x=>norm(x.url) === norm(url));
     $$('#mediaMgrList [data-media-del]').forEach(btn=>btn.onclick = async()=>{
-      const it = itemsNow[Number(btn.dataset.mediaDel)]; if(!it) return;
+      const it = findItem(btn.dataset.mediaDel); if(!it) return;
       let ok = true; if(typeof confirmDanger === 'function') ok = await confirmDanger('移入回收站', `将「${it.name}」移入回收站，保留 ${trashDays()} 天，可恢复；关联引用会移除。确定继续？`, '移入回收站');
       if(!ok) return;
-      moveToTrash([it.url], { name:it.name, size:(it.meta || {}).size || 0 });
+      moveToTrash([it.url], { name:it.name, size:(it.meta || {}).size || it.size || 0 });
       toast('已移入回收站'); renderPanel();
     });
-    $$('#mediaMgrList [data-media-usage]').forEach(btn=>btn.onclick = ()=>{ const it = itemsNow[Number(btn.dataset.mediaUsage)]; if(it) openUsageMap(it.url); });
+    $$('#mediaMgrList [data-media-usage]').forEach(btn=>btn.onclick = ()=>{ const it = findItem(btn.dataset.mediaUsage); if(it) openUsageMap(it.url); });
     const batchDel = $('#meBatchDel'); if(batchDel) batchDel.onclick = async()=>{
       const urls = $$('.me-check:checked').map(x=>x.dataset.meCheck);
       if(!urls.length){ toast('请先勾选媒体'); return; }
@@ -794,7 +830,11 @@
     const ea = $('#meExportAudit'); if(ea) ea.onclick = ()=>{ exportReport('media-audit-' + Date.now() + '.json', listAudit()); toast('操作记录已导出'); };
     const ca = $('#meClearAudit'); if(ca) ca.onclick = ()=>{ clearAudit(); toast('记录已清空'); renderPanel(); };
   }
-  function openPanel(tab){ panelState.tab = tab || 'all'; if(!$('#modal')) return; window.openModal(''); renderPanel(); }
+  function openPanel(tab){
+    panelState.tab = tab || 'all'; if(!$('#modal')) return;
+    window.openModal(''); renderPanel();
+    refreshCustomCache().then(()=>{ if($('#mediaMgrList') && panelState.tab === 'all') renderPanel(); }).catch(()=>{});
+  }
 
   function bindUi(){
     cleanupExpiredTrash(true);

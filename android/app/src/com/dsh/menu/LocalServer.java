@@ -1,5 +1,6 @@
 package com.dsh.menu;
 
+import android.content.Context;
 import android.content.res.AssetManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -39,6 +40,7 @@ final class LocalServer implements Runnable {
      */
     private static final int LOOPBACK_PORT = 18765;
 
+    private final Context appContext;
     private final AssetManager assets;
     private final String entry;
     private final File mediaDir;
@@ -48,7 +50,8 @@ final class LocalServer implements Runnable {
     private volatile boolean running = true;
     private final ExecutorService workers = Executors.newFixedThreadPool(6);
 
-    LocalServer(AssetManager assets, String entry, File mediaDir, String apkPath) {
+    LocalServer(Context context, AssetManager assets, String entry, File mediaDir, String apkPath) {
+        this.appContext = context == null ? null : context.getApplicationContext();
         this.assets = assets;
         this.entry = entry;
         this.mediaDir = mediaDir;
@@ -150,6 +153,10 @@ final class LocalServer implements Runnable {
 
             if (assetPath.startsWith("media/")) {
                 serveMedia(out, assetPath.substring("media/".length()), range, method, query.contains("thumb=1"));
+                return;
+            }
+            if (assetPath.startsWith("custom-media/")) {
+                serveCustomMedia(out, assetPath.substring("custom-media/".length()), range, method);
                 return;
             }
 
@@ -321,6 +328,90 @@ final class LocalServer implements Runnable {
             out.flush();
         } finally {
             fis.close();
+        }
+    }
+
+    /** v3.159：从用户选择的 SAF 自定义文件夹流式读取图片/视频，支持 Range 与 HEAD。 */
+    private void serveCustomMedia(OutputStream out, String rest, String range, String method) throws IOException {
+        int p1 = rest.indexOf('/');
+        int p2 = p1 >= 0 ? rest.indexOf('/', p1 + 1) : -1;
+        if (p1 <= 0 || p2 <= p1 + 1) { writeNotFound(out); return; }
+        String kind = rest.substring(0, p1);
+        String token = rest.substring(p1 + 1, p2);
+        String name = rest.substring(p2 + 1);
+        NativeCustomMedia.Doc doc = NativeCustomMedia.resolve(appContext, kind, token);
+        if (doc == null) { writeNotFound(out); return; }
+        InputStream in = null;
+        try {
+            in = appContext.getContentResolver().openInputStream(doc.uri);
+            if (in == null) { writeNotFound(out); return; }
+            long size = doc.size;
+            boolean known = size > 0;
+            long start = 0;
+            long end = known ? size - 1 : -1;
+            boolean partial = false;
+            if (known && range != null && range.startsWith("bytes=")) {
+                try {
+                    String spec = range.substring(6).trim();
+                    int dash = spec.indexOf('-');
+                    if (dash >= 0) {
+                        String a = spec.substring(0, dash).trim();
+                        String b = spec.substring(dash + 1).trim();
+                        if (a.isEmpty()) {
+                            long suffix = Long.parseLong(b);
+                            start = Math.max(0, size - suffix);
+                        } else {
+                            start = Long.parseLong(a);
+                            if (!b.isEmpty()) end = Long.parseLong(b);
+                        }
+                        end = Math.min(end, size - 1);
+                        if (start < 0 || start > end || start >= size) {
+                            out.write(("HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */" + size +
+                                    "\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+                            out.flush();
+                            return;
+                        }
+                        partial = true;
+                    }
+                } catch (Exception ignored) {
+                    partial = false;
+                    start = 0;
+                    end = size - 1;
+                }
+            }
+            String type = doc.mime != null && !doc.mime.isEmpty() ? doc.mime : mime(name);
+            if (known) {
+                long length = end - start + 1;
+                out.write(("HTTP/1.1 " + (partial ? "206 Partial Content" : "200 OK") + "\r\nContent-Type: " + type +
+                        "\r\nContent-Length: " + length + "\r\nAccept-Ranges: bytes\r\n" +
+                        (partial ? "Content-Range: bytes " + start + "-" + end + "/" + size + "\r\n" : "") +
+                        "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+                if ("HEAD".equalsIgnoreCase(method)) { out.flush(); return; }
+                long skip = start;
+                while (skip > 0) {
+                    long n = in.skip(skip);
+                    if (n <= 0) { if (in.read() < 0) break; n = 1; }
+                    skip -= n;
+                }
+                byte[] buf = new byte[32 * 1024];
+                long remaining = length;
+                while (remaining > 0) {
+                    int read = in.read(buf, 0, (int) Math.min(buf.length, remaining));
+                    if (read < 0) break;
+                    out.write(buf, 0, read);
+                    remaining -= read;
+                }
+            } else {
+                out.write(("HTTP/1.1 200 OK\r\nContent-Type: " + type +
+                        "\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+                if ("HEAD".equalsIgnoreCase(method)) { out.flush(); return; }
+                byte[] buf = new byte[32 * 1024];
+                int read;
+                while ((read = in.read(buf)) > 0) out.write(buf, 0, read);
+            }
+            out.flush();
+        } finally {
+            if (in != null) { try { in.close(); } catch (Exception ignored) { /* 关闭 SAF 流 */ } }
         }
     }
 

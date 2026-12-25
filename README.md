@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.158**（Android versionCode 175；Windows 桌面版 3.158.0）
+> 当前源码版本：**3.159**（Android versionCode 176；Windows 桌面版 3.159.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.158：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.159：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.158 升级：P0 安全：在线 OCR APIKEY 改为 PBKDF2(250000)+AES-256-GCM 设备密文存储，输入不明文回填，pagehide 清理内存缓存，新增显式清除按钮；诊断脱敏补 api_key/sk-/Bearer，新增 scripts/secret_scan.py 并接入 CI 与发布门禁；P1 拆分：app-core 再拆 storage-layer.js（550 行）与 tools-hub.js（497 行），app-core 4775/4900 行；MainActivity 拆出 NativeFontManager.java（156 行），主类 4179/4220 行，真实 javac 编译行为测试通过；P1 性能与门禁：新增 1200 菜品/4000 备忘/20000 历史/400 书大规模性能套件；adb-device-smoke.ps1 采集真机冷启动 TotalTime 与 PSS 并执行阈值，输出 JSON 报告；P2 多语言：Android 原生通知/弹窗/小组件中文硬编码审计脚本与基线门禁；res/values 7 个语言目录补齐 7 条核心资源字符串；新增 docs/I18N-NATIVE-AUDIT.md；P2 回归：新增 parity-behavior-3158 桌面/Android 备份预览、退避策略、饮品条码与容量、成果墙聚合行为级回归；OCR 套件补加密存储/清除/pagehide/脱敏断言。
+> v3.159 升级：内容总管理：设置 → 数据 → 内容总管理现可识别用户自选自定义文件夹中的图片/视频；Android 通过 SAF 递归枚举并由本地服务受控流式读取（支持 Range），桌面端通过 /custom-media 路由读取；列表显示所在文件夹，支持打开预览、按文件夹筛选、进入回收站/恢复/彻底删除，孤立媒体扫描不会误清理自定义文件夹；设置子标签：通用/外观/数据/API/关于 5 个主标签页均自动生成吸顶子标签导航，覆盖所有设置卡片与项目，点击快速滚动定位；移动端横向滚动、桌面端横跨双列栅格；修复桌面端打包清单：desktop/package.json 补全 backup/media/custom-media/migration/download/update/ipc 模块，避免 portable EXE 缺失运行时模块；新增 feat-settings-custom-3159 无头回归覆盖自定义文件夹内容枚举/预览/回收站/删除/筛选与 5 页设置子标签；仍缺真机 SAF 实机验收与 Windows 重建。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.158；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.159；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

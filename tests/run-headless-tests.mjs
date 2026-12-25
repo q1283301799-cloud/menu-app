@@ -114,7 +114,7 @@ const scripts = [
   ['focus-voice-3122.mjs', 'v3.122 专注模式/多步计时队列/语音指令与朗读'],
   ['ocr-3122.mjs', 'v3.122 OCR 菜谱导入（草稿/纠错/降级/隐私/性能）'],
   ['perf-3124.mjs', 'v3.124 性能基线（冷启动/首屏/搜索/切页/保存/内存）'],
-  ['perf-large-3158.mjs', 'v3.158 大规模性能基线（1200 菜品/4000 备忘/20000 历史/400 书）'],
+  ['perf-large-3158.mjs', 'v3.159 大规模性能基线（1200 菜品/4000 备忘/20000 历史/400 书）'],
   ['search-import-ux-3156.mjs', 'v3.157 浏览器真实操作（搜索全拼/别名/错别字 + CSV 字段映射/重复策略/失败行报告）'],
   ['storage100-3125.mjs', 'v3.125 100GB 容量汇总/迁移上限/进度心跳/TB 显示'],
   ['storage-overview-3126.mjs', 'v3.126 存储容量总览（分类总量/设备容量/刷新/原生桥/回退）'],
@@ -139,8 +139,9 @@ const scripts = [
   ['feat-v3151-3151.mjs', 'v3.157 按需多语言/术语表/核心 checkJs/FileTreeUtils 拆分/诊断脱敏与恢复记录复制/发布门禁与 CI 桌面 smoke'],
   ['feat-v3152-3152.mjs', 'v3.157 app-core 四域拆分/行数预算/多语言质量与伪本地化/CI 全量日志与 Gradle/桌面启动 smoke/发布审计与无障碍'],
   ['feat-v3154-3154.mjs', 'v3.157 备份重试/冲突回滚/迁移步骤/净化/拼音搜索/周计划锁定/净库存采购/菜谱包与通用导入/性能与发布门禁'],
-  ['feat-v3159-3159.mjs', 'v3.158 媒体统一管理/菜品与草稿媒体删除/通用草稿箱/1080P图片与720P视频压缩'],
-  ['feat-media-extras-3159.mjs', 'v3.158 媒体回收站/孤立与重复与缺失扫描/草稿自动保存冲突/压缩预设队列/审计']
+  ['feat-v3159-3159.mjs', 'v3.159 媒体统一管理/菜品与草稿媒体删除/通用草稿箱/1080P图片与720P视频压缩'],
+  ['feat-media-extras-3159.mjs', 'v3.159 媒体回收站/孤立与重复与缺失扫描/草稿自动保存冲突/压缩预设队列/审计'],
+  ['feat-settings-custom-3159.mjs', 'v3.159 内容总管理识别自定义文件夹 + 设置子标签快速定位']
 ].filter(([script]) => !onlySuites.length || onlySuites.includes(script));
 let failed = null;
 try {
@@ -175,6 +176,11 @@ try {
     console.log('\n[headless] >>> 桌面存储容量总览原生扫描单测 (desktop-storage-overview-test.mjs)');
     const r = spawnSync(process.execPath, [path.join(__dirname, 'desktop-storage-overview-test.mjs')], { stdio: 'inherit', env: process.env });
     if (r.status !== 0) failed = 'desktop-storage-overview-test.mjs';
+  }
+  if (!failed) {
+    console.log('\n[headless] >>> 桌面自定义文件夹媒体枚举/边界/读取/删除单测 (desktop-custom-media-test.mjs)');
+    const r = spawnSync(process.execPath, [path.join(__dirname, 'desktop-custom-media-test.mjs')], { stdio: 'inherit' });
+    if (r.status !== 0) failed = 'desktop-custom-media-test.mjs';
   }
   if (!failed) {
     console.log('\n[headless] >>> 桌面端原子写入单测 (desktop-atomic-write-test.mjs)');

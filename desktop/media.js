@@ -140,6 +140,7 @@ function resolveMediaFromUrl(url) {
     if (p.startsWith('/media/images/')) return safeResolve(imagesDir(), p.slice('/media/images/'.length));
     if (p.startsWith('/media/videos/')) return safeResolve(videosDir(), p.slice('/media/videos/'.length));
     if (p.startsWith('/media/')) return safeResolve(mediaRoot(), p.slice('/media/'.length));
+    if (p.startsWith('/custom-media/') && ctx.customMediaResolveUrl) return ctx.customMediaResolveUrl(url);
   } catch (_) { }
   return '';
 }
@@ -228,6 +229,7 @@ function createLocalServer() {
       const u = new URL(req.url, 'http://127.0.0.1');
       let pathname;
       try { pathname = decodeURIComponent(u.pathname || '/'); } catch (_) { res.writeHead(400); res.end(); return; }
+      if (pathname.startsWith('/custom-media/') && ctx.customMediaServe) { ctx.customMediaServe(pathname, req, res); return; }
       if (pathname.startsWith('/media/')) {
         const file = safeResolve(mediaRoot(), pathname.slice('/media/'.length));
         if (!file) { res.writeHead(403); res.end('Forbidden'); return; }
@@ -583,6 +585,7 @@ function notifyJs(name, args) {
 }
   function deleteMediaUrl(url) {
     try {
+      if (String(url || '').includes('/custom-media/') && ctx.customMediaDeleteUrl) return ctx.customMediaDeleteUrl(url);
       const file = resolveMediaFromUrl(String(url || ''));
       if (!file || !isInside(mediaRoot(), file)) return false;
       if (!fs.existsSync(file)) return false;
@@ -615,6 +618,7 @@ function notifyJs(name, args) {
     const vidRoot = videosDir();
     walk(imgRoot, 'images', 'image');
     walk(vidRoot, 'videos', 'video');
+    if (ctx.customMediaListFiles) out.push.apply(out, ctx.customMediaListFiles());
     return JSON.stringify({ ok: true, files: out });
   }
   async function handleOpenVideo(args) {
@@ -631,6 +635,7 @@ function notifyJs(name, args) {
         }
       } else if (/^https?:\/\//i.test(source)) { target = source; }
       else if (source.startsWith('/media/')) { target = resolveMediaFromUrl(source) || (ctx.localOrigin + source); }
+      else if (source.startsWith('/custom-media/')) { target = resolveMediaFromUrl(source) || ''; }
       else if (source) { const file = resolveMediaFromUrl(source) || path.resolve(source); target = fs.existsSync(file) ? file : ''; }
     } catch (_) { }
     if (target) { try { await shell.openExternal(target); } catch (_) { try { await shell.openPath(target); } catch (_) { } } }

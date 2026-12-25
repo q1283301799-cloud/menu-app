@@ -10,8 +10,8 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { spawnSync } = require('child_process');
 
-const APP_VERSION = '3.158';
-const VERSION_CODE = '175';
+const APP_VERSION = '3.159';
+const VERSION_CODE = '176';
 const APP_ID = 'com.dsh.menu.desktop';
 
 let localOrigin = '';
@@ -38,6 +38,8 @@ ctx.atomicWriteFileSync = atomicWriteFileSync;
 /* ---------- 模块装配：领域逻辑在独立模块，main 只做生命周期与窗口 ---------- */
 const media = require('./media')(ctx);
 Object.assign(ctx, media);
+const customMedia = require('./custom-media')(ctx);
+Object.assign(ctx, customMedia);
 ctx.notifyJs = media.notifyJs;
 const backup = createBackupModule(ctx);
 Object.assign(ctx, backup);

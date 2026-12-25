@@ -212,3 +212,11 @@
 - [ ] 真机性能采集：`pwsh -NoProfile -File scripts\adb-device-smoke.ps1 -Apk android\menu-arm64.apk -ColdStartLimitMs 2500 -PssLimitMb 300 -ReportPath tests\sim-device\artifacts\device-perf.json`，记录冷启动 `TotalTime`、PSS、Android 版本/机型/WebView 版本；超过阈值直接失败。
 - [ ] 真机大库实测：导入 ≥1000 道菜谱与大图片书库，记录冷启动、搜索首结果、滚动帧率与内存峰值；与无头 `perf-large-3158-report.json` 对照。
 - [ ] 原生文案抽查：`docs/I18N-NATIVE-AUDIT.md` 中 Notification / Dialog / Widget / Toast 清单在高频路径逐条确认（中文系统 + 英文系统各一次）；硬编码新增会被 `i18n_native_audit.py --check` 阻断。
+
+## v3.159 追加说明（真机项仍未实测）
+
+> 2026-12-25 v3.159 自动化：设置 → 数据 → 内容总管理接入自定义文件夹图片/视频（Android SAF 递归枚举/删除 + `LocalServer /custom-media/` 流式读取，桌面 `desktop/custom-media.js` 受控目录扫描）；设置页 5 个主标签新增吸顶子标签导航；`feat-settings-custom-3159.mjs` 6/6、`feat-media-extras-3159.mjs` 16/16、`feat-v3159-3159.mjs` 10/10、`stress-3114.mjs` 16/16、`torture-3114.mjs` 23/23、`desktop-custom-media-test.mjs` 全部通过；修复 IndexedDB 分层水合容量上限与过期 `.bak` 轮转覆盖。以下真机项仍需连接设备后逐项实测并勾选：
+
+- [ ] 真机通过 SAF 选择图片/视频文件夹后，设置 → 数据 → 内容总管理可看到“自定义文件夹 · 文件夹名”项，预览可播放/显示，删除后原目录文件被移除
+- [ ] 真机设置页 5 个主标签均显示子标签条，点击可定位到对应卡片；小屏横向可滚动、无障碍焦点可到达
+- [ ] 真机覆盖安装 v3.159（versionCode 176）后旧数据完整，自定义文件夹授权保持有效

@@ -26,6 +26,7 @@
     "android/app/assets/js/sensors-calc.js",
     "android/app/assets/js/music-tools.js",
     "android/app/assets/js/storage-layer.js",
-    "android/app/assets/js/tools-hub.js"
+    "android/app/assets/js/tools-hub.js",
+    "android/app/assets/js/settings-subnav.js"
   ]
 }

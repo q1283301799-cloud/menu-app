@@ -3,7 +3,7 @@
    支持完成/失败/取消/超时与快照；旧桥没有任务 API 时自动回退为不可用。 */
 (function(){
   'use strict';
-  const VERSION = '3.158';
+  const VERSION = '3.159';
   const tasks = new Map();
   function bridge(){ try{ return (typeof window !== 'undefined' && window.AndroidBridge) ? window.AndroidBridge : null; }catch(_){ return null; } }
   function available(){

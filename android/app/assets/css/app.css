@@ -1111,3 +1111,11 @@ input[type=text],input[type=search],input[type=url],input[type=date],input[type=
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 @media (max-width:360px){.draft-btn-label{display:none}}
+
+/* v3.159 设置子标签：每个设置卡片/项目一个锚点 chip，移动端横向滚动，桌面端横跨栅格 */
+.settings-subnav{display:flex;gap:6px;overflow-x:auto;padding:8px 2px;margin:0 0 12px;position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line);scrollbar-width:none}
+.settings-subnav::-webkit-scrollbar{display:none}
+.settings-subnav-chip{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--muted);font:inherit;font-size:12px;line-height:1;padding:7px 10px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+.settings-subnav-chip.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.settings-subnav-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.settings-host>section>.settings-subnav,#settingsApiPane>.settings-subnav,#settingsAboutPane>.settings-subnav{grid-column:1/-1}
