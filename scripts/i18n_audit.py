@@ -34,7 +34,7 @@ def js_module_files():
         return []
     core = os.path.normcase(os.path.abspath(CORE))
     return [os.path.join(JS_DIR, f) for f in sorted(os.listdir(JS_DIR))
-            if f.endswith('.js') and not f.startswith('i18n-auto') and f not in ('i18n-core.js', 'search-utils.js') and os.path.normcase(os.path.abspath(os.path.join(JS_DIR, f))) != core]
+            if f.endswith('.js') and not f.startswith('i18n-auto') and f not in ('i18n-core.js', 'search-utils.js', 'about-module.js') and os.path.normcase(os.path.abspath(os.path.join(JS_DIR, f))) != core]
 
 
 def strip_html(src):

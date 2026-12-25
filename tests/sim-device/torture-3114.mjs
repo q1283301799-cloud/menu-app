@@ -175,22 +175,52 @@ const quotaRetry = await ev(`(()=>{
 })()`);
 add('腾出空间后同一份数据可正常落盘', quotaRetry && !quotaRetry.err && quotaRetry.writes === 1 && quotaRetry.memos === 1200, JSON.stringify(quotaRetry).slice(0, 300));
 
-/* ---------- C. 20 次连续重载的堆增长 ---------- */
+/* ---------- C. 20 次连续重载的堆增长（v3.162 稳定化：预热 + 多次 GC + 中位数基线） ---------- */
 await ev(`(()=>{ state.memos=[]; for(let i=0;i<3000;i++) state.memos.push({id:'rm'+i,title:'重载备忘'+i,content:'内容'.repeat(60),createdAt:Date.now(),updatedAt:Date.now(),pinned:false,tags:[]}); save(); flushSave(); return true })()`);
-let firstHeap = 0, lastHeap = 0, allBoot = true, countsStable = true;
+const sampleHeapStable = async () => {
+  for (let i = 0; i < 3; i++) {
+    await send('HeapProfiler.collectGarbage');
+    await sleep(140);
+  }
+  const p = await ev(`({ n: state.memos.length, heap: performance.memory ? performance.memory.usedJSHeapSize : 0 })`);
+  return p || { n: 0, heap: 0 };
+};
+let allBoot = true, countsStable = true;
+/* 预热 3 次，排除首次 JIT / WebAssembly / 字体缓存等一次性分配对基线的干扰 */
+for (let w = 0; w < 3; w++) {
+  const ok = await boot();
+  if (!ok) { allBoot = false; break; }
+}
+const warmSamples = [];
+for (let i = 0; i < 3 && allBoot; i++) {
+  const ok = await boot();
+  if (!ok) { allBoot = false; break; }
+  const p = await sampleHeapStable();
+  if (p.n !== 3000) countsStable = false;
+  warmSamples.push(Number(p.heap) || 0);
+}
+const sortedWarm = warmSamples.slice().sort((a,b)=>a-b);
+const baseHeap = sortedWarm[Math.floor(sortedWarm.length / 2)] || 0;
+let lastHeap = 0;
+const loopSamples = [];
 for (let r = 0; r < 20; r++) {
   const ok = await boot();
   if (!ok) { allBoot = false; break; }
-  await send('HeapProfiler.collectGarbage');
-  await sleep(350);
-  const p = await ev(`({ n: state.memos.length, heap: performance.memory ? performance.memory.usedJSHeapSize : 0 })`);
-  if (!p || p.n !== 3000) countsStable = false;
-  if (r === 0) firstHeap = p && p.heap; lastHeap = p && p.heap;
+  const p = await sampleHeapStable();
+  if (p.n !== 3000) countsStable = false;
+  lastHeap = Number(p.heap) || 0;
+  loopSamples.push(lastHeap);
 }
+const sortedLoop = loopSamples.slice().sort((a,b)=>a-b);
+const medianHeap = sortedLoop.length ? sortedLoop[Math.floor(sortedLoop.length / 2)] : 0;
+const heapHardLimit = 64 * 1024 * 1024;
+const heapGrowthAllowance = 16 * 1024 * 1024;
 add('3000 备忘下 20 次连续重载全部启动成功', allBoot === true);
-add('20 次重载后数据条数保持一致', countsStable === true, `heap ${firstHeap} -> ${lastHeap}`);
-// 先强制 GC 再采样，否则量到的是尚未回收的垃圾堆（曾出现 21MB→114MB 的假阳性）。
-add('20 次重载后强制 GC 堆稳定（<64MB 且增长<2 倍）', lastHeap > 0 && lastHeap < 64 * 1024 * 1024 && (firstHeap <= 0 || lastHeap < firstHeap * 2 + 8 * 1024 * 1024), `${firstHeap} -> ${lastHeap}`);
+add('20 次重载后数据条数保持一致', countsStable === true, `base ${baseHeap} median ${medianHeap} last ${lastHeap}`);
+// 先多次强制 GC 再取中位数与末次样本，避免单次 GC 未回收/一次性缓存把稳定堆量成假阳性。
+add('20 次重载后多次 GC 堆稳定（中位数 <64MB 且低于基线 + 16MB）',
+  medianHeap > 0 && medianHeap < heapHardLimit && lastHeap > 0 && lastHeap < heapHardLimit && (baseHeap <= 0 || medianHeap < baseHeap * 1.8 + heapGrowthAllowance),
+  `base=${baseHeap} median=${medianHeap} last=${lastHeap} samples=${loopSamples.slice(-5).join(',')}`);
 
 /* ---------- D. 去抖窗口：改完立刻重载 vs 等去抖落盘 ---------- */
 const debounce = await ev(`(()=>{

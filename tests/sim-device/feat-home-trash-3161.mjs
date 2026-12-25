@@ -1,4 +1,4 @@
-// v3.161 首页顶部回收站垃圾桶图标入口回归
+// v3.162 首页顶部回收站垃圾桶图标入口回归
 import fs from 'node:fs';
 import path from 'node:path';
 const port = Number(process.argv[2] || 9561);

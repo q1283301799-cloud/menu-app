@@ -7,8 +7,8 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MAIN_BUDGET = 4220
-APP_CORE_BUDGET = 4900
+MAIN_BUDGET = 4000
+APP_CORE_BUDGET = 3400
 BARE_SAVE = re.compile(r'(?<![\w.$])(scheduleSave|save)\(\)')
 DEF_LINE = re.compile(r'function\s+(scheduleSave|save)\s*\(')
 
@@ -25,7 +25,7 @@ def check_js_bare_save():
         if not name.endswith('.js'):
             continue
         text = read(os.path.join('android/app/assets/js', name))
-        if name == 'app-core.js':
+        if name in ('app-core.js', 'about-module.js'):
             text = text.split('const APP_CHANGELOG')[0]
         for i, line in enumerate(text.splitlines(), 1):
             s = line.strip()
@@ -59,7 +59,8 @@ def main():
     man = read('android/app/AndroidManifest.xml')
     ver = re.search(r'android:versionName="([^"]+)"', man).group(1)
     code = re.search(r'android:versionCode="(\d+)"', man).group(1)
-    core = read('android/app/assets/js/app-core.js')
+    changelog_file = 'android/app/assets/js/about-module.js' if os.path.exists(os.path.join(ROOT, 'android/app/assets/js/about-module.js')) else 'android/app/assets/js/app-core.js'
+    core = read(changelog_file)
     if not re.search(r"const APP_CHANGELOG\s*=\s*\[\s*\{ version:'" + re.escape(ver) + "'", core):
         problems.append('APP_CHANGELOG 首条版本与 AndroidManifest 不一致')
     changelog = read('CHANGELOG.md')

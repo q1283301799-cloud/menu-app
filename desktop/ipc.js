@@ -8,6 +8,17 @@ function createIpcModule(ctx){
       case 'get-app-version': return ctx.APP_VERSION + ' (' + ctx.VERSION_CODE + ') Desktop';
       case 'get-device-abi': return process.platform + '-' + process.arch;
       case 'get-platform': return process.platform;
+      case 'get-paths': {
+        const kind = String(args[0] || '');
+        if (kind === 'images') return ctx.imagesDir();
+        if (kind === 'videos') return ctx.videosDir();
+        if (kind === 'memos') return ctx.memosDefaultDir();
+        if (kind === 'downloads') return ctx.downloadsDir();
+        return ctx.mediaRoot();
+      }
+      case 'get-folder-name': return String((ctx.desktopState.folders && ctx.desktopState.folders[String(args[0] || '')]) || '');
+      case 'get-storage-breakdown': return JSON.stringify(ctx.storageBreakdownInfo());
+      case 'list-app-folder': return ctx.listAppFolder(String(args[0] || 'root'));
       case 'get-desktop-shell-prefs': return JSON.stringify(ctx.shellPrefs());
       case 'set-desktop-shell-pref': {
         const p = ctx.shellPrefs();

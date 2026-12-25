@@ -19,14 +19,14 @@ if [ -z "$PYBIN" ]; then command -v python3 >/dev/null 2>&1 && PYBIN=python3 || 
 echo "build-tools: $bt"; echo "platform jar: $jar"
 ver="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' "$app/AndroidManifest.xml" | head -1)"
 code="$(sed -n 's/.*android:versionCode="\([^"]*\)".*/\1/p' "$app/AndroidManifest.xml" | head -1)"
-rm -rf "$out"; mkdir -p "$out/classes" "$out/dex"
+rm -rf "$out"; mkdir -p "$out/classes" "$out/gen" "$out/dex"
 echo "== aapt2 compile ($ver / $code)"
 "$bt/aapt2$exe" compile --dir "$app/res" -o "$out/res.zip"
 echo "== aapt2 link"
-"$bt/aapt2$exe" link -o "$out/raw.apk" -I "$jar" --manifest "$app/AndroidManifest.xml" -A "$app/assets" \
+"$bt/aapt2$exe" link -o "$out/raw.apk" -I "$jar" --manifest "$app/AndroidManifest.xml" -A "$app/assets" --java "$out/gen" \
   --min-sdk-version 24 --target-sdk-version 35 --version-code "$code" --version-name "$ver" "$out/res.zip"
 echo "== javac"
-mapfile -t java_files < <(find "$app/src" -name '*.java')
+mapfile -t java_files < <(find "$app/src" "$out/gen" -name '*.java')
 cp_sep=":"; cp_jar="$jar"; cp_lib="$libs/libtorrent4j-2.1.0-39.jar"; cp_zxing="$libs/zxing-core-3.5.3.jar"
 if [ -n "$exe" ]; then cp_sep=";"; cp_jar="$(cygpath -w "$cp_jar")"; cp_lib="$(cygpath -w "$cp_lib")"; cp_zxing="$(cygpath -w "$cp_zxing")"; fi
 "$JAVA_HOME/bin/javac$exe" -encoding UTF-8 -J-Duser.language=en --release 11 -nowarn -cp "$cp_jar$cp_sep$cp_lib$cp_sep$cp_zxing" -d "$out/classes" "${java_files[@]}"

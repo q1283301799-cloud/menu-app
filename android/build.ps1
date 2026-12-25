@@ -86,11 +86,13 @@ Step '1/8 aapt2 compile resources'
 Check $LASTEXITCODE 'aapt2 compile'
 
 Step '2/8 aapt2 link'
+New-Item -ItemType Directory -Force -Path "$out\gen" | Out-Null
 & "$bt\aapt2.exe" link `
     -o "$out\unsigned.apk" `
     -I $jar `
     --manifest "$app\AndroidManifest.xml" `
     -A "$app\assets" `
+    --java "$out\gen" `
     --min-sdk-version 24 `
     --target-sdk-version 35 `
     --version-code $verCode `
@@ -100,7 +102,7 @@ Check $LASTEXITCODE 'aapt2 link'
 
 Step '3/8 javac'
 New-Item -ItemType Directory -Path "$out\classes" | Out-Null
-$javaFiles = Get-ChildItem "$app\src" -Recurse -Filter *.java | ForEach-Object { $_.FullName }
+$javaFiles = @(Get-ChildItem "$app\src", "$out\gen" -Recurse -Filter *.java | ForEach-Object { $_.FullName })
 & "$jdk\bin\javac.exe" -encoding UTF-8 --release 11 -nowarn -cp "$jar;$libs\libtorrent4j-2.1.0-39.jar;$libs\zxing-core-3.5.3.jar" -d "$out\classes" $javaFiles
 Check $LASTEXITCODE 'javac'
 

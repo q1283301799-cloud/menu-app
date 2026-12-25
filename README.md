@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.161**（Android versionCode 178；Windows 桌面版 3.161.0）
+> 当前源码版本：**3.162**（Android versionCode 179；Windows 桌面版 3.162.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.161：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.162：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.161 升级：首页顶栏新增垃圾桶图标回收站入口：位于标题栏最上方操作区，点击直接打开「媒体回收站」标签页，可恢复或彻底删除已删除的媒体、菜品、日记、成果墙和草稿；回收站图标带未清空数量徽标（1–99，超过显示 99+），移入、恢复、彻底删除、清空回收站后实时更新，回收站为空时自动隐藏；沿用现有「回收站」多语言词条；新增 feat-home-trash-3161 无头回归（顶栏位置/图标/无障碍标签/徽标/点击打开/恢复/计数更新），并更新无头 UI 审计为 4 个顶栏主控件。
+> v3.162 升级：统一资源目录：Android 端所有存入资源集中到 App 内 menu-app 根目录，按英文分类文件夹存放（images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks），启动时自动迁移旧 menu-media / menu-memos 文件并兼容旧视频与 imported-music URL；设置 → 数据新增「文件保存位置」：列出业务数据、图片、视频、菜品库、备忘录、下载资源、备份、导出、书库、音乐、字体、PDF 图片书及自定义文件夹的真实路径；支持软件内“查看文件”浏览列表与快捷打开/复制路径，桌面端同步支持路径与文件夹枚举；继续拆分大文件：app-core.js 拆出 memo-module.js、body-module.js、about-module.js（主文件 3237 行，预算下调至 3400）；MainActivity.java 拆出 NativeSensorManager.java 与 NativeStorageLayout.java（主类 3890 行，预算下调至 4000），新增真实 javac 行为测试覆盖统一目录迁移与传感器管理；条目级三方合并：同步基线加字段级合并，非重叠字段自动融合、同字段冲突才生成冲突副本；备份恢复继续校对草稿/回收站/媒体引用，自动备份保留退避与历史记录；性能：菜品列表加载更多改为增量窗口追加，缩略图缓存保留 LRU 上限；新增真机性能基线脚本 adb-perf-baseline.ps1（冷启动/PSS/滑动 Jank 阈值）与 docs/REAL-DEVICE-MATRIX.md 验收矩阵（真机尚未实测）；多语言：人工校对覆盖 453 → 593 条，7 语言覆盖 3385/3385；迁移小组件/通知/计时器/提醒 31 条原生文案到 8 套 strings.xml，原生硬编码通知 24 → 7、小组件 11 → 0；torture 稳定化：20 次重载堆断言改为预热 + 多次 GC + 中位数基线；新增 GitHub Actions 可复现构建发布工作流 release.yml（tag/手动触发，干净 clone 构建 APK/EXE、校验签名与 SHA-256 后上传 Release）；回归：新增 feat-v3162 测试；i18n/静态/类型/原生 javac 与定向无头套件通过；仍待真实设备实测、Windows 重建与商业代码签名证书。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.161；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.162；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

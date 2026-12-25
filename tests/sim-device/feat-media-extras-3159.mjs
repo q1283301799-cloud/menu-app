@@ -1,4 +1,4 @@
-// v3.161 媒体/草稿增强 13 项行为回归
+// v3.162 媒体/草稿增强 13 项行为回归
 import fs from 'node:fs';
 import path from 'node:path';
 const port = Number(process.argv[2] || 9541);
@@ -264,7 +264,7 @@ const datahub = await ev(`(async()=>{
   localStorage.removeItem('menu-drafts-v1');
   openSettings('data'); await new Promise(r=>setTimeout(r,300));
   const card=document.querySelector('#dataMediaHubCard');
-  const pos=document.querySelector('#storageOverviewCard') && document.querySelector('#storageOverviewCard').nextElementSibling===card;
+  const ov=document.querySelector('#storageOverviewCard'); let afterOv=ov && ov.nextElementSibling; if(afterOv && afterOv.id==='storageLocationsCard') afterOv=afterOv.nextElementSibling; const pos=!!afterOv && afterOv===card;
   const summary=(document.querySelector('#dataMediaSummary')||{}).textContent||'';
   const videoRows=document.querySelectorAll('#dataMediaList .data-hub-row').length;
   const videoText=(document.querySelector('#dataMediaList')||{}).innerText||'';

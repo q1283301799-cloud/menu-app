@@ -429,6 +429,7 @@ final class NativeMigrationManager {
                 String rootPath = host.mediaDir.getCanonicalPath();
                 if (!fullPath.startsWith(rootPath + File.separator)) continue;
                 String rel = fullPath.substring(rootPath.length() + 1).replace(File.separatorChar, '/');
+                if (rel.startsWith("memos/")) continue; /* 默认备忘录由 files/memos/ 单独打包，避免重复 */
                 String display = "应用媒体/" + rel;
                 long size = f.length();
                 String skip = null;

@@ -102,13 +102,18 @@ function normalizeStorageBreakdown(raw){
     cur.files += files; cur.bytes += bytes;
     map.set(key, cur);
   }
+  const locations = (Array.isArray(obj.locations) ? obj.locations : [])
+    .filter(x=>x && typeof x === 'object' && (x.key || x.path))
+    .map(x=>({ key:String(x.key || ''), label:String(x.label || x.key || ''), path:String(x.path || ''), kind:String(x.kind || 'folder') }));
   return {
     ok: obj.ok !== false,
     total: Math.max(0, Number(obj.total) || 0),
     free: Math.max(0, Number(obj.free) || 0),
     truncated: !!obj.truncated,
     source: String(obj.source || 'native'),
-    categories: Array.from(map.values())
+    rootDir: String(obj.rootDir || ''),
+    categories: Array.from(map.values()),
+    locations
   };
 }
 function summarizeStateStorageCounts(stateObj){
@@ -191,8 +196,99 @@ function buildStorageOverviewData(nativeInfo, stateObj, opts){
   return {
     ok:true, categories:filtered, appTotalBytes, appTotalFiles, total, free, used, usedPercent,
     truncated:nativeValid && native.truncated, source:nativeValid ? native.source : 'web',
-    estimated:!nativeValid, recordCounts:records
+    estimated:!nativeValid, recordCounts:records,
+    rootDir: native.rootDir || '',
+    locations: native.locations || fallbackLocations()
   };
+}
+function fallbackLocations(){
+  return [
+    { key:'appdata', label:'业务数据（菜品/日记/设置/草稿/回收站）', path:'浏览器 localStorage / IndexedDB（随站点数据清理）', kind:'storage' },
+    { key:'downloads', label:'导出与下载文件', path:'浏览器默认下载目录（由浏览器设置决定）', kind:'browser' }
+  ];
+}
+function openStorageLocationBrowser(key, label, knownPath){
+  let info = null;
+  try{
+    const bridge = window.AndroidBridge;
+    if(bridge && typeof bridge.listAppFolder === 'function'){
+      const raw = bridge.listAppFolder(key);
+      info = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if(window.PlatformBridge && PlatformBridge.hasMethod && PlatformBridge.hasMethod('listAppFolder') && !info){
+        info = PlatformBridge.invoke('listAppFolder', [key]);
+      }
+    }
+  }catch(e){ info = null; }
+  if(!info || info.ok === false){
+    if(typeof toast === 'function') toast('当前环境暂不支持浏览该文件夹，可复制路径后在文件管理器查看');
+    return;
+  }
+  const path = info.path || knownPath || '';
+  const files = Array.isArray(info.files) ? info.files : [];
+  const rows = files.length ? files.map(f=>{
+    const size = f.dir ? '文件夹' : (typeof fmtSize === 'function' ? fmtSize(f.size || 0) : ((f.size||0) + ' B'));
+    return `<div class="pick" style="cursor:default"><span class="pick-info"><span class="pick-name">${esc(f.name)}</span></span><em>${esc(size)}</em></div>`;
+  }).join('') : '<p class="empty">该文件夹目前为空</p>';
+  const html = `<h3>${esc(label || '保存位置')}</h3>
+    <p class="hint" style="word-break:break-all">${esc(path)}</p>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">
+      <button class="btn sm" type="button" id="locBrowserOpenNative">打开系统文件夹</button>
+      <button class="btn sm" type="button" id="locBrowserCopy">复制路径</button>
+    </div>
+    <div class="picklist" style="max-height:48vh;overflow:auto">${rows}</div>
+    ${info.truncated ? '<p class="hint">文件较多，仅显示前 500 项。</p>' : ''}
+    <div class="actions"><button class="btn" type="button" onclick="closeModal()">关闭</button></div>`;
+  if(typeof openModal === 'function') openModal(html);
+  const openNative = document.getElementById('locBrowserOpenNative');
+  if(openNative) openNative.onclick = ()=>{
+    try{ if(window.AndroidBridge && typeof AndroidBridge.openAppFolder === 'function') AndroidBridge.openAppFolder(key); else toast('当前环境不支持打开系统文件夹'); }
+    catch(e){ toast('无法打开文件夹'); }
+  };
+  const copyBtn = document.getElementById('locBrowserCopy');
+  if(copyBtn) copyBtn.onclick = async ()=>{
+    try{ if(typeof copyText === 'function') await copyText(path); else await navigator.clipboard.writeText(path); toast('已复制路径'); }
+    catch(e){ toast('复制失败'); }
+  };
+}
+function renderStorageLocations(data){
+  const list = $('#storageLocationsList');
+  if(!list) return;
+  const locs = Array.isArray(data && data.locations) ? data.locations : [];
+  if(!locs.length){ list.innerHTML = '<p class="hint" style="margin:6px 0">暂无保存位置信息</p>'; return; }
+  list.innerHTML = locs.map((loc, i)=>{
+    const canBrowse = loc.kind === 'folder' && window.AndroidBridge && typeof AndroidBridge.listAppFolder === 'function';
+    const canOpen = loc.kind === 'folder' && window.AndroidBridge && typeof AndroidBridge.openAppFolder === 'function';
+    const customSaf = loc.kind === 'saf';
+    return `<div class="storage-loc-row" data-loc-key="${esc(loc.key)}" data-loc-idx="${i}" style="border-top:1px solid var(--line);padding:8px 0">
+      <div style="font-weight:600;font-size:13px">${esc(loc.label || loc.key)}</div>
+      <div class="hint" style="word-break:break-all;margin:2px 0 6px">${esc(loc.path || '')}</div>
+      <div class="row" style="gap:6px;flex-wrap:wrap">
+        ${(canBrowse || customSaf || canOpen) ? `<button class="btn sm" type="button" data-loc-view="${i}">查看文件</button>` : ''}
+        ${(canOpen || customSaf) ? `<button class="btn sm" type="button" data-loc-open="${i}">打开文件夹</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  list.querySelectorAll('[data-loc-view]').forEach(btn=>{
+    btn.onclick = ()=>{
+      const loc = locs[Number(btn.getAttribute('data-loc-view'))];
+      if(!loc) return;
+      if(loc.kind === 'saf'){
+        const key = String(loc.key || '').replace(/^custom:/, '');
+        openStorageLocationBrowser(key, loc.label, loc.path);
+        return;
+      }
+      openStorageLocationBrowser(loc.key, loc.label, loc.path);
+    };
+  });
+  list.querySelectorAll('[data-loc-open]').forEach(btn=>{
+    btn.onclick = ()=>{
+      const loc = locs[Number(btn.getAttribute('data-loc-open'))];
+      if(!loc) return;
+      const key = String(loc.key || '').replace(/^custom:/, '');
+      try{ if(window.AndroidBridge && typeof AndroidBridge.openAppFolder === 'function') AndroidBridge.openAppFolder(key); else toast('当前环境不支持打开文件夹'); }
+      catch(e){ toast('无法打开文件夹'); }
+    };
+  });
 }
 function renderStorageOverviewDom(data){
   const summary = $('#storageOverviewSummary'), list = $('#storageOverviewList');
@@ -236,6 +332,7 @@ function renderStorageOverviewDom(data){
     else if(data.truncated) note.textContent = '部分目录文件数量超过统计上限，实际占用可能更大；已统计到的容量仍可参考。';
     else note.textContent = '应用数据合计包含本地数据库、媒体文件与已选择的自定义文件夹，不含系统缓存和其他应用。';
   }
+  renderStorageLocations(data);
 }
 const STORAGE_OVERVIEW_CACHE_MS = 60000;
 function renderStorageOverview(force){

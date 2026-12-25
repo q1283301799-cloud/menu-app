@@ -230,13 +230,8 @@ final class LocalServer implements Runnable {
             writeNotFound(out);
             return;
         }
-        File file = new File(mediaDir, name).getCanonicalFile();
-        String root = mediaDir.getCanonicalPath();
-        if (!file.getPath().equals(root) && !file.getPath().startsWith(root + File.separator)) {
-            writeNotFound(out);
-            return;
-        }
-        if (!file.isFile()) {
+        File file = resolveMediaFile(mediaDir, name);
+        if (file == null || !file.isFile()) {
             writeNotFound(out);
             return;
         }
@@ -470,6 +465,32 @@ final class LocalServer implements Runnable {
     }
 
     /** v3.138 媒体缩略图缓存：同一原图只在首次请求时生成 360px JPEG，存于 .thumbs 并复用。 */
+    /** v3.162：统一根目录下按分类解析 /media/ 路径，兼容旧根目录视频与旧 imported-music URL。 */
+    private static File resolveMediaFile(File mediaDir, String name) throws IOException {
+        File root = mediaDir.getCanonicalFile();
+        String rootPath = root.getCanonicalPath();
+        String rel = name.replace('\\', '/');
+        java.util.ArrayList<String> candidates = new java.util.ArrayList<String>();
+        if (rel.startsWith("imported-music/")) {
+            candidates.add("music/" + rel.substring("imported-music/".length()));
+            candidates.add(rel);
+        } else if (rel.indexOf('/') < 0) {
+            candidates.add(rel);
+            candidates.add("videos/" + rel);
+            candidates.add("images/" + rel);
+            candidates.add("music/" + rel);
+        } else {
+            candidates.add(rel);
+        }
+        for (String c : candidates) {
+            File f = new File(root, c).getCanonicalFile();
+            String fp = f.getCanonicalPath();
+            if (!fp.equals(rootPath) && !fp.startsWith(rootPath + File.separator)) continue;
+            if (f.isFile()) return f;
+        }
+        return null;
+    }
+
     private File ensureThumb(File src, String name) {
         try {
             String lower = name == null ? "" : name.toLowerCase(Locale.US);

@@ -25,7 +25,7 @@ def current_info():
     ver = re.search(r'android:versionName="([^"]+)"', man).group(1)
     code = re.search(r'android:versionCode="(\d+)"', man).group(1)
     desk = json.loads(read('desktop/package.json'))['version']
-    core = read('android/app/assets/js/app-core.js')
+    core = read('android/app/assets/js/about-module.js') if os.path.exists(os.path.join(ROOT, 'android/app/assets/js/about-module.js')) else read('android/app/assets/js/app-core.js')
     block = re.search(r"const APP_CHANGELOG\s*=\s*\[\s*\{ version:'([^']+)'.*?summary:\s*\[(.*?)\]\s*\}", core, re.S)
     if not block or block.group(1) != ver:
         raise SystemExit('APP_CHANGELOG 首条版本与 AndroidManifest 不一致')

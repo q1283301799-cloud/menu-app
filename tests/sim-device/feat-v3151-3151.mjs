@@ -37,7 +37,7 @@ ok('static v3.157: core checkJs config + zero warning lint gate covers 5 core fi
   'core checkjs config missing');
 ok('static v3.157: FileTreeUtils split + MainActivity budget lowered + CI javac fallback/desktop smoke',
   exists('android/app/src/com/dsh/menu/FileTreeUtils.java') && mainSrc.includes('FileTreeUtils.writeToTree') &&
-  read('scripts/check_static_gates.py').includes('MAIN_BUDGET = 4220') &&
+  read('scripts/check_static_gates.py').includes('MAIN_BUDGET = 4000') &&
   exists('scripts/JavaSyntaxCheck.java') && exists('requirements-dev.txt') &&
   read('scripts/ci_check.py').includes('_javac_parse_check') && !read('scripts/ci_check.py').includes('javalang not installed, skipped') &&
   ciYml.includes('desktop-package-smoke') && ciYml.includes('dist-smoke/linux-unpacked/resources/assets/index.html') &&

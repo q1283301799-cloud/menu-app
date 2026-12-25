@@ -30,7 +30,7 @@ public class ReminderReceiver extends BroadcastReceiver {
             try {
                 JSONObject o = new JSONObject();
                 o.put("id", id == null ? "" : id);
-                o.put("title", title == null ? "菜单提醒" : title);
+                o.put("title", title == null ? context.getString(R.string.reminder_title) : title);
                 o.put("body", body == null ? "" : body);
                 o.put("at", next);
                 o.put("repeat", repeat);

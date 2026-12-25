@@ -23,7 +23,7 @@ public class DownloadService extends Service {
         try {
             Intent i = new Intent(context, DownloadService.class);
             i.setAction(ACTION_START);
-            i.putExtra(EXTRA_NAME, name == null ? "文件" : name);
+            i.putExtra(EXTRA_NAME, name == null ? context.getString(R.string.common_file) : name);
             if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(i);
             else context.startService(i);
         } catch (Throwable ignored) { }
@@ -39,15 +39,15 @@ public class DownloadService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
-        String name = intent == null ? "文件" : intent.getStringExtra(EXTRA_NAME);
-        if (name == null || name.isEmpty()) name = "文件";
+        String name = intent == null ? getString(R.string.common_file) : intent.getStringExtra(EXTRA_NAME);
+        if (name == null || name.isEmpty()) name = getString(R.string.common_file);
         createChannel();
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
         Intent open = new Intent(this, MainActivity.class);
         PendingIntent pi = PendingIntent.getActivity(this, 0, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification n = b.setContentTitle("后台下载中")
+        Notification n = b.setContentTitle(getString(R.string.download_running))
                 .setContentText(name)
                 .setSmallIcon(android.R.drawable.stat_sys_download)
                 .setContentIntent(pi)
@@ -65,8 +65,8 @@ public class DownloadService extends Service {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm == null) return;
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "后台下载", NotificationManager.IMPORTANCE_LOW);
-        ch.setDescription("多线程下载进度");
+        NotificationChannel ch = new NotificationChannel(CHANNEL, getString(R.string.download_channel_title), NotificationManager.IMPORTANCE_LOW);
+        ch.setDescription(getString(R.string.download_channel_desc));
         ch.setShowBadge(false);
         nm.createNotificationChannel(ch);
     }

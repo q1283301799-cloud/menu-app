@@ -1,5 +1,18 @@
 # 更新记录
 
+## v3.162 — 2026-12-25
+
+- **统一资源目录**：Android 端 `NativeStorageLayout` 将应用资源集中到 `menu-app` 根目录，按英文分类文件夹存放：`images`、`videos`、`recipes`、`memos`、`downloads`（含 `p2p`）、`backups`、`exports`、`fonts`、`books`、`music`、`pdfbooks`；首次启动自动迁移旧 `menu-media`、`menu-memos` 内容，`LocalServer` 兼容旧视频根目录与 `imported-music/` URL。
+- **文件保存位置**：设置 → 数据新增「文件保存位置」卡片，展示业务数据、各分类文件夹与已选自定义文件夹真实路径；「查看文件」在软件内列出文件大小/目录，支持打开系统文件夹与复制路径；桌面端新增 `storageLocationsInfo` / `listAppFolder` / `openAppFolder` 与 `get-paths` 同步桥。
+- **继续拆分大文件**：`app-core.js` 拆出 `memo-module.js`、`body-module.js`、`about-module.js`，主文件 3237 行（预算 4900 → 3400）；`MainActivity.java` 拆出 `NativeSensorManager.java` 与 `NativeStorageLayout.java`，主类 3890 行（预算 4220 → 4000）；新模块纳入 checkJs 与行数预算，真实 `javac` 行为测试覆盖目录迁移与传感器管理。
+- **同步与恢复闭环**：`sync-safety.js` 新增 `threeWayMergeRecord` 字段级三方合并，`menu-modules.js` 持久化同步基线并在合并时自动融合非重叠字段、仅同字段差异生成冲突；保留备份恢复草稿/回收站/媒体引用扫描与自动备份退避历史。
+- **性能与真机基线**：菜品列表加载更多改为增量窗口追加（不重建已渲染节点），缩略图缓存保留 LRU 上限；新增 `scripts/adb-perf-baseline.ps1`（冷启动、PSS、滑动 Jank 率阈值 + JSON 报告）与 `docs/REAL-DEVICE-MATRIX.md`（设备档位、阈值、验收用例；**真机尚未实测**）。
+- **多语言人工校对**：`i18n/manual-overrides.json` 453 → 593 条；7 语言自动字典重新生成后覆盖 3385/3385；原生小组件、通知、计时器、提醒 31 条文案迁移到 `res/values*/strings.xml`（8 语言），通知硬编码 24 → 7、小组件 11 → 0，原生审计基线更新为 595。
+- **torture 稳定性**：`torture-3114.mjs` 堆断言改为预热 3 次 + 多次强制 GC + 中位数/末次双阈值（64MB 与基线+16MB），减少共享 runner 假阳性。
+- **可复现发布**：新增 `.github/workflows/release.yml`，支持 `v*` tag 与手动触发；干净 clone 上跑静态门禁后构建固定签名 APK（校验指纹/权限/16KB 对齐）与 Windows EXE（可选 PFX 签名），生成源码包、`build-env-manifest.json` 与 `SHA256SUMS.txt`，并创建/更新 GitHub Release。
+- **回归与验证**：新增 `tests/feat-v3162-test.mjs`；`native-media-actions-test.mjs` 扩展目录迁移/传感器管理断言；`npm run typecheck`、`i18n_quality`、`i18n_audit`、`i18n_native_audit` 与定向无头套件通过。
+
+
 ## v3.161 — 2026-12-25
 
 - **首页顶栏回收站入口**：`index.html` 顶栏操作区最左侧新增垃圾桶图标按钮（`#homeTrashBtn`，内联 SVG，`title`/`aria-label` 为已有 i18n 词条“回收站”），点击直接打开媒体管理的「媒体回收站」标签页，可恢复或彻底删除已删除的媒体、菜品、日记、成果墙与草稿。

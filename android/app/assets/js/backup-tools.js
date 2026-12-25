@@ -3,7 +3,7 @@
    不直接读写 DOM/网络，便于单测与 app-core 复用。 */
 (function(){
   'use strict';
-  const VERSION = '3.161';
+  const VERSION = '3.162';
   const REMOTE_KEEP_OPTIONS = [3, 5, 10];
   const AUTO_INTERVAL_OPTIONS = [15, 30, 60, 240];
 

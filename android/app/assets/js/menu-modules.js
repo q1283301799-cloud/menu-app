@@ -372,6 +372,20 @@
     if(!Array.isArray(state.sync.conflicts)) state.sync.conflicts = [];
     else state.sync.conflicts = window.MenuSyncSafety.normalizeConflictList(state.sync.conflicts);
   }
+  const SYNC_BASE_KEY = 'menu-sync-base-v1';
+  function loadSyncBase(){
+    try{ const raw = safeLS.get(SYNC_BASE_KEY); const obj = raw ? JSON.parse(raw) : null; return obj && typeof obj === 'object' ? obj : {}; }catch(e){ return {}; }
+  }
+  function saveSyncBase(){
+    try{
+      const out = {};
+      SYNC_ENTITIES.forEach(key=>{
+        if(!Array.isArray(state[key])) return;
+        out[key] = state[key].filter(x=>x && x.id).slice(-800).map(x=>JSON.parse(JSON.stringify(x)));
+      });
+      safeLS.set(SYNC_BASE_KEY, JSON.stringify(out));
+    }catch(e){ /* 基线写入失败不阻断同步 */ }
+  }
   function entityMap(list){
     const map = {};
     (Array.isArray(list) ? list : []).forEach(x=>{ if(x && x.id) map[x.id] = JSON.stringify(x); });
@@ -491,10 +505,11 @@
   }
   /* v3.139 同步冲突协议：同 ID 双方都改过时按 syncAt 新者胜出，同时完整保留双方版本为冲突副本；
      本机较新也不静默忽略远端（记录 kept:'local'）；时间戳相同的不同设备修改保留本机并记录冲突。 */
-  function mergeArrayBySync(key, remoteList, clockSkewMs){
+  function mergeArrayBySync(key, remoteList, clockSkewMs, baseList){
     if(!Array.isArray(remoteList)) return 0;
     if(!Array.isArray(state[key])) state[key] = [];
     const map = new Map(state[key].map(x=>[x && x.id, x]));
+    const baseMap = new Map((Array.isArray(baseList) ? baseList : []).filter(x=>x && x.id).map(x=>[x.id, x]));
     const skew = Number(clockSkewMs) || 0;
     let n = 0;
     remoteList.forEach(r=>{
@@ -503,6 +518,19 @@
       if(!local){ const copy = Object.assign({}, r); if(skew) copy.syncAt = window.MenuSyncSafety.adjustSyncAt(r.syncAt, skew); state[key].push(copy); n++; return; }
       const rs = window.MenuSyncSafety.adjustSyncAt(r.syncAt, skew), ls = Number(local.syncAt)||0;
       const bothDevices = local.syncDevice && r.syncDevice && local.syncDevice !== r.syncDevice;
+      /* v3.162：存在上次同步基线时，先做条目级字段级三方合并；非重叠字段自动融合，不产生冲突副本 */
+      const base = baseMap.get(r.id);
+      if(base && bothDevices && rs !== ls){
+        try{
+          const remoteAdj = Object.assign({}, r, { syncAt: rs || r.syncAt });
+          const res = window.MenuSyncSafety.threeWayMergeRecord(base, local, remoteAdj);
+          if(!res.conflict && res.changedFields && res.changedFields.length){
+            const mergedObj = Object.assign({}, res.merged, { syncAt: Math.max(rs, ls), syncDevice: (rs > ls ? r.syncDevice : local.syncDevice) || local.syncDevice || '' });
+            Object.assign(local, mergedObj);
+            map.set(local.id, local); n++; return;
+          }
+        }catch(_e){ /* 回退到原有新者胜出逻辑 */ }
+      }
       if(rs > ls){
         if(bothDevices){ mergeConflicts.push({entity:key,id:r.id}); pushSyncConflict(key, local, r, 'remote'); }
         const adjusted = Object.assign({}, r, { syncAt: rs || r.syncAt });
@@ -522,6 +550,7 @@
     state.sync.lastClockSkewMs = clockSkewMs;
     let removed = 0, added = 0;
     mergeConflicts = [];
+    const syncBase = loadSyncBase();
     try{ if(typeof pushSnapshot === 'function') pushSnapshot('同步合并前'); }catch(_e){}
     (pkg.tombstones || []).forEach(t=>{
       const list = state[t.entity];
@@ -541,7 +570,7 @@
         const t = (state.sync.tombstones || []).concat(pkg.tombstones || []).find(x=>x.entity === key && x.id === r.id);
         return !t || (Number(r.syncAt)||0) > Number(t.at);
       });
-      added += mergeArrayBySync(key, filtered, clockSkewMs);
+      added += mergeArrayBySync(key, filtered, clockSkewMs, syncBase[key]);
     });
     if(pkg.settings){
       if(pkg.settings.body && state.body){
@@ -554,6 +583,7 @@
       if(pkg.settings.shop && !state.shop?.budget) state.shop = pkg.settings.shop;
     }
     save('import');
+    saveSyncBase();
     try{ if(typeof renderDishes==='function') renderDishes(); if(typeof renderMemos==='function') renderMemos(); if(typeof renderBody==='function') renderBody(); }catch(e){}
     try{ if(window.MenuDrinks && MenuDrinks.renderDrinkLibrary) MenuDrinks.renderDrinkLibrary(); }catch(e){}
     return { added, removed, conflicts: mergeConflicts.length };
@@ -681,7 +711,7 @@
       const url = $('#webdavUrl').value, user = $('#webdavUser').value, authPass = pass;
       const res = await webdavNativeWithRetry('同步上传', ()=>AndroidBridge.webdavUpload(url, user, authPass, b64));
       if(!res.ok) throw new Error(res.message || '上传失败');
-      appCfg.syncLastAt = Date.now(); saveCfg(); syncInfo();
+      appCfg.syncLastAt = Date.now(); saveCfg(); syncInfo(); saveSyncBase();
       if(typeof apiRecord === 'function') apiRecord('webdav', true, '同步上传成功');
       if(!auto) toast('同步快照已上传');
       return { ok:true };
@@ -720,15 +750,16 @@
       const clockSkewMs = window.MenuSyncSafety.computeClockSkew(remoteSentAt, Date.now());
       state.sync.lastClockSkewMs = clockSkewMs;
       mergeConflicts = [];
+      const mergeBase = loadSyncBase();
       ['dishes','memos','pantry','profiles','books','music','cookHistory','leftovers','nutritionLibrary','diary','wallImages','drinks','drinkLog'].forEach(k=>{
-        added += mergeArrayBySync(k, remote[k], clockSkewMs);
+        added += mergeArrayBySync(k, remote[k], clockSkewMs, mergeBase[k]);
       });
       if(remote.body && remote.body.records && state.body){
         const keys = new Set((state.body.records||[]).map(r=>r.memberId+'|'+r.date));
         (remote.body.records||[]).forEach(r=>{ const k=r.memberId+'|'+r.date; if(!keys.has(k)){ state.body.records.push(r); keys.add(k); added++; } });
       }
       if(typeof window.__menuNormalizeMediaUrls === 'function') window.__menuNormalizeMediaUrls(new Set((mediaInfo && mediaInfo.videoNames) || []));
-      save('import'); if(typeof renderDishes==='function') renderDishes(); if(typeof renderMemos==='function') renderMemos(); if(typeof renderBody==='function') renderBody();
+      save('import'); saveSyncBase(); if(typeof renderDishes==='function') renderDishes(); if(typeof renderMemos==='function') renderMemos(); if(typeof renderBody==='function') renderBody();
       try{ if(typeof renderAll === 'function') renderAll(); }catch(e){}
       appCfg.syncLastAt = Date.now(); saveCfg(); syncInfo();
       toast('合并完成：合并更新 ' + added + ' 条记录，冲突副本 ' + mergeConflicts.length + ' 条' + (mediaInfo ? '，恢复媒体 ' + mediaInfo.restored + ' 个' + (mediaInfo.failed ? '（失败 ' + mediaInfo.failed + '）' : '') : ''));

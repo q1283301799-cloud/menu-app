@@ -137,8 +137,8 @@ read('.github/workflows/ci.yml');
 const i18nDoc = fs.existsSync(path.join(root, 'docs/I18N-TODO.md')) ? read('docs/I18N-TODO.md') : '';
 const secDoc = fs.existsSync(path.join(root, 'docs/SECURITY-SCAN.md')) ? read('docs/SECURITY-SCAN.md') : '';
 const releaseScript = fs.existsSync(path.join(root, 'scripts/publish_release.ps1')) ? read('scripts/publish_release.ps1') : '';
-ok('static gates keep MainActivity budget at 4220, helper budgets wired, i18n/security docs exist',
-  /MAIN_BUDGET = 4220/.test(gates) && /MainActivity\.java': 4220/.test(audit) && /NativeMigrationManager\.java': 1500/.test(audit) && /部分翻译/.test(i18nDoc) && /未覆盖可见中文条目/.test(i18nDoc) && /依赖与安全扫描报告/.test(secDoc) && /Electron/.test(secDoc) && /libtorrent4j/.test(secDoc) && fs.existsSync(path.join(root, 'scripts/i18n_audit.py')) && fs.existsSync(path.join(root, 'scripts/security_scan.py')), JSON.stringify({ gates: /MAIN_BUDGET = 4220/.test(gates), i18n: i18nDoc.length, sec: secDoc.length }));
+ok('static gates keep MainActivity budget at 4000, helper budgets wired, i18n/security docs exist',
+  /MAIN_BUDGET = 4000/.test(gates) && /MainActivity\.java': 4000/.test(audit) && /NativeMigrationManager\.java': 1500/.test(audit) && /部分翻译/.test(i18nDoc) && /未覆盖可见中文条目/.test(i18nDoc) && /依赖与安全扫描报告/.test(secDoc) && /Electron/.test(secDoc) && /libtorrent4j/.test(secDoc) && fs.existsSync(path.join(root, 'scripts/i18n_audit.py')) && fs.existsSync(path.join(root, 'scripts/security_scan.py')), JSON.stringify({ gates: /MAIN_BUDGET = 4000/.test(gates), i18n: i18nDoc.length, sec: secDoc.length }));
 
 ok('release automation + signed-build documentation scripts present', /publish_release\.ps1/.test(releaseScript) || fs.existsSync(path.join(root, 'scripts/publish_release.ps1')), releaseScript.length);
 

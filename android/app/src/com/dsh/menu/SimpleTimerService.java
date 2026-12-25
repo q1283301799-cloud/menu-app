@@ -61,8 +61,8 @@ public class SimpleTimerService extends Service {
         try {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (nm != null && Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
-                NotificationChannel ch = new NotificationChannel(CHANNEL, "厨房计时器", NotificationManager.IMPORTANCE_HIGH);
-                ch.setDescription("主计时器与多计时器倒计时、完成提醒");
+                NotificationChannel ch = new NotificationChannel(CHANNEL, getString(R.string.timer_channel_title), NotificationManager.IMPORTANCE_HIGH);
+                ch.setDescription(getString(R.string.timer_channel_desc));
                 ch.enableVibration(true);
                 nm.createNotificationChannel(ch);
             }
@@ -137,15 +137,15 @@ public class SimpleTimerService extends Service {
                 long left = t.optLong("endAt", 0) - now;
                 if (left > 0) {
                     active++;
-                    if (left < bestLeft) { bestLeft = left; best = t.optString("name", "计时器"); }
+                    if (left < bestLeft) { bestLeft = left; best = t.optString("name", getString(R.string.timer_default_name)); }
                 }
             }
             if (active == 0) return "";
             long sec = Math.max(1, (bestLeft + 999) / 1000);
             String time = String.format(java.util.Locale.US, "%02d:%02d", sec / 60, sec % 60);
-            return best + " · " + time + (active > 1 ? "（共 " + active + " 个计时）" : "");
+            return getString(active > 1 ? R.string.timer_nearest_multi : R.string.timer_nearest, best, time, active);
         } catch (Throwable e) {
-            return "计时中";
+            return getString(R.string.timer_running_short);
         }
     }
 
@@ -159,7 +159,7 @@ public class SimpleTimerService extends Service {
         Notification.Builder b = (Build.VERSION.SDK_INT >= 26)
                 ? new Notification.Builder(this, CHANNEL)
                 : new Notification.Builder(this);
-        return b.setContentTitle("计时进行中")
+        return b.setContentTitle(getString(R.string.timer_running))
                 .setContentText(nearestText())
                 .setSmallIcon(android.R.drawable.ic_popup_reminder)
                 .setContentIntent(openIntent())
@@ -179,14 +179,14 @@ public class SimpleTimerService extends Service {
                 JSONArray arr = session.optJSONArray("timers");
                 for (int i = 0; i < arr.length() && i < 3; i++) {
                     if (names.length() > 0) names.append("、");
-                    names.append(arr.getJSONObject(i).optString("name", "计时器"));
+                    names.append(arr.getJSONObject(i).optString("name", getString(R.string.timer_default_name)));
                 }
             }
             Notification.Builder b = (Build.VERSION.SDK_INT >= 26)
                     ? new Notification.Builder(this, CHANNEL)
                     : new Notification.Builder(this);
-            Notification n = b.setContentTitle("计时完成")
-                    .setContentText(names.length() > 0 ? names + " 时间到" : "计时时间到")
+            Notification n = b.setContentTitle(getString(R.string.timer_done_title))
+                    .setContentText(names.length() > 0 ? getString(R.string.timer_done_text, names.toString()) : getString(R.string.timer_done_text_default))
                     .setSmallIcon(android.R.drawable.ic_popup_reminder)
                     .setContentIntent(openIntent())
                     .setAutoCancel(true)

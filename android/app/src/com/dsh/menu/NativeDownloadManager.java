@@ -312,9 +312,13 @@ final class NativeDownloadManager {
             host.copyFileToTree(Uri.parse(folderUri), safe, temp);
             return host.prefs.getString("folder_name_download", "所选文件夹") + "/" + safe;
         }
-        File base = host.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
-        if (base == null) base = host.getFilesDir();
-        File dir = new File(base, "menu-downloads");
+        File dir;
+        if (host.storage != null) dir = host.storage.downloadsDir;
+        else {
+            File base = host.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            if (base == null) base = host.getFilesDir();
+            dir = new File(base, "menu-downloads");
+        }
         if (!dir.exists()) dir.mkdirs();
         File dest = new File(dir, safe);
         if (!temp.renameTo(dest)) {

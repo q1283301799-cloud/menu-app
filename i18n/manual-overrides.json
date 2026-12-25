@@ -3242,6 +3242,1268 @@
       "fr": "Dossier personnalisé",
       "de": "Benutzerdefinierter Ordner",
       "ru": "Пользовательская папка"
+    },
+    "全部": {
+      "en": "All",
+      "ja": "すべて",
+      "ko": "전체",
+      "es": "Todo",
+      "fr": "Tout",
+      "de": "Alle",
+      "ru": "Все"
+    },
+    "停止": {
+      "en": "Stop",
+      "ja": "停止",
+      "ko": "중지",
+      "es": "Detener",
+      "fr": "Arrêter",
+      "de": "Stopp",
+      "ru": "Стоп"
+    },
+    "启用": {
+      "en": "Enable",
+      "ja": "有効にする",
+      "ko": "사용",
+      "es": "Activar",
+      "fr": "Activer",
+      "de": "Aktivieren",
+      "ru": "Включить"
+    },
+    "停用": {
+      "en": "Disable",
+      "ja": "無効にする",
+      "ko": "사용 안 함",
+      "es": "Desactivar",
+      "fr": "Désactiver",
+      "de": "Deaktivieren",
+      "ru": "Отключить"
+    },
+    "分类": {
+      "en": "Category",
+      "ja": "カテゴリ",
+      "ko": "카테고리",
+      "es": "Categoría",
+      "fr": "Catégorie",
+      "de": "Kategorie",
+      "ru": "Категория"
+    },
+    "剩余": {
+      "en": "Remaining",
+      "ja": "残り",
+      "ko": "남은",
+      "es": "Restante",
+      "fr": "Restant",
+      "de": "Verbleibend",
+      "ru": "Осталось"
+    },
+    "图片": {
+      "en": "Image",
+      "ja": "画像",
+      "ko": "이미지",
+      "es": "Imagen",
+      "fr": "Image",
+      "de": "Bild",
+      "ru": "Изображение"
+    },
+    "备份": {
+      "en": "Backup",
+      "ja": "バックアップ",
+      "ko": "백업",
+      "es": "Copia de seguridad",
+      "fr": "Sauvegarde",
+      "de": "Sicherung",
+      "ru": "Резервная копия"
+    },
+    "恢复": {
+      "en": "Restore",
+      "ja": "復元",
+      "ko": "복원",
+      "es": "Restaurar",
+      "fr": "Restaurer",
+      "de": "Wiederherstellen",
+      "ru": "Восстановить"
+    },
+    "导出": {
+      "en": "Export",
+      "ja": "エクスポート",
+      "ko": "내보내기",
+      "es": "Exportar",
+      "fr": "Exporter",
+      "de": "Exportieren",
+      "ru": "Экспорт"
+    },
+    "打开": {
+      "en": "Open",
+      "ja": "開く",
+      "ko": "열기",
+      "es": "Abrir",
+      "fr": "Ouvrir",
+      "de": "Öffnen",
+      "ru": "Открыть"
+    },
+    "返回": {
+      "en": "Back",
+      "ja": "戻る",
+      "ko": "뒤로",
+      "es": "Volver",
+      "fr": "Retour",
+      "de": "Zurück",
+      "ru": "Назад"
+    },
+    "清空": {
+      "en": "Clear",
+      "ja": "クリア",
+      "ko": "비우기",
+      "es": "Vaciar",
+      "fr": "Vider",
+      "de": "Leeren",
+      "ru": "Очистить"
+    },
+    "全选": {
+      "en": "Select all",
+      "ja": "すべて選択",
+      "ko": "모두 선택",
+      "es": "Seleccionar todo",
+      "fr": "Tout sélectionner",
+      "de": "Alle auswählen",
+      "ru": "Выбрать все"
+    },
+    "回收站": {
+      "en": "Recycle Bin",
+      "ja": "ごみ箱",
+      "ko": "휴지통",
+      "es": "Papelera",
+      "fr": "Corbeille",
+      "de": "Papierkorb",
+      "ru": "Корзина"
+    },
+    "草稿箱": {
+      "en": "Drafts",
+      "ja": "下書き一覧",
+      "ko": "임시 보관함",
+      "es": "Borradores",
+      "fr": "Brouillons",
+      "de": "Entwürfe",
+      "ru": "Черновики"
+    },
+    "日记": {
+      "en": "Diary",
+      "ja": "日記",
+      "ko": "일기",
+      "es": "Diario",
+      "fr": "Journal",
+      "de": "Tagebuch",
+      "ru": "Дневник"
+    },
+    "关于": {
+      "en": "About",
+      "ja": "情報",
+      "ko": "정보",
+      "es": "Acerca de",
+      "fr": "À propos",
+      "de": "Über",
+      "ru": "О приложении"
+    },
+    "存储": {
+      "en": "Storage",
+      "ja": "ストレージ",
+      "ko": "저장 공간",
+      "es": "Almacenamiento",
+      "fr": "Stockage",
+      "de": "Speicher",
+      "ru": "Хранилище"
+    },
+    "媒体": {
+      "en": "Media",
+      "ja": "メディア",
+      "ko": "미디어",
+      "es": "Medios",
+      "fr": "Médias",
+      "de": "Medien",
+      "ru": "Медиа"
+    },
+    "购物清单": {
+      "en": "Shopping list",
+      "ja": "買い物リスト",
+      "ko": "장보기 목록",
+      "es": "Lista de compras",
+      "fr": "Liste de courses",
+      "de": "Einkaufsliste",
+      "ru": "Список покупок"
+    },
+    "库存": {
+      "en": "Inventory",
+      "ja": "在庫",
+      "ko": "재고",
+      "es": "Inventario",
+      "fr": "Inventaire",
+      "de": "Bestand",
+      "ru": "Запасы"
+    },
+    "计时器": {
+      "en": "Timer",
+      "ja": "タイマー",
+      "ko": "타이머",
+      "es": "Temporizador",
+      "fr": "Minuteur",
+      "de": "Timer",
+      "ru": "Таймер"
+    },
+    "最近": {
+      "en": "Recent",
+      "ja": "最近",
+      "ko": "최근",
+      "es": "Reciente",
+      "fr": "Récent",
+      "de": "Kürzlich",
+      "ru": "Недавние"
+    },
+    "本周": {
+      "en": "This week",
+      "ja": "今週",
+      "ko": "이번 주",
+      "es": "Esta semana",
+      "fr": "Cette semaine",
+      "de": "Diese Woche",
+      "ru": "Эта неделя"
+    },
+    "本月": {
+      "en": "This month",
+      "ja": "今月",
+      "ko": "이번 달",
+      "es": "Este mes",
+      "fr": "Ce mois-ci",
+      "de": "Dieser Monat",
+      "ru": "Этот месяц"
+    },
+    "本机": {
+      "en": "This device",
+      "ja": "この端末",
+      "ko": "이 기기",
+      "es": "Este dispositivo",
+      "fr": "Cet appareil",
+      "de": "Dieses Gerät",
+      "ru": "Это устройство"
+    },
+    "文件": {
+      "en": "File",
+      "ja": "ファイル",
+      "ko": "파일",
+      "es": "Archivo",
+      "fr": "Fichier",
+      "de": "Datei",
+      "ru": "Файл"
+    },
+    "成功": {
+      "en": "Success",
+      "ja": "成功",
+      "ko": "성공",
+      "es": "Éxito",
+      "fr": "Succès",
+      "de": "Erfolg",
+      "ru": "Успешно"
+    },
+    "失败": {
+      "en": "Failed",
+      "ja": "失敗",
+      "ko": "실패",
+      "es": "Error",
+      "fr": "Échec",
+      "de": "Fehlgeschlagen",
+      "ru": "Ошибка"
+    },
+    "完成": {
+      "en": "Done",
+      "ja": "完了",
+      "ko": "완료",
+      "es": "Hecho",
+      "fr": "Terminé",
+      "de": "Fertig",
+      "ru": "Готово"
+    },
+    "合并": {
+      "en": "Merge",
+      "ja": "統合",
+      "ko": "병합",
+      "es": "Fusionar",
+      "fr": "Fusionner",
+      "de": "Zusammenführen",
+      "ru": "Объединить"
+    },
+    "升级": {
+      "en": "Upgrade",
+      "ja": "アップグレード",
+      "ko": "업그레이드",
+      "es": "Actualizar",
+      "fr": "Mettre à niveau",
+      "de": "Aktualisieren",
+      "ru": "Обновить"
+    },
+    "外观": {
+      "en": "Appearance",
+      "ja": "外観",
+      "ko": "외관",
+      "es": "Apariencia",
+      "fr": "Apparence",
+      "de": "Darstellung",
+      "ru": "Оформление"
+    },
+    "夜间": {
+      "en": "Night",
+      "ja": "夜間",
+      "ko": "야간",
+      "es": "Noche",
+      "fr": "Nuit",
+      "de": "Nacht",
+      "ru": "Ночь"
+    },
+    "屏幕": {
+      "en": "Screen",
+      "ja": "画面",
+      "ko": "화면",
+      "es": "Pantalla",
+      "fr": "Écran",
+      "de": "Bildschirm",
+      "ru": "Экран"
+    },
+    "操作": {
+      "en": "Actions",
+      "ja": "操作",
+      "ko": "작업",
+      "es": "Acciones",
+      "fr": "Actions",
+      "de": "Aktionen",
+      "ru": "Действия"
+    },
+    "收藏": {
+      "en": "Favorites",
+      "ja": "お気に入り",
+      "ko": "즐겨찾기",
+      "es": "Favoritos",
+      "fr": "Favoris",
+      "de": "Favoriten",
+      "ru": "Избранное"
+    },
+    "设置": {
+      "en": "Settings",
+      "ja": "設定",
+      "ko": "설정",
+      "es": "Ajustes",
+      "fr": "Paramètres",
+      "de": "Einstellungen",
+      "ru": "Настройки"
+    },
+    "确定": {
+      "en": "OK",
+      "ja": "OK",
+      "ko": "확인",
+      "es": "Aceptar",
+      "fr": "OK",
+      "de": "OK",
+      "ru": "ОК"
+    },
+    "草稿": {
+      "en": "Draft",
+      "ja": "下書き",
+      "ko": "임시 저장",
+      "es": "Borrador",
+      "fr": "Brouillon",
+      "de": "Entwurf",
+      "ru": "Черновик"
+    },
+    "新增": {
+      "en": "Add",
+      "ja": "追加",
+      "ko": "추가",
+      "es": "Añadir",
+      "fr": "Ajouter",
+      "de": "Hinzufügen",
+      "ru": "Добавить"
+    },
+    "日期": {
+      "en": "Date",
+      "ja": "日付",
+      "ko": "날짜",
+      "es": "Fecha",
+      "fr": "Date",
+      "de": "Datum",
+      "ru": "Дата"
+    },
+    "时间": {
+      "en": "Time",
+      "ja": "時刻",
+      "ko": "시간",
+      "es": "Hora",
+      "fr": "Heure",
+      "de": "Zeit",
+      "ru": "Время"
+    },
+    "名称": {
+      "en": "Name",
+      "ja": "名前",
+      "ko": "이름",
+      "es": "Nombre",
+      "fr": "Nom",
+      "de": "Name",
+      "ru": "Название"
+    },
+    "标签": {
+      "en": "Tag",
+      "ja": "タグ",
+      "ko": "태그",
+      "es": "Etiqueta",
+      "fr": "Étiquette",
+      "de": "Tag",
+      "ru": "Тег"
+    },
+    "1个": {
+      "en": "1",
+      "ja": "1個",
+      "ko": "1개",
+      "es": "1",
+      "fr": "1",
+      "de": "1",
+      "ru": "1"
+    },
+    "2个": {
+      "en": "2",
+      "ja": "2個",
+      "ko": "2개",
+      "es": "2",
+      "fr": "2",
+      "de": "2",
+      "ru": "2"
+    },
+    "2杯": {
+      "en": "2 cups",
+      "ja": "2カップ",
+      "ko": "2컵",
+      "es": "2 tazas",
+      "fr": "2 tasses",
+      "de": "2 Tassen",
+      "ru": "2 чашки"
+    },
+    "3个": {
+      "en": "3",
+      "ja": "3個",
+      "ko": "3개",
+      "es": "3",
+      "fr": "3",
+      "de": "3",
+      "ru": "3"
+    },
+    "下饭": {
+      "en": "Goes well with rice",
+      "ja": "ご飯に合う",
+      "ko": "밥반찬",
+      "es": "Ideal con arroz",
+      "fr": "Parfait avec le riz",
+      "de": "Passt zu Reis",
+      "ru": "Хорошо с рисом"
+    },
+    "偏瘦": {
+      "en": "Underweight",
+      "ja": "低体重",
+      "ko": "저체중",
+      "es": "Bajo peso",
+      "fr": "Insuffisance pondérale",
+      "de": "Untergewicht",
+      "ru": "Недостаточный вес"
+    },
+    "几滴": {
+      "en": "A few drops",
+      "ja": "数滴",
+      "ko": "몇 방울",
+      "es": "Unas gotas",
+      "fr": "Quelques gouttes",
+      "de": "Ein paar Tropfen",
+      "ru": "Несколько капель"
+    },
+    "快手": {
+      "en": "Quick",
+      "ja": "時短",
+      "ko": "간단",
+      "es": "Rápido",
+      "fr": "Rapide",
+      "de": "Schnell",
+      "ru": "Быстро"
+    },
+    "成员": {
+      "en": "Member",
+      "ja": "メンバー",
+      "ko": "구성원",
+      "es": "Miembro",
+      "fr": "Membre",
+      "de": "Mitglied",
+      "ru": "Участник"
+    },
+    "推荐": {
+      "en": "Recommended",
+      "ja": "おすすめ",
+      "ko": "추천",
+      "es": "Recomendado",
+      "fr": "Recommandé",
+      "de": "Empfohlen",
+      "ru": "Рекомендуется"
+    },
+    "本人": {
+      "en": "Self",
+      "ja": "本人",
+      "ko": "본인",
+      "es": "Yo",
+      "fr": "Moi",
+      "de": "Ich",
+      "ru": "Я"
+    },
+    "正常": {
+      "en": "Normal",
+      "ja": "正常",
+      "ko": "정상",
+      "es": "Normal",
+      "fr": "Normal",
+      "de": "Normal",
+      "ru": "Норма"
+    },
+    "決定": {
+      "en": "Confirm",
+      "ja": "決定",
+      "ko": "확인",
+      "es": "Confirmar",
+      "fr": "Confirmer",
+      "de": "Bestätigen",
+      "ru": "Подтвердить"
+    },
+    "紫菜": {
+      "en": "Seaweed",
+      "ja": "海苔",
+      "ko": "김",
+      "es": "Alga",
+      "fr": "Algue",
+      "de": "Algen",
+      "ru": "Морские водоросли"
+    },
+    "肥胖": {
+      "en": "Obese",
+      "ja": "肥満",
+      "ko": "비만",
+      "es": "Obesidad",
+      "fr": "Obésité",
+      "de": "Adipositas",
+      "ru": "Ожирение"
+    },
+    "超重": {
+      "en": "Overweight",
+      "ja": "過体重",
+      "ko": "과체중",
+      "es": "Sobrepeso",
+      "fr": "Surpoids",
+      "de": "Übergewicht",
+      "ru": "Избыточный вес"
+    },
+    "适量": {
+      "en": "To taste",
+      "ja": "適量",
+      "ko": "적당량",
+      "es": "Al gusto",
+      "fr": "Selon le goût",
+      "de": "Nach Geschmack",
+      "ru": "По вкусу"
+    },
+    "香油": {
+      "en": "Sesame oil",
+      "ja": "ごま油",
+      "ko": "참기름",
+      "es": "Aceite de sésamo",
+      "fr": "Huile de sésame",
+      "de": "Sesamöl",
+      "ru": "Кунжутное масло"
+    },
+    "1小把": {
+      "en": "1 small handful",
+      "ja": "小さじ山盛り1",
+      "ko": "한 줌",
+      "es": "1 puñado pequeño",
+      "fr": "1 petite poignée",
+      "de": "1 kleine Handvoll",
+      "ru": "1 небольшая горсть"
+    },
+    "克 g": {
+      "en": "g",
+      "ja": "g",
+      "ko": "g",
+      "es": "g",
+      "fr": "g",
+      "de": "g",
+      "ru": "г"
+    },
+    "升 L": {
+      "en": "L",
+      "ja": "L",
+      "ko": "L",
+      "es": "L",
+      "fr": "L",
+      "de": "L",
+      "ru": "л"
+    },
+    "未计算": {
+      "en": "Not calculated",
+      "ja": "未計算",
+      "ko": "미계산",
+      "es": "Sin calcular",
+      "fr": "Non calculé",
+      "de": "Nicht berechnet",
+      "ru": "Не рассчитано"
+    },
+    "kg/周": {
+      "en": "kg/week",
+      "ja": "kg/週",
+      "ko": "kg/주",
+      "es": "kg/semana",
+      "fr": "kg/semaine",
+      "de": "kg/Woche",
+      "ru": "кг/нед."
+    },
+    "· 周均": {
+      "en": "· Weekly avg",
+      "ja": "· 週平均",
+      "ko": "· 주간 평균",
+      "es": "· Media semanal",
+      "fr": "· Moy. hebdo",
+      "de": "· Wochenmittel",
+      "ru": "· Среднее за неделю"
+    },
+    "· 最低": {
+      "en": "· Lowest",
+      "ja": "· 最低",
+      "ko": "· 최저",
+      "es": "· Mínimo",
+      "fr": "· Minimum",
+      "de": "· Minimum",
+      "ru": "· Минимум"
+    },
+    "保存位置": {
+      "en": "Save location",
+      "ja": "保存場所",
+      "ko": "저장 위치",
+      "es": "Ubicación de guardado",
+      "fr": "Emplacement",
+      "de": "Speicherort",
+      "ru": "Место сохранения"
+    },
+    "午餐数量": {
+      "en": "Lunch quantity",
+      "ja": "昼食の数",
+      "ko": "점심 수량",
+      "es": "Cantidad de almuerzo",
+      "fr": "Quantité déjeuner",
+      "de": "Mittagsmenge",
+      "ru": "Количество обедов"
+    },
+    "早餐数量": {
+      "en": "Breakfast quantity",
+      "ja": "朝食の数",
+      "ko": "아침 수량",
+      "es": "Cantidad de desayuno",
+      "fr": "Quantité petit-déjeuner",
+      "de": "Frühstücksmenge",
+      "ru": "Количество завтраков"
+    },
+    "晚餐数量": {
+      "en": "Dinner quantity",
+      "ja": "夕食の数",
+      "ko": "저녁 수량",
+      "es": "Cantidad de cena",
+      "fr": "Quantité dîner",
+      "de": "Abendmenge",
+      "ru": "Количество ужинов"
+    },
+    "番茄炒蛋": {
+      "en": "Tomato scrambled eggs",
+      "ja": "トマトと卵の炒め物",
+      "ko": "토마토 계란볶음",
+      "es": "Huevos revueltos con tomate",
+      "fr": "Œufs brouillés à la tomate",
+      "de": "Rührei mit Tomaten",
+      "ru": "Яичница с помидорами"
+    },
+    "计时分钟": {
+      "en": "Timer minutes",
+      "ja": "タイマー分数",
+      "ko": "타이머 분",
+      "es": "Minutos del temporizador",
+      "fr": "Minutes du minuteur",
+      "de": "Timer-Minuten",
+      "ru": "Минуты таймера"
+    },
+    "体重数据_": {
+      "en": "Body data_",
+      "ja": "体重データ_",
+      "ko": "체중 데이터_",
+      "es": "Datos corporales_",
+      "fr": "Données corporelles_",
+      "de": "Körperdaten_",
+      "ru": "Данные тела_"
+    },
+    "千克 kg": {
+      "en": "kg",
+      "ja": "kg",
+      "ko": "kg",
+      "es": "kg",
+      "fr": "kg",
+      "de": "kg",
+      "ru": "кг"
+    },
+    "周午餐数量": {
+      "en": "Weekly lunches",
+      "ja": "週の昼食数",
+      "ko": "주간 점심 수",
+      "es": "Almuerzos semanales",
+      "fr": "Déjeuners hebdomadaires",
+      "de": "Wochenmittagessen",
+      "ru": "Обедов в неделю"
+    },
+    "周早餐数量": {
+      "en": "Weekly breakfasts",
+      "ja": "週の朝食数",
+      "ko": "주간 아침 수",
+      "es": "Desayunos semanales",
+      "fr": "Petits-déjeuners hebdomadaires",
+      "de": "Wochenfrühstücke",
+      "ru": "Завтраков в неделю"
+    },
+    "周晚餐数量": {
+      "en": "Weekly dinners",
+      "ja": "週の夕食数",
+      "ko": "주간 저녁 수",
+      "es": "Cenas semanales",
+      "fr": "Dîners hebdomadaires",
+      "de": "Wochenabendessen",
+      "ru": "Ужинов в неделю"
+    },
+    "备份保留数": {
+      "en": "Backups kept",
+      "ja": "バックアップ保持数",
+      "ko": "백업 보관 수",
+      "es": "Copias conservadas",
+      "fr": "Sauvegardes conservées",
+      "de": "Aufbewahrte Sicherungen",
+      "ru": "Хранимых копий"
+    },
+    "已复制路径": {
+      "en": "Path copied",
+      "ja": "パスをコピーしました",
+      "ko": "경로 복사됨",
+      "es": "Ruta copiada",
+      "fr": "Chemin copié",
+      "de": "Pfad kopiert",
+      "ru": "Путь скопирован"
+    },
+    "当前版本：": {
+      "en": "Current version: ",
+      "ja": "現在のバージョン: ",
+      "ko": "현재 버전: ",
+      "es": "Versión actual: ",
+      "fr": "Version actuelle : ",
+      "de": "Aktuelle Version: ",
+      "ru": "Текущая версия: "
+    },
+    "杯 cup": {
+      "en": "cup",
+      "ja": "cup",
+      "ko": "cup",
+      "es": "taza",
+      "fr": "tasse",
+      "de": "Tasse",
+      "ru": "чашка"
+    },
+    "毫升 ml": {
+      "en": "ml",
+      "ja": "ml",
+      "ko": "ml",
+      "es": "ml",
+      "fr": "ml",
+      "de": "ml",
+      "ru": "мл"
+    },
+    "盎司 oz": {
+      "en": "oz",
+      "ja": "oz",
+      "ko": "oz",
+      "es": "oz",
+      "fr": "oz",
+      "de": "oz",
+      "ru": "унц."
+    },
+    "紫菜蛋花汤": {
+      "en": "Seaweed egg drop soup",
+      "ja": "海苔と卵のスープ",
+      "ko": "김 계란국",
+      "es": "Sopa de alga y huevo",
+      "fr": "Soupe aux algues et à l’œuf",
+      "de": "Algen-Eier-Suppe",
+      "ru": "Суп с водорослями и яйцом"
+    },
+    "记录已删除": {
+      "en": "Record deleted",
+      "ja": "記録を削除しました",
+      "ko": "기록이 삭제되었습니다",
+      "es": "Registro eliminado",
+      "fr": "Enregistrement supprimé",
+      "de": "Eintrag gelöscht",
+      "ru": "Запись удалена"
+    },
+    "身高已保存": {
+      "en": "Height saved",
+      "ja": "身長を保存しました",
+      "ko": "키가 저장되었습니다",
+      "es": "Altura guardada",
+      "fr": "Taille enregistrée",
+      "de": "Größe gespeichert",
+      "ru": "Рост сохранён"
+    },
+    "システム言語": {
+      "en": "System language",
+      "ja": "システム言語",
+      "ko": "시스템 언어",
+      "es": "Idioma del sistema",
+      "fr": "Langue du système",
+      "de": "Systemsprache",
+      "ru": "Язык системы"
+    },
+    "初始化失败:": {
+      "en": "Initialization failed: ",
+      "ja": "初期化に失敗: ",
+      "ko": "초기화 실패: ",
+      "es": "Error de inicialización: ",
+      "fr": "Échec de l’initialisation : ",
+      "de": "Initialisierung fehlgeschlagen: ",
+      "ru": "Ошибка инициализации: "
+    },
+    "删除体重记录": {
+      "en": "Delete body record",
+      "ja": "体重記録を削除",
+      "ko": "체중 기록 삭제",
+      "es": "Eliminar registro corporal",
+      "fr": "Supprimer la mesure",
+      "de": "Körperdaten löschen",
+      "ru": "Удалить запись веса"
+    },
+    "多计时器分钟": {
+      "en": "Multi-timer minutes",
+      "ja": "複数タイマー分数",
+      "ko": "다중 타이머 분",
+      "es": "Minutos de varios temporizadores",
+      "fr": "Minutes multi-minuteurs",
+      "de": "Multi-Timer-Minuten",
+      "ru": "Минуты нескольких таймеров"
+    },
+    "导入体重数据": {
+      "en": "Import body data",
+      "ja": "体重データをインポート",
+      "ko": "체중 데이터 가져오기",
+      "es": "Importar datos corporales",
+      "fr": "Importer des données corporelles",
+      "de": "Körperdaten importieren",
+      "ru": "Импорт данных тела"
+    },
+    "文件保存位置": {
+      "en": "File save locations",
+      "ja": "ファイル保存場所",
+      "ko": "파일 저장 위치",
+      "es": "Ubicaciones de archivos",
+      "fr": "Emplacements des fichiers",
+      "de": "Dateispeicherorte",
+      "ru": "Места сохранения файлов"
+    },
+    "暂无体重记录": {
+      "en": "No body records yet",
+      "ja": "体重記録はまだありません",
+      "ko": "체중 기록이 없습니다",
+      "es": "Aún no hay registros",
+      "fr": "Aucune mesure enregistrée",
+      "de": "Noch keine Einträge",
+      "ru": "Записей пока нет"
+    },
+    "茶匙 tsp": {
+      "en": "tsp",
+      "ja": "tsp",
+      "ko": "tsp",
+      "es": "cdta",
+      "fr": "c. à c.",
+      "de": "TL",
+      "ru": "ч. л."
+    },
+    "请先设置身高": {
+      "en": "Set your height first",
+      "ja": "先に身長を設定してください",
+      "ko": "먼저 키를 설정하세요",
+      "es": "Configura primero la altura",
+      "fr": "Renseignez d’abord la taille",
+      "de": "Zuerst Größe festlegen",
+      "ru": "Сначала укажите рост"
+    },
+    "体重备份已下载": {
+      "en": "Body backup downloaded",
+      "ja": "体重バックアップをダウンロードしました",
+      "ko": "체중 백업이 다운로드되었습니다",
+      "es": "Copia corporal descargada",
+      "fr": "Sauvegarde corporelle téléchargée",
+      "de": "Körpersicherung heruntergeladen",
+      "ru": "Резервная копия загружена"
+    },
+    "体重数据已导入": {
+      "en": "Body data imported",
+      "ja": "体重データをインポートしました",
+      "ko": "체중 데이터를 가져왔습니다",
+      "es": "Datos corporales importados",
+      "fr": "Données corporelles importées",
+      "de": "Körperdaten importiert",
+      "ru": "Данные тела импортированы"
+    },
+    "体重记录已保存": {
+      "en": "Body record saved",
+      "ja": "体重記録を保存しました",
+      "ko": "체중 기록이 저장되었습니다",
+      "es": "Registro corporal guardado",
+      "fr": "Mesure enregistrée",
+      "de": "Eintrag gespeichert",
+      "ru": "Запись сохранена"
+    },
+    "大匙 tbsp": {
+      "en": "tbsp",
+      "ja": "大さじ",
+      "ko": "큰술",
+      "es": "cda",
+      "fr": "c. à s.",
+      "de": "EL",
+      "ru": "ст. л."
+    },
+    "导出与下载文件": {
+      "en": "Exports and downloads",
+      "ja": "エクスポートとダウンロード",
+      "ko": "내보내기 및 다운로드",
+      "es": "Exportaciones y descargas",
+      "fr": "Exports et téléchargements",
+      "de": "Exporte und Downloads",
+      "ru": "Экспорт и загрузки"
+    },
+    "无法打开文件夹": {
+      "en": "Cannot open folder",
+      "ja": "フォルダーを開けません",
+      "ko": "폴더를 열 수 없습니다",
+      "es": "No se puede abrir la carpeta",
+      "fr": "Impossible d’ouvrir le dossier",
+      "de": "Ordner kann nicht geöffnet werden",
+      "ru": "Не удалось открыть папку"
+    },
+    "表示言語を選択": {
+      "en": "Choose display language",
+      "ja": "表示言語を選択",
+      "ko": "표시 언어 선택",
+      "es": "Elige el idioma de la interfaz",
+      "fr": "Choisir la langue d’affichage",
+      "de": "Anzeigesprache wählen",
+      "ru": "Выберите язык интерфейса"
+    },
+    "请选择有效日期": {
+      "en": "Choose a valid date",
+      "ja": "有効な日付を選択してください",
+      "ko": "올바른 날짜를 선택하세요",
+      "es": "Elige una fecha válida",
+      "fr": "Choisissez une date valide",
+      "de": "Gültiges Datum wählen",
+      "ru": "Выберите корректную дату"
+    },
+    "· 守则版本：v": {
+      "en": "· Terms version: v",
+      "ja": "· 規約バージョン: v",
+      "ko": "· 약관 버전: v",
+      "es": "· Versión de normas: v",
+      "fr": "· Version des règles : v",
+      "de": "· Regelversion: v",
+      "ru": "· Версия правил: v"
+    },
+    "体重备份保存到：": {
+      "en": "Body backup saved to: ",
+      "ja": "体重バックアップの保存先: ",
+      "ko": "체중 백업 저장 위치: ",
+      "es": "Copia corporal guardada en: ",
+      "fr": "Sauvegarde corporelle enregistrée dans : ",
+      "de": "Körpersicherung gespeichert unter: ",
+      "ru": "Резервная копия сохранена в: "
+    },
+    "应用启动完成 ·": {
+      "en": "App started ·",
+      "ja": "アプリ起動完了 ·",
+      "ko": "앱 시작 완료 ·",
+      "es": "Aplicación iniciada ·",
+      "fr": "Application démarrée ·",
+      "de": "App gestartet ·",
+      "ru": "Приложение запущено ·"
+    },
+    "体重数据导入失败:": {
+      "en": "Body data import failed: ",
+      "ja": "体重データのインポートに失敗: ",
+      "ko": "체중 데이터 가져오기 실패: ",
+      "es": "Error al importar datos: ",
+      "fr": "Échec de l’import : ",
+      "de": "Import der Körperdaten fehlgeschlagen: ",
+      "ru": "Ошибка импорта данных: "
+    },
+    "体重数据导入完成:": {
+      "en": "Body data imported: ",
+      "ja": "体重データのインポート完了: ",
+      "ko": "체중 데이터 가져오기 완료: ",
+      "es": "Datos importados: ",
+      "fr": "Import terminé : ",
+      "de": "Körperdaten importiert: ",
+      "ru": "Данные импортированы: "
+    },
+    "导出体重备份失败:": {
+      "en": "Body backup export failed: ",
+      "ja": "体重バックアップの書き出しに失敗: ",
+      "ko": "체중 백업 내보내기 실패: ",
+      "es": "Error al exportar la copia: ",
+      "fr": "Échec de l’export de la sauvegarde : ",
+      "de": "Export der Körpersicherung fehlgeschlagen: ",
+      "ru": "Ошибка экспорта копии: "
+    },
+    "已开启体重自动备份": {
+      "en": "Body auto backup enabled",
+      "ja": "体重の自動バックアップを有効にしました",
+      "ko": "체중 자동 백업이 켜졌습니다",
+      "es": "Copia automática activada",
+      "fr": "Sauvegarde automatique activée",
+      "de": "Automatische Sicherung aktiviert",
+      "ru": "Авторезервирование включено"
+    },
+    "正在保存体重备份：": {
+      "en": "Saving body backup: ",
+      "ja": "体重バックアップを保存中: ",
+      "ko": "체중 백업 저장 중: ",
+      "es": "Guardando copia corporal: ",
+      "fr": "Enregistrement de la sauvegarde : ",
+      "de": "Körpersicherung wird gespeichert: ",
+      "ru": "Сохранение резервной копии: "
+    },
+    "正在读取保存位置…": {
+      "en": "Loading save locations…",
+      "ja": "保存場所を読み込み中…",
+      "ko": "저장 위치를 읽는 중…",
+      "es": "Cargando ubicaciones…",
+      "fr": "Chargement des emplacements…",
+      "de": "Speicherorte werden geladen…",
+      "ru": "Загрузка мест сохранения…"
+    },
+    "当前环境不支持打开文件夹": {
+      "en": "This environment cannot open folders",
+      "ja": "この環境ではフォルダーを開けません",
+      "ko": "이 환경에서는 폴더를 열 수 없습니다",
+      "es": "Este entorno no puede abrir carpetas",
+      "fr": "Cet environnement ne peut pas ouvrir de dossiers",
+      "de": "Diese Umgebung kann keine Ordner öffnen",
+      "ru": "Среда не поддерживает открытие папок"
+    },
+    "长按顶部选项卡可拖动排序": {
+      "en": "Long press a top tab to drag and reorder",
+      "ja": "上のタブを長押しして並べ替え",
+      "ko": "상단 탭을 길게 눌러 순서 변경",
+      "es": "Mantén pulsada una pestaña para reordenar",
+      "fr": "Appui long sur un onglet pour réordonner",
+      "de": "Obenen Tab lange drücken zum Sortieren",
+      "ru": "Удерживайте вкладку для перестановки"
+    },
+    "首次启动，初始化示例数据": {
+      "en": "First launch, initializing sample data",
+      "ja": "初回起動、サンプルデータを初期化中",
+      "ko": "첫 실행, 샘플 데이터 초기화",
+      "es": "Primer inicio, inicializando datos de ejemplo",
+      "fr": "Premier lancement, initialisation des exemples",
+      "de": "Erster Start, Beispieldaten werden erstellt",
+      "ru": "Первый запуск, создание примеров"
+    },
+    "该日期已有记录，是否覆盖？": {
+      "en": "A record exists for this date. Overwrite?",
+      "ja": "この日付には記録があります。上書きしますか？",
+      "ko": "이 날짜에 기록이 있습니다. 덮어쓸까요?",
+      "es": "Ya hay un registro para esta fecha. ¿Sobrescribir?",
+      "fr": "Une mesure existe pour cette date. Écraser ?",
+      "de": "Für dieses Datum existiert ein Eintrag. Überschreiben?",
+      "ru": "Запись на эту дату уже есть. Перезаписать?"
+    },
+    "体重需在 20–300 kg": {
+      "en": "Weight must be 20–300 kg",
+      "ja": "体重は 20–300 kg にしてください",
+      "ko": "체중은 20–300 kg 사이여야 합니다",
+      "es": "El peso debe estar entre 20 y 300 kg",
+      "fr": "Le poids doit être entre 20 et 300 kg",
+      "de": "Gewicht muss 20–300 kg sein",
+      "ru": "Вес должен быть 20–300 кг"
+    },
+    "当前环境不支持打开系统文件夹": {
+      "en": "This environment cannot open system folders",
+      "ja": "この環境ではシステムフォルダーを開けません",
+      "ko": "이 환경에서는 시스템 폴더를 열 수 없습니다",
+      "es": "Este entorno no puede abrir carpetas del sistema",
+      "fr": "Cet environnement ne peut pas ouvrir de dossiers système",
+      "de": "Diese Umgebung kann keine Systemordner öffnen",
+      "ru": "Среда не поддерживает открытие системных папок"
+    },
+    "身高需在 50–250 cm": {
+      "en": "Height must be 50–250 cm",
+      "ja": "身長は 50–250 cm にしてください",
+      "ko": "키는 50–250 cm 사이여야 합니다",
+      "es": "La altura debe estar entre 50 y 250 cm",
+      "fr": "La taille doit être entre 50 et 250 cm",
+      "de": "Größe muss 50–250 cm sein",
+      "ru": "Рост должен быть 50–250 см"
+    },
+    "数据不足，继续记录即可显示趋势": {
+      "en": "Not enough data; keep logging to see the trend",
+      "ja": "データ不足です。記録を続けると傾向が表示されます",
+      "ko": "데이터가 부족합니다. 계속 기록하면 추세가 표시됩니다",
+      "es": "Datos insuficientes; sigue registrando para ver la tendencia",
+      "fr": "Données insuffisantes ; continuez pour voir la tendance",
+      "de": "Zu wenige Daten; weiter erfassen für den Trend",
+      "ru": "Недостаточно данных; продолжайте вести записи"
+    },
+    "无法保存同意状态，请检查存储空间": {
+      "en": "Cannot save consent state; check storage space",
+      "ja": "同意状態を保存できません。空き容量を確認してください",
+      "ko": "동의 상태를 저장할 수 없습니다. 저장 공간을 확인하세요",
+      "es": "No se puede guardar el consentimiento; comprueba el espacio",
+      "fr": "Impossible d’enregistrer le consentement ; vérifiez l’espace",
+      "de": "Zustimmung kann nicht gespeichert werden; Speicher prüfen",
+      "ru": "Не удалось сохранить согласие; проверьте место"
+    },
+    "IndexedDB 分层水合异常:": {
+      "en": "IndexedDB layered hydration error: ",
+      "ja": "IndexedDB 階層読み込みエラー: ",
+      "ko": "IndexedDB 계층 로드 오류: ",
+      "es": "Error de carga de capas de IndexedDB: ",
+      "fr": "Erreur de chargement IndexedDB : ",
+      "de": "IndexedDB-Schichtfehler: ",
+      "ru": "Ошибка послойной загрузки IndexedDB: "
+    },
+    "水开后下紫菜，淋入蛋液，加盐与香油即可": {
+      "en": "When boiling, add seaweed, pour in egg, season with salt and sesame oil",
+      "ja": "沸騰したら海苔を入れ、溶き卵を回し入れ、塩とごま油で味付け",
+      "ko": "물이 끓으면 김을 넣고 달걀을 풀어 넣은 뒤 소금과 참기름으로 간을 합니다",
+      "es": "Al hervir, añade el alga, vierte el huevo y sazona con sal y aceite de sésamo",
+      "fr": "À ébullition, ajoutez l’algue, versez l’œuf et assaisonnez de sel et d’huile de sésame",
+      "de": "Beim Kochen Algen zugeben, Ei einrühren, mit Salz und Sesamöl würzen",
+      "ru": "При кипении добавьте водоросли, влейте яйцо, приправьте солью и кунжутным маслом"
+    },
+    "浏览器默认下载目录（由浏览器设置决定）": {
+      "en": "Browser default download folder (set in browser)",
+      "ja": "ブラウザーの既定のダウンロード先（ブラウザー設定による）",
+      "ko": "브라우저 기본 다운로드 폴더(브라우저 설정에 따름)",
+      "es": "Carpeta de descargas del navegador (según configuración)",
+      "fr": "Dossier de téléchargement du navigateur (selon ses réglages)",
+      "de": "Standard-Downloadordner des Browsers (laut Browsereinstellungen)",
+      "ru": "Папка загрузок браузера (по настройкам браузера)"
+    },
+    "业务数据（菜品/日记/设置/草稿/回收站）": {
+      "en": "App data (dishes/diary/settings/drafts/trash)",
+      "ja": "アプリデータ（料理/日記/設定/下書き/ごみ箱）",
+      "ko": "앱 데이터(요리/일기/설정/임시 저장/휴지통)",
+      "es": "Datos de la app (platos/diario/ajustes/borradores/papelera)",
+      "fr": "Données de l’app (plats/journal/réglages/brouillons/corbeille)",
+      "de": "App-Daten (Gerichte/Tagebuch/Einstellungen/Entwürfe/Papierkorb)",
+      "ru": "Данные приложения (блюда/дневник/настройки/черновики/корзина)"
+    },
+    "初回起動時のみ選択します。後で設定から変更できます。": {
+      "en": "Choose on first launch only; you can change it later in Settings.",
+      "ja": "初回起動時のみ選択します。後で設定から変更できます。",
+      "ko": "첫 실행 시에만 선택하며, 나중에 설정에서 변경할 수 있습니다.",
+      "es": "Elige solo en el primer inicio; puedes cambiarlo en Ajustes.",
+      "fr": "Choisissez uniquement au premier lancement ; modifiable dans les Réglages.",
+      "de": "Nur beim ersten Start wählen; später in den Einstellungen änderbar.",
+      "ru": "Выберите только при первом запуске; позже можно изменить в настройках."
+    },
+    "IndexedDB 分层数据异常，当前显示可用回退数据": {
+      "en": "IndexedDB layered data error; showing available fallback data",
+      "ja": "IndexedDB 階層データに異常があるため、利用可能な予備データを表示しています",
+      "ko": "IndexedDB 계층 데이터 오류로 사용 가능한 대체 데이터를 표시합니다",
+      "es": "Error en capas de IndexedDB; mostrando datos de respaldo disponibles",
+      "fr": "Erreur des données IndexedDB ; affichage des données de secours disponibles",
+      "de": "IndexedDB-Schichtdaten fehlerhaft; verfügbare Ersatzdaten werden angezeigt",
+      "ru": "Ошибка послойных данных IndexedDB; показаны доступные резервные данные"
+    },
+    "体重备份默认保存到 App 下载目录；可选择自定义文件夹": {
+      "en": "Body backups save to the app download folder by default; a custom folder can be selected",
+      "ja": "体重バックアップは既定でアプリのダウンロード先に保存されます。カスタムフォルダーも選択できます",
+      "ko": "체중 백업은 기본적으로 앱 다운로드 폴더에 저장되며 사용자 폴더를 선택할 수 있습니다",
+      "es": "Las copias corporales se guardan por defecto en la carpeta de descargas de la app; puede elegir otra carpeta",
+      "fr": "Sauvegarde corporelle dans les téléchargements de l’app ; dossier personnalisé possible",
+      "de": "Körpersicherungen werden standardmäßig im App-Downloadordner gespeichert; ein eigener Ordner ist wählbar",
+      "ru": "Резервные копии сохраняются в папку загрузок приложения; можно выбрать свою папку"
+    },
+    "当前环境暂不支持浏览该文件夹，可复制路径后在文件管理器查看": {
+      "en": "This environment cannot browse this folder; copy the path and open it in a file manager",
+      "ja": "この環境ではこのフォルダーを閲覧できません。パスをコピーしてファイルマネージャーで開いてください",
+      "ko": "이 환경에서는 이 폴더를 탐색할 수 없습니다. 경로를 복사해 파일 관리자에서 여세요",
+      "es": "Este entorno no puede explorar esta carpeta; copia la ruta y ábrela en el gestor de archivos",
+      "fr": "Cet environnement ne peut pas parcourir ce dossier ; copiez le chemin et ouvrez-le dans un gestionnaire de fichiers",
+      "de": "Diese Umgebung kann diesen Ordner nicht durchsuchen; Pfad kopieren und im Dateimanager öffnen",
+      "ru": "Среда не может просматривать эту папку; скопируйте путь и откройте в файловом менеджере"
+    },
+    "将合并身高和体重记录；同日期记录以较新的数据为准。确定继续？": {
+      "en": "Height and body records will be merged; for the same date the newer record wins. Continue?",
+      "ja": "身長と体重の記録を統合します。同じ日付は新しいデータを優先します。続行しますか？",
+      "ko": "키와 체중 기록을 병합합니다. 같은 날짜는 최신 데이터를 사용합니다. 계속할까요?",
+      "es": "Se combinarán altura y peso; para la misma fecha prevail el registro más reciente. ¿Continuar?",
+      "fr": "Les mesures de taille et de poids seront fusionnées ; pour une même date, la plus récente prime. Continuer ?",
+      "de": "Größe und Gewicht werden zusammengeführt; bei gleichem Datum gilt der neuere Eintrag. Fortfahren?",
+      "ru": "Рост и вес будут объединены; при совпадении даты берётся более новая запись. Продолжить?"
+    },
+    "IndexedDB 分层恢复失败且无可用完整镜像，请检查数据或从备份恢复": {
+      "en": "IndexedDB layered restore failed with no full snapshot available; check data or restore from backup",
+      "ja": "IndexedDB 階層の復元に失敗し完全なイメージもありません。データを確認するかバックアップから復元してください",
+      "ko": "IndexedDB 계층 복원에 실패했고 사용 가능한 전체 이미지가 없습니다. 데이터를 확인하거나 백업에서 복원하세요",
+      "es": "Falló la restauración por capas de IndexedDB y no hay copia completa; revisa los datos o restaura una copia",
+      "fr": "Échec de la restauration IndexedDB sans image complète ; vérifiez les données ou restaurez une sauvegarde",
+      "de": "IndexedDB-Wiederherstellung fehlgeschlagen; Daten prüfen oder Sicherung laden",
+      "ru": "Ошибка послойного восстановления IndexedDB без полной копии; проверьте данные или восстановите из резервной копии"
+    },
+    "浏览器 localStorage / IndexedDB（随站点数据清理）": {
+      "en": "Browser localStorage / IndexedDB (cleared with site data)",
+      "ja": "ブラウザーの localStorage / IndexedDB（サイトデータの削除で消去）",
+      "ko": "브라우저 localStorage / IndexedDB(사이트 데이터 삭제 시 함께 삭제)",
+      "es": "localStorage / IndexedDB del navegador (se borra con los datos del sitio)",
+      "fr": "localStorage / IndexedDB du navigateur (effacés avec les données du site)",
+      "de": "Browser-localStorage / IndexedDB (wird mit Websitedaten gelöscht)",
+      "ru": "localStorage / IndexedDB браузера (очищается вместе с данными сайта)"
+    },
+    "所有存入的图片、视频、日记、菜品库、备忘录、下载与备份等资源，统一保存在软件根目录": {
+      "en": "All saved images, videos, diaries, recipe books, memos, downloads and backups are stored under the app root folder",
+      "ja": "保存した画像・動画・日記・レシピ集・メモ・ダウンロード・バックアップなどのリソースは、すべてアプリのルートフォルダーに保存されます",
+      "ko": "저장된 이미지, 동영상, 일기, 레시피북, 메모, 다운로드, 백업 등 모든 리소스는 앱 루트 폴더에 통합 저장됩니다",
+      "es": "Todas las imágenes, vídeos, diarios, recetarios, notas, descargas y copias se guardan en la carpeta raíz de la app",
+      "fr": "Toutes les images, vidéos, journaux, recueils de recettes, notes, téléchargements et sauvegardes sont stockés dans le dossier racine de l’app",
+      "de": "Alle gespeicherten Bilder, Videos, Tagebücher, Rezeptbücher, Notizen, Downloads und Sicherungen liegen im Stammordner der App",
+      "ru": "Все сохранённые изображения, видео, дневники, сборники рецептов, заметки, загрузки и резервные копии хранятся в корневой папке приложения"
+    },
+    "1. 番茄切块，鸡蛋打散 2. 热油炒蛋盛出 3. 炒番茄出汁，倒回鸡蛋，加盐与少许糖": {
+      "en": "1. Chop tomatoes and beat eggs 2. Scramble eggs in hot oil and set aside 3. Cook tomatoes until juicy, return eggs, add salt and a little sugar",
+      "ja": "1. トマトを切る、卵を溶く 2. 油で卵を炒めて取り出す 3. トマトを炒めて汁を出し卵を戻し、塩と少しの砂糖を加える",
+      "ko": "1. 토마토를 썰고 달걀을 푼다 2. 뜨거운 기름에 달걀을 볶아 꺼낸다 3. 토마토를 볶아 국물을 낸 뒤 달걀을 넣고 소금과 약간의 설탕을 더한다",
+      "es": "1. Corta los tomates y bate los huevos 2. Revuelve los huevos en aceite caliente y resérvalos 3. Cocina los tomates hasta que suelten jugo, devuelve los huevos y sazona con sal y un poco de azúcar",
+      "fr": "1. Coupez les tomates et battez les œufs 2. Faites cuire les œufs dans l’huile chaude et réservez 3. Faites rendre leur jus aux tomates, remettez les œufs, salez et ajoutez un peu de sucre",
+      "de": "1. Tomaten schneiden und Eier verquirlen 2. Eier in heißem Öl stocken lassen und herausnehmen 3. Tomaten saftig braten, Eier zurückgeben, mit Salz und etwas Zucker würzen",
+      "ru": "1. Нарежьте помидоры и взбейте яйца 2. Обжарьте яйца в горячем масле и отложите 3. Потушите помидоры до сока, верните яйца, добавьте соль и немного сахара"
+    },
+    "内，并按英文分类文件夹存放（images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks）。点“查看文件”可在软件内直接浏览该文件夹。": {
+      "en": " in categorized English folders (images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks). Tap View Files to browse the folder in the app.",
+      "ja": " 内に英語の分類フォルダー（images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks）で保存します。「ファイルを表示」でアプリ内から閲覧できます。",
+      "ko": " 안에 영어 분류 폴더(images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks)로 저장됩니다. “파일 보기”를 누르면 앱에서 폴더를 볼 수 있습니다.",
+      "es": " en carpetas clasificadas en inglés (images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks). Pulsa Ver archivos para explorar la carpeta en la app.",
+      "fr": " dans des dossiers classés en anglais (images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks). Touchez Voir les fichiers pour parcourir le dossier dans l’app.",
+      "de": " in englischen Kategorieordnern (images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks). Tippen Sie auf Dateien anzeigen, um den Ordner in der App zu öffnen.",
+      "ru": " в тематических папках с английскими именами (images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks). Нажмите «Просмотр файлов», чтобы открыть папку в приложении."
     }
-  }
+  },
+  "reviewed_at": "2026-12-25",
+  "review_note": "v3.162 人工复核批次：高频按钮/设置项/回收站/草稿箱/媒体入口，7 语言齐备"
 }

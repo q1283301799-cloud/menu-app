@@ -66,13 +66,13 @@ if [ -n "$prev_apk" ]; then
 fi
 
 rm -rf "$out"
-mkdir -p "$out/classes" "$out/dex" "$out/native/arm64-v8a" "$out/native/armeabi-v7a"
+mkdir -p "$out/classes" "$out/gen" "$out/dex" "$out/native/arm64-v8a" "$out/native/armeabi-v7a"
 echo "== 1/7 aapt2 compile ($ver / $code)"
 "$bt/aapt2" compile --dir "$app/res" -o "$out/res.zip"
 echo "== 2/7 aapt2 link"
-"$bt/aapt2" link -o "$out/unsigned.apk" -I "$jar" --manifest "$app/AndroidManifest.xml" -A "$app/assets" --min-sdk-version 24 --target-sdk-version 35 --version-code "$code" --version-name "$ver" "$out/res.zip"
+"$bt/aapt2" link -o "$out/unsigned.apk" -I "$jar" --manifest "$app/AndroidManifest.xml" -A "$app/assets" --java "$out/gen" --min-sdk-version 24 --target-sdk-version 35 --version-code "$code" --version-name "$ver" "$out/res.zip"
 echo "== 3/7 javac"
-mapfile -t java_files < <(find "$app/src" -name '*.java')
+mapfile -t java_files < <(find "$app/src" "$out/gen" -name '*.java')
 "$jdk/bin/javac" -encoding UTF-8 --release 11 -nowarn -cp "$jar:$libs/libtorrent4j-2.1.0-39.jar:$libs/zxing-core-3.5.3.jar" -d "$out/classes" "${java_files[@]}"
 echo "== 4/7 d8"
 find "$out/classes" -name '*.class' > "$out/d8args.txt"

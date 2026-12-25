@@ -37,10 +37,10 @@ public class MenuWidgetProvider extends AppWidgetProvider {
             SharedPreferences prefs = context.getSharedPreferences(ReminderScheduler.PREFS, Context.MODE_PRIVATE);
             raw = prefs.getString(KEY_WIDGET, "{}");
         } catch (Throwable ignored) { }
-        String title = "今日菜单";
-        String line1 = "早：—";
-        String line2 = "午：—";
-        String line3 = "晚：—";
+        String title = context.getString(R.string.widget_today_menu);
+        String line1 = context.getString(R.string.widget_breakfast_empty);
+        String line2 = context.getString(R.string.widget_lunch_empty);
+        String line3 = context.getString(R.string.widget_dinner_empty);
         String line4 = "";
         try {
             JSONObject o = new JSONObject(raw);
@@ -53,8 +53,8 @@ public class MenuWidgetProvider extends AppWidgetProvider {
                 int ex = o.optInt("expired", 0), soon = o.optInt("expiring", 0);
                 double left = o.optDouble("leftovers", 0);
                 if (ex > 0 || soon > 0 || left > 0) {
-                    line4 = clip((ex > 0 ? "过期 " + ex + " 样 · " : "") + (soon > 0 ? "临期 " + soon + " 样 · " : "") +
-                            "剩菜 " + (Math.round(left * 10) / 10) + " 份", 46);
+                    line4 = clip((ex > 0 ? context.getString(R.string.widget_expired, ex) : "") + (soon > 0 ? context.getString(R.string.widget_expiring, soon) : "") +
+                            context.getString(R.string.widget_leftovers, String.valueOf(Math.round(left * 10) / 10.0)), 46);
                 }
             }
         } catch (Throwable ignored) { }
@@ -71,7 +71,7 @@ public class MenuWidgetProvider extends AppWidgetProvider {
             int hintId = context.getResources().getIdentifier("widget_hint", "id", context.getPackageName());
             if (titleId != 0) { views.setTextViewText(titleId, title); views.setOnClickPendingIntent(titleId, pi); }
             if (bodyId != 0) { String body = line1 + "\n" + line2 + "\n" + line3 + (line4.length() > 0 ? "\n" + line4 : ""); views.setTextViewText(bodyId, body); views.setOnClickPendingIntent(bodyId, pi); }
-            if (hintId != 0) { views.setTextViewText(hintId, "点按打开菜单 App"); views.setOnClickPendingIntent(hintId, pi); }
+            if (hintId != 0) { views.setTextViewText(hintId, context.getString(R.string.widget_hint)); views.setOnClickPendingIntent(hintId, pi); }
             manager.updateAppWidget(id, views);
         }
     }

@@ -35,7 +35,7 @@ final class ReminderScheduler {
             }
             o.put("at", at);
             saveEntry(ctx, id, o);
-            setAlarm(ctx, id, o.optString("title", title), o.optString("body", "菜单提醒：" + title), repeat, at);
+            setAlarm(ctx, id, o.optString("title", title), o.optString("body", ctx.getString(R.string.reminder_body_prefix, title)), repeat, at);
         } catch (Throwable ignored) { }
     }
 
@@ -74,7 +74,7 @@ final class ReminderScheduler {
                     map.put(id, o);
                 }
                 if (at >= System.currentTimeMillis()) {
-                    setAlarm(ctx, id, o.optString("title", "菜单提醒"), o.optString("body", "菜单提醒"), repeat, at);
+                    setAlarm(ctx, id, o.optString("title", ctx.getString(R.string.reminder_title)), o.optString("body", ctx.getString(R.string.reminder_title)), repeat, at);
                 }
             }
             prefs.edit().putString(KEY_LIST, map.toString()).apply();
@@ -127,8 +127,8 @@ final class ReminderScheduler {
             NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
             if (Build.VERSION.SDK_INT >= 26) {
-                NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "菜单提醒", NotificationManager.IMPORTANCE_HIGH);
-                ch.setDescription("做饭、備菜、计时等提醒");
+                NotificationChannel ch = new NotificationChannel(CHANNEL_ID, ctx.getString(R.string.reminder_channel_title), NotificationManager.IMPORTANCE_HIGH);
+                ch.setDescription(ctx.getString(R.string.reminder_channel_desc));
                 nm.createNotificationChannel(ch);
             }
             Intent open = new Intent(ctx, MainActivity.class);
@@ -139,7 +139,7 @@ final class ReminderScheduler {
             if (Build.VERSION.SDK_INT >= 26) b = new Notification.Builder(ctx, CHANNEL_ID);
             else b = new Notification.Builder(ctx);
             b.setSmallIcon(android.R.drawable.ic_dialog_info)
-                    .setContentTitle(title == null || title.isEmpty() ? "菜单提醒" : title)
+                    .setContentTitle(title == null || title.isEmpty() ? ctx.getString(R.string.reminder_title) : title)
                     .setContentText(body == null ? "" : body)
                     .setStyle(new Notification.BigTextStyle().bigText(body == null ? "" : body))
                     .setAutoCancel(true)

@@ -1,18 +1,60 @@
-# Android 真机验收矩阵（v3.139）
+# 真机验收矩阵（v3.162）
 
-> 本文件是待执行清单，不代表已通过真机验收。无头浏览器和 API 34 模拟器结果不能替代真机。
+> 本文档定义真机验收的设备档位、性能阈值、功能用例和留档方式。当前仓库/CI 环境没有真实 Android 设备与真实账号，**以下真机项尚未实测，状态均为“待真机”**；不得用无头浏览器或模拟器数据代替真机结论。
 
-| 设备/系统 | 最低覆盖项 | 状态 |
-| --- | --- | --- |
-| Android 15 (API 35) arm64 | 覆盖安装保留数据、edge-to-edge、Photo Picker、通知权限允许/拒绝、计时器后台/锁屏、系统分享文本/图片、小组件 | 未验收 |
-| Android 13-14 (API 33-34) arm64 | 覆盖安装、Photo Picker 多选 20 张、通知权限、FGS 计时器、分享入口、小组件 | 未验收（模拟器仅 API 34 smoke） |
-| Android 10-12 (API 29-32) arm64/armv7 | SAF 回退选图、旧签名覆盖安装、迁移包导入/恢复中断重试、1GB 以上媒体滚动 | 未验收 |
-| Android 8-9 (API 26-28) armv7 | 最低系统启动、WebView 资源加载、存储权限拒绝提示、大字体 | 未验收 |
-| 横竖屏/分屏/大字体 | 320-1280px 布局、导航 5×2、底部栏不被输入法遮挡、成果墙/日记选图按钮可点 | 未验收 |
+## 1. 设备档位
 
-## 每台设备的执行顺序
+| 档位 | 设备要求 | 系统 | 用途 |
+|---|---|---|---|
+| 低端机 | 4GB RAM / 入门 SoC / 720P 屏 | Android 8–10 (API 26–29) | 冷启动、滑动 Jank、大字体、低内存压力 |
+| 中端机 | 6–8GB RAM / 1080P 屏 | Android 12–14 (API 31–34) | 日常全流程、媒体压缩、SAF、后台下载 |
+| 高端机 | 12GB+ RAM / 120Hz 屏 | Android 15 (API 35) | 高刷新率、1000+ 菜品大库、P2P |
+| 模拟器 | KVM x86_64 / API 34 | Android 14 | CI 安装与 WebView origin smoke（不等同真机） |
 
-1. 保留旧版数据直接 `adb install -r android/menu.apk`（禁止先卸载）。
-2. `adb logcat -c && adb shell am start -n com.dsh.menu/.MainActivity`，检查首页版本号、菜品/日记/成果墙数据仍在。
-3. 按清单逐项点击并截图：菜品步骤配图、成果墙上传、写日记加照片、通知权限拒绝后再允许、计时器切后台 2 分钟、系统分享纯文本/图片、小组件、迁移包取消与断点重试。
-4. 记录设备型号、Android 版本、WebView 版本、结果与日志；失败项附 `adb logcat` 与截图。
+## 2. 性能阈值（阻塞）
+
+脚本：`pwsh -NoProfile -File scripts\adb-perf-baseline.ps1 -Apk android\menu-arm64.apk -ReportPath docs\real-device-reports\<device>.json`
+冒烟：`pwsh -NoProfile -File scripts\adb-device-smoke.ps1 -Apk android\menu-arm64.apk -ReportPath docs\real-device-reports\<device>-smoke.json`
+
+| 指标 | 采集方式 | 低端机 | 中/高端机 | 说明 |
+|---|---|---|---|---|
+| 冷启动 TotalTime | `am start -W` | ≤ 3500 ms | ≤ 2500 ms | 50 次中位数，或连续 5 次取中位数，报告 `coldStartMs` |
+| 首帧 FirstFrameTime | `am start -W` | ≤ 2000 ms | ≤ 1200 ms | 报告 `firstFrameMs` |
+| 内存峰值 PSS | `dumpsys meminfo` | ≤ 350 MB | ≤ 320 MB | 打开首屏 + 浏览大库后采样 |
+| 列表滑动 Jank 率 | `dumpsys gfxinfo` | ≤ 8% | ≤ 5% | 连续 6 次上滑，报告 `scroll.jankRatePercent` |
+| 1000+ 菜品搜索首结果 | JS 性能打点/人工计时 | ≤ 150 ms | ≤ 100 ms | 超出时先检查列表窗口化与缩略图缓存 |
+| 大图片书库滚动 | gfxinfo + 内存 | 无明显 ANR | 无明显掉帧 | 200 张图片/4 张封面以上 |
+| 素材压缩 | 应用内压缩队列 | 1080P 图片 / 720P 视频 | 同左 | 失败要可重试且不卡编辑页 |
+| 存储占用 | 设置→数据→存储容量总览 | 与系统统计误差 ≤ 5% | 同左 | 统一目录 `menu-app` 下各分类可查 |
+
+## 3. 功能验收用例（全部阻塞）
+
+| # | 用例 | 步骤 | 通过标准 | 状态 |
+|---|---|---|---|---|
+| 1 | 覆盖安装 | 从上一版直接 `adb install -r` 新 APK | 签名校验通过、数据保留、无崩溃 | 待真机 |
+| 2 | 统一资源目录 | 首次启动后查看 `Android/data/com.dsh.menu/files/Documents/menu-app/` | 存在 `images/videos/recipes/memos/downloads/backups/exports/fonts/books/music/pdfbooks`；旧 `menu-media` 视频/图片自动迁入 | 待真机 |
+| 3 | 保存位置与快捷打开 | 设置→数据→文件保存位置 | 每类显示真实路径；“查看文件”在软件内列出文件；“打开文件夹”能定位或复制路径 | 待真机 |
+| 4 | 菜品图片/视频归属 | 新增菜品图片+视频，删除菜品 | 图片/视频与自定义文件夹文件按规则同步清理；`images/` 与 `videos/` 文件数正确 | 待真机 |
+| 5 | 草稿箱 | 编辑菜品/日记后退出并选保存草稿 | 对应草稿库出现草稿，删除草稿同步清理其媒体 | 待真机 |
+| 6 | 媒体回收站 | 首页顶栏垃圾桶图标进入 | 列表/徽标/恢复/彻底删除正常，回收站为空隐藏徽标 | 待真机 |
+| 7 | 备份恢复 | 完整备份→清空数据→恢复 | 菜品/日记/草稿/回收站/媒体引用/统一目录文件恢复，缺失文件可修复 | 待真机 |
+| 8 | 三方合并同步 | 两台真机局域网/WebDAV 修改不同字段 | 非重叠字段自动融合；同字段冲突弹窗可选版本；同步基线记录 | 待真机 |
+| 9 | 饮品库/成果墙/P2P | 条码/拍照、成果墙上传、P2P 下载 | 与桌面端行为一致，无静态占位 | 待真机 |
+| 10 | 多语言 | 切换 en/ja/ko/es/fr/de/ru | WebView 文案全覆盖；通知/小组件跟随系统语言，无中文残留（除 ja 允许汉字） | 待真机 |
+| 11 | 大字体/深色/TalkBack | 系统字体 200%、深色模式、TalkBack | 不截断关键按钮；对比度通过；可朗读主要控件 | 待真机 |
+| 12 | 低电量/断网/后台 | 下载/压缩中切后台、断网、杀进程 | 任务可恢复或明确失败，不丢已保存数据 | 待真机 |
+
+## 4. 证据留档
+
+- 每台设备保存：`adb-perf-baseline.ps1` JSON 报告、`adb-device-smoke.ps1` JSON 报告、`adb logcat -d` 关键片段、设备型号/系统/WebView 版本截图，放入 `docs/real-device-reports/`（不提交个人隐私）。
+- 发布前由验收人填写下表并附报告路径：
+
+| 设备 | 档位 | 日期 | 冷启动/PSS/Jank | 失败项 | 报告 |
+|---|---|---|---|---|---|
+| （待真机） | | | | | |
+
+## 5. 已自动化的部分（不等同真机）
+
+- GitHub Actions：`ci.yml` 跑静态门禁、完整无头套件、Android emulator smoke、Gradle lint、桌面 smoke；`release.yml` 在干净 clone 上构建签名 APK/EXE 并输出 SHA-256。
+- 无头性能：`tests/sim-device/perf-3124.mjs`、`perf-large-3158.mjs`（1200 菜品 / 4000 备忘 / 20000 历史 / 400 书）。
+- 真机脚本已接入阈值，但必须在真实设备上执行后填写结果，当前无真机实测数据。

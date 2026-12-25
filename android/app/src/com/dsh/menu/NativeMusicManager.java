@@ -130,7 +130,7 @@ final class NativeMusicManager {
                 if (base == null) base = host.getFilesDir();
                 host.mediaDir = new File(base, "menu-media");
             }
-            File outDir = new File(host.mediaDir, "imported-music");
+            File outDir = host.storage != null ? host.storage.musicDir : new File(host.mediaDir, "music");
             if (!outDir.exists() && !outDir.mkdirs()) throw new IOException("无法创建音乐目录");
             JSONArray result = new JSONArray();
             String rootId = DocumentsContract.getTreeDocumentId(treeUri);
@@ -207,7 +207,7 @@ final class NativeMusicManager {
                 }
                 JSONObject item = new JSONObject();
                 item.put("name", name);
-                item.put("url", "/media/imported-music/" + outName);
+                item.put("url", "/media/music/" + outName);
                 item.put("format", ext);
                 item.put("size", target.length());
                 result.put(item);

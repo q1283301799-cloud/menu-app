@@ -156,40 +156,11 @@ public class MainActivity extends Activity {
     private boolean p2pBound = false;
     /** 用户因缺少「安装未知应用」权限被带去系统设置后，授权返回时自动继续安装已校验的 APK */
     private boolean pendingUpdateInstall = false;
-    private SensorManager sensorManager;
-    private Sensor accelerometer;
-    private Sensor magnetometer;
-    private final float[] gravityValues = new float[3];
-    private final float[] magneticValues = new float[3];
-    private boolean compassRunning = false;
-    private long lastCompassNotify = 0;
-    private LocationManager locationManager;
-    private LocationListener locationListener;
-    private boolean altimeterRunning = false;
-    private long altitudeStartAt = 0;
-    private long altitudeLastFixAt = 0;
-    private boolean altitudeFixed = false;
-    private int altitudeSats = 0;
-    private int altitudeSatsUsed = 0;
-    private String altitudeProvider = "";
-    private final Handler altitudeHandler = new Handler(Looper.getMainLooper());
-    private Runnable altitudeTicker = null;
-    private GnssStatus.Callback gnssCallback = null;
-    private Sensor pressureSensor = null;
-    private final SensorEventListener pressureListener = new SensorEventListener() {
-        @Override
-        public void onSensorChanged(SensorEvent event) {
-            try {
-                if (event.sensor.getType() == Sensor.TYPE_PRESSURE) {
-                    notifyJs("onNativePressure", String.valueOf(event.values[0]), String.valueOf(System.currentTimeMillis()));
-                }
-            } catch (Throwable ignored) { /* ignore */ }
-        }
-        @Override
-        public void onAccuracyChanged(Sensor sensor, int accuracy) { }
-    };
+    private NativeSensorManager sensorManagerHelper;
+    NativeStorageLayout storage;
     File mediaDir;
     File imagesDir;
+    File videoDir;
     File memoDir;
     NativeMediaRestore mediaRestore;
     NativeTaskManager taskManager;
@@ -375,12 +346,10 @@ public class MainActivity extends Activity {
             }
         });
         try {
-            File base = getExternalFilesDir(Environment.DIRECTORY_MOVIES);
-            if (base == null) base = getFilesDir();
-            mediaDir = new File(base, "menu-media");
-            if (!mediaDir.exists()) mediaDir.mkdirs();
-            imagesDir = new File(mediaDir, "images");
-            if (!imagesDir.exists()) imagesDir.mkdirs();
+            storage = NativeStorageLayout.create(this);
+            mediaDir = storage.rootDir;
+            imagesDir = storage.imagesDir;
+            videoDir = storage.videosDir;
             mediaRestore = new NativeMediaRestore(mediaDir);
             taskManager = NativeTaskManager.getInstance();
             taskManager.setListener(new NativeTaskManager.Listener() {
@@ -388,10 +357,7 @@ public class MainActivity extends Activity {
                     notifyJsOnUi("onNativeTaskDone", id == null ? "" : id, type == null ? "" : type, ok ? "1" : "0", payload == null ? "" : payload);
                 }
             });
-            File memoBase = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
-            if (memoBase == null) memoBase = getFilesDir();
-            memoDir = new File(memoBase, "menu-memos");
-            if (!memoDir.exists()) memoDir.mkdirs();
+            memoDir = storage.memosDir;
             server = new LocalServer(this, getAssets(), "index.html", mediaDir, getApplicationInfo().sourceDir);
             server.start();
             if (getIntent() != null && getIntent().getBooleanExtra("debug_webview", false)) {
@@ -712,323 +678,16 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) { /* ignore */ }
     }
 
-    private final SensorEventListener compassListener = new SensorEventListener() {
-        private final float[] rotation = new float[9];
-        private final float[] orientation = new float[3];
-
-        public void onSensorChanged(SensorEvent event) {
-            if (event.sensor.getType() == Sensor.TYPE_ACCELEROMETER) {
-                for (int i = 0; i < 3; i++) gravityValues[i] = 0.8f * gravityValues[i] + 0.2f * event.values[i];
-            } else if (event.sensor.getType() == Sensor.TYPE_MAGNETIC_FIELD) {
-                for (int i = 0; i < 3; i++) magneticValues[i] = 0.8f * magneticValues[i] + 0.2f * event.values[i];
-            }
-            if (!SensorManager.getRotationMatrix(rotation, null, gravityValues, magneticValues)) return;
-            SensorManager.getOrientation(rotation, orientation);
-            float azimuth = (float) ((Math.toDegrees(orientation[0]) + 360) % 360);
-            float pitch = (float) Math.toDegrees(orientation[1]);
-            float roll = (float) Math.toDegrees(orientation[2]);
-            long now = System.currentTimeMillis();
-            if (now - lastCompassNotify < 120) return;
-            lastCompassNotify = now;
-            notifyJs("onNativeCompass", String.format(Locale.US, "%.1f", azimuth),
-                    String.format(Locale.US, "%.1f", pitch),
-                    String.format(Locale.US, "%.1f", roll));
-        }
-
-        public void onAccuracyChanged(Sensor sensor, int accuracy) {
-            if (sensor != null && sensor.getType() == Sensor.TYPE_MAGNETIC_FIELD) {
-                notifyJs("onNativeCompassAccuracy", String.valueOf(accuracy));
-            }
-        }
-    };
-
-    private void startCompassInternal() {
-        try {
-            if (sensorManager == null) sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
-            if (accelerometer == null) accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
-            if (magnetometer == null) magnetometer = sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD);
-            if (accelerometer == null || magnetometer == null) {
-                notifyJs("onNativeCompassError", "设备没有加速度计或磁力计");
-                return;
-            }
-            stopCompassInternal();
-            sensorManager.registerListener(compassListener, accelerometer, SensorManager.SENSOR_DELAY_UI);
-            sensorManager.registerListener(compassListener, magnetometer, SensorManager.SENSOR_DELAY_UI);
-            compassRunning = true;
-        } catch (Throwable e) {
-            notifyJs("onNativeCompassError", "指南针启动失败：" + (e.getMessage() == null ? "传感器不可用" : e.getMessage()));
-        }
+    NativeSensorManager sensors() {
+        if (sensorManagerHelper == null) sensorManagerHelper = new NativeSensorManager(this);
+        return sensorManagerHelper;
     }
 
-    private void stopCompassInternal() {
-        compassRunning = false;
-        try {
-            if (sensorManager != null) sensorManager.unregisterListener(compassListener);
-        } catch (Throwable ignored) { /* ignore */ }
-    }
-
-    private final LocationListener altitudeListener = new LocationListener() {
-        public void onLocationChanged(Location location) {
-            sendAltitude(location);
-        }
-        public void onStatusChanged(String provider, int status, Bundle extras) { }
-        public void onProviderEnabled(String provider) { }
-        public void onProviderDisabled(String provider) { }
-    };
-
-    @SuppressLint("MissingPermission")
-    private void startAltimeterInternal() {
-        try {
-            if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
-                    != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
-            if (locationManager == null) locationManager = (LocationManager) getSystemService(LOCATION_SERVICE);
-            if (locationManager == null) throw new IllegalStateException("定位服务不可用");
-            boolean gps = false, network = false;
-            try { gps = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER); } catch (Throwable ignored) { /* ignore */ }
-            try { network = locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER); } catch (Throwable ignored) { /* ignore */ }
-            if (!gps && !network) {
-                notifyJs("onNativeAltitudeError", "请开启 GPS 或网络定位");
-                return;
-            }
-            stopAltimeterInternal();
-            altitudeStartAt = System.currentTimeMillis();
-            altitudeFixed = false;
-            altitudeLastFixAt = 0;
-            altitudeSats = 0;
-            altitudeSatsUsed = 0;
-            altitudeProvider = "";
-            Location best = bestLastKnownAltitude();
-            if (best != null && best.hasAltitude()) sendAltitude(best);
-            altimeterRunning = true;
-            if (gps) {
-                try { locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 0, 0, altitudeListener, Looper.getMainLooper()); } catch (Throwable ignored) { /* ignore */ }
-                try {
-                    locationManager.sendExtraCommand(LocationManager.GPS_PROVIDER, "force_xtra_injection", null);
-                    locationManager.sendExtraCommand(LocationManager.GPS_PROVIDER, "force_time_injection", null);
-                } catch (Throwable ignored) { /* ignore */ }
-                if (Build.VERSION.SDK_INT >= 24) {
-                    try {
-                        gnssCallback = new GnssStatus.Callback() {
-                            @Override
-                            public void onSatelliteStatusChanged(GnssStatus status) {
-                                try {
-                                    altitudeSats = status.getSatelliteCount();
-                                    int used = 0;
-                                    for (int i = 0; i < altitudeSats; i++) {
-                                        if (status.usedInFix(i)) used++;
-                                    }
-                                    altitudeSatsUsed = used;
-                                    sendAltitudeStatus();
-                                } catch (Throwable ignored) { /* ignore */ }
-                            }
-                        };
-                        locationManager.registerGnssStatusCallback(gnssCallback, altitudeHandler);
-                    } catch (Throwable ignored) { gnssCallback = null; }
-                }
-            }
-            if (network) {
-                try { locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 0, 0, altitudeListener, Looper.getMainLooper()); } catch (Throwable ignored) { /* ignore */ }
-            }
-            requestSingleAltitudeFix(gps ? LocationManager.GPS_PROVIDER : LocationManager.NETWORK_PROVIDER);
-            startBarometer();
-            altitudeTicker = new Runnable() {
-                public void run() {
-                    if (!altimeterRunning) return;
-                    sendAltitudeStatus();
-                    altitudeHandler.postDelayed(this, 1000);
-                }
-            };
-            altitudeHandler.post(altitudeTicker);
-            sendAltitudeStatus();
-        } catch (SecurityException e) {
-            notifyJs("onNativeAltitudeError", "没有定位权限");
-        } catch (Throwable e) {
-            notifyJs("onNativeAltitudeError", "高度仪启动失败：" + (e.getMessage() == null ? "定位不可用" : e.getMessage()));
-        }
-    }
-
-    @SuppressLint("MissingPermission")
-    private Location bestLastKnownAltitude() {
-        try {
-            Location best = null;
-            String[] providers = new String[]{LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER};
-            for (String provider : providers) {
-                try {
-                    Location loc = locationManager.getLastKnownLocation(provider);
-                    if (loc == null || !loc.hasAltitude()) continue;
-                    if (System.currentTimeMillis() - loc.getTime() > 30L * 60 * 1000) continue;
-                    if (best == null || loc.getTime() > best.getTime()) best = loc;
-                } catch (Throwable ignored) { /* ignore */ }
-            }
-            return best;
-        } catch (Throwable e) {
-            return null;
-        }
-    }
-
-    @SuppressLint("MissingPermission")
-    private void requestSingleAltitudeFix(final String provider) {
-        if (provider == null || locationManager == null) return;
-        try {
-            if (Build.VERSION.SDK_INT >= 30) {
-                locationManager.getCurrentLocation(provider, null, getMainExecutor(),
-                        new java.util.function.Consumer<Location>() {
-                            @Override
-                            public void accept(Location location) {
-                                if (location != null) sendAltitude(location);
-                            }
-                        });
-            } else {
-                locationManager.requestSingleUpdate(provider, altitudeListener, Looper.getMainLooper());
-            }
-        } catch (Throwable ignored) { /* ignore */ }
-    }
-
-    @SuppressLint("MissingPermission")
-    private void refreshAltitudeInternal() {
-        try {
-            if (locationManager == null) locationManager = (LocationManager) getSystemService(LOCATION_SERVICE);
-            if (locationManager == null) return;
-            Location last = bestLastKnownAltitude();
-            if (last != null) {
-                sendAltitude(last);
-                toast("已读取最近一次定位");
-                return;
-            }
-            if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
-                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                notifyJs("onNativeAltitudeError", "没有定位权限");
-                return;
-            }
-            if (!altimeterRunning) {
-                try { locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 0, 0, altitudeListener, Looper.getMainLooper()); } catch (Throwable ignored) { /* ignore */ }
-            }
-            requestSingleAltitudeFix(LocationManager.GPS_PROVIDER);
-            notifyJs("onNativeAltitudeStatus", altitudeStatusJson());
-            toast("正在刷新 GPS 海拔");
-        } catch (Throwable e) {
-            notifyJs("onNativeAltitudeError", "刷新海拔失败");
-        }
-    }
-
-    private String altitudeStatusJson() {
-        try {
-            long elapsed = altitudeStartAt > 0 ? Math.max(0, (System.currentTimeMillis() - altitudeStartAt) / 1000) : 0;
-            int etaMin, etaMax;
-            String hint;
-            if (altitudeFixed) {
-                etaMin = 0; etaMax = 0; hint = "已锁定海拔";
-            } else if (altitudeLastFixAt > 0) {
-                etaMin = 2; etaMax = 5; hint = "正在更新海拔";
-            } else if (altitudeSats >= 6) {
-                etaMin = 3; etaMax = 8; hint = "卫星信号良好，正在解算";
-            } else if (altitudeSats >= 3) {
-                etaMin = 8; etaMax = 20; hint = "已看到卫星，正在等待定位";
-            } else if (altitudeSats >= 1) {
-                etaMin = 15; etaMax = 40; hint = "卫星较少，请到开阔处";
-            } else {
-                etaMin = 15; etaMax = 60; hint = "正在搜索 GPS 卫星";
-            }
-            JSONObject o = new JSONObject();
-            o.put("state", altitudeFixed ? "fixed" : "searching");
-            o.put("elapsed", elapsed);
-            o.put("sats", altitudeSats);
-            o.put("used", altitudeSatsUsed);
-            o.put("etaMin", etaMin);
-            o.put("etaMax", etaMax);
-            o.put("provider", altitudeProvider);
-            o.put("hint", hint);
-            return o.toString();
-        } catch (Throwable e) {
-            return "{}";
-        }
-    }
-
-    private void sendAltitudeStatus() {
-        try { notifyJs("onNativeAltitudeStatus", altitudeStatusJson()); } catch (Throwable ignored) { /* ignore */ }
-    }
-
-    private void sendAltitude(Location location) {
-        if (location == null) return;
-        sendLocationInfo(location);
-        altitudeProvider = location.getProvider() == null ? "GPS" : location.getProvider();
-        if (!location.hasAltitude()) {
-            sendAltitudeStatus();
-            return;
-        }
-        altitudeLastFixAt = System.currentTimeMillis();
-        altitudeFixed = true;
-        float accuracy = 0f;
-        boolean accuracyValid = false;
-        if (Build.VERSION.SDK_INT >= 26) {
-            if (location.hasVerticalAccuracy()) { accuracy = Math.max(0f, location.getVerticalAccuracyMeters()); accuracyValid = true; }
-        } else {
-            if (location.hasAccuracy()) { accuracy = Math.max(0f, location.getAccuracy()); accuracyValid = true; }
-        }
-        long ts = location.getTime() > 0 ? location.getTime() : System.currentTimeMillis();
-        notifyJs("onNativeAltitude",
-                String.valueOf(location.getAltitude()),
-                accuracyValid ? String.valueOf(accuracy) : "",
-                altitudeProvider,
-                String.valueOf(ts));
-        sendAltitudeStatus();
-    }
-
-    private void startBarometer() {
-        try {
-            if (sensorManager == null) sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
-            if (sensorManager == null) { notifyJs("onNativeBarometerStatus", "0"); return; }
-            pressureSensor = sensorManager.getDefaultSensor(Sensor.TYPE_PRESSURE);
-            if (pressureSensor == null) {
-                notifyJs("onNativeBarometerStatus", "0");
-                return;
-            }
-            sensorManager.registerListener(pressureListener, pressureSensor, SensorManager.SENSOR_DELAY_UI);
-            notifyJs("onNativeBarometerStatus", "1");
-        } catch (Throwable e) {
-            notifyJs("onNativeBarometerStatus", "0");
-        }
-    }
-
-    private void stopBarometer() {
-        try {
-            if (sensorManager != null) sensorManager.unregisterListener(pressureListener);
-        } catch (Throwable ignored) { /* ignore */ }
-        pressureSensor = null;
-    }
-
-    private void sendLocationInfo(Location location) {
-        try {
-            JSONObject o = new JSONObject();
-            o.put("lat", location.getLatitude());
-            o.put("lon", location.getLongitude());
-            o.put("alt", location.hasAltitude() ? location.getAltitude() : 0);
-            o.put("speed", location.hasSpeed() ? location.getSpeed() : 0);
-            o.put("bearing", location.hasBearing() ? location.getBearing() : 0);
-            o.put("accuracy", location.hasAccuracy() ? location.getAccuracy() : -1);
-            o.put("provider", location.getProvider() == null ? "" : location.getProvider());
-            o.put("time", location.getTime());
-            notifyJs("onNativeLocationInfo", o.toString());
-        } catch (Throwable ignored) { /* ignore */ }
-    }
-
-    private void stopAltimeterInternal() {
-        altimeterRunning = false;
-        altitudeFixed = false;
-        altitudeStartAt = 0;
-        stopBarometer();
-        try {
-            if (altitudeTicker != null) altitudeHandler.removeCallbacks(altitudeTicker);
-            altitudeTicker = null;
-            if (locationManager != null) {
-                locationManager.removeUpdates(altitudeListener);
-                if (gnssCallback != null) {
-                    locationManager.unregisterGnssStatusCallback(gnssCallback);
-                    gnssCallback = null;
-                }
-            }
-        } catch (Throwable ignored) { /* ignore */ }
-    }
+    private void startCompassInternal() { sensors().startCompass(); }
+    private void stopCompassInternal() { sensors().stopCompass(); }
+    private void startAltimeterInternal() { sensors().startAltimeter(); }
+    private void stopAltimeterInternal() { sensors().stopAltimeter(); }
+    private void refreshAltitudeInternal() { sensors().refreshAltitude(); }
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
@@ -1090,7 +749,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        boolean hadSensors = compassRunning || altimeterRunning;
+        boolean hadSensors = sensors().hadRunning();
         stopCompassInternal();
         stopAltimeterInternal();
         if (hadSensors) notifyJs("onNativeSensorsPaused");
@@ -1300,6 +959,10 @@ public class MainActivity extends Activity {
        --------------------------------------------------------------- */
 
     private void showSavedDialog(final String fileName, final String folder, final String fullPath) {
+        showSavedDialog(fileName, folder, fullPath, null);
+    }
+
+    private void showSavedDialog(final String fileName, final String folder, final String fullPath, final String folderKind) {
         String msg = "文件：" + fileName + "\n\n"
                 + "位置：" + folder + "\n\n"
                 + "点击下面的路径可直接打开文件夹；导出文件只在手机上，想换设备请先传到手机里再导入。";
@@ -1310,7 +973,7 @@ public class MainActivity extends Activity {
             ss.setSpan(new ClickableSpan() {
                 @Override
                 public void onClick(View widget) {
-                    openFolder();
+                    if(folderKind != null && storage != null) storage.openFolder(MainActivity.this, folderKind); else openFolder();
                 }
 
                 @Override
@@ -1326,7 +989,7 @@ public class MainActivity extends Activity {
                 .setMessage(ss)
                 .setPositiveButton("打开文件夹", new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int which) {
-                        openFolder();
+                        if(folderKind != null && storage != null) storage.openFolder(MainActivity.this, folderKind); else openFolder();
                     }
                 })
                 .setNeutralButton("复制路径", new DialogInterface.OnClickListener() {
@@ -1602,7 +1265,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getVideoDir() {
-            return mediaDir == null ? "" : mediaDir.getAbsolutePath();
+            return videoDir == null ? "" : videoDir.getAbsolutePath();
         }
 
         /* ---------- 图片磁盘存储 ---------- */
@@ -1661,9 +1324,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getDownloadDir() {
-            File base = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
-            if (base == null) base = getFilesDir();
-            return new File(base, "menu-downloads").getAbsolutePath();
+            return storage == null ? "" : storage.downloadsDir.getAbsolutePath();
         }
 
         @JavascriptInterface
@@ -1745,12 +1406,19 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void deleteImportedMusic(String url) {
             try {
-                if (url == null || !url.startsWith("/media/imported-music/")) return;
-                String name = URLDecoder.decode(url.substring("/media/imported-music/".length()), "UTF-8");
-                File dir = new File(mediaDir, "imported-music").getCanonicalFile();
+                if (url == null) return;
+                String rel = url.startsWith("/media/music/") ? url.substring("/media/music/".length())
+                        : (url.startsWith("/media/imported-music/") ? url.substring("/media/imported-music/".length()) : null);
+                if (rel == null) return;
+                String name = URLDecoder.decode(rel, "UTF-8");
+                File dir = storage == null ? new File(mediaDir, "music").getCanonicalFile() : storage.musicDir.getCanonicalFile();
                 File file = new File(dir, name).getCanonicalFile();
                 String root = dir.getCanonicalPath();
                 if (!file.getPath().startsWith(root + File.separator)) return;
+                if (!file.exists()) {
+                    File legacy = new File(new File(mediaDir, "imported-music"), name).getCanonicalFile();
+                    if (legacy.getPath().startsWith(new File(mediaDir, "imported-music").getCanonicalPath() + File.separator)) file = legacy;
+                }
                 if (file.isFile()) file.delete();
             } catch (Throwable ignored) { /* ignore */ }
         }
@@ -2011,9 +1679,7 @@ public class MainActivity extends Activity {
         public String getP2PDir() {
             try {
                 if (p2pBinder != null) return p2pBinder.getSaveDir();
-                File base = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
-                if (base == null) base = getFilesDir();
-                return new File(base, "menu-p2p").getAbsolutePath();
+                return storage == null ? "" : storage.p2pDir.getAbsolutePath();
             } catch (Throwable e) {
                 return "";
             }
@@ -2242,8 +1908,20 @@ public class MainActivity extends Activity {
                         }
                         String folderUri = prefs.getString("folder_" + kind, "");
                         if (folderUri.isEmpty()) {
-                            // 未选择目录：沿用原来的系统下载实现
-                            saveFile(safe, base64);
+                            // v3.162：未选择自定义目录时，写入软件统一资源目录下的英文分类文件夹
+                            final String fKind = kind == null ? "export" : kind;
+                            byte[] appBytes = Base64.decode(base64, Base64.DEFAULT);
+                            File dir = storage == null ? null : storage.defaultDirForSaveKind(fKind, safe);
+                            if (dir == null) { saveFile(safe, base64); return; }
+                            if (!dir.exists() && !dir.mkdirs()) throw new IOException("无法创建目录：" + dir.getAbsolutePath());
+                            File outFile = new File(dir, safe);
+                            FileOutputStream fos = new FileOutputStream(outFile);
+                            try { fos.write(appBytes); fos.flush(); } finally { try { fos.close(); } catch (Throwable ignored) { } }
+                            final String fFolder = dir.getAbsolutePath();
+                            final String fPath = outFile.getAbsolutePath();
+                            runOnUiThread(new Runnable() {
+                                public void run() { showSavedDialog(safe, fFolder, fPath, fKind); }
+                            });
                             return;
                         }
                         byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
@@ -2319,7 +1997,8 @@ public class MainActivity extends Activity {
             if (r.startsWith("videos/")) return "videos";
             if (r.startsWith("pdfbooks/")) return "books";
             if (r.startsWith("fonts/")) return "fonts";
-            if (r.startsWith("imported-music/")) return "audio";
+            if (r.startsWith("imported-music/") || r.startsWith("music/")) return "audio";
+            if (r.startsWith("recipes/") || r.startsWith("backups/") || r.startsWith("exports/") || r.startsWith("downloads/") || r.startsWith("books/")) return "documents";
             if (r.startsWith("migrated-folders/")) return "migrated";
             String ext = "";
             int slash = r.lastIndexOf('/');
@@ -2476,6 +2155,11 @@ public class MainActivity extends Activity {
                 out.put("truncated", truncated[0]);
                 if (requestId != null && !requestId.isEmpty()) out.put("requestId", requestId);
                 out.put("categories", arr);
+                try {
+                    String webData = getDataDir().getAbsolutePath() + "/app_webview";
+                    out.put("locations", storage == null ? new JSONArray() : storage.locationsJson(prefs, webData));
+                    out.put("rootDir", storage == null ? "" : storage.rootDir.getAbsolutePath());
+                } catch (Throwable ignored) { /* ignore */ }
             } catch (Throwable e) {
                 try { out.put("ok", false); out.put("message", String.valueOf(e.getMessage())); } catch (Throwable ignored) { /* ignore */ }
             }
@@ -2507,7 +2191,7 @@ public class MainActivity extends Activity {
                         byte[] bytes = Base64.decode(dataUrl.substring(comma + 1), Base64.DEFAULT);
                         String stored = "v_" + System.currentTimeMillis() + "_" +
                                 UUID.randomUUID().toString().substring(0, 6) + ext;
-                        File out = new File(mediaDir, stored);
+                        File out = new File(videoDir != null ? videoDir : mediaDir, stored);
                         FileOutputStream fos = new FileOutputStream(out);
                         fos.write(bytes);
                         fos.close();
@@ -2546,7 +2230,8 @@ public class MainActivity extends Activity {
                 String name = url.substring(idx + 7);
                 if (name.startsWith("videos/")) name = name.substring("videos/".length());
                 if (!name.matches("[A-Za-z0-9._-]+")) return;
-                File f = new File(mediaDir, name);
+                File f = new File(videoDir != null ? videoDir : mediaDir, name);
+                if (!f.exists()) f = new File(mediaDir, name);
                 if (!f.exists()) f = new File(new File(mediaDir, "videos"), name);
                 f.delete();
             } catch (Exception ignored) { /* ignore */ }
@@ -2554,10 +2239,26 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void openVideoDir() {
-            final String dir = mediaDir == null ? "" : mediaDir.getAbsolutePath();
+            final String dir = videoDir == null ? (mediaDir == null ? "" : mediaDir.getAbsolutePath()) : videoDir.getAbsolutePath();
             runOnUiThread(new Runnable() {
                 public void run() {
-                    toast("视频目录：" + dir);
+                    if (storage != null) storage.openFolder(MainActivity.this, "videos");
+                    else toast("视频目录：" + dir);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String listAppFolder(String kind) {
+            return storage == null ? "{\"ok\":false,\"files\":[]}" : storage.listFolderJson(kind);
+        }
+
+        @JavascriptInterface
+        public void openAppFolder(final String kind) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    if (storage != null) storage.openFolder(MainActivity.this, kind);
+                    else toast("保存位置不可用");
                 }
             });
         }
@@ -3442,7 +3143,8 @@ public class MainActivity extends Activity {
                     final long expectedSize = sourceSize;
                     String stored = "v_" + System.currentTimeMillis() + "_" +
                             UUID.randomUUID().toString().substring(0, 6) + ext;
-                    file = new File(mediaDir, stored);
+                    file = new File(videoDir != null ? videoDir : mediaDir, stored);
+                    if (videoDir != null && !videoDir.exists()) videoDir.mkdirs();
                     in = getContentResolver().openInputStream(uri);
                     if (in == null) throw new IOException("无法读取视频");
                     out = new FileOutputStream(file);

@@ -68,6 +68,45 @@ function renderSearchRecent(){
   });
 }
 
+function dishCardHtml(d){
+  return `<div class="dish" data-id="${esc(d.id)}">
+        <div class="cover">
+          ${ d.images && d.images[0]
+              ? `<img src="${esc(d.images[0])}" alt="" loading="lazy" decoding="async">`
+              : '<span>🍽</span>' }
+          ${ hasVideo(d) ? '<span class="vbadge">▶ 视频</span>' : '' }
+          ${ d.favorite ? '<span class="fav-badge">★</span>' : '' }
+        </div>
+        <h4>${esc(d.name)}</h4>
+        ${dishDietHits(d).length ? `<span class="diet-warn">⚠ ${esc(dishDietHits(d).join('、'))}</span>` : ''}
+        <p>
+          <span>${esc(d.cat || '未分类')}</span>
+          ${ d.rating ? `<span class="stars">${'★'.repeat(d.rating)}</span>` : '' }
+          ${ d.cookMinutes ? `<span>${d.cookMinutes} 分钟</span>` : '' }
+          <span>${d.difficulty==='medium'?'中等':d.difficulty==='hard'?'较难':'简单'}</span>
+        </p>
+      </div>`;
+}
+function dishFilterRenderKey(){
+  return JSON.stringify([
+    $('#search').value.trim().toLowerCase(),
+    Number($('#filterTime')?.value) || 0, $('#filterDifficulty')?.value || '', Number($('#filterRating')?.value) || 0,
+    (($('#filterIngredient') && $('#filterIngredient').value) || filterIngredient || '').trim().toLowerCase(),
+    filterCat, filterFavOnly, filterFamilySafe, filterDietOnly
+  ]);
+}
+function bindDishMoreObserver(grid){
+  try{
+    if(window.__dishMoreObserver) window.__dishMoreObserver.disconnect();
+    const moreBtn = $('#dishMore');
+    if(moreBtn && 'IntersectionObserver' in window){
+      window.__dishMoreObserver = new IntersectionObserver(entries=>{
+        if(entries.some(x=>x.isIntersecting) && typeof grid.__dishLoadMore === 'function') grid.__dishLoadMore();
+      }, { rootMargin:'240px' });
+      window.__dishMoreObserver.observe(moreBtn);
+    }
+  }catch(e){ /* ignore */ }
+}
 function renderDishes(){
   try{
     const kw = $('#search').value.trim().toLowerCase();
@@ -105,47 +144,45 @@ function renderDishes(){
       grid.innerHTML = `<div class="empty">${msg}</div>`;
       return;
     }
-    grid.innerHTML = list.map(d=>`      <div class="dish" data-id="${esc(d.id)}">
-        <div class="cover">
-          ${ d.images && d.images[0]
-              ? `<img src="${esc(d.images[0])}" alt="" loading="lazy" decoding="async">`
-              : '<span>🍽</span>' }
-          ${ hasVideo(d) ? '<span class="vbadge">▶ 视频</span>' : '' }
-          ${ d.favorite ? '<span class="fav-badge">★</span>' : '' }
-        </div>
-        <h4>${esc(d.name)}</h4>
-        ${dishDietHits(d).length ? `<span class="diet-warn">⚠ ${esc(dishDietHits(d).join('、'))}</span>` : ''}
-        <p>
-          <span>${esc(d.cat || '未分类')}</span>
-          ${ d.rating ? `<span class="stars">${'★'.repeat(d.rating)}</span>` : '' }
-          ${ d.cookMinutes ? `<span>${d.cookMinutes} 分钟</span>` : '' }
-          <span>${d.difficulty==='medium'?'中等':d.difficulty==='hard'?'较难':'简单'}</span>
-        </p>
-      </div>`).join('') + (matches.length > dishRenderLimit
+    const filterKey = dishFilterRenderKey();
+    window.__lastDishMatches = matches;
+    window.__lastDishFilterKey = filterKey;
+    window.__lastDishRendered = list.length;
+    grid.dataset.filterKey = filterKey;
+    grid.innerHTML = list.map(dishCardHtml).join('') + (matches.length > dishRenderLimit
         ? `<button class="btn block load-more" id="dishMore" type="button">加载更多（${matches.length - dishRenderLimit}）</button>`
         : '');
-    try{
-      if(window.__dishMoreObserver) window.__dishMoreObserver.disconnect();
-      const moreBtn = $('#dishMore');
-      if(moreBtn && 'IntersectionObserver' in window){
-        window.__dishMoreObserver = new IntersectionObserver(entries=>{
-          if(entries.some(x=>x.isIntersecting)){ dishRenderLimit += 40; renderDishes(); }
-        }, { rootMargin:'240px' });
-        window.__dishMoreObserver.observe(moreBtn);
-      }
-    }catch(e){ /* ignore */ }
-    grid.onclick = e=>{
-      const more = e.target.closest('#dishMore');
-      if(more){
-        dishRenderLimit += 40;
-        renderDishes();
-        return;
-      }
-      const el = e.target.closest('.dish');
-      if(!el) return;
-      currentAction = '点击菜品: ' + (el.querySelector('h4')?.textContent || '');
-      openDetail(el.dataset.id);
+    /* v3.162 窗口化增量追加：加载更多只插入新增的 40 条，不重建已渲染节点，避免 1000+ 菜品时重复 DOM 解析 */
+    grid.__dishLoadMore = ()=>{
+      const cached = window.__lastDishMatches;
+      if(!Array.isArray(cached) || grid.dataset.filterKey !== window.__lastDishFilterKey || window.__lastDishRendered >= cached.length){ renderDishes(); return; }
+      const start = window.__lastDishRendered;
+      const nextLimit = Math.min(cached.length, dishRenderLimit + 40);
+      const slice = cached.slice(start, nextLimit);
+      dishRenderLimit = nextLimit;
+      window.__lastDishRendered = nextLimit;
+      const oldMore = $('#dishMore');
+      if(oldMore) oldMore.remove();
+      grid.insertAdjacentHTML('beforeend', slice.map(dishCardHtml).join('') + (cached.length > nextLimit
+        ? `<button class="btn block load-more" id="dishMore" type="button">加载更多（${cached.length - nextLimit}）</button>`
+        : ''));
+      bindDishMoreObserver(grid);
     };
+    bindDishMoreObserver(grid);
+    if(!grid.__dishClickBound){
+      grid.__dishClickBound = true;
+      grid.onclick = e=>{
+        const more = e.target.closest('#dishMore');
+        if(more){
+          if(typeof grid.__dishLoadMore === 'function') grid.__dishLoadMore(); else { dishRenderLimit += 40; renderDishes(); }
+          return;
+        }
+        const el = e.target.closest('.dish');
+        if(!el) return;
+        currentAction = '点击菜品: ' + (el.querySelector('h4')?.textContent || '');
+        openDetail(el.dataset.id);
+      };
+    }
   }catch(e){
     log.error('渲染菜品库失败: ' + (e.message||e));
     $('#dishGrid').innerHTML = '<div class="empty">加载失败，请查看日志</div>';

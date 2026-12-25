@@ -14,8 +14,13 @@ if (!javac || !androidJar) { console.log('SKIP NativeMediaActions JVM test (缺�
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nma-'));
 const out = path.join(tmp, 'classes'); fs.mkdirSync(out);
 const javaDir = path.join(root, 'android/app/src/com/dsh/menu');
-const javaFiles = fs.readdirSync(javaDir).filter(f => f.endsWith('.java')).map(f => path.join(javaDir, f)).concat([path.join(tmp, 'NativeMediaActionsProbe.java')]);
-javaFiles.pop();
+const javaFiles = fs.readdirSync(javaDir).filter(f => f.endsWith('.java')).map(f => path.join(javaDir, f));
+// 手工 javac 不经过 aapt2，生成 R.string 存根以模拟 aapt2 link --java 的产物
+const stringsXml = fs.readFileSync(path.join(root, 'android/app/res/values/strings.xml'), 'utf8');
+const stringKeys = [...stringsXml.matchAll(/<string\s+name="([^"]+)"/g)].map(m => m[1]);
+const rDir = path.join(tmp, 'com/dsh/menu'); fs.mkdirSync(rDir, { recursive: true });
+fs.writeFileSync(path.join(rDir, 'R.java'), 'package com.dsh.menu;\npublic final class R { public static final class string {\n' + stringKeys.map((k, i) => `public static final int ${k} = ${0x7f100000 + i};`).join('\n') + '\n} }\n');
+javaFiles.push(path.join(rDir, 'R.java'));
 const probe = `package com.dsh.menu;
 import java.io.File;
 import sun.misc.Unsafe;
@@ -44,6 +49,27 @@ public class NativeMediaActionsProbe {
     check("relativeToMedia returns posix relative", "images/a b.jpg".equals(m.relativeToMedia(resolved)), m.relativeToMedia(resolved));
     NativeFontManager fm = new NativeFontManager(host);
     check("fontExtension ttf/otf/woff2/woff/empty", "ttf".equals(fm.fontExtension("A.TTF")) && "otf".equals(fm.fontExtension("b.Otf")) && "woff2".equals(fm.fontExtension("c.woff2")) && "woff".equals(fm.fontExtension("d.WOFF")) && "".equals(fm.fontExtension("bad.exe")) && "".equals(fm.fontExtension(null)), fm.fontExtension("A.TTF"));
+    NativeSensorManager sm = new NativeSensorManager(host);
+    check("NativeSensorManager extracted and initially idle", !sm.hadRunning(), "running");
+    File legacyMedia = new File(a[0], "legacy-media");
+    File legacyMemos = new File(a[0], "legacy-memos");
+    new File(legacyMedia, "images").mkdirs();
+    new File(legacyMedia, "imported-music").mkdirs();
+    new File(legacyMedia, "images/old.jpg").createNewFile();
+    new File(legacyMedia, "oldvideo.mp4").createNewFile();
+    new File(legacyMedia, "imported-music/song.mp3").createNewFile();
+    legacyMemos.mkdirs();
+    new File(legacyMemos, "note.txt").createNewFile();
+    NativeStorageLayout layout = new NativeStorageLayout(new File(a[0], "menu-app"), legacyMedia, legacyMemos);
+    check("unified root has categorized folders", layout.imagesDir.isDirectory() && layout.videosDir.isDirectory() && layout.recipesDir.isDirectory() && layout.memosDir.isDirectory() && layout.downloadsDir.isDirectory() && layout.backupsDir.isDirectory() && layout.exportsDir.isDirectory() && layout.musicDir.isDirectory(), "missing dirs");
+    check("legacy image migrated to images/", new File(layout.imagesDir, "old.jpg").isFile(), "old.jpg");
+    check("legacy root video migrated to videos/", new File(layout.videosDir, "oldvideo.mp4").isFile(), "oldvideo.mp4");
+    check("legacy imported-music migrated to music/", new File(layout.musicDir, "song.mp3").isFile(), "song.mp3");
+    check("legacy memo migrated to memos/", new File(layout.memosDir, "note.txt").isFile(), "note.txt");
+    check("folderFor videos maps to videosDir", layout.folderFor("videos") == layout.videosDir, String.valueOf(layout.folderFor("videos")));
+    check("recipe export routes to recipesDir", layout.defaultDirForSaveKind("export", "菜品库_2026.json") == layout.recipesDir, "recipe dir");
+    check("generic export routes to exportsDir", layout.defaultDirForSaveKind("export", "日志.txt") == layout.exportsDir, "export dir");
+    check("download kind routes to downloadsDir", layout.defaultDirForSaveKind("download", "a.zip") == layout.downloadsDir, "download dir");
     if (fail > 0) System.exit(1);
   }
 }`;

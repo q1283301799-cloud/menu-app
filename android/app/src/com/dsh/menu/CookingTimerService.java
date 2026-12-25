@@ -86,11 +86,11 @@ public class CookingTimerService extends Service {
                 ? new Notification.Builder(this, CHANNEL)
                 : new Notification.Builder(this);
         return builder
-                .setContentTitle("厨房调度进行中")
+                .setContentTitle(getString(R.string.cooking_title))
                 .setContentText(progressText())
                 .setSmallIcon(android.R.drawable.ic_popup_reminder)
                 .setContentIntent(pi)
-                .addAction(new Notification.Action.Builder(android.R.drawable.ic_delete, "停止", stopPi).build())
+                .addAction(new Notification.Action.Builder(android.R.drawable.ic_delete, getString(R.string.action_stop), stopPi).build())
                 .setOngoing(!finished)
                 .setAutoCancel(finished)
                 .setOnlyAlertOnce(true)
@@ -112,9 +112,9 @@ public class CookingTimerService extends Service {
                     }
                 }
             }
-            return next.isEmpty() ? "所有菜已完成" : "下一项 " + next;
+            return next.isEmpty() ? getString(R.string.cooking_all_done) : getString(R.string.cooking_next, next);
         } catch (Throwable e) {
-            return "厨房调度进行中";
+            return getString(R.string.cooking_title);
         }
     }
 
@@ -127,7 +127,7 @@ public class CookingTimerService extends Service {
         try {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (nm != null) nm.notify(NOTIFICATION_ID, buildNotification());
-            if (progressText().equals("所有菜已完成")) {
+            if (progressText().equals(getString(R.string.cooking_all_done))) {
                 handler.removeCallbacks(ticker);
                 if (!finished) {
                     finished = true;
@@ -146,8 +146,8 @@ public class CookingTimerService extends Service {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm == null) return;
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "厨房调度", NotificationManager.IMPORTANCE_LOW);
-        ch.setDescription("并行烹饪剩余时间和完成提醒");
+        NotificationChannel ch = new NotificationChannel(CHANNEL, getString(R.string.cooking_channel_title), NotificationManager.IMPORTANCE_LOW);
+        ch.setDescription(getString(R.string.cooking_channel_desc));
         ch.setShowBadge(false);
         nm.createNotificationChannel(ch);
     }
