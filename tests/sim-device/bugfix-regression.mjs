@@ -429,7 +429,7 @@ const delete109 = await ev(`(async()=>{
   }
   return out;
 })()`);
-ok('v3.160 dish delete enters media recycle bin; purge cleans unused image', delete109 && delete109.dishGone === true && delete109.trashHas === true && delete109.imgKept === true && delete109.imgDeleted === true && delete109.noTrashField === true && !delete109.err, JSON.stringify(delete109).slice(0,400));
+ok('v3.161 dish delete enters media recycle bin; purge cleans unused image', delete109 && delete109.dishGone === true && delete109.trashHas === true && delete109.imgKept === true && delete109.imgDeleted === true && delete109.noTrashField === true && !delete109.err, JSON.stringify(delete109).slice(0,400));
 ok('v3.109 memo delete calls native deleteMemo and keeps record on failure', delete109 && delete109.memoBtn === true && delete109.memoGone === true && delete109.memoNative && delete109.memoNative.name === 'md109.txt' && delete109.memoKeptOnFail === true && !delete109.err, JSON.stringify({gone:delete109&&delete109.memoGone,nat:delete109&&delete109.memoNative,kept:delete109&&delete109.memoKeptOnFail,err:delete109&&delete109.err}).slice(0,400));
 
 ok('no runtime exceptions', errors.filter(e => !/mojo|net::ERR/i.test(e)).length === 0, errors.join(' | ').slice(0, 500));

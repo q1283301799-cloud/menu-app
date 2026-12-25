@@ -3787,7 +3787,7 @@ updateUnitConverter();
 /* v3.158：工具中心子页、设置/书库覆盖层、烧土豆入口与硬件信息已拆到 tools-hub.js */
 
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.160';
+const APP_VERSION_FALLBACK = '3.161';
 
 function getAppVersionKey(){
   let version = '';
@@ -3798,6 +3798,11 @@ function getAppVersionKey(){
 }
 
 const APP_CHANGELOG = [
+{ version:'3.161', date:'2026-12-25', requireReConsent:false, summary:[
+'首页顶栏新增垃圾桶图标回收站入口：位于标题栏最上方操作区，点击直接打开「媒体回收站」标签页，可恢复或彻底删除已删除的媒体、菜品、日记、成果墙和草稿',
+'回收站图标带未清空数量徽标（1–99，超过显示 99+），移入、恢复、彻底删除、清空回收站后实时更新，回收站为空时自动隐藏；沿用现有「回收站」多语言词条',
+'新增 feat-home-trash-3161 无头回归（顶栏位置/图标/无障碍标签/徽标/点击打开/恢复/计数更新），并更新无头 UI 审计为 4 个顶栏主控件'
+]},
 { version:'3.160', date:'2026-12-25', requireReConsent:false, summary:[
 '修复内容总管理“归属”查不到自定义文件夹内容：归属按钮现在显示自定义文件夹来源（文件夹名与类型），即使没有菜品/日记/成果墙/草稿引用也会明确标注，不再误报“可安全清理”',
 '自定义文件夹媒体引用匹配改为按 /custom-media/ 路径归并，忽略本机端口与主机名差异；菜品、步骤、日记、成果墙、草稿的跨端口引用均可被归属地图识别，桌面端重启端口变化不再丢失归属；列表同一文件只显示一次并优先使用当前文件夹地址',

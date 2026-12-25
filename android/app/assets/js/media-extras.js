@@ -3,7 +3,7 @@
    视频封面与媒体信息、媒体使用地图、缺失媒体修复、审计日志。 */
 (function(){
   'use strict';
-  const VERSION = '3.160';
+  const VERSION = '3.161';
   const TRASH_KEY = 'menu-media-trash-v1';
   const AUDIT_KEY = 'menu-media-audit-v1';
   const META_KEY = 'menu-media-meta-v1';
@@ -144,7 +144,13 @@
 
   /* ---------------- 回收站 ---------------- */
   function readTrash(){ const a = readJSON(TRASH_KEY, []); return Array.isArray(a) ? a.filter(x=>x && x.id) : []; }
-  function writeTrash(a){ writeJSON(TRASH_KEY, Array.isArray(a) ? a.slice(0, MAX_TRASH) : []); }
+  function updateHomeTrashBadge(list){
+    const badge = $('#homeTrashBadge'); if(!badge) return;
+    const n = (Array.isArray(list) ? list : readTrash()).length;
+    badge.hidden = n <= 0;
+    badge.textContent = n > 99 ? '99+' : (n > 0 ? String(n) : '');
+  }
+  function writeTrash(a){ const list = Array.isArray(a) ? a.slice(0, MAX_TRASH) : []; writeJSON(TRASH_KEY, list); updateHomeTrashBadge(list); }
   function trashDays(){ const d = Number(window.appCfg && appCfg.mediaTrashDays); return [7, 30].includes(d) ? d : 30; }
   function recordTrash(rec){
     const a = readTrash();
@@ -897,6 +903,9 @@
 
   function bindUi(){
     cleanupExpiredTrash(true);
+    updateHomeTrashBadge(listTrash());
+    const homeTrash = $('#homeTrashBtn');
+    if(homeTrash) homeTrash.onclick = ()=> openPanel('trash');
     const openBtn = $('#mediaManagerOpen');
     if(openBtn) openBtn.onclick = ()=> openPanel('all');
     const refreshBtn = $('#mediaManagerRefresh');

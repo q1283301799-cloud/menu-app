@@ -979,6 +979,10 @@ h1::after{width:6px;height:6px;box-shadow:0 0 0 3px var(--accent-soft);margin-to
 .sub{font-size:11.5px;margin-top:3px}
 .header-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto;position:relative;z-index:70}
 .theme-toggle{width:36px;height:36px;border-radius:11px;border-color:var(--line);background:var(--card);color:var(--text);font-size:16px;box-shadow:none}
+.home-trash-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.home-trash-btn svg{display:block}
+.home-trash-badge{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#d9534f;color:#fff;font-size:10px;line-height:16px;font-weight:700;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.25);pointer-events:none}
+.home-trash-badge[hidden]{display:none}
 .header-more{position:relative}
 .hdr-more-btn{list-style:none;font-size:20px;line-height:1;letter-spacing:1px;padding-bottom:7px;cursor:pointer;-webkit-user-select:none;user-select:none}
 .hdr-more-btn::-webkit-details-marker{display:none}

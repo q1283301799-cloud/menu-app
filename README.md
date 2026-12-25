@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.160**（Android versionCode 177；Windows 桌面版 3.160.0）
+> 当前源码版本：**3.161**（Android versionCode 178；Windows 桌面版 3.161.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.160：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.161：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.160 升级：修复内容总管理“归属”查不到自定义文件夹内容：归属按钮现在显示自定义文件夹来源（文件夹名与类型），即使没有菜品/日记/成果墙/草稿引用也会明确标注，不再误报“可安全清理”；自定义文件夹媒体引用匹配改为按 /custom-media/ 路径归并，忽略本机端口与主机名差异；菜品、步骤、日记、成果墙、草稿的跨端口引用均可被归属地图识别，桌面端重启端口变化不再丢失归属；列表同一文件只显示一次并优先使用当前文件夹地址；新增 feat-settings-custom-3159 归属回归断言，覆盖跨端口引用、来源文件夹显示与无引用提示；静态门禁与无头套件通过。
+> v3.161 升级：首页顶栏新增垃圾桶图标回收站入口：位于标题栏最上方操作区，点击直接打开「媒体回收站」标签页，可恢复或彻底删除已删除的媒体、菜品、日记、成果墙和草稿；回收站图标带未清空数量徽标（1–99，超过显示 99+），移入、恢复、彻底删除、清空回收站后实时更新，回收站为空时自动隐藏；沿用现有「回收站」多语言词条；新增 feat-home-trash-3161 无头回归（顶栏位置/图标/无障碍标签/徽标/点击打开/恢复/计数更新），并更新无头 UI 审计为 4 个顶栏主控件。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.160；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.161；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：
