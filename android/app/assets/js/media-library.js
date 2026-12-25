@@ -6,7 +6,7 @@
    4. 上传图片按 1080P（横屏 1920×1080 / 竖屏 1080×1920）压缩，上传视频尝试按 720P（1280×720）压缩。 */
 (function(){
   'use strict';
-  const VERSION = '3.159';
+  const VERSION = '3.160';
   const DRAFTS_KEY = 'menu-drafts-v1';
   const IMAGE_MAX_WIDTH = 1920;
   const IMAGE_MAX_HEIGHT = 1080;
@@ -67,12 +67,33 @@
     if(/\.(mp4|webm|mov|m4v|mkv)(\?|#|$)/i.test(u)) return 'video';
     return 'image';
   }
+  /* 自定义文件夹地址带本机 origin/端口（桌面端每次启动端口可能变化）。
+     引用匹配只取 /custom-media/... 路径，避免端口不同导致同一文件被当成两个媒体。 */
+  function customMediaPath(url){
+    const s = normalizeUrl(url);
+    if(!/\/custom-media\//i.test(s)) return '';
+    try{
+      const u = new URL(s, location.href);
+      if(!/^\/custom-media\//i.test(u.pathname || '')) return '';
+      return u.pathname;
+    }catch(_){
+      const m = s.match(/\/custom-media\/[^?#]+/i);
+      return m ? m[0] : '';
+    }
+  }
+  function refKey(url){
+    const u = normalizeUrl(url);
+    if(!u) return '';
+    const p = customMediaPath(u);
+    return p ? 'custom:' + p : u;
+  }
   function addRef(map, url, owner, label, forceType){
     const u = normalizeUrl(url);
     if(!u) return;
-    if(!map.has(u)) map.set(u, { url:u, type:forceType || kindOf(u), owners:[], label:label || '' });
-    else if(label && !map.get(u).label) map.get(u).label = label;
-    const item = map.get(u);
+    const key = refKey(u);
+    if(!map.has(key)) map.set(key, { url:u, type:forceType || kindOf(u), owners:[], label:label || '' });
+    else if(label && !map.get(key).label) map.get(key).label = label;
+    const item = map.get(key);
     if(owner && !item.owners.includes(owner)) item.owners.push(owner);
   }
   function readGenericDrafts(){
@@ -125,7 +146,7 @@
     return map;
   }
   function isReferenced(url, stateOverride){
-    return collectRefs(stateOverride).has(normalizeUrl(url));
+    return collectRefs(stateOverride).has(refKey(url));
   }
   function deleteFile(url){
     const u = normalizeUrl(url);
@@ -160,36 +181,36 @@
         if(typeof item === 'string') u = item;
         else if(item && typeof item === 'object') u = item.url || '';
         u = normalizeUrl(u);
-        if(u && isManagedUrl(u) && !seen.has(u)){ seen.add(u); out.push(u); }
+        if(u && isManagedUrl(u) && !seen.has(refKey(u))){ seen.add(refKey(u)); out.push(u); }
       });
     });
     return out;
   }
   function removeFromState(st, url){
-    const u = normalizeUrl(url);
+    const u = normalizeUrl(url), uk = refKey(u);
     let removed = 0;
     (st.dishes || []).forEach(d=>{
       if(!d) return;
       if(Array.isArray(d.images)){
         const n = d.images.length;
-        d.images = d.images.filter(x=>normalizeUrl(x) !== u);
+        d.images = d.images.filter(x=>refKey(x) !== uk);
         removed += n - d.images.length;
       }
       if(Array.isArray(d.stepImages)){
-        d.stepImages = d.stepImages.map(x=>(normalizeUrl(x) === u ? '' : x));
+        d.stepImages = d.stepImages.map(x=>(refKey(x) === uk ? '' : x));
       }
-      if(d.video && normalizeUrl(d.video.url) === u){ d.video = null; removed++; }
+      if(d.video && refKey(d.video.url) === uk){ d.video = null; removed++; }
     });
     (st.diary || []).forEach(d=>{
       if(d && Array.isArray(d.photos)){
         const n = d.photos.length;
-        d.photos = d.photos.filter(x=>normalizeUrl(x) !== u);
+        d.photos = d.photos.filter(x=>refKey(x) !== uk);
         removed += n - d.photos.length;
       }
     });
     if(Array.isArray(st.wallImages)){
       const n = st.wallImages.length;
-      st.wallImages = st.wallImages.filter(w=>!w || typeof w !== 'object' || normalizeUrl(w.url) !== u);
+      st.wallImages = st.wallImages.filter(w=>!w || typeof w !== 'object' || refKey(w.url) !== uk);
       removed += n - st.wallImages.length;
     }
     // 通用草稿里移除该媒体引用，草稿文字仍保留
@@ -199,13 +220,13 @@
       arr.forEach(dr=>{
         if(!dr) return;
         const before = (dr.media || []).length;
-        dr.media = (dr.media || []).filter(x=>normalizeUrl(x) !== u);
+        dr.media = (dr.media || []).filter(x=>refKey(x) !== uk);
         if(dr.media.length !== before){ removed += before - dr.media.length; changed = true; }
         const p = dr.payload || {};
         ['images','stepImages','photos'].forEach(k=>{
-          if(Array.isArray(p[k])) p[k] = p[k].filter(x=>normalizeUrl(x) !== u);
+          if(Array.isArray(p[k])) p[k] = p[k].filter(x=>refKey(x) !== uk);
         });
-        if(p.video && normalizeUrl(p.video.url) === u) p.video = null;
+        if(p.video && refKey(p.video.url) === uk) p.video = null;
       });
       if(changed && typeof window.MenuDrafts !== 'undefined') window.MenuDrafts.writeRaw(arr);
     }catch(_){ }
@@ -424,7 +445,7 @@
   window.MenuMediaLibrary = {
     version: VERSION,
     IMAGE_MAX_WIDTH, IMAGE_MAX_HEIGHT, VIDEO_MAX_WIDTH, VIDEO_MAX_HEIGHT, COMPRESSION_PRESETS, resolvePreset,
-    normalizeUrl, isManagedUrl, kindOf, collectRefs, isReferenced, deleteFile, deleteIfUnreferenced,
+    normalizeUrl, isManagedUrl, kindOf, customMediaPath, refKey, collectRefs, isReferenced, deleteFile, deleteIfUnreferenced,
     uniqueMediaFrom, removeMediaEverywhere, listMedia, openManager, renderSummary,
     fitBox, compressImageFile, compressVideoFile
   };

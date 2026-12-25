@@ -811,7 +811,7 @@ async function restoreBackupMediaFiles(mediaList){
   }
 }
 function rewriteLocalMediaUrl(u, videoNames){
-  if(typeof u !== 'string' || u.indexOf('/media/') < 0) return u;
+  if(typeof u !== 'string' || (u.indexOf('/media/') < 0 && u.indexOf('/custom-media/') < 0)) return u;
   try{
     const url = new URL(u, location.href);
     if(url.hostname !== '127.0.0.1' && url.hostname !== 'localhost') return u;
@@ -821,7 +821,7 @@ function rewriteLocalMediaUrl(u, videoNames){
     return location.origin + path + (url.search || '') + (url.hash || '');
   }catch(e){ return u; }
 }
-/* 统一修正本机媒体地址：1) 端口变化时改回当前 origin；2) 恢复备份后把视频指向 /media/videos/<name> */
+/* 统一修正本机媒体地址：1) 端口变化时改回当前 origin（含 /custom-media/ 自定义文件夹媒体）；2) 恢复备份后把视频指向 /media/videos/<name> */
 function normalizeMediaStateUrls(videoNames){
   if(!state) return state;
   const fixList = list=>{ if(Array.isArray(list)){ for(let i=0;i<list.length;i++){ if(typeof list[i] === 'string') list[i] = rewriteLocalMediaUrl(list[i], videoNames); } } };

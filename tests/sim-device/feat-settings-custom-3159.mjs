@@ -1,4 +1,4 @@
-// v3.159 内容总管理识别自定义文件夹 + 设置页子标签回归
+// v3.160 内容总管理识别自定义文件夹 + 设置页子标签回归
 import fs from 'node:fs';
 import path from 'node:path';
 const port = Number(process.argv[2] || 9541);
@@ -83,6 +83,36 @@ const imgHub = await ev(`(async()=>{
   return { text, iTab };
 })()`);
 add('内容总管理列出自定义文件夹图片并显示文件夹名', imgHub && imgHub.text.includes('custom-pic.jpg') && imgHub.text.includes('我的图片') && imgHub.iTab.includes('图片 (1)'), JSON.stringify(imgHub));
+
+// 1b. 自定义内容的归属：跨端口/主机名的引用可匹配，使用地图展示来源文件夹；无引用时不再误报“可安全清理”
+const customUsage = await ev(`(async()=>{
+  const picUrl='http://127.0.0.1:9/custom-media/image/Y3VzdG9tL3BpY3MvcGljLmpwZw/custom-pic.jpg';
+  const altUrl='http://localhost:18765/custom-media/image/Y3VzdG9tL3BpY3MvcGljLmpwZw/custom-pic.jpg';
+  state.dishes=[{ id:'d-custom-usage', name:'自定义归属菜', images:[altUrl], stepImages:[], video:null }];
+  state.diary=[{ id:'dy-custom-usage', title:'自定义归属日记', photos:[altUrl] }];
+  state.wallImages=[{ id:'w-custom-usage', name:'自定义归属成果', url:altUrl }];
+  localStorage.setItem('menu-drafts-v1', JSON.stringify([{ id:'dr-custom-usage', type:'dish', title:'自定义归属草稿', media:[altUrl], payload:{ images:[altUrl] } }]));
+  save('dishes'); save('diary'); save('wall');
+  const imgTab=document.querySelector('[data-datahub-tab="image"]'); if(imgTab) imgTab.click(); await new Promise(r=>setTimeout(r,260));
+  const rows=Array.from(document.querySelectorAll('#dataMediaList .data-hub-row'));
+  const row=rows.find(r=>r.innerText.includes('custom-pic.jpg'));
+  const rowText=row?row.innerText:'';
+  const btn=row&&row.querySelector('[data-dh-usage]'); if(btn) btn.click(); await new Promise(r=>setTimeout(r,80));
+  const usageText=(document.querySelector('#sheet')||{}).innerText||'';
+  const sourceEl=document.querySelector('#usageMapSource');
+  const jumps=document.querySelectorAll('[data-usage-jump]').length;
+  const close=document.querySelector('#usageMapClose'); if(close) close.click();
+  const vt=document.querySelector('[data-datahub-tab="video"]'); if(vt) vt.click(); await new Promise(r=>setTimeout(r,220));
+  const vrow=Array.from(document.querySelectorAll('#dataMediaList .data-hub-row')).find(r=>r.innerText.includes('custom-clip.mp4'));
+  const vbtn=vrow&&vrow.querySelector('[data-dh-usage]'); if(vbtn) vbtn.click(); await new Promise(r=>setTimeout(r,80));
+  const usageV=(document.querySelector('#sheet')||{}).innerText||'';
+  const close2=document.querySelector('#usageMapClose'); if(close2) close2.click();
+  state.dishes=[]; state.diary=[]; state.wallImages=[]; localStorage.removeItem('menu-drafts-v1');
+  save('dishes'); save('diary'); save('wall');
+  const it=document.querySelector('[data-datahub-tab="image"]'); if(it) it.click(); await new Promise(r=>setTimeout(r,180));
+  return { rowCount:rows.length, rowText, usageText, sourceText:sourceEl&&sourceEl.textContent, jumps, usageV };
+})()`);
+add('自定义内容归属：跨端口引用匹配菜品/日记/成果墙/草稿，使用地图显示来源文件夹，无引用不误报可安全清理', customUsage && customUsage.rowCount===1 && customUsage.rowText.includes('归属：自定义文件夹') && customUsage.rowText.includes('我的图片') && customUsage.rowText.includes('引用 4 处') && customUsage.usageText.includes('媒体使用地图') && customUsage.usageText.includes('自定义归属菜') && customUsage.usageText.includes('自定义归属日记') && customUsage.usageText.includes('自定义归属成果') && customUsage.usageText.includes('自定义归属草稿') && customUsage.jumps===5 && customUsage.sourceText && customUsage.sourceText.includes('归属：') && customUsage.sourceText.includes('自定义文件夹') && customUsage.sourceText.includes('我的图片') && customUsage.usageV.includes('归属：') && customUsage.usageV.includes('我的视频') && !customUsage.usageV.includes('可安全清理') && customUsage.usageV.includes('移入媒体回收站'), JSON.stringify(customUsage));
 
 // 2. 删除自定义视频进入回收站，恢复后回到列表；彻底删除才调用原生删除并移除
 const delFlow = await ev(`(async()=>{
