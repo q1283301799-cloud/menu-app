@@ -430,6 +430,7 @@ final class NativeMigrationManager {
                 if (!fullPath.startsWith(rootPath + File.separator)) continue;
                 String rel = fullPath.substring(rootPath.length() + 1).replace(File.separatorChar, '/');
                 if (rel.startsWith("memos/")) continue; /* 默认备忘录由 files/memos/ 单独打包，避免重复 */
+                if (rel.startsWith(".thumbs/") || rel.startsWith("images/thumbs/") || rel.equals("manifest.json")) continue;
                 String display = "应用媒体/" + rel;
                 long size = f.length();
                 String skip = null;
@@ -623,6 +624,11 @@ final class NativeMigrationManager {
             manifest.put("folders", folderArr);
             manifest.put("skippedCount", skippedCount[0]);
             manifest.put("skipped", skippedArr);
+            JSONObject sm = new JSONObject();
+            sm.put("schemaVersion", 2); sm.put("root", "menu-app"); sm.put("manifest", "manifest.json");
+            sm.put("categories", new JSONArray(java.util.Arrays.asList(NativeStorageBrowser.CATEGORIES)));
+            sm.put("subfolders", new JSONArray(java.util.Arrays.asList(NativeStorageBrowser.SUBFOLDERS)));
+            manifest.put("storageManifest", sm);
             manifest.put("files", fileArr);
             writer.addBytes("manifest.json", manifest.toString().getBytes(StandardCharsets.UTF_8));
             writer.close();

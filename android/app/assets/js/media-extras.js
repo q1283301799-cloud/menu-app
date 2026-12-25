@@ -3,7 +3,7 @@
    视频封面与媒体信息、媒体使用地图、缺失媒体修复、审计日志。 */
 (function(){
   'use strict';
-  const VERSION = '3.162';
+  const VERSION = '3.163';
   const TRASH_KEY = 'menu-media-trash-v1';
   const AUDIT_KEY = 'menu-media-audit-v1';
   const META_KEY = 'menu-media-meta-v1';
@@ -503,8 +503,9 @@
       <p class="hint" style="margin:0 0 6px">引用位置（${refs.length}）：${refs.length ? esc(kinds.join(' / ')) : '无'}；删除媒体会移除以上全部引用，如只想移除某一处请到对应菜品/日记中删除。</p>
       <div style="max-height:44vh;overflow:auto">${rows}</div>
       <p class="hint" style="margin:8px 0 0">${esc(deleteText)}</p>
-      <div class="actions"><button class="btn" id="usageMapClose" type="button">关闭</button></div>`);
+      <div class="actions"><button class="btn" id="usageMapLocate" type="button">查看文件</button><button class="btn" id="usageMapClose" type="button">关闭</button></div>`);
     $$('[data-usage-jump]').forEach(b=>b.onclick = ()=> jumpToRef(refs[Number(b.dataset.usageJump)]));
+    const umLoc = $('#usageMapLocate'); if(umLoc) umLoc.onclick = ()=>{ if(window.MenuStorageFiles && MenuStorageFiles.locateUrl) MenuStorageFiles.locateUrl(u, '媒体使用地图'); else toast('当前环境不支持文件定位'); };
     const c = $('#usageMapClose'); if(c) c.onclick = ()=> window.closeModal();
   }
   function exportReport(name, data){
@@ -654,7 +655,8 @@
       window.openModal(`<h3>${entry.kind === 'video' ? '视频' : '图片'}</h3><p class="hint" style="margin:0 0 8px;word-break:break-all">${esc(it.name || '')}${meta ? ' · ' + esc(meta) : ''}</p>${media}
         <div style="margin-top:8px"><div style="font-size:12px;font-weight:600;margin-bottom:4px">引用位置（${refsNow.length}）</div><div style="max-height:22vh;overflow:auto">${rows}</div></div>
         <p class="hint" style="margin:6px 0 0">${esc(usageDeleteText(it.url))}</p>
-        <div class="actions"><button class="btn danger" id="hubOpenDel" type="button">删除${entry.kind === 'video' ? '视频' : '图片'}</button><button class="btn" id="hubOpenClose" type="button">关闭</button></div>`);
+        <div class="actions"><button class="btn" id="hubOpenLocate" type="button">查看文件</button><button class="btn danger" id="hubOpenDel" type="button">删除${entry.kind === 'video' ? '视频' : '图片'}</button><button class="btn" id="hubOpenClose" type="button">关闭</button></div>`);
+      const hubLoc = $('#hubOpenLocate'); if(hubLoc) hubLoc.onclick = ()=>{ if(window.MenuStorageFiles && MenuStorageFiles.locateUrl) MenuStorageFiles.locateUrl(it.url, '内容总管理'); else toast('当前环境不支持文件定位'); };
       $$('[data-hub-jump]').forEach(b=>{ b.onclick = ()=> jumpToRef(refsNow[Number(b.dataset.hubJump)]); });
     }
     const c = $('#hubOpenClose'); if(c) c.onclick = ()=> window.closeModal();
@@ -761,6 +763,7 @@
           <div style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.name)}</div>
           <div class="hint" style="margin:0;font-size:11px">${esc(info.join(' · '))}</div>
         </div>
+        <button class="mini" type="button" data-media-locate="${esc(it.url)}">查看文件</button>
         <button class="mini" type="button" data-media-usage="${esc(it.url)}">归属</button>
         <button class="btn sm danger" type="button" data-media-del="${esc(it.url)}">删除</button>
       </div>`;
@@ -791,7 +794,7 @@
         <button class="btn sm" id="meBatchMove" type="button">批量移动图片目录</button>
       </div>
       <div id="mediaMgrList" style="max-height:45vh;overflow:auto;margin:8px 0">${mediaListHtml()}</div>
-      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm" id="meRefresh" type="button">刷新</button><button class="btn sm" id="meExport" type="button">导出媒体清单</button><button class="btn sm" id="meUsageHelp" type="button">查看说明</button></div>`;
+      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm" id="meRefresh" type="button">刷新</button><button class="btn sm" id="meBigFiles" type="button">大文件 Top 10</button><button class="btn sm" id="meExport" type="button">导出媒体清单</button><button class="btn sm" id="meUsageHelp" type="button">查看说明</button></div>`;
     }else if(tab === 'trash'){
       body = `<p class="hint" style="margin:0 0 8px">删除的媒体、菜品、日记和草稿会先进入回收站；保留期内可恢复，到期自动清理。仍被其他位置引用的文件不会物理删除。</p><div id="mediaMgrList" style="max-height:45vh;overflow:auto">${trashHtml()}</div>
       <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm danger" id="meEmptyTrash" type="button">清空回收站</button><select id="meTrashDays" style="flex:1"><option value="7">保留 7 天</option><option value="30">保留 30 天</option></select></div>`;
@@ -848,6 +851,12 @@
     const refresh = $('#meRefresh'); if(refresh) refresh.onclick = ()=> renderPanel();
     const exportList = $('#meExport'); if(exportList) exportList.onclick = ()=>{ const ok = exportReport('media-inventory-' + Date.now() + '.json', { exportedAt:Date.now(), items:lib().listMedia(), trash:listTrash(), meta:getMetaMap() }); toast(ok ? '媒体清单已导出' : '导出失败'); };
     const usageHelp = $('#meUsageHelp'); if(usageHelp) usageHelp.onclick = ()=> toast('点击每项的「归属」查看引用位置并跳转');
+    const bigFiles = $('#meBigFiles'); if(bigFiles) bigFiles.onclick = ()=>{
+      const top = rawItems().slice().sort((a,b)=>Number((b.meta || {}).size || b.size || 0) - Number((a.meta || {}).size || a.size || 0)).slice(0, 10);
+      const html = `<h3>大文件 Top 10</h3>${top.length ? top.map(it=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span style="flex:1;min-width:0;font-size:12px;word-break:break-all">${esc(it.name)}<br><span class="hint" style="font-size:11px">${esc(fmtSize(Number((it.meta || {}).size || it.size || 0)))} · ${esc(it.type === 'video' ? '视频' : '图片')}</span></span><button class="mini" type="button" data-big-locate="${esc(it.url)}">查看文件</button></div>`).join('') : '<p class="empty">暂无媒体文件</p>'}<div class="actions"><button class="btn" type="button" onclick="closeModal()">关闭</button></div>`;
+      window.openModal(html);
+      $$('[data-big-locate]').forEach(b=>{ b.onclick = ()=>{ if(window.MenuStorageFiles && MenuStorageFiles.locateUrl) MenuStorageFiles.locateUrl(b.dataset.bigLocate, '大文件'); else toast('当前环境不支持文件定位'); }; });
+    };
     const itemsNow = rawItems();
     const findItem = (url)=> itemsNow.find(x=>norm(x.url) === norm(url));
     $$('#mediaMgrList [data-media-del]').forEach(btn=>btn.onclick = async()=>{
@@ -858,6 +867,7 @@
       toast('已移入回收站'); renderPanel();
     });
     $$('#mediaMgrList [data-media-usage]').forEach(btn=>btn.onclick = ()=>{ const it = findItem(btn.dataset.mediaUsage); if(it) openUsageMap(it.url, it); });
+    $$('#mediaMgrList [data-media-locate]').forEach(btn=>btn.onclick = ()=>{ if(window.MenuStorageFiles && MenuStorageFiles.locateUrl) MenuStorageFiles.locateUrl(btn.dataset.mediaLocate, '媒体管理'); else toast('当前环境不支持文件定位'); });
     const batchDel = $('#meBatchDel'); if(batchDel) batchDel.onclick = async()=>{
       const urls = $$('.me-check:checked').map(x=>x.dataset.meCheck);
       if(!urls.length){ toast('请先勾选媒体'); return; }

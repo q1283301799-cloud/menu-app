@@ -1,3 +1,17 @@
+## v3.163 真机验收补充（未执行）
+
+> 以下为 v3.163 新增项，需在真实 Android 设备与 Windows 桌面环境验收并留档 JSON/截图；无头测试不能替代真机。
+
+- [ ] 覆盖安装 v3.163（180）后旧 `menu-media` / `menu-memos` 自动迁移，`menu-app/manifest.json` 生成且 `schemaVersion=2`、migration 状态正确
+- [ ] 检查 `menu-app/images/{recipes,diary,wall,drafts,trash,thumbs}`、`videos/{recipes,diary,wall,drafts,trash}`、`backups/{auto,manual}`、`trash` 已创建
+- [ ] 成果墙选图/拍照与日记拍照保存后文件实际落在 `images/wall`、`images/diary`，列表预览与旧根目录图片兼容
+- [ ] 设置 → 数据 → 文件保存位置：查看文件浏览器可进入二级目录、搜索、排序、预览、改名/移动/删除、导出 ZIP
+- [ ] 重命名/移动被菜品/日记/草稿引用的图片后，引用 URL 同步更新，重新进入编辑页仍正常显示
+- [ ] 浏览器删除被引用图片进入媒体回收站，恢复后引用与文件可用；删除非媒体文件进入 `trash/<分类>/`
+- [ ] “导出全部资源”生成 ZIP 并出现在系统“下载/MenuApp”目录（Android 10+），Android 11+ 文件管理器可见
+- [ ] Windows 桌面端首次启动将 `userData/media`、`userData/memos` 迁入 `userData/menu-app`，冲突文件保留、manifest 生成，设置页路径全部位于 menu-app
+- [ ] 迁移包导出/恢复：manifest 含 `storageManifest`，不含 `.thumbs`/`images/thumbs`/根 manifest，恢复后目录结构与 SHA-256 校验通过
+
 # v3.145 真机验收清单（未执行项）
 
 ## v3.162 真机验收补充（未执行）

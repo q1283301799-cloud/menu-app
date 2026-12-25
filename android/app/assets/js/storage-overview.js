@@ -112,6 +112,9 @@ function normalizeStorageBreakdown(raw){
     truncated: !!obj.truncated,
     source: String(obj.source || 'native'),
     rootDir: String(obj.rootDir || ''),
+    scannedAt: Math.max(0, Number(obj.scannedAt) || 0),
+    manifestSchema: Math.max(0, Number(obj.manifestSchema) || 0),
+    migrationStatus: String(obj.migrationStatus || ''),
     categories: Array.from(map.values()),
     locations
   };
@@ -198,6 +201,9 @@ function buildStorageOverviewData(nativeInfo, stateObj, opts){
     truncated:nativeValid && native.truncated, source:nativeValid ? native.source : 'web',
     estimated:!nativeValid, recordCounts:records,
     rootDir: native.rootDir || '',
+    scannedAt: native.scannedAt || 0,
+    manifestSchema: native.manifestSchema || 0,
+    migrationStatus: native.migrationStatus || '',
     locations: native.locations || fallbackLocations()
   };
 }
@@ -331,6 +337,14 @@ function renderStorageOverviewDom(data){
     if(data.estimated) note.textContent = '未获取到原生目录统计，仅显示业务数据大小与记录数量；在 Android 或 Windows 版可查看各媒体目录的实际占用。';
     else if(data.truncated) note.textContent = '部分目录文件数量超过统计上限，实际占用可能更大；已统计到的容量仍可参考。';
     else note.textContent = '应用数据合计包含本地数据库、媒体文件与已选择的自定义文件夹，不含系统缓存和其他应用。';
+    if(!data.estimated){
+      const meta = [];
+      if(data.rootDir) meta.push('根目录：' + data.rootDir);
+      if(data.scannedAt) meta.push('最后扫描：' + new Date(data.scannedAt).toLocaleString());
+      if(data.migrationStatus) meta.push('迁移：' + ({ completed:'已完成', partial:'部分完成（有冲突）', noop:'无需迁移' }[data.migrationStatus] || data.migrationStatus));
+      if(data.manifestSchema) meta.push('manifest v' + data.manifestSchema);
+      if(meta.length) note.textContent += ' ' + meta.join(' · ');
+    }
   }
   renderStorageLocations(data);
 }
@@ -401,3 +415,18 @@ function renderStorageOverview(force){
   webFallback();
 }
 const _storageOverviewRefreshBtn = document.getElementById('storageOverviewRefresh'); if(_storageOverviewRefreshBtn) _storageOverviewRefreshBtn.onclick = ()=>renderStorageOverview(true);
+const _storageExportAllBtn = document.getElementById('storageExportAllBtn');
+if(_storageExportAllBtn){
+  const canExport = window.AndroidBridge && typeof AndroidBridge.exportAppFolderZip === 'function';
+  _storageExportAllBtn.hidden = !canExport;
+  _storageExportAllBtn.onclick = ()=>{
+    _storageExportAllBtn.disabled = true; const old = _storageExportAllBtn.textContent; _storageExportAllBtn.textContent = '正在打包…';
+    try{
+      const raw = AndroidBridge.exportAppFolderZip('root');
+      const r = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if(r && r.ok && typeof toast === 'function') toast('已导出 ' + r.name + '（' + fmtSize(r.size || 0) + '）' + (r.downloads ? ' → ' + r.downloads : ''));
+      else if(typeof toast === 'function') toast('导出失败：' + ({ path_outside:'路径越界', export_failed:'导出失败', downloads_create_failed:'无法在下载目录创建文件', downloads_write_failed:'无法写入下载目录', downloads_mkdir_failed:'无法创建下载目录' }[r && r.error] || (r && r.error) || '当前环境不支持'));
+    }catch(e){ if(typeof toast === 'function') toast('导出失败'); }
+    _storageExportAllBtn.disabled = false; _storageExportAllBtn.textContent = old;
+  };
+}

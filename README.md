@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.162**（Android versionCode 179；Windows 桌面版 3.162.0）
+> 当前源码版本：**3.163**（Android versionCode 180；Windows 桌面版 3.163.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.162：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.163：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.162 升级：统一资源目录：Android 端所有存入资源集中到 App 内 menu-app 根目录，按英文分类文件夹存放（images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks），启动时自动迁移旧 menu-media / menu-memos 文件并兼容旧视频与 imported-music URL；设置 → 数据新增「文件保存位置」：列出业务数据、图片、视频、菜品库、备忘录、下载资源、备份、导出、书库、音乐、字体、PDF 图片书及自定义文件夹的真实路径；支持软件内“查看文件”浏览列表与快捷打开/复制路径，桌面端同步支持路径与文件夹枚举；继续拆分大文件：app-core.js 拆出 memo-module.js、body-module.js、about-module.js（主文件 3237 行，预算下调至 3400）；MainActivity.java 拆出 NativeSensorManager.java 与 NativeStorageLayout.java（主类 3890 行，预算下调至 4000），新增真实 javac 行为测试覆盖统一目录迁移与传感器管理；条目级三方合并：同步基线加字段级合并，非重叠字段自动融合、同字段冲突才生成冲突副本；备份恢复继续校对草稿/回收站/媒体引用，自动备份保留退避与历史记录；性能：菜品列表加载更多改为增量窗口追加，缩略图缓存保留 LRU 上限；新增真机性能基线脚本 adb-perf-baseline.ps1（冷启动/PSS/滑动 Jank 阈值）与 docs/REAL-DEVICE-MATRIX.md 验收矩阵（真机尚未实测）；多语言：人工校对覆盖 453 → 593 条，7 语言覆盖 3385/3385；迁移小组件/通知/计时器/提醒 31 条原生文案到 8 套 strings.xml，原生硬编码通知 24 → 7、小组件 11 → 0；torture 稳定化：20 次重载堆断言改为预热 + 多次 GC + 中位数基线；新增 GitHub Actions 可复现构建发布工作流 release.yml（tag/手动触发，干净 clone 构建 APK/EXE、校验签名与 SHA-256 后上传 Release）；回归：新增 feat-v3162 测试；i18n/静态/类型/原生 javac 与定向无头套件通过；仍待真实设备实测、Windows 重建与商业代码签名证书。
+> v3.163 升级：桌面端统一资源根目录：所有资源从 userData/media、userData/memos、系统下载目录统一迁入 userData/menu-app（images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks / trash），首次启动自动迁移旧目录并保留冲突源文件；不再让自定义文件夹绕过根目录保存；二级分类目录：images 下分 recipes / diary / wall / drafts / trash / thumbs，videos 下分 recipes / diary / wall / drafts / trash，backups 下分 auto / manual；Android 成果墙/日记新图片写入 images/wall 与 images/diary，视频与图片目录统一由软件管理；manifest.json 与迁移审计：Android 与桌面均在 menu-app 根目录原子写入 schemaVersion=2 manifest（分类、二级目录、迁移 moved/conflicts/status），旧目录迁移计数与冲突记录可追溯，路径校验拒绝越界与非法文件名；软件内文件浏览器增强：设置 → 文件保存位置升级为可进入子目录的面包屑浏览器，支持搜索、按名称/大小/时间排序、图片/视频预览、重命名、移动、批量删除、复制路径、系统文件夹快捷打开、导出 ZIP；重命名/移动媒体自动同步菜品、步骤、日记、成果墙与草稿引用；统一回收站与清理中心：媒体管理新增“查看文件”定位与“大文件 Top 10”，文件浏览器删除媒体走媒体回收站并移除引用，其他文件移入 menu-app/trash/<分类>/ 并保留路径记录；删除前显示文件数与空间提示；Android 公共目录导出：新增 exportAppFolderZip 桥，可在软件内一键把任一分类或全部资源打包导出到 exports 并复制到公共“下载/MenuApp”目录（Android 10+ 走 MediaStore），同时保留软件内浏览兜底；备份/恢复结构增强：Android 与桌面迁移包 manifest 增加 storageManifest 与文件 SHA-256 校验，排除 .tmp/.part、.thumbs、images/thumbs、根 manifest 与重复 memos 子树；保留文件夹结构与旧目录兼容；存储位置信息升级：容量总览补充实际根目录、最后扫描时间、manifest 版本与迁移完成状态，各分类展示文件数与占用；新增桌面统一目录行为测试、无头文件浏览器回归与 Java 探针测试。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.162；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.163；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

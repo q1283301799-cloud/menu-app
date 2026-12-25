@@ -4,7 +4,7 @@
    不伪造授权；未填写 token 或接口返回错误时明确失败。 */
 (function(){
   'use strict';
-  const VERSION = '3.162';
+  const VERSION = '3.163';
   const PCS = 'https://d.pcs.baidu.com/rest/2.0/pcs/file';
   const XPAN = 'https://pan.baidu.com/rest/2.0/xpan/file';
   const DEVICE_SECRET_KEY = 'menu-device-secret-v1';

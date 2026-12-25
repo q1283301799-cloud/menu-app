@@ -36,6 +36,25 @@ function isMigrationArchiveName(name) {
   const n = String(name || '');
   return /^菜单数据迁移_.*\.zip$/i.test(n) || /^menu-migration-.*\.zip$/i.test(n) || /\.(tmp|part)$/i.test(n);
 }
+/* v3.163：迁移包排除临时文件、缩略图缓存、根 manifest 与重复的 memos/ 子树（memos 单独走 files/memos/）。 */
+function isMigrationExcludedRel(rel, ent) {
+  const r = String(rel || '').replace(/\\/g, '/');
+  const name = String((ent && ent.name) || r.split('/').pop() || '');
+  if (isMigrationArchiveName(name)) return true;
+  if (r === 'manifest.json' || r === '.manifest.json.tmp' || r === '.storage-migration.json') return true;
+  if (r === '.thumbs' || r.startsWith('.thumbs/')) return true;
+  if (r === 'images/thumbs' || r.startsWith('images/thumbs/')) return true;
+  if (r === 'memos' || r.startsWith('memos/')) return true;
+  return false;
+}
+function storageManifestForArchive() {
+  try {
+    const info = ctx.storageManifestInfo ? ctx.storageManifestInfo() : null;
+    if (info && info.manifest && info.manifest.schemaVersion) return info.manifest;
+  } catch (_) { }
+  return { schemaVersion: 2, root: 'menu-app', manifest: 'manifest.json',
+    categories: ['images','videos','recipes','memos','downloads','backups','exports','fonts','books','music','pdfbooks','trash'] };
+}
 function desktopCustomFolder(kind) {
   if (kind === 'restore') return ctx.desktopState.restoreTree || '';
   return (ctx.desktopState.folders && ctx.desktopState.folders[kind]) || '';
@@ -88,7 +107,10 @@ function buildDesktopMigrationPlan() {
     files.push(entry);
     return true;
   };
-  const mediaList = listDiskFilesRecursive(mediaRoot(), { onSkip: (rel, why) => addSkip('应用媒体/' + rel, why) });
+  const mediaList = listDiskFilesRecursive(mediaRoot(), {
+    shouldSkip: (rel, ent) => isMigrationExcludedRel(rel, ent),
+    onSkip: (rel, why) => addSkip('应用媒体/' + rel, why)
+  });
   for (const f of mediaList) {
     if (isMigrationArchiveName(path.basename(f.full))) continue;
     if (addEntry({ archivePath: 'files/media/' + f.rel, full: f.full, size: f.size, mtime: f.mtime }, '应用媒体/' + f.rel)) mediaFiles++;
@@ -263,6 +285,7 @@ async function writeMigrationZip(zipPath, backupJson, plan, meta, backupData, ar
       folders: plan.folders,
       skippedCount: plan.skippedCount,
       skipped: plan.skipped,
+      storageManifest: storageManifestForArchive(),
       files: fileList
     };
     writeZipBufferEntry(zw, 'manifest.json', Buffer.from(JSON.stringify(manifest), 'utf8'), new Date());

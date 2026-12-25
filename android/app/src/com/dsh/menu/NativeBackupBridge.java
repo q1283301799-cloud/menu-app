@@ -342,10 +342,11 @@ final class NativeBackupBridge {
                         if (bytes.length > 8 * 1024 * 1024) throw new IllegalArgumentException("图片太大");
                         if (host.imagesDir == null || (!host.imagesDir.exists() && !host.imagesDir.mkdirs())) throw new IllegalArgumentException("图片目录不可用");
                         String stored = "wall_" + System.currentTimeMillis() + "_" + UUID.randomUUID().toString().substring(0, 6) + ".jpg";
-                        File out = new File(host.imagesDir, stored);
+                        File dir = new File(host.imagesDir, "wall"); if (!dir.exists()) dir.mkdirs();
+                        File out = new File(dir, stored);
                         FileOutputStream fos = new FileOutputStream(out);
                         fos.write(bytes); fos.close();
-                        url = host.mediaUrl("images/" + stored);
+                        url = host.mediaUrl("images/wall/" + stored);
                         ok = true;
                     } catch (Throwable e) { url = String.valueOf(e.getMessage()); }
                     if (host.taskManager != null) host.taskManager.complete(taskId, ok, url);
@@ -365,10 +366,11 @@ final class NativeBackupBridge {
                         if (bytes.length > 8 * 1024 * 1024) throw new IllegalArgumentException("照片太大");
                         if (host.imagesDir == null || (!host.imagesDir.exists() && !host.imagesDir.mkdirs())) throw new IllegalArgumentException("图片目录不可用");
                         String stored = "diary_" + System.currentTimeMillis() + "_" + UUID.randomUUID().toString().substring(0, 6) + ".jpg";
-                        File out = new File(host.imagesDir, stored);
+                        File dir = new File(host.imagesDir, "diary"); if (!dir.exists()) dir.mkdirs();
+                        File out = new File(dir, stored);
                         FileOutputStream fos = new FileOutputStream(out);
                         fos.write(bytes); fos.close();
-                        url = host.mediaUrl("images/" + stored);
+                        url = host.mediaUrl("images/diary/" + stored);
                         ok = true;
                     } catch (Throwable e) { url = String.valueOf(e.getMessage()); }
                     if (host.taskManager != null) host.taskManager.complete(taskId, ok, url);

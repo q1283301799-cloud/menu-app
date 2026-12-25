@@ -20,8 +20,8 @@ const add = (name, pass, detail = '') => { results.push({ name, pass: !!pass, de
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'menu-storage-overview-'));
 const userdata = path.join(root, 'userdata');
-const media = path.join(userdata, 'media');
-const memos = path.join(userdata, 'memos');
+const media = path.join(userdata, 'menu-app');
+const memos = path.join(media, 'memos');
 const backupCustom = path.join(root, 'backup-folder');
 const imageCustom = path.join(root, 'image-folder');
 const insideMediaCustom = path.join(media, 'images', 'sub-folder');

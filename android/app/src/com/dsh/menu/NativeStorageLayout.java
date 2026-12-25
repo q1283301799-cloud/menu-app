@@ -37,6 +37,12 @@ final class NativeStorageLayout {
     final File booksDir;
     final File musicDir;
     final File pdfbooksDir;
+    final File imagesRecipesDir, imagesDiaryDir, imagesWallDir, imagesDraftsDir, imagesTrashDir, imagesThumbsDir;
+    final File videosRecipesDir, videosDiaryDir, videosWallDir, videosDraftsDir, videosTrashDir;
+    final File backupsAutoDir, backupsManualDir, trashDir;
+    int migratedCount = 0;
+    int migrateConflictCount = 0;
+    boolean migrationAttempted = false;
 
     static NativeStorageLayout create(MainActivity host) {
         File ext = host.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
@@ -65,12 +71,30 @@ final class NativeStorageLayout {
         this.booksDir = sub("books");
         this.musicDir = sub("music");
         this.pdfbooksDir = sub("pdfbooks");
+        this.imagesRecipesDir = new File(imagesDir, "recipes");
+        this.imagesDiaryDir = new File(imagesDir, "diary");
+        this.imagesWallDir = new File(imagesDir, "wall");
+        this.imagesDraftsDir = new File(imagesDir, "drafts");
+        this.imagesTrashDir = new File(imagesDir, "trash");
+        this.imagesThumbsDir = new File(imagesDir, "thumbs");
+        this.videosRecipesDir = new File(videosDir, "recipes");
+        this.videosDiaryDir = new File(videosDir, "diary");
+        this.videosWallDir = new File(videosDir, "wall");
+        this.videosDraftsDir = new File(videosDir, "drafts");
+        this.videosTrashDir = new File(videosDir, "trash");
+        this.backupsAutoDir = new File(backupsDir, "auto");
+        this.backupsManualDir = new File(backupsDir, "manual");
+        this.trashDir = sub("trash");
         ensureDir(rootDir);
         ensureDir(imagesDir); ensureDir(videosDir); ensureDir(recipesDir); ensureDir(memosDir);
         ensureDir(downloadsDir); ensureDir(p2pDir); ensureDir(backupsDir); ensureDir(exportsDir);
         ensureDir(fontsDir); ensureDir(booksDir); ensureDir(musicDir); ensureDir(pdfbooksDir);
+        File[] subDirs = new File[]{imagesRecipesDir, imagesDiaryDir, imagesWallDir, imagesDraftsDir, imagesTrashDir, imagesThumbsDir,
+                videosRecipesDir, videosDiaryDir, videosWallDir, videosDraftsDir, videosTrashDir, backupsAutoDir, backupsManualDir, trashDir};
+        for (File d : subDirs) ensureDir(d);
         migrateLegacy(legacyMedia, legacyMemos);
         ensureDir(imagesDir); ensureDir(videosDir); ensureDir(memosDir);
+        NativeStorageBrowser.writeManifest(this, null);
     }
 
     private File sub(String name) { return new File(rootDir, name); }
@@ -78,6 +102,7 @@ final class NativeStorageLayout {
     static void ensureDir(File d) { try { if (d != null && !d.exists()) d.mkdirs(); } catch (Throwable ignored) { } }
 
     void migrateLegacy(File legacyMedia, File legacyMemos) {
+        migrationAttempted = true;
         try {
             if (legacyMedia != null && legacyMedia.isDirectory() && !samePath(legacyMedia, rootDir)) {
                 /* 旧子目录直接迁移到同名英文分类目录 */
@@ -124,7 +149,7 @@ final class NativeStorageLayout {
                 || n.endsWith(".gif") || n.endsWith(".bmp") || n.endsWith(".heic");
     }
 
-    private static void moveDir(File legacyRoot, String name, File destDir) {
+    private void moveDir(File legacyRoot, String name, File destDir) {
         try {
             File src = new File(legacyRoot, name);
             if (!src.isDirectory()) return;
@@ -142,7 +167,7 @@ final class NativeStorageLayout {
         } catch (Throwable ignored) { /* 单个旧目录迁移失败保留原处 */ }
     }
 
-    private static void moveDirRecursive(File srcDir, File destDir) {
+    private void moveDirRecursive(File srcDir, File destDir) {
         ensureDir(destDir);
         File[] list = srcDir.listFiles();
         if (list == null) return;
@@ -154,17 +179,18 @@ final class NativeStorageLayout {
         }
     }
 
-    private static void moveFile(File src, File dest) {
+    private void moveFile(File src, File dest) {
         try {
             if (src == null || !src.isFile() || dest == null) return;
-            if (dest.exists() && dest.length() >= src.length()) return;
+            if (dest.exists() && dest.length() >= src.length()) { migrateConflictCount++; return; }
             File parent = dest.getParentFile();
             if (parent != null) ensureDir(parent);
-            if (src.renameTo(dest)) return;
+            if (src.renameTo(dest)) { migratedCount++; return; }
             if (dest.exists()) { try { dest.delete(); } catch (Throwable ignored) { } }
             copyFile(src, dest);
             try { src.delete(); } catch (Throwable ignored) { }
-        } catch (Throwable ignored) { /* 保留旧文件作为兜底 */ }
+            migratedCount++;
+        } catch (Throwable ignored) { migrateConflictCount++; /* 保留旧文件作为兜底 */ }
     }
 
     private static void copyFile(File src, File dest) throws IOException {
@@ -197,6 +223,7 @@ final class NativeStorageLayout {
         if (k.equals("books") || k.equals("book")) return booksDir;
         if (k.equals("music") || k.equals("audio")) return musicDir;
         if (k.equals("pdfbooks")) return pdfbooksDir;
+        if (k.equals("trash")) return trashDir;
         return null;
     }
 
@@ -230,6 +257,7 @@ final class NativeStorageLayout {
         addFolder(arr, "books", "书库导出", booksDir);
         addFolder(arr, "music", "音乐", musicDir);
         addFolder(arr, "pdfbooks", "PDF 图片书", pdfbooksDir);
+        addFolder(arr, "trash", "文件回收站", trashDir);
         return arr;
     }
 

@@ -4502,6 +4502,411 @@
       "fr": " dans des dossiers classés en anglais (images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks). Touchez Voir les fichiers pour parcourir le dossier dans l’app.",
       "de": " in englischen Kategorieordnern (images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks). Tippen Sie auf Dateien anzeigen, um den Ordner in der App zu öffnen.",
       "ru": " в тематических папках с английскими именами (images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks). Нажмите «Просмотр файлов», чтобы открыть папку в приложении."
+    },
+    "处引用": {
+      "en": "references",
+      "ja": "件の参照",
+      "ko": "개 참조",
+      "es": "referencias",
+      "fr": "références",
+      "de": "Referenzen",
+      "ru": "ссылок"
+    },
+    "大文件": {
+      "en": "Large files",
+      "ja": "大きいファイル",
+      "ko": "큰 파일",
+      "es": "Archivos grandes",
+      "fr": "Fichiers volumineux",
+      "de": "Große Dateien",
+      "ru": "Большие файлы"
+    },
+    "已处理": {
+      "en": "Processed",
+      "ja": "処理済み",
+      "ko": "처리됨",
+      "es": "Procesado",
+      "fr": "Traité",
+      "de": "Verarbeitet",
+      "ru": "Обработано"
+    },
+    "已导出": {
+      "en": "Exported",
+      "ja": "エクスポート済み",
+      "ko": "내보내짐",
+      "es": "Exportado",
+      "fr": "Exporté",
+      "de": "Exportiert",
+      "ru": "Экспортировано"
+    },
+    "已移动": {
+      "en": "Moved",
+      "ja": "移動済み",
+      "ko": "이동됨",
+      "es": "Movido",
+      "fr": "Déplacé",
+      "de": "Verschoben",
+      "ru": "Перемещено"
+    },
+    "升序 ↑": {
+      "en": "Ascending ↑",
+      "ja": "昇順 ↑",
+      "ko": "오름차순 ↑",
+      "es": "Ascendente ↑",
+      "fr": "Croissant ↑",
+      "de": "Aufsteigend ↑",
+      "ru": "По возрастанию ↑"
+    },
+    "已重命名": {
+      "en": "Renamed",
+      "ja": "名前変更済み",
+      "ko": "이름 변경됨",
+      "es": "Renombrado",
+      "fr": "Renommé",
+      "de": "Umbenannt",
+      "ru": "Переименовано"
+    },
+    "无需迁移": {
+      "en": "No migration needed",
+      "ja": "移行不要",
+      "ko": "마이그레이션 불필요",
+      "es": "No requiere migración",
+      "fr": "Aucune migration nécessaire",
+      "de": "Keine Migration nötig",
+      "ru": "Миграция не требуется"
+    },
+    "路径越界": {
+      "en": "Path out of bounds",
+      "ja": "パスが範囲外です",
+      "ko": "경로가 범위를 벗어남",
+      "es": "Ruta fuera de límites",
+      "fr": "Chemin hors limites",
+      "de": "Pfad außerhalb des Bereichs",
+      "ru": "Путь вне допустимой области"
+    },
+    "降序 ↓": {
+      "en": "Descending ↓",
+      "ja": "降順 ↓",
+      "ko": "내림차순 ↓",
+      "es": "Descendente ↓",
+      "fr": "Décroissant ↓",
+      "de": "Absteigend ↓",
+      "ru": "По убыванию ↓"
+    },
+    "已同步更新": {
+      "en": "Updated in sync",
+      "ja": "同期更新済み",
+      "ko": "동기화되어 업데이트됨",
+      "es": "Actualizado en sincronía",
+      "fr": "Mis à jour en synchronisation",
+      "de": "Synchron aktualisiert",
+      "ru": "Обновлено синхронно"
+    },
+    "最后扫描：": {
+      "en": "Last scan: ",
+      "ja": "最終スキャン：",
+      "ko": "마지막 검사: ",
+      "es": "Último escaneo: ",
+      "fr": "Dernière analyse : ",
+      "de": "Letzter Scan: ",
+      "ru": "Последнее сканирование: "
+    },
+    "正在打包…": {
+      "en": "Packing…",
+      "ja": "パッケージ中…",
+      "ko": "패키징 중…",
+      "es": "Empaquetando…",
+      "fr": "Emballage…",
+      "de": "Wird gepackt…",
+      "ru": "Упаковка…"
+    },
+    "移动失败：": {
+      "en": "Move failed: ",
+      "ja": "移動に失敗：",
+      "ko": "이동 실패: ",
+      "es": "Error al mover: ",
+      "fr": "Échec du déplacement : ",
+      "de": "Verschieben fehlgeschlagen: ",
+      "ru": "Ошибка перемещения: "
+    },
+    "· 仅显示前": {
+      "en": "· Showing first",
+      "ja": "· 最初の",
+      "ko": "· 처음",
+      "es": "· Mostrando solo los primeros",
+      "fr": "· Affichage des premiers",
+      "de": "· Nur die ersten",
+      "ru": "· Показаны первые"
+    },
+    "媒体使用地图": {
+      "en": "Media usage map",
+      "ja": "メディア使用マップ",
+      "ko": "미디어 사용 맵",
+      "es": "Mapa de uso de medios",
+      "fr": "Carte d’utilisation des médias",
+      "de": "Medien-Nutzungskarte",
+      "ru": "Карта использования медиа"
+    },
+    "导出全部资源": {
+      "en": "Export all resources",
+      "ja": "全リソースをエクスポート",
+      "ko": "모든 리소스 내보내기",
+      "es": "Exportar todos los recursos",
+      "fr": "Exporter toutes les ressources",
+      "de": "Alle Ressourcen exportieren",
+      "ru": "Экспортировать все ресурсы"
+    },
+    "应用资源文件": {
+      "en": "App resource files",
+      "ja": "アプリのリソースファイル",
+      "ko": "앱 리소스 파일",
+      "es": "Archivos de recursos de la app",
+      "fr": "Fichiers de ressources de l’app",
+      "de": "App-Ressourcendateien",
+      "ru": "Файлы ресурсов приложения"
+    },
+    "重命名失败：": {
+      "en": "Rename failed: ",
+      "ja": "名前変更に失敗：",
+      "ko": "이름 변경 실패: ",
+      "es": "Error al renombrar: ",
+      "fr": "Échec du renommage : ",
+      "de": "Umbenennen fehlgeschlagen: ",
+      "ru": "Ошибка переименования: "
+    },
+    "导出为 ZIP": {
+      "en": "Export as ZIP",
+      "ja": "ZIP でエクスポート",
+      "ko": "ZIP로 내보내기",
+      "es": "Exportar como ZIP",
+      "fr": "Exporter en ZIP",
+      "de": "Als ZIP exportieren",
+      "ru": "Экспортировать в ZIP"
+    },
+    "· 使用中可定位": {
+      "en": "· In-use items can be located",
+      "ja": "· 使用中は位置特定可能",
+      "ko": "· 사용 중 항목 위치 확인 가능",
+      "es": "· Los elementos en uso se pueden ubicar",
+      "fr": "· Les éléments utilisés peuvent être localisés",
+      "de": "· Verwendete Elemente können gefunden werden",
+      "ru": "· Используемые можно найти"
+    },
+    "无法写入下载目录": {
+      "en": "Cannot write to download folder",
+      "ja": "ダウンロードフォルダに書き込めません",
+      "ko": "다운로드 폴더에 쓸 수 없음",
+      "es": "No se puede escribir en la carpeta de descargas",
+      "fr": "Impossible d’écrire dans le dossier de téléchargement",
+      "de": "Schreiben in den Download-Ordner nicht möglich",
+      "ru": "Не удалось записать в папку загрузок"
+    },
+    "无法创建下载目录": {
+      "en": "Cannot create download folder",
+      "ja": "ダウンロードフォルダを作成できません",
+      "ko": "다운로드 폴더를 만들 수 없음",
+      "es": "No se puede crear la carpeta de descargas",
+      "fr": "Impossible de créer le dossier de téléchargement",
+      "de": "Download-Ordner kann nicht erstellt werden",
+      "ru": "Не удалось создать папку загрузок"
+    },
+    "无法打开文件夹：": {
+      "en": "Cannot open folder: ",
+      "ja": "フォルダを開けません：",
+      "ko": "폴더를 열 수 없음: ",
+      "es": "No se puede abrir la carpeta: ",
+      "fr": "Impossible d’ouvrir le dossier : ",
+      "de": "Ordner kann nicht geöffnet werden: ",
+      "ru": "Не удалось открыть папку: "
+    },
+    "部分完成（有冲突）": {
+      "en": "Partially completed (conflicts)",
+      "ja": "一部完了（競合あり）",
+      "ko": "부분 완료(충돌 있음)",
+      "es": "Completado parcialmente (con conflictos)",
+      "fr": "Partiellement terminé (conflits)",
+      "de": "Teilweise abgeschlossen (Konflikte)",
+      "ru": "Частично завершено (есть конфликты)"
+    },
+    "请先勾选要删除的文件": {
+      "en": "Select files to delete first",
+      "ja": "削除するファイルを先に選択してください",
+      "ko": "먼저 삭제할 파일을 선택하세요",
+      "es": "Selecciona primero los archivos a eliminar",
+      "fr": "Sélectionnez d’abord les fichiers à supprimer",
+      "de": "Bitte zuerst die zu löschenden Dateien auswählen",
+      "ru": "Сначала выберите файлы для удаления"
+    },
+    "当前环境不支持文件定位": {
+      "en": "File location is not supported in this environment",
+      "ja": "この環境ではファイルの位置特定に対応していません",
+      "ko": "현재 환경에서는 파일 위치 찾기를 지원하지 않음",
+      "es": "Este entorno no admite la ubicación de archivos",
+      "fr": "Cet environnement ne permet pas de localiser les fichiers",
+      "de": "Dateisuche wird in dieser Umgebung nicht unterstützt",
+      "ru": "Поиск файлов не поддерживается в этой среде"
+    },
+    "无法在下载目录创建文件": {
+      "en": "Cannot create file in download folder",
+      "ja": "ダウンロードフォルダにファイルを作成できません",
+      "ko": "다운로드 폴더에 파일을 만들 수 없음",
+      "es": "No se puede crear el archivo en la carpeta de descargas",
+      "fr": "Impossible de créer le fichier dans le dossier de téléchargement",
+      "de": "Datei kann im Download-Ordner nicht erstellt werden",
+      "ru": "Не удалось создать файл в папке загрузок"
+    },
+    "输入新文件名（保留扩展名）": {
+      "en": "Enter new file name (keep extension)",
+      "ja": "新しいファイル名を入力（拡張子を保持）",
+      "ko": "새 파일 이름 입력(확장자 유지)",
+      "es": "Introduce el nuevo nombre (conserva la extensión)",
+      "fr": "Saisissez le nouveau nom (gardez l’extension)",
+      "de": "Neuen Dateinamen eingeben (Endung beibehalten)",
+      "ru": "Введите новое имя файла (с расширением)"
+    },
+    "仅支持定位应用内图片或视频文件": {
+      "en": "Only in-app images or videos can be located",
+      "ja": "アプリ内の画像・動画のみ位置特定できます",
+      "ko": "앱 내 이미지 또는 동영상만 위치 찾기 가능",
+      "es": "Solo se pueden ubicar imágenes o vídeos de la app",
+      "fr": "Seules les images ou vidéos de l’app peuvent être localisées",
+      "de": "Nur App-Bilder oder -Videos können gefunden werden",
+      "ru": "Можно найти только изображения и видео внутри приложения"
+    },
+    "输入目标文件夹（相对当前分类根目录，如 wall 或 drafts；留空表示根目录）": {
+      "en": "Enter target folder (relative to the category root, e.g. wall or drafts; leave empty for root)",
+      "ja": "移動先フォルダを入力（現在の分類ルートからの相対パス、例：wall や drafts。空欄でルート）",
+      "ko": "대상 폴더 입력(현재 분류 루트 기준, 예: wall 또는 drafts, 비우면 루트)",
+      "es": "Carpeta de destino (relativa a la raíz de la categoría, p. ej. wall o drafts; vacío = raíz)",
+      "fr": "Dossier cible (relatif à la racine de la catégorie, ex. wall ou drafts ; vide = racine)",
+      "de": "Zielfolder (relativ zum Kategorie-Stamm, z. B. wall oder drafts; leer = Stamm)",
+      "ru": "Целевая папка (относительно корня категории, напр. wall или drafts; пусто — корень)"
+    },
+    "内，并按英文分类文件夹存放（images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks / trash）；图片和视频再按 recipes / diary / wall / drafts / trash 二级分类。点“查看文件”可在软件内直接浏览、搜索、预览、重命名、移动或导出 ZIP。": {
+      "en": "inside it, organized into English-named category folders (images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks / trash); images and videos are further grouped into recipes / diary / wall / drafts / trash. Tap “View files” to browse, search, preview, rename, move, or export a ZIP directly in the app.",
+      "ja": "その中に英語名の分類フォルダ（images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks / trash）で保存され、画像と動画はさらに recipes / diary / wall / drafts / trash に分けられます。「ファイルを表示」からアプリ内で閲覧、検索、プレビュー、名前変更、移動、ZIP エクスポートができます。",
+      "ko": "그 안에 영문 분류 폴더(images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks / trash)로 저장되며, 이미지와 동영상은 다시 recipes / diary / wall / drafts / trash로 나뉩니다. “파일 보기”를 눌러 앱에서 바로 탐색, 검색, 미리보기, 이름 변경, 이동, ZIP 내보내기를 할 수 있습니다.",
+      "es": "dentro de él, organizado en carpetas de categoría con nombre en inglés (images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks / trash); las imágenes y vídeos se agrupan además en recipes / diary / wall / drafts / trash. Pulsa “Ver archivos” para explorar, buscar, previsualizar, renombrar, mover o exportar un ZIP directamente en la app.",
+      "fr": "à l’intérieur, organisés en dossiers de catégorie nommés en anglais (images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks / trash) ; les images et vidéos sont regroupées en recipes / diary / wall / drafts / trash. Appuyez sur « Voir les fichiers » pour parcourir, rechercher, prévisualiser, renommer, déplacer ou exporter un ZIP dans l’app.",
+      "de": "darin, in englisch benannten Kategorieordnern (images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks / trash) abgelegt; Bilder und Videos sind zusätzlich in recipes / diary / wall / drafts / trash gruppiert. Tippe auf „Dateien ansehen“, um in der App zu browsen, zu suchen, Vorschauen, Umbenennen, Verschieben oder ZIP-Exporte zu nutzen.",
+      "ru": "внутри него, с разбивкой по папкам с английскими названиями (images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks / trash); изображения и видео дополнительно делятся на recipes / diary / wall / drafts / trash. Нажмите «Просмотр файлов», чтобы просматривать, искать, предпросматривать, переименовывать, перемещать или экспортировать ZIP прямо в приложении."
+    },
+    "移动失败": {
+      "en": "Move failed",
+      "ja": "移動に失敗しました",
+      "ko": "이동 실패",
+      "es": "Error al mover",
+      "fr": "Échec du déplacement",
+      "de": "Verschieben fehlgeschlagen",
+      "ru": "Ошибка перемещения"
+    },
+    "文件不存在": {
+      "en": "File not found",
+      "ja": "ファイルが存在しません",
+      "ko": "파일이 없습니다",
+      "es": "Archivo no encontrado",
+      "fr": "Fichier introuvable",
+      "de": "Datei nicht gefunden",
+      "ru": "Файл не найден"
+    },
+    "目录不存在": {
+      "en": "Folder not found",
+      "ja": "フォルダが存在しません",
+      "ko": "폴더가 없습니다",
+      "es": "Carpeta no encontrada",
+      "fr": "Dossier introuvable",
+      "de": "Ordner nicht gefunden",
+      "ru": "Папка не найдена"
+    },
+    "路径不合法": {
+      "en": "Invalid path",
+      "ja": "無効なパスです",
+      "ko": "잘못된 경로",
+      "es": "Ruta no válida",
+      "fr": "Chemin non valide",
+      "de": "Ungültiger Pfad",
+      "ru": "Недопустимый путь"
+    },
+    "重命名失败": {
+      "en": "Rename failed",
+      "ja": "名前変更に失敗しました",
+      "ko": "이름 변경 실패",
+      "es": "Error al renombrar",
+      "fr": "Échec du renommage",
+      "de": "Umbenennen fehlgeschlagen",
+      "ru": "Ошибка переименования"
+    },
+    "文件名不合法": {
+      "en": "Invalid file name",
+      "ja": "無効なファイル名です",
+      "ko": "잘못된 파일 이름",
+      "es": "Nombre de archivo no válido",
+      "fr": "Nom de fichier non valide",
+      "de": "Ungültiger Dateiname",
+      "ru": "Недопустимое имя файла"
+    },
+    "无法创建目录": {
+      "en": "Cannot create folder",
+      "ja": "フォルダを作成できません",
+      "ko": "폴더를 만들 수 없음",
+      "es": "No se puede crear la carpeta",
+      "fr": "Impossible de créer le dossier",
+      "de": "Ordner kann nicht erstellt werden",
+      "ru": "Не удалось создать папку"
+    },
+    "同名文件已存在": {
+      "en": "A file with this name already exists",
+      "ja": "同じ名前のファイルが既に存在します",
+      "ko": "같은 이름의 파일이 이미 있습니다",
+      "es": "Ya existe un archivo con ese nombre",
+      "fr": "Un fichier de ce nom existe déjà",
+      "de": "Eine Datei mit diesem Namen existiert bereits",
+      "ru": "Файл с таким именем уже существует"
+    },
+    "无法读取文件夹": {
+      "en": "Cannot read folder",
+      "ja": "フォルダを読み込めません",
+      "ko": "폴더를 읽을 수 없음",
+      "es": "No se puede leer la carpeta",
+      "fr": "Impossible de lire le dossier",
+      "de": "Ordner kann nicht gelesen werden",
+      "ru": "Не удалось прочитать папку"
+    },
+    "目标不是文件夹": {
+      "en": "Destination is not a folder",
+      "ja": "移動先はフォルダではありません",
+      "ko": "대상이 폴더가 아닙니다",
+      "es": "El destino no es una carpeta",
+      "fr": "La destination n’est pas un dossier",
+      "de": "Ziel ist kein Ordner",
+      "ru": "Цель не является папкой"
+    },
+    "移入回收站失败": {
+      "en": "Failed to move to trash",
+      "ja": "ごみ箱への移動に失敗しました",
+      "ko": "휴지통으로 이동 실패",
+      "es": "Error al mover a la papelera",
+      "fr": "Échec du déplacement vers la corbeille",
+      "de": "Verschieben in den Papierkorb fehlgeschlagen",
+      "ru": "Не удалось переместить в корзину"
+    },
+    "不能移动到自身目录": {
+      "en": "Cannot move into its own folder",
+      "ja": "自身のフォルダには移動できません",
+      "ko": "자기 폴더로 이동할 수 없음",
+      "es": "No se puede mover a su propia carpeta",
+      "fr": "Impossible de déplacer dans son propre dossier",
+      "de": "Kann nicht in den eigenen Ordner verschoben werden",
+      "ru": "Нельзя переместить в собственную папку"
+    },
+    "目标位置已有同名文件": {
+      "en": "A file with this name already exists at the destination",
+      "ja": "移動先に同じ名前のファイルが既に存在します",
+      "ko": "대상 위치에 같은 이름의 파일이 이미 있습니다",
+      "es": "Ya existe un archivo con ese nombre en el destino",
+      "fr": "Un fichier de ce nom existe déjà à destination",
+      "de": "Am Ziel existiert bereits eine Datei mit diesem Namen",
+      "ru": "В месте назначения уже есть файл с таким именем"
     }
   },
   "reviewed_at": "2026-12-25",

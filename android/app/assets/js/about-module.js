@@ -3,6 +3,16 @@
 /* v3.158：工具中心子页、设置/书库覆盖层、烧土豆入口与硬件信息已拆到 tools-hub.js */
 
 const APP_CHANGELOG = [
+{ version:'3.163', date:'2026-12-25', requireReConsent:false, summary:[
+'桌面端统一资源根目录：所有资源从 userData/media、userData/memos、系统下载目录统一迁入 userData/menu-app（images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks / trash），首次启动自动迁移旧目录并保留冲突源文件；不再让自定义文件夹绕过根目录保存',
+'二级分类目录：images 下分 recipes / diary / wall / drafts / trash / thumbs，videos 下分 recipes / diary / wall / drafts / trash，backups 下分 auto / manual；Android 成果墙/日记新图片写入 images/wall 与 images/diary，视频与图片目录统一由软件管理',
+'manifest.json 与迁移审计：Android 与桌面均在 menu-app 根目录原子写入 schemaVersion=2 manifest（分类、二级目录、迁移 moved/conflicts/status），旧目录迁移计数与冲突记录可追溯，路径校验拒绝越界与非法文件名',
+'软件内文件浏览器增强：设置 → 文件保存位置升级为可进入子目录的面包屑浏览器，支持搜索、按名称/大小/时间排序、图片/视频预览、重命名、移动、批量删除、复制路径、系统文件夹快捷打开、导出 ZIP；重命名/移动媒体自动同步菜品、步骤、日记、成果墙与草稿引用',
+'统一回收站与清理中心：媒体管理新增“查看文件”定位与“大文件 Top 10”，文件浏览器删除媒体走媒体回收站并移除引用，其他文件移入 menu-app/trash/<分类>/ 并保留路径记录；删除前显示文件数与空间提示',
+'Android 公共目录导出：新增 exportAppFolderZip 桥，可在软件内一键把任一分类或全部资源打包导出到 exports 并复制到公共“下载/MenuApp”目录（Android 10+ 走 MediaStore），同时保留软件内浏览兜底',
+'备份/恢复结构增强：Android 与桌面迁移包 manifest 增加 storageManifest 与文件 SHA-256 校验，排除 .tmp/.part、.thumbs、images/thumbs、根 manifest 与重复 memos 子树；保留文件夹结构与旧目录兼容',
+'存储位置信息升级：容量总览补充实际根目录、最后扫描时间、manifest 版本与迁移完成状态，各分类展示文件数与占用；新增桌面统一目录行为测试、无头文件浏览器回归与 Java 探针测试'
+]},
 { version:'3.162', date:'2026-12-25', requireReConsent:false, summary:[
 '统一资源目录：Android 端所有存入资源集中到 App 内 menu-app 根目录，按英文分类文件夹存放（images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks），启动时自动迁移旧 menu-media / menu-memos 文件并兼容旧视频与 imported-music URL',
 '设置 → 数据新增「文件保存位置」：列出业务数据、图片、视频、菜品库、备忘录、下载资源、备份、导出、书库、音乐、字体、PDF 图片书及自定义文件夹的真实路径；支持软件内“查看文件”浏览列表与快捷打开/复制路径，桌面端同步支持路径与文件夹枚举',

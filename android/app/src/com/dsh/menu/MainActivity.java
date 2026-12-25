@@ -1995,8 +1995,10 @@ public class MainActivity extends Activity {
             String r = rel == null ? "" : rel.replace('\\', '/').toLowerCase(Locale.ROOT);
             if (r.startsWith("images/")) return "images";
             if (r.startsWith("videos/")) return "videos";
-            if (r.startsWith("pdfbooks/")) return "books";
+            if (r.startsWith("pdfbooks/") || r.startsWith("books/")) return "books";
             if (r.startsWith("fonts/")) return "fonts";
+            if (r.startsWith("memos/")) return "memos";
+            if (r.startsWith("trash/")) return "other";
             if (r.startsWith("imported-music/") || r.startsWith("music/")) return "audio";
             if (r.startsWith("recipes/") || r.startsWith("backups/") || r.startsWith("exports/") || r.startsWith("downloads/") || r.startsWith("books/")) return "documents";
             if (r.startsWith("migrated-folders/")) return "migrated";
@@ -2159,6 +2161,9 @@ public class MainActivity extends Activity {
                     String webData = getDataDir().getAbsolutePath() + "/app_webview";
                     out.put("locations", storage == null ? new JSONArray() : storage.locationsJson(prefs, webData));
                     out.put("rootDir", storage == null ? "" : storage.rootDir.getAbsolutePath());
+                    out.put("scannedAt", System.currentTimeMillis());
+                    out.put("manifestSchema", NativeStorageBrowser.SCHEMA_VERSION);
+                    out.put("migrationStatus", storage == null ? "" : (storage.migrateConflictCount > 0 ? "partial" : (storage.migratedCount > 0 ? "completed" : "noop")));
                 } catch (Throwable ignored) { /* ignore */ }
             } catch (Throwable e) {
                 try { out.put("ok", false); out.put("message", String.valueOf(e.getMessage())); } catch (Throwable ignored) { /* ignore */ }
@@ -2261,6 +2266,38 @@ public class MainActivity extends Activity {
                     else toast("保存位置不可用");
                 }
             });
+        }
+
+        NativeStorageBrowser storageBrowser() { return storage == null ? null : new NativeStorageBrowser(MainActivity.this, storage); }
+
+        @JavascriptInterface
+        public String browseAppFolder(String kind, String rel) {
+            NativeStorageBrowser b = storageBrowser();
+            return b == null ? "{\"ok\":false,\"files\":[]}" : b.browseFolderJson(kind, rel).toString();
+        }
+
+        @JavascriptInterface
+        public String renameAppEntry(String kind, String rel, String newName) {
+            NativeStorageBrowser b = storageBrowser();
+            return b == null ? "{\"ok\":false}" : b.renameEntry(kind, rel, newName).toString();
+        }
+
+        @JavascriptInterface
+        public String moveAppEntry(String kind, String rel, String destRel) {
+            NativeStorageBrowser b = storageBrowser();
+            return b == null ? "{\"ok\":false}" : b.moveEntry(kind, rel, destRel).toString();
+        }
+
+        @JavascriptInterface
+        public String deleteAppEntry(String kind, String rel) {
+            NativeStorageBrowser b = storageBrowser();
+            return b == null ? "{\"ok\":false}" : b.deleteEntry(kind, rel).toString();
+        }
+
+        @JavascriptInterface
+        public String exportAppFolderZip(String kind) {
+            NativeStorageBrowser b = storageBrowser();
+            return b == null ? "{\"ok\":false}" : b.exportFolderZip(kind).toString();
         }
 
         /* ---------- 首次安装 / 更新同意 ---------- */
@@ -2803,10 +2840,10 @@ public class MainActivity extends Activity {
                         if (imagesDir == null || (!imagesDir.exists() && !imagesDir.mkdirs())) throw new IllegalArgumentException("图片目录不可用");
                         String stored = "wall_" + System.currentTimeMillis() + "_" +
                                 UUID.randomUUID().toString().substring(0, 6) + ".jpg";
-                        File out = new File(imagesDir, stored);
+                        File out = new File(subDir(imagesDir, "wall"), stored);
                         FileOutputStream fos = new FileOutputStream(out);
                         fos.write(bytes); fos.close();
-                        final String url = mediaUrl("images/" + stored);
+                        final String url = mediaUrl("images/wall/" + stored);
                         runOnUiThread(new Runnable() { public void run() { notifyJs("onNativeWallPhoto", url); } });
                     } catch (Throwable e) {
                         runOnUiThread(new Runnable() { public void run() { notifyJs("onNativeWallPhoto", ""); } });
@@ -2827,10 +2864,10 @@ public class MainActivity extends Activity {
                         if (imagesDir == null || (!imagesDir.exists() && !imagesDir.mkdirs())) throw new IllegalArgumentException("图片目录不可用");
                         String stored = "diary_" + System.currentTimeMillis() + "_" +
                                 UUID.randomUUID().toString().substring(0, 6) + ".jpg";
-                        File out = new File(imagesDir, stored);
+                        File out = new File(subDir(imagesDir, "diary"), stored);
                         FileOutputStream fos = new FileOutputStream(out);
                         fos.write(bytes); fos.close();
-                        final String url = mediaUrl("images/" + stored);
+                        final String url = mediaUrl("images/diary/" + stored);
                         runOnUiThread(new Runnable() {
                             public void run() { notifyJs("onNativeDiaryPhoto", url); }
                         });
@@ -3427,7 +3464,8 @@ public class MainActivity extends Activity {
                     (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
         }
 
-        String storedRaw = base + "_raw" + ext;
+        subDir(imagesDir, "wall");
+        String storedRaw = "wall/" + base + "_raw" + ext;
         File dest = new File(imagesDir, storedRaw);
         File part = new File(imagesDir, storedRaw + ".part");
         InputStream in = null;
@@ -3487,8 +3525,9 @@ public class MainActivity extends Activity {
         if (bmp == null) throw new IOException("图片解码失败");
 
         Bitmap outBmp = bmp;
-        File part = new File(imagesDir, base + ".jpg.part");
-        File dest = new File(imagesDir, base + ".jpg");
+        File wallDir = subDir(imagesDir, "wall");
+        File part = new File(wallDir, base + ".jpg.part");
+        File dest = new File(wallDir, base + ".jpg");
         try {
             int w = bmp.getWidth(), h = bmp.getHeight();
             int m = Math.max(w, h);
@@ -3508,7 +3547,7 @@ public class MainActivity extends Activity {
             }
             if (!wrote || !part.exists() || part.length() <= 0) throw new IOException("图片压缩失败");
             if (!part.renameTo(dest)) throw new IOException("图片写入存储失败");
-            return dest.getName();
+            return "wall/" + dest.getName();
         } catch (Throwable e) {
             try { if (part.exists()) part.delete(); } catch (Exception ignored) { /* ignore */ }
             if (e instanceof IOException) throw (IOException) e;
@@ -3759,6 +3798,13 @@ public class MainActivity extends Activity {
     String mediaUrl(String stored) {
         int port = server == null ? 18765 : server.getPort();
         return "http://127.0.0.1:" + port + "/media/" + Uri.encode(stored, "/");
+    }
+
+    /** v3.163 second-level category directory (images/wall, images/diary), auto-created. */
+    File subDir(File base, String sub) {
+        File d = new File(base, sub);
+        if (!d.exists()) d.mkdirs();
+        return d;
     }
 
     private void startVoiceInternal() { voice().start(); }

@@ -51,6 +51,7 @@ declare var PlatformBridge: any;
 declare var MenuMedia: any;
 declare var MenuMediaLibrary: any;
 declare var MenuMediaExtras: any;
+declare var MenuStorageFiles: any;
 declare var MenuDrafts: any;
 declare var MenuSettingsSubnav: any;
 declare function handleDishCancel(...args: any[]): any;

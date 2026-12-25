@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// v3.162 桌面 / Android 行为级 parity：备份预览与重试策略、饮品库条码/容量解析、成果墙聚合在两种平台桥下输出一致；
+// v3.163 桌面 / Android 行为级 parity：备份预览与重试策略、饮品库条码/容量解析、成果墙聚合在两种平台桥下输出一致；
 // 并验证桌面端明确不暴露 Android-only P2P 桥接（降级为提示而非静默失败）。
 import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'; import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -21,7 +21,7 @@ function makeSandbox(kind) {
 const A = makeSandbox('android'), D = makeSandbox('desktop');
 const run = sb => ({
   preview: (()=>{ try { return sb.window.MenuBackupTools.previewText(sb.window.MenuBackupTools.buildBackupPreview(
-    { dishes:[1,2], diary:[1], wallImages:[1,2,3], books:[1], music:[], memos:[1], drinks:[1,2], drinkLog:[1], checksum:'abc', createdAt:'2026-12-24', manifest:{ appVersion:'3.162', backupVersion:'1' } },
+    { dishes:[1,2], diary:[1], wallImages:[1,2,3], books:[1], music:[], memos:[1], drinks:[1,2], drinkLog:[1], checksum:'abc', createdAt:'2026-12-24', manifest:{ appVersion:'3.163', backupVersion:'1' } },
     { dishes:[1], diary:[1,1], wallImages:[1], books:[], music:[1], memos:[1,2,3], drinks:[1], drinkLog:[] })); } catch(e){ return 'ERR:'+e.message; } })(),
   retry: [1,2,3,4,10].map(n => sb.window.MenuBackupTools.nextRetryDelay(n)),
   policy: [sb.window.MenuBackupTools.autoBackupPolicy({ auto:true, autoIntervalMin:30, lastAutoAt:1000 }, 1000+1800000).due,

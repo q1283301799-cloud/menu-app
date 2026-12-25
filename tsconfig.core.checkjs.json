@@ -9,6 +9,7 @@
     "android/app/assets/js/about-module.js",
     "android/app/assets/js/diagnostics.js",
     "android/app/assets/js/storage-overview.js",
+    "android/app/assets/js/storage-files.js",
     "android/app/assets/js/i18n-core.js",
     "android/app/assets/js/backup-domain.js",
     "android/app/assets/js/kitchen-v4.js",

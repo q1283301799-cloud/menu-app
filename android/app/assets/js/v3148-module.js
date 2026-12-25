@@ -9,7 +9,7 @@
    ⑥ 桌面端（Electron）：托盘常驻 / 关闭最小化到托盘 / 开机自启 / 全局快捷键由主进程提供，桥接方法见 platform-bridge。 */
 (function(){
   'use strict';
-  const VERSION = '3.162';
+  const VERSION = '3.163';
   const $ = (sel, root)=> (root || document).querySelector(sel);
   const $$ = (sel, root)=> Array.prototype.slice.call((root || document).querySelectorAll(sel));
   const escHtml = (v)=> String(v == null ? '' : v).replace(/[&<>"']/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));

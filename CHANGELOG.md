@@ -1,5 +1,16 @@
 # 更新记录
 
+## v3.163 — 2026-12-25
+
+- **桌面端统一资源根目录**：`desktop/media.js` 将 `mediaRoot()` / `memosDefaultDir()` / `downloadsDir()` 全部归集到 `userData/menu-app`，新增 `desktop/storage-files.js` 负责旧 `userData/media`、`userData/memos` 自动迁移（保留冲突源文件、记录 moved/conflicts）、`manifest.json`（schemaVersion=2）原子写入与迁移审计；保存/打开位置不再被自定义文件夹绕过。
+- **二级分类目录**：Android `NativeStorageLayout` 与桌面统一创建 `images/{recipes,diary,wall,drafts,trash,thumbs}`、`videos/{recipes,diary,wall,drafts,trash}`、`backups/{auto,manual}`、`trash`；Android 成果墙与日记新上传图片分别写入 `images/wall`、`images/diary`（含备份桥任务与成果墙选图），URL 兼容嵌套路径。
+- **manifest 与路径安全**：Android 新增 `NativeStorageBrowser.java`，与桌面同构输出 `schemaVersion=2` manifest（categories/subfolders/migration 状态）；双端文件操作校验相对路径，拒绝 `..`、越界、非法字符与同名覆盖。
+- **软件内文件浏览器**：新增前端模块 `storage-files.js`，设置 → 文件保存位置（媒体中心/内容总管理/媒体使用地图/大文件 Top 10 的“查看文件”）可打开增强浏览器：面包屑、搜索、按名称/大小/时间排序、图片/视频预览、重命名、移动、批量删除、复制路径、打开系统文件夹、导出 ZIP；重命名/移动媒体会自动同步菜品/步骤/日记/成果墙/草稿引用。
+- **统一回收站与清理中心**：文件浏览器删除媒体走现有媒体回收站并清理引用，删除其他文件移入 `menu-app/trash/<kind>/<时间>_<文件名>`；保留删除前文件数/空间提示、大文件 Top 10、孤立/重复/缺失扫描与 7/30 天保留策略。
+- **Android 导出公共目录**：`MainActivity` 增加 `browseAppFolder` / `renameAppEntry` / `moveAppEntry` / `deleteAppEntry` / `exportAppFolderZip` 桥；总览“导出全部资源”和浏览器“导出为 ZIP”把目录打包到 `exports/`，Android 10+ 同步复制到公共 `下载/MenuApp/`。
+- **备份/恢复增强**：Android 与桌面迁移包 manifest 新增 `storageManifest`；扫描跳过 `.tmp/.part`、`.thumbs`、`images/thumbs`、根 `manifest.json` 与重复的 `memos/` 子树（memos 仍单独在 `files/memos/`），恢复继续校验 SHA-256 并保留目录结构。
+- **存储信息与回归**：容量总览显示根目录、最后扫描时间、manifest 版本与迁移状态；新增 `tests/storage-unified-3163-test.mjs`（18 项）、扩展 `native-media-actions-test.mjs`（Java 编译/二级目录/manifest/路径校验）、新增无头 `feat-storage-files-3163.mjs` 与 `feat-v3163-test.mjs`；桌面/Android 分类统计同步支持 memos/books/trash/documents。
+
 ## v3.162 — 2026-12-25
 
 - **统一资源目录**：Android 端 `NativeStorageLayout` 将应用资源集中到 `menu-app` 根目录，按英文分类文件夹存放：`images`、`videos`、`recipes`、`memos`、`downloads`（含 `p2p`）、`backups`、`exports`、`fonts`、`books`、`music`、`pdfbooks`；首次启动自动迁移旧 `menu-media`、`menu-memos` 内容，`LocalServer` 兼容旧视频根目录与 `imported-music/` URL。

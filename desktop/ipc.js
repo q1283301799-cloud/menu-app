@@ -19,6 +19,11 @@ function createIpcModule(ctx){
       case 'get-folder-name': return String((ctx.desktopState.folders && ctx.desktopState.folders[String(args[0] || '')]) || '');
       case 'get-storage-breakdown': return JSON.stringify(ctx.storageBreakdownInfo());
       case 'list-app-folder': return ctx.listAppFolder(String(args[0] || 'root'));
+      case 'browse-app-folder': return ctx.browseAppFolder(String(args[0] || 'root'), String(args[1] || ''));
+      case 'rename-app-entry': return ctx.renameAppEntry(String(args[0] || 'root'), String(args[1] || ''), String(args[2] || ''));
+      case 'move-app-entry': return ctx.moveAppEntry(String(args[0] || 'root'), String(args[1] || ''), String(args[2] || ''));
+      case 'delete-app-entry': return ctx.deleteAppEntry(String(args[0] || 'root'), String(args[1] || ''));
+      case 'export-app-folder': return ctx.exportAppFolderZip(String(args[0] || 'root'));
       case 'get-desktop-shell-prefs': return JSON.stringify(ctx.shellPrefs());
       case 'set-desktop-shell-pref': {
         const p = ctx.shellPrefs();

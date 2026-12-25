@@ -3,16 +3,17 @@
 function createMediaModule(ctx){
   const { app, fs, path, os, http, crypto, nativeImage, shell, screen, atomicWriteFileSync, APP_VERSION, VERSION_CODE } = ctx;
   let server = null;
+  let storageBootstrapped = false;
 function assetsDir() {
   if (app.isPackaged) return path.join(process.resourcesPath, 'assets');
   return path.join(__dirname, '..', 'android', 'app', 'assets');
 }
 function userDataDir() { return app.getPath('userData'); }
-function mediaRoot() { return path.join(userDataDir(), 'media'); }
+function mediaRoot() { return path.join(userDataDir(), 'menu-app'); }
 function imagesDir() { return path.join(mediaRoot(), 'images'); }
 function videosDir() { return path.join(mediaRoot(), 'videos'); }
-function memosDefaultDir() { return path.join(userDataDir(), 'memos'); }
-function downloadsDir() { return app.getPath('downloads'); }
+function memosDefaultDir() { return path.join(mediaRoot(), 'memos'); }
+function downloadsDir() { return path.join(mediaRoot(), 'downloads'); }
 function stateFilePath() { return path.join(userDataDir(), 'desktop-state.json'); }
 
 function ensureDir(dir) {
@@ -31,7 +32,7 @@ function loadDesktopState() {
   };
   try {
     if (applyState(fs.readFileSync(stateFilePath(), 'utf8'))) return;
-  } catch (_) { }
+  } catch (e) { void e; }
   // v3.127: 主配置文件损坏/半写时回退到上一次成功的 .bak，避免静默重置文件夹配置
   try { applyState(fs.readFileSync(stateFilePath() + '.bak', 'utf8')); } catch (_) { }
 }
@@ -42,47 +43,52 @@ function saveDesktopState() {
     // v3.127: 先备份当前有效文件，再原子替换（临时文件 + fsync + rename）
     try { if (fs.existsSync(fp)) fs.copyFileSync(fp, fp + '.bak'); } catch (_) { }
     atomicWriteFileSync(fp, JSON.stringify(ctx.desktopState, null, 2), 'utf8');
-  } catch (_) { }
+  } catch (e) { void e; }
 }
 function recipesDir() { return path.join(mediaRoot(), 'recipes'); }
 function backupsDir() { return path.join(mediaRoot(), 'backups'); }
 function exportsDir() { return path.join(mediaRoot(), 'exports'); }
 function ensureDirs() {
+  const subDirs = ['images/recipes', 'images/diary', 'images/wall', 'images/drafts', 'images/trash', 'images/thumbs',
+    'videos/recipes', 'videos/diary', 'videos/wall', 'videos/drafts', 'videos/trash', 'backups/auto', 'backups/manual', 'trash'];
   [userDataDir(), mediaRoot(), imagesDir(), videosDir(), memosDefaultDir(), recipesDir(), backupsDir(), exportsDir(),
     path.join(mediaRoot(), 'fonts'), path.join(mediaRoot(), 'books'), path.join(mediaRoot(), 'music'), path.join(mediaRoot(), 'pdfbooks'), path.join(mediaRoot(), 'downloads')].forEach(ensureDir);
+  subDirs.forEach(rel => ensureDir(path.join(mediaRoot(), rel)));
+  if (!storageBootstrapped) {
+    storageBootstrapped = true;
+    try { storageFiles.migrateLegacy(); } catch (e) { console.warn('storage migration failed', e && e.message); }
+    try { storageFiles.writeManifest(); } catch (e) { console.warn('storage manifest failed', e && e.message); }
+  }
 }
 function desktopFolderFor(kind) {
   const k = String(kind || '').trim().toLowerCase();
-  const folders = (ctx.desktopState && ctx.desktopState.folders) || {};
   if (k === 'root' || k === 'app') return mediaRoot();
-  if (k === 'images' || k === 'image' || k === 'wall' || k === 'diary') return folders.image || imagesDir();
-  if (k === 'videos' || k === 'video') return folders.video || videosDir();
+  if (k === 'images' || k === 'image' || k === 'wall' || k === 'diary') return imagesDir();
+  if (k === 'videos' || k === 'video') return videosDir();
   if (k === 'recipes' || k === 'recipe') return recipesDir();
-  if (k === 'memos' || k === 'memo') return folders.memo || memosDefaultDir();
-  if (k === 'downloads' || k === 'download' || k === 'p2p') return folders.download || downloadsDir();
-  if (k === 'backups' || k === 'backup') return folders.backup || backupsDir();
-  if (k === 'exports' || k === 'export' || k === 'body' || k === 'drinks') return folders.export || exportsDir();
-  if (k === 'fonts' || k === 'font') return folders.font || path.join(mediaRoot(), 'fonts');
-  if (k === 'books' || k === 'book') return folders.books || path.join(mediaRoot(), 'books');
-  if (k === 'music' || k === 'audio') return folders.music || path.join(mediaRoot(), 'music');
+  if (k === 'memos' || k === 'memo') return memosDefaultDir();
+  if (k === 'downloads' || k === 'download') return downloadsDir();
+  if (k === 'p2p') return path.join(downloadsDir(), 'p2p');
+  if (k === 'backups' || k === 'backup') return backupsDir();
+  if (k === 'exports' || k === 'export' || k === 'body' || k === 'drinks') return exportsDir();
+  if (k === 'fonts' || k === 'font') return path.join(mediaRoot(), 'fonts');
+  if (k === 'books' || k === 'book') return path.join(mediaRoot(), 'books');
+  if (k === 'music' || k === 'audio') return path.join(mediaRoot(), 'music');
   if (k === 'pdfbooks') return path.join(mediaRoot(), 'pdfbooks');
+  if (k === 'trash') return path.join(mediaRoot(), 'trash');
   return null;
 }
 function storageLocationsInfo() { return desktopStorageLocationsData(); }
 function listAppFolder(kind) {
-  try {
-    const dir = desktopFolderFor(kind) || mediaRoot();
-    ensureDir(dir);
-    const list = fs.readdirSync(dir, { withFileTypes: true }).slice(0, 500).map(ent => {
-      let size = 0;
-      try { if (ent.isFile()) size = fs.statSync(path.join(dir, ent.name)).size; } catch (_) { }
-      return { name: ent.name, dir: ent.isDirectory(), size };
-    });
-    return JSON.stringify({ ok:true, key:String(kind || 'root'), path:dir, files:list, truncated:false });
-  } catch (e) {
-    return JSON.stringify({ ok:false, files:[], error:String((e && e.message) || e) });
-  }
+  try { return JSON.stringify(storageFiles.browseFolder(kind, '')); }
+  catch (e) { return JSON.stringify({ ok:false, files:[], error:String((e && e.message) || e) }); }
 }
+function browseAppFolder(kind, rel) { return JSON.stringify(storageFiles.browseFolder(kind, rel)); }
+function renameAppEntry(kind, rel, newName) { return JSON.stringify(storageFiles.renameEntry(kind, rel, newName)); }
+function moveAppEntry(kind, rel, destRel) { return JSON.stringify(storageFiles.moveEntry(kind, rel, destRel)); }
+function deleteAppEntry(kind, rel) { return JSON.stringify(storageFiles.deleteEntry(kind, rel)); }
+function exportAppFolderZip(kind) { return JSON.stringify(storageFiles.exportFolderZip(kind)); }
+function storageManifestInfo() { return storageFiles.info(); }
 
 function safeName(name, fallback = 'file') {
   let n = String(name == null ? '' : name).replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').replace(/^\.+/, '').trim();
@@ -177,9 +183,14 @@ function resolveMediaFromUrl(url) {
     if (p.startsWith('/media/videos/')) return safeResolve(videosDir(), p.slice('/media/videos/'.length));
     if (p.startsWith('/media/')) return safeResolve(mediaRoot(), p.slice('/media/'.length));
     if (p.startsWith('/custom-media/') && ctx.customMediaResolveUrl) return ctx.customMediaResolveUrl(url);
-  } catch (_) { }
+  } catch (e) { void e; }
   return '';
 }
+
+const storageFiles = require('./storage-files.js')(ctx, {
+  fs, path, userDataDir, mediaRoot, imagesDir, videosDir, memosDefaultDir, downloadsDir, recipesDir, backupsDir, exportsDir,
+  ensureDir, isInside, desktopFolderFor, atomicWriteFileSync, APP_VERSION, originMediaUrl
+});
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8',
@@ -337,10 +348,14 @@ const DESKTOP_STORAGE_EXT_MAP = (function () {
 })();
 function classifyDesktopStorageRel(rel) {
   const r = String(rel || '').replace(/\\/g, '/').toLowerCase();
-  if (r.startsWith('images/')) return 'images';
-  if (r.startsWith('videos/')) return 'videos';
-  if (r.startsWith('pdfbooks/')) return 'books';
+  if (r.startsWith('images/') || r.startsWith('images')) return 'images';
+  if (r.startsWith('videos/') || r.startsWith('videos')) return 'videos';
+  if (r.startsWith('memos/')) return 'memos';
+  if (r.startsWith('music/')) return 'audio';
+  if (r.startsWith('pdfbooks/') || r.startsWith('books/')) return 'books';
   if (r.startsWith('fonts/')) return 'fonts';
+  if (r.startsWith('trash/')) return 'other';
+  if (r.startsWith('recipes/') || r.startsWith('backups/') || r.startsWith('exports/') || r.startsWith('downloads/')) return 'documents';
   if (r.startsWith('imported-music/')) return 'audio';
   if (r.startsWith('migrated-folders/')) return 'migrated';
   const ext = path.extname(r);
@@ -435,25 +450,25 @@ function desktopStorageCapacity(plan) {
     const st = fs.statfsSync(statDir);
     total = Number(st.blocks) * Number(st.bsize);
     free = Number(st.bavail) * Number(st.bsize);
-  } catch (_) { }
+  } catch (e) { void e; }
   return { total, free };
 }
 function desktopStorageLocationsData() {
-  const folders = (ctx.desktopState && ctx.desktopState.folders) || {};
   const locs = [
     { key:'appdata', label:'业务数据（菜品/日记/设置/草稿/回收站）', path:path.join(userDataDir(), 'Local Storage / IndexedDB'), kind:'storage' },
     { key:'root', label:'应用资源根目录（menu-app）', path:mediaRoot(), kind:'folder' },
-    { key:'videos', label:'视频', path:folders.video || path.join(mediaRoot(), 'videos'), kind:'folder' },
-    { key:'images', label:'图片（菜品/日记/成果墙）', path:folders.image || path.join(mediaRoot(), 'images'), kind:'folder' },
+    { key:'videos', label:'视频', path:path.join(mediaRoot(), 'videos'), kind:'folder' },
+    { key:'images', label:'图片（菜品/日记/成果墙）', path:path.join(mediaRoot(), 'images'), kind:'folder' },
     { key:'recipes', label:'菜品库导出', path:path.join(mediaRoot(), 'recipes'), kind:'folder' },
-    { key:'memos', label:'备忘录', path:folders.memo || memosDefaultDir(), kind:'folder' },
-    { key:'downloads', label:'下载资源', path:folders.download || path.join(mediaRoot(), 'downloads'), kind:'folder' },
-    { key:'backups', label:'备份', path:folders.backup || path.join(mediaRoot(), 'backups'), kind:'folder' },
-    { key:'exports', label:'导出', path:folders.export || path.join(mediaRoot(), 'exports'), kind:'folder' },
-    { key:'fonts', label:'字体', path:folders.font || path.join(mediaRoot(), 'fonts'), kind:'folder' },
-    { key:'books', label:'书库导出', path:folders.books || path.join(mediaRoot(), 'books'), kind:'folder' },
-    { key:'music', label:'音乐', path:folders.music || path.join(mediaRoot(), 'music'), kind:'folder' },
-    { key:'pdfbooks', label:'PDF 图片书', path:path.join(mediaRoot(), 'pdfbooks'), kind:'folder' }
+    { key:'memos', label:'备忘录', path:path.join(mediaRoot(), 'memos'), kind:'folder' },
+    { key:'downloads', label:'下载资源', path:path.join(mediaRoot(), 'downloads'), kind:'folder' },
+    { key:'backups', label:'备份', path:path.join(mediaRoot(), 'backups'), kind:'folder' },
+    { key:'exports', label:'导出', path:path.join(mediaRoot(), 'exports'), kind:'folder' },
+    { key:'fonts', label:'字体', path:path.join(mediaRoot(), 'fonts'), kind:'folder' },
+    { key:'books', label:'书库导出', path:path.join(mediaRoot(), 'books'), kind:'folder' },
+    { key:'music', label:'音乐', path:path.join(mediaRoot(), 'music'), kind:'folder' },
+    { key:'pdfbooks', label:'PDF 图片书', path:path.join(mediaRoot(), 'pdfbooks'), kind:'folder' },
+    { key:'trash', label:'文件回收站', path:path.join(mediaRoot(), 'trash'), kind:'folder' }
   ];
   return { rootDir: mediaRoot(), locations: locs };
 }
@@ -461,8 +476,12 @@ function desktopStorageBreakdownFromBuckets(buckets, budget, plan) {
   const cap = desktopStorageCapacity(plan);
   const categories = Array.from(buckets.values()).filter(c => c.files > 0);
   const loc = desktopStorageLocationsData();
+  let mi = {};
+  try { if (typeof storageManifestInfo === 'function') mi = storageManifestInfo() || {}; } catch (e) { mi = {}; }
+  const mf = mi.manifest || {};
   return { ok: true, source: 'desktop', total: cap.total, free: cap.free, truncated: !!budget.truncated, categories,
-    rootDir: loc.rootDir, locations: loc.locations };
+    rootDir: loc.rootDir, locations: loc.locations, scannedAt: Date.now(),
+    manifestSchema: Number(mf.schemaVersion) || 0, migrationStatus: (mf.migration && mf.migration.status) || '' };
 }
 function storageBreakdownInfo() {
   const buckets = new Map();
@@ -555,7 +574,7 @@ async function storageBreakdownInfoAsync(isCancelled) {
     try {
       const done = await scanDesktopStorageDirAsync(t.root, buckets, budget, t.fixedKey, t.excludeKeys, isCancelled);
       if (!done) return null;
-    } catch (_) { }
+    } catch (e) { void e; }
     if (budget.left <= 0 || budget.entries <= 0) break;
   }
   if (isCancelled && isCancelled()) return null;
@@ -638,7 +657,7 @@ function notifyJs(name, args) {
       `(function(){var p=${payload};try{if(typeof window[p.n]==='function')window[p.n].apply(window,p.a);}catch(e){console.error('native callback failed',e);}})();`,
       true
     ).catch(() => { });
-  } catch (_) { }
+  } catch (e) { void e; }
 }
   function deleteMediaUrl(url) {
     try {
@@ -666,10 +685,10 @@ function notifyJs(name, args) {
             try {
               const st = fs.statSync(full);
               out.push({ name: ent.name, url: ctx.localOrigin + '/media/' + rel.split('/').map(encodeURIComponent).join('/'), type, size: st.size, mtime: st.mtimeMs });
-            } catch (_) { }
+            } catch (e) { void e; }
           }
         }
-      } catch (_) { }
+      } catch (e) { void e; }
     };
     const imgRoot = imagesDir();
     const vidRoot = videosDir();
@@ -694,21 +713,15 @@ function notifyJs(name, args) {
       else if (source.startsWith('/media/')) { target = resolveMediaFromUrl(source) || (ctx.localOrigin + source); }
       else if (source.startsWith('/custom-media/')) { target = resolveMediaFromUrl(source) || ''; }
       else if (source) { const file = resolveMediaFromUrl(source) || path.resolve(source); target = fs.existsSync(file) ? file : ''; }
-    } catch (_) { }
+    } catch (e) { void e; }
     if (target) { try { await shell.openExternal(target); } catch (_) { try { await shell.openPath(target); } catch (_) { } } }
     return true;
   }
   async function handleOpenFolder(args) {
     ensureDirs();
     const kind = String(args[0] || 'media');
-    let dir = mediaRoot();
-    if (kind === 'videos') dir = videosDir();
-    else if (kind === 'images') dir = imagesDir();
-    else if (kind === 'downloads' || kind === 'download') dir = ctx.desktopState.folders.download || downloadsDir();
-    else if (kind === 'memos' || kind === 'memo') dir = ctx.desktopState.folders.memo || memosDefaultDir();
-    else if (desktopFolderFor(kind)) dir = desktopFolderFor(kind);
-    else if (ctx.desktopState.folders[kind]) dir = ctx.desktopState.folders[kind];
-    else if (args[1] && ctx.desktopState.folders[String(args[1])]) dir = ctx.desktopState.folders[String(args[1])];
+    let dir = desktopFolderFor(kind) || mediaRoot();
+    if (!desktopFolderFor(kind) && args[1] && ctx.desktopState && ctx.desktopState.folders && ctx.desktopState.folders[String(args[1])]) dir = ctx.desktopState.folders[String(args[1])];
     ensureDir(dir);
     try { await shell.openPath(dir); } catch (_) { }
     return true;
@@ -717,6 +730,7 @@ function notifyJs(name, args) {
   return {
     assetsDir, userDataDir, mediaRoot, imagesDir, videosDir, memosDefaultDir, downloadsDir, recipesDir, backupsDir, exportsDir, stateFilePath,
     ensureDir, loadDesktopState, saveDesktopState, ensureDirs, storageLocationsInfo, listAppFolder, desktopFolderFor,
+    browseAppFolder, renameAppEntry, moveAppEntry, deleteAppEntry, exportAppFolderZip, storageManifestInfo,
     safeName, safeRelPath, isInside, safeResolve, uniqueFile, encodeMediaRel, originMediaUrl, imageUrlFromRel,
     parseDataUrl, mimeToExt, imageRelFromUrl, resolveMediaFromUrl, mimeFor, ensureDesktopThumb, serveFile,
     createLocalServer, closeLocalServer: () => { if (server) { try { server.close(); } catch (_) { } } },

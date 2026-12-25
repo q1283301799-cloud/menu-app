@@ -1,4 +1,4 @@
-# Android 原生文案 i18n 审计（v3.162）
+# Android 原生文案 i18n 审计（v3.158）
 
 由 `python3 scripts/i18n_native_audit.py --write` 生成；CI 使用 `--check` 防止硬编码文案继续增加。
 
@@ -10,14 +10,14 @@
 
 ## 2. Java 硬编码中文清单统计
 
-- 总计：595 条（仅作审计基线，不阻断现有代码；新增会触发 CI 失败）
-- 分类：Dialog 24，Notification 7，Other 559，Toast 5
+- 总计：599 条（仅作审计基线，不阻断现有代码；新增会触发 CI 失败）
+- 分类：Dialog 24，Notification 7，Other 563，Toast 5
 
 | 文件 | 条数 |
 |---|---|
-| MainActivity.java | 186 |
-| NativeMigrationManager.java | 93 |
-| NativeStorageLayout.java | 50 |
+| MainActivity.java | 187 |
+| NativeMigrationManager.java | 94 |
+| NativeStorageLayout.java | 51 |
 | MigrationZip.java | 44 |
 | BaiduNetdiskClient.java | 27 |
 | WebDavClient.java | 21 |
@@ -56,10 +56,10 @@
 | MainActivity.java:998 | Dialog | 路径已复制 |
 | MainActivity.java:1001 | Dialog | 关闭 |
 | MainActivity.java:1352 | Notification | P2P 服务正在启动，请稍后再试 |
-| MainActivity.java:3108 | Dialog | 导入视频 |
-| MainActivity.java:3108 | Dialog | 正在检查文件与存储空间… |
-| MainActivity.java:3204 | Dialog | 视频已保存到手机： |
-| MainActivity.java:3212 | Dialog | 导入视频失败： |
+| MainActivity.java:3145 | Dialog | 导入视频 |
+| MainActivity.java:3145 | Dialog | 正在检查文件与存储空间… |
+| MainActivity.java:3241 | Dialog | 视频已保存到手机： |
+| MainActivity.java:3249 | Dialog | 导入视频失败： |
 | NativeAlarmManager.java:157 | Dialog | 导入铃声 |
 | NativeAlarmManager.java:157 | Dialog | 正在复制音频文件… |
 | NativeAlarmManager.java:187 | Dialog | 铃声已设置： |
