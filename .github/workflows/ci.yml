@@ -297,9 +297,10 @@ jobs:
         run: npm ci --prefix desktop --no-audit --no-fund
       - name: Package Windows unpacked app
         working-directory: desktop
-        run: npx electron-builder --win dir --x64 -c.directories.output=../dist-smoke-win
+        run: npx electron-builder --win dir --x64 '-c.directories.output=../dist-smoke-win'
       - name: Launch real packaged EXE smoke with report
         shell: pwsh
+        working-directory: desktop
         run: |
           $ErrorActionPreference = 'Stop'
           $candidates = Get-ChildItem ..\dist-smoke-win -Recurse -Filter *.exe | Where-Object { $_.Name -notmatch '^(electron|ffmpeg|chrome|d3dcompiler|vk_swiftshader|elevate|squirrel)' -and $_.FullName -notmatch '\\resources\\' }

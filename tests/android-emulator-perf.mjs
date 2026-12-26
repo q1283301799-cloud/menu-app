@@ -83,29 +83,33 @@ async function main() {
     try {
       await probeOnce(`(()=>{ const g=document.querySelector('#termsGate'); if(g && !g.hidden){ const c=document.querySelector('#termsAgree'); if(c && !c.checked) c.click(); const b=document.querySelector('#termsAccept'); if(b && !b.disabled) b.click(); } return true; })()`);
     } catch (_) { }
-    const seeded = await probeOnce(`(()=>{
-      const pad = n => String(n).padStart(4,'0');
-      const cats = ['家常','汤类','主食','凉菜','烘焙','素菜'];
-      const ingPool = ['番茄','鸡蛋','土豆','牛肉','青椒','洋葱','豆腐','鸡胸肉','胡萝卜','西兰花','花生','虾仁','牛奶','面粉','香菇','排骨'];
-      const st = JSON.parse(JSON.stringify(DEF));
-      st.dishes = Array.from({length:1200}, (_,i)=>({
-        id:'perf_'+i, name:'性能菜品'+pad(i)+(i%9===0?' 番茄':''), cat:cats[i%cats.length], tags:['家常','快手'], images:[], url:'',
-        steps:'1. 洗净切块\\n2. 下锅翻炒 5 分钟\\n3. 加盐调味出锅', video:null, rating:(i%5)+1, favorite:i%11===0, servings:2, defaultServings:2,
-        cookMinutes:10+(i%60), difficulty:['easy','medium','hard'][i%3], cookCount:i%25, lastCookedAt:'',
-        ingredients:Array.from({length:8},(_,j)=>({name:ingPool[(i+j)%ingPool.length], amount:(40+j*20)+'g'})), syncAt:0, syncDevice:''
-      }));
-      localStorage.setItem('menu-app-v6', JSON.stringify(st));
-      return JSON.stringify({ dishes:st.dishes.length, bytes:JSON.stringify(st).length });
-    })()`);
-    report.largeData.fixture = JSON.parse(seeded);
+    // WebView CDP 不暴露页面顶层 const DEF；在 Node 侧构造等价默认状态再写入 localStorage。
+    const pad = n => String(n).padStart(4, '0');
+    const cats = ['家常', '汤类', '主食', '凉菜', '烘焙', '素菜'];
+    const ingPool = ['番茄', '鸡蛋', '土豆', '牛肉', '青椒', '洋葱', '豆腐', '鸡胸肉', '胡萝卜', '西兰花', '花生', '虾仁', '牛奶', '面粉', '香菇', '排骨'];
+    const fixtureState = {
+      version: 4, cats, dishes: Array.from({ length: 1200 }, (_, i) => ({
+        id: 'perf_' + i, name: '性能菜品' + pad(i) + (i % 9 === 0 ? ' 番茄' : ''), cat: cats[i % cats.length], tags: ['家常', '快手'], images: [], url: '',
+        steps: '1. 洗净切块\n2. 下锅翻炒 5 分钟\n3. 加盐调味出锅', video: null, rating: (i % 5) + 1, favorite: i % 11 === 0, servings: 2, defaultServings: 2,
+        cookMinutes: 10 + (i % 60), difficulty: ['easy', 'medium', 'hard'][i % 3], cookCount: i % 25, lastCookedAt: '',
+        ingredients: Array.from({ length: 8 }, (_, j) => ({ name: ingPool[(i + j) % ingPool.length], amount: (40 + j * 20) + 'g' })), syncAt: 0, syncDevice: ''
+      })),
+      plans: {}, memos: [], diary: [], wallImages: [], books: [], diet: { allergens: [], avoid: [] }, body: { profiles: {}, records: [] }, dietEvents: [],
+      sync: { deviceId: '', tombstones: [] }, leftovers: [], cookingSession: null, music: [], pantry: [], pantryLog: [], leftoverLog: [],
+      household: { leftoverDays: 2, expiryReminder: true, expiryTime: '09:00', soonDays: 3 }, cookHistory: [], profiles: [], reminders: [], expenses: [],
+      banquets: [], drinks: [], drinkLog: [], priceHistory: {}, bookBookmarks: {}, shop: { budget: 0, prices: {} }
+    };
+    const fixtureJson = JSON.stringify(fixtureState);
+    const seeded = await probeOnce(`(()=>{ localStorage.setItem('menu-app-v6', ${JSON.stringify(fixtureJson)}); return '${fixtureJson.length}'; })()`);
+    report.largeData.fixture = { dishes: 1200, bytes: Number(seeded) };
     const reloadAt = Date.now();
     try { await probeOnce(`location.reload(); true`); } catch (_) { /* reload 会断开当前执行上下文 */ }
     let loaded = null;
     for (let i = 0; i < 120; i++) {
       try {
-        const raw = await probeOnce(`JSON.stringify({ ready:document.readyState, dishes:(typeof state==='object'&&state&&Array.isArray(state.dishes))?state.dishes.length:-1, bootMs:Math.round(performance.now()), nav:(()=>{ const n=performance.getEntriesByType('navigation')[0]; return n?{ dcl:Math.round(n.domContentLoadedEventEnd), load:Math.round(n.loadEventEnd) }:{ dcl:0, load:0 }; })(), fcp:(()=>{ const p=(performance.getEntriesByType('paint')||[]).find(x=>x.name==='first-contentful-paint'); return p?Math.round(p.startTime):null; })() })`);
+        const raw = await probeOnce(`JSON.stringify({ ready:document.readyState, dishes:(()=>{try{const s=JSON.parse(localStorage.getItem('menu-app-v6')||'{}');return Array.isArray(s.dishes)?s.dishes.length:-1;}catch(e){return -2;}})(), cards:document.querySelectorAll('#dishGrid .dish').length, hasRender:typeof window.renderDishes==='function', bootMs:Math.round(performance.now()), nav:(()=>{ const n=performance.getEntriesByType('navigation')[0]; return n?{ dcl:Math.round(n.domContentLoadedEventEnd), load:Math.round(n.loadEventEnd) }:{ dcl:0, load:0 }; })(), fcp:(()=>{ const p=(performance.getEntriesByType('paint')||[]).find(x=>x.name==='first-contentful-paint'); return p?Math.round(p.startTime):null; })() })`);
         const p = JSON.parse(raw);
-        if (p.ready === 'complete' && p.dishes === 1200) { loaded = p; break; }
+        if (p.ready === 'complete' && p.dishes === 1200 && p.cards > 0 && p.hasRender) { loaded = p; break; }
       } catch (_) { }
       await sleep(500);
     }
@@ -118,10 +122,16 @@ async function main() {
     const perfRaw = await probeOnce(`(()=>{
       const el = document.querySelector('#search');
       const renderTimes = [];
-      for(let i=0;i<3;i++){ const t0=performance.now(); renderDishes(); const grid=document.querySelector('#dishGrid'); if(grid) grid.offsetHeight; renderTimes.push(Math.round((performance.now()-t0)*10)/10); }
-      let firstSearch = 0, searchHits = 0;
-      if(el){ el.value='性能菜品0000'; const t0=performance.now(); renderDishes(); const grid=document.querySelector('#dishGrid'); if(grid) grid.offsetHeight; firstSearch=Math.round((performance.now()-t0)*10)/10; searchHits=document.querySelectorAll('#dishGrid .dish').length; el.value=''; renderDishes(); }
-      return JSON.stringify({ renderMs:renderTimes, firstSearchMs:firstSearch, searchHits, cards:document.querySelectorAll('#dishGrid .dish').length, heapMB:(performance.memory && performance.memory.usedJSHeapSize)?Math.round(performance.memory.usedJSHeapSize/1048576*10)/10:-1 });
+      if(typeof window.renderDishes === 'function'){
+        for(let i=0;i<3;i++){ const t0=performance.now(); window.renderDishes(); const grid=document.querySelector('#dishGrid'); if(grid) grid.offsetHeight; renderTimes.push(Math.round((performance.now()-t0)*10)/10); }
+      }
+      let firstSearch = 0, searchHits = 0, uniqueHits = 0;
+      if(el && typeof window.renderDishes === 'function'){
+        el.value='性能菜品0000'; const t0=performance.now(); window.renderDishes(); const grid=document.querySelector('#dishGrid'); if(grid) grid.offsetHeight; firstSearch=Math.round((performance.now()-t0)*10)/10; searchHits=document.querySelectorAll('#dishGrid .dish').length;
+        el.value='性能菜品1199'; window.renderDishes(); uniqueHits=document.querySelectorAll('#dishGrid .dish').length;
+        el.value=''; window.renderDishes();
+      }
+      return JSON.stringify({ renderMs:renderTimes, firstSearchMs:firstSearch, searchHits, uniqueHits, cards:document.querySelectorAll('#dishGrid .dish').length, hasRender:typeof window.renderDishes === 'function', heapMB:(performance.memory && performance.memory.usedJSHeapSize)?Math.round(performance.memory.usedJSHeapSize/1048576*10)/10:-1 });
     })()`);
     Object.assign(report.largeData, JSON.parse(perfRaw));
     let meminfo = '';
@@ -138,10 +148,11 @@ async function main() {
     const errs = [];
     if (!(report.coldStart.totalTimeMs > 0)) errs.push('cold start TotalTime missing');
     if (!report.largeData.fixture || report.largeData.fixture.dishes !== 1200) errs.push('fixture not 1200');
-    if (!loaded || loaded.dishes !== 1200) errs.push('1200 dishes not loaded');
+    if (!loaded || loaded.dishes !== 1200 || !loaded.hasRender) errs.push('1200 dishes not loaded');
     if (!(report.largeData.reloadWallMs <= report.thresholds.largeReloadWallMs)) errs.push('large reload wall > threshold: ' + report.largeData.reloadWallMs);
-    if (!report.largeData.renderMs || Math.max(...report.largeData.renderMs) > report.thresholds.firstRenderMs) errs.push('first render > threshold');
-    if (!(report.largeData.firstSearchMs <= report.thresholds.firstSearchMs)) errs.push('first search > threshold: ' + report.largeData.firstSearchMs);
+    if (!report.largeData.hasRender || !report.largeData.uniqueHits) errs.push('last fixture dish not searchable (renderDishes missing or fixture incomplete)');
+    if (!report.largeData.renderMs || !report.largeData.renderMs.length || Math.max(...report.largeData.renderMs) > report.thresholds.firstRenderMs) errs.push('first render > threshold');
+    if (!(report.largeData.firstSearchMs > 0 && report.largeData.firstSearchMs <= report.thresholds.firstSearchMs)) errs.push('first search > threshold: ' + report.largeData.firstSearchMs);
     if (!(report.memory.pssKb && report.memory.pssKb <= report.thresholds.pssKb)) errs.push('PSS > threshold: ' + report.memory.pssKb);
     report.ok = errs.length === 0;
     report.errors = errs;

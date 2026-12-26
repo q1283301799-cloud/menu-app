@@ -229,6 +229,7 @@ jobs:
         run: npm run dist
       - name: Optional code signing (PFX secret)
         shell: pwsh
+        working-directory: desktop
         env:
           WINDOWS_PFX_BASE64: ${{ secrets.WINDOWS_PFX_BASE64 }}
           WINDOWS_PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}

@@ -143,7 +143,8 @@ public class SimpleTimerService extends Service {
             if (active == 0) return "";
             long sec = Math.max(1, (bestLeft + 999) / 1000);
             String time = String.format(java.util.Locale.US, "%02d:%02d", sec / 60, sec % 60);
-            return getString(active > 1 ? R.string.timer_nearest_multi : R.string.timer_nearest, best, time, active);
+            if (active > 1) return getString(R.string.timer_nearest_multi, best, time, active);
+            return getString(R.string.timer_nearest, best, time);
         } catch (Throwable e) {
             return getString(R.string.timer_running_short);
         }
