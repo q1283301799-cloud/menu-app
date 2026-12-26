@@ -188,3 +188,7 @@ v3.138 起 Manifest 设置 `android:allowBackup="false"`、`android:fullBackupCo
 ## v3.166 补充：未保存保护、原生文案资源与内容深链
 
 v3.166 将设置搜索、脏检查与分享拆分到独立本地脚本，新增字段级校验和 `beforeunload`/`pagehide` 未保存提示，均只在本机内存/sessionStorage 处理；原生 Dialog/通知/Toast/播放器文案迁移到 `strings.xml`，不改变联网行为。内容深链扩展为 `menuapp://recipe/<本地ID>`、`menuapp://draft/<本地ID>`、`menuapp://trash`，严格拒绝查询参数、fragment、userinfo、多段路径与越界 ID，不携带或外传令牌及用户数据；Android 仅在本地解析路由，桌面端仅注册本机 `menuapp://` 协议。未新增权限，不接入统计/崩溃上报 SDK，不上传数据。
+
+## v3.167 补充：发布验签、备份加密与演练/健康趋势
+
+v3.167 新增 `release-signature.js`（客户端内置 Ed25519 公钥验签）与 `backup-crypto.js`（PBKDF2-SHA256 250,000 次 + AES-GCM-256），备份/分享密码仅在本地内存用于加解密，不上传、不写入日志、不持久化；`data-health.js` 的恢复演练与存储健康趋势只在本机读取/统计并保存到本地设置（演练最多 20 条、趋势最多 60 条），不改动业务数据。HTTPS App Links 仅接受 `https://q1283301799-cloud.github.io/menu/...` 的本地路由 ID，拒绝 query、fragment、userinfo、非 443 端口与越界路径；未新增 Android 权限，未接入第三方统计或崩溃上报 SDK，不上传用户数据。

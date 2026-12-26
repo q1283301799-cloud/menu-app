@@ -2,7 +2,7 @@
    菜品 / 日记 / 备忘等编辑退出时可选“保存到草稿箱”；按类型打开草稿库，删除草稿时一并清理不再被引用的图片/视频和草稿内容。 */
 (function(){
   'use strict';
-  const VERSION = '3.166';
+  const VERSION = '3.167';
   const KEY = 'menu-drafts-v1';
   const MAX_DRAFTS = 200;
   const TYPE_LABEL = { dish:'菜品', diary:'日记', memo:'备忘', book:'书库', recipe:'菜谱导入' };

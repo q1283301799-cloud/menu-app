@@ -144,7 +144,7 @@ final class NativeMusicManager {
         } catch (final Throwable e) {
             host.runOnUiThread(new Runnable() {
                 public void run() {
-                    host.toast("读取音乐文件夹失败：" + (e.getMessage() == null ? "未知错误" : e.getMessage()));
+                    host.toast(host.getString(R.string.native_music_read_fail_fmt, e.getMessage() == null ? host.getString(R.string.native_unknown_error) : e.getMessage()));
                 }
             });
         }

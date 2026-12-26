@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.dsh.menu"
-    android:versionCode="183"
-    android:versionName="3.166">
+    android:versionCode="184"
+    android:versionName="3.167">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
 
@@ -69,6 +69,15 @@
                 <data android:host="recipe" />
                 <data android:host="draft" />
                 <data android:host="trash" />
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="q1283301799-cloud.github.io" android:pathPrefix="/menu/recipe/" />
+                <data android:scheme="https" android:host="q1283301799-cloud.github.io" android:pathPrefix="/menu/draft/" />
+                <data android:scheme="https" android:host="q1283301799-cloud.github.io" android:path="/menu/trash" />
+                <data android:scheme="https" android:host="q1283301799-cloud.github.io" android:pathPrefix="/menu/settings/" />
             </intent-filter>
         </activity>
 

@@ -66,7 +66,7 @@ final class NativeImageImportManager {
     void pickImageInternal(int requestCode) {
         // v3.138: API 33+ 优先系统 Photo Picker；任何失败都明确回传，避免前端停在“选择图片中…”。
         if (launchImagePicker(requestCode, "选择图片")) return;
-        act.toast("无法打开图片选择器：未找到可用的相册/文件管理器");
+        act.toast(act.getString(R.string.native_image_picker_unavailable));
         act.notifyJs("onNativeImagePickDone", "0", "1", "未找到可用的相册/文件管理器");
     }
 
@@ -145,7 +145,7 @@ final class NativeImageImportManager {
     void pickWallImagesInternal(int requestCode) {
         // v3.138: 成果墙同样走系统 Photo Picker（API 33+），旧系统回退 SAF/GET_CONTENT。
         if (launchImagePicker(requestCode, "选择菜品成果图片")) return;
-        act.toast("无法打开图片选择器：未找到可用的相册/文件管理器");
+        act.toast(act.getString(R.string.native_image_picker_unavailable));
         act.notifyJs("onNativeWallImagePickDone", "error", "0", "1", "未找到可用的相册/文件管理器");
     }
 

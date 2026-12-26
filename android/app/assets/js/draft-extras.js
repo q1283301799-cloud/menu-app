@@ -3,7 +3,7 @@
    若页面崩溃或误关闭，下次启动提示恢复。 */
 (function(){
   'use strict';
-  const VERSION = '3.166';
+  const VERSION = '3.167';
   const AUTOSAVE_KEY = 'menu-draft-autosave-v1';
   const $ = (s, r)=> (r || document).querySelector(s);
   const esc = (v)=> String(v == null ? '' : v).replace(/[&<>"']/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -134,22 +134,34 @@
     }
   }
 
-  function exportDraft(draft){
+  async function exportDraft(draft){
     if(!draft) return false;
     try{
       const payload = { format:'MENU_DRAFT_V1', exportedAt:new Date().toISOString(), draft:clone(draft) };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
+      let text = JSON.stringify(payload, null, 2);
+      let encrypted = false;
+      if(window.MenuBackupCrypto && typeof MenuBackupCrypto.encryptForShareIfEnabled === 'function'){
+        const r = await MenuBackupCrypto.encryptForShareIfEnabled(text, 'draft', { title:'设置草稿分享密码', hint:'草稿包包含菜品/日记内容与媒体引用；输入至少 8 位密码后导出为 AES-GCM 加密文件。' });
+        if(r === null){ toast('已取消导出'); return false; }
+        text = r.text; encrypted = !!r.encrypted;
+      }
+      const blob = new Blob([text], { type:'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-      a.download = '草稿_' + String(draft.title || draft.type || 'draft').replace(/[\\/:*?"<>|]/g, '_').slice(0, 40) + '.json';
+      a.download = '草稿_' + String(draft.title || draft.type || 'draft').replace(/[\\/:*?"<>|]/g, '_').slice(0, 40) + (encrypted ? '_加密' : '') + '.json';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(()=>{ try{ URL.revokeObjectURL(a.href); }catch(_){ } }, 2000);
-      toast('草稿已导出为文件');
+      toast(encrypted ? '草稿已加密导出' : '草稿已导出为文件');
       return true;
     }catch(_){ toast('导出失败'); return false; }
   }
   async function shareDraft(draft){
     if(!draft) return false;
-    const text = JSON.stringify({ format:'MENU_DRAFT_V1', draft:clone(draft) });
+    let text = JSON.stringify({ format:'MENU_DRAFT_V1', draft:clone(draft) });
+    if(window.MenuBackupCrypto && typeof MenuBackupCrypto.encryptForShareIfEnabled === 'function'){
+      const r = await MenuBackupCrypto.encryptForShareIfEnabled(text, 'draft', { title:'设置草稿分享密码', hint:'当前已开启分享包加密；请输入至少 8 位密码后分享加密草稿。' });
+      if(r === null){ toast('已取消分享'); return false; }
+      text = r.text;
+    }
     try{
       if(navigator.share){ await navigator.share({ title:'分享草稿：' + (draft.title || ''), text }); toast('已打开分享'); return true; }
     }catch(_){ }

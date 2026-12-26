@@ -85,16 +85,42 @@ const python = findPython();
 const browserExe = findBrowser();
 fs.mkdirSync(artifactsDir, { recursive: true });
 const httpPort = Number(process.env.HTTP_PORT) || await freePort();
-const cdpPort = Number(process.env.CDP_PORT) || await freePort();
-const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'menu-headless-'));
 const server = spawn(python, ['-m', 'http.server', String(httpPort), '--bind', '127.0.0.1', '--directory', assetsDir], { stdio: 'ignore', windowsHide: true });
-const browserArgs = [
-  '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
-  '--remote-debugging-port=' + cdpPort, '--user-data-dir=' + profileDir, '--window-size=390,844'
-];
-if (process.platform !== 'win32') browserArgs.push('--no-sandbox', '--disable-dev-shm-usage');
-browserArgs.push('about:blank');
-const browser = spawn(browserExe, browserArgs, { stdio: 'ignore', windowsHide: true });
+
+// v3.167 测试隔离：每个 suite 使用独立浏览器进程、独立 CDP 端口与全新 profile 目录，
+// 彻底隔离 localStorage / IndexedDB / Cache Storage / Service Worker，避免执行顺序污染。
+async function startIsolatedBrowser() {
+  const cdpPort = await freePort();
+  const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'menu-headless-'));
+  const browserArgs = [
+    '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
+    '--remote-debugging-port=' + cdpPort, '--user-data-dir=' + profileDir, '--window-size=390,844'
+  ];
+  if (process.platform !== 'win32') browserArgs.push('--no-sandbox', '--disable-dev-shm-usage');
+  browserArgs.push('about:blank');
+  const browser = spawn(browserExe, browserArgs, { stdio: 'ignore', windowsHide: true });
+  let pageReady = false;
+  for (let i = 0; i < 100 && !pageReady; i++) {
+    try {
+      const r = await fetch(`http://127.0.0.1:${cdpPort}/json/list`, { signal: AbortSignal.timeout(1000) });
+      const list = await r.json();
+      pageReady = Array.isArray(list) && list.some(x => x.type === 'page');
+    } catch (_) { /* retry */ }
+    if (!pageReady) await sleep(150);
+  }
+  if (!pageReady) {
+    stopProcess(browser, 'browser');
+    try { fs.rmSync(profileDir, { recursive: true, force: true }); } catch (_) { }
+    throw new Error('Headless browser page target not ready on port ' + cdpPort);
+  }
+  return { browser, cdpPort, profileDir };
+}
+async function stopIsolatedBrowser(ctx) {
+  if (!ctx) return;
+  stopProcess(ctx.browser, 'browser');
+  await sleep(250);
+  try { fs.rmSync(ctx.profileDir, { recursive: true, force: true }); } catch (_) { }
+}
 const onlySuites = (process.env.HEADLESS_ONLY || '').split(',').map(x => x.trim()).filter(Boolean);
 const scripts = [
   ['sim-test.mjs', '模拟设备完整功能'],
@@ -146,30 +172,24 @@ const scripts = [
   ['feat-storage-files-3163.mjs', 'v3.166 软件内资源文件浏览器：面包屑/搜索/排序/预览/重命名/移动/批量删除/导出ZIP/媒体定位'],
   ['feat-settings-subpage-3164.mjs', 'v3.166 设置各子项独立子页：hash 路由/深链/返回/复制链接/历史同步/Android 返回键'],
   ['feat-settings-enhance-3165.mjs', 'v3.166 设置增强：稳定ID/搜索/最近常用/摘要/历史栈/焦点无障碍/未保存提醒/深链分享二维码'],
-  ['feat-settings-guard-deeplink-3166.mjs', 'v3.166 设置搜索快捷键/分组建议/字段校验/未保存守卫/内容深链']
+  ['feat-settings-guard-deeplink-3166.mjs', 'v3.166 设置搜索快捷键/分组建议/字段校验/未保存守卫/内容深链'],
+  ['feat-v3167-3167.mjs', 'v3.167 备份加密/Ed25519 验签/恢复演练/存储健康趋势']
 ].filter(([script]) => !onlySuites.length || onlySuites.includes(script));
 let failed = null;
+let activeBrowser = null;
 try {
   await waitUrl(`http://127.0.0.1:${httpPort}/?ping=1`, 15000);
-  await waitUrl(`http://127.0.0.1:${cdpPort}/json/list`, 25000);
-  // Make sure the browser also has a page target before the first suite connects.
-  let pageReady = false;
-  for (let i = 0; i < 80 && !pageReady; i++) {
-    try {
-      const list = await fetch(`http://127.0.0.1:${cdpPort}/json/list`).then(r => r.json());
-      pageReady = Array.isArray(list) && list.some(x => x.type === 'page');
-    } catch (_) { }
-    if (!pageReady) await sleep(150);
-  }
-  if (!pageReady) throw new Error('Headless browser page target not ready');
   const base = `http://127.0.0.1:${httpPort}`;
-  console.log(`[headless] browser=${browserExe} http=${httpPort} cdp=${cdpPort}`);
+  console.log(`[headless] browser=${browserExe} http=${httpPort} isolation=per-suite-profile`);
   for (const [script, label] of scripts) {
-    console.log(`\n[headless] >>> ${label} (${script})`);
+    console.log(`\n[headless] >>> ${label} (${script}) [isolated profile]`);
+    activeBrowser = await startIsolatedBrowser();
     const args = script === 'bugfix-regression.mjs'
-      ? [path.join(simDir, script), String(cdpPort), base]
-      : [path.join(simDir, script), String(cdpPort), base, artifactsDir];
+      ? [path.join(simDir, script), String(activeBrowser.cdpPort), base]
+      : [path.join(simDir, script), String(activeBrowser.cdpPort), base, artifactsDir];
     const r = spawnSync(process.execPath, args, { stdio: 'inherit', env: process.env });
+    await stopIsolatedBrowser(activeBrowser);
+    activeBrowser = null;
     if (r.status !== 0) { failed = script; break; }
   }
   if (!failed) {
@@ -228,10 +248,9 @@ try {
     if (r.status !== 0) failed = 'governance-3133-test.mjs';
   }
 } finally {
-  stopProcess(browser, 'browser');
+  await stopIsolatedBrowser(activeBrowser);
   stopProcess(server, 'server');
   await sleep(300);
-  try { fs.rmSync(profileDir, { recursive: true, force: true }); } catch (_) { }
 }
 if (failed) {
   console.error(`\n[headless] FAILED: ${failed}`);

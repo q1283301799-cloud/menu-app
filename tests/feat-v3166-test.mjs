@@ -64,8 +64,8 @@ ok('desktop-deep-link 行为：内容路由解析、空路径 trash、拒绝 que
 const langs = ['en', 'ja', 'ko', 'es', 'fr', 'de', 'ru'];
 const vals = read('android/app/res/values/strings.xml');
 const nativeKeys = [...vals.matchAll(/<string name="(native_[^"]+)"/g)].map(m => m[1]);
-ok('原生 strings.xml：新增 native_* 资源 52 条、8 套语言全部覆盖且主要页面已改用 getString',
-  nativeKeys.length === 52 && read('android/app/res/values-en/strings.xml').includes('native_page_crash_message') &&
+ok('原生 strings.xml：v3.166 新增 52 条 + v3.167 新增 46 条 native_* 资源、8 套语言全部覆盖且主要页面已改用 getString',
+  nativeKeys.length >= 98 && nativeKeys.includes('native_page_crash_message') && nativeKeys.includes('native_ring_picker_fail_fmt') && nativeKeys.includes('native_folder_opened_fmt') &&
   langs.every(l => { const s = read(`android/app/res/values-${l}/strings.xml`); return nativeKeys.every(k => s.includes(`name="${k}"`)); }) &&
   ['CrashReporter.java', 'MainActivity.java', 'NativeAlarmManager.java', 'NativePdfManager.java', 'P2PService.java', 'PlayerActivity.java', 'NativeSensorManager.java'].every(f => read('android/app/src/com/dsh/menu/' + f).includes('R.string.native_')));
 const baseline = JSON.parse(read('scripts/i18n_native_baseline.json'));
@@ -85,10 +85,10 @@ ok('v3.166 静态/无头/javac 回归与 CI/发布工作流阻塞接线',
   read('tests/native-media-actions-test.mjs').includes('v3.166 NativeDeepLinks content hash recipe/draft/trash') &&
   read('.github/workflows/ci.yml').includes('node tests/feat-v3166-test.mjs') && read('.github/workflows/release.yml').includes('node tests/feat-v3166-test.mjs'));
 ok('版本同步 v' + APP_VERSION + ' (' + APP_VERSION_CODE + ') 且 CHANGELOG/APP_CHANGELOG/README/文档齐备',
-  APP_VERSION === '3.166' && APP_VERSION_CODE === '183' && DESKTOP_VERSION === '3.166.0' &&
-  read('android/app/src/com/dsh/menu/NativeStorageBrowser.java').includes('"3.166"') && read('android/app/assets/js/about-module.js').includes("version:'3.166'") &&
-  read('CHANGELOG.md').includes('## v3.166') && read('README.md').includes('3.166') && read('docs/REAL-DEVICE-CHECKLIST.md').includes('v3.166') &&
-  read('docs/REAL-DEVICE-MATRIX.md').includes('v3.166') && read('docs/PRIVACY.md').includes('v3.166'));
+  DESKTOP_VERSION === APP_VERSION + '.0' &&
+  read('android/app/src/com/dsh/menu/NativeStorageBrowser.java').includes('"' + APP_VERSION + '"') && read('android/app/assets/js/about-module.js').includes("version:'" + APP_VERSION + "'") &&
+  read('CHANGELOG.md').includes('## v' + APP_VERSION) && read('README.md').includes(APP_VERSION) && read('docs/REAL-DEVICE-CHECKLIST.md').includes('v' + APP_VERSION) &&
+  read('docs/REAL-DEVICE-MATRIX.md').includes('v' + APP_VERSION) && read('docs/PRIVACY.md').includes('v' + APP_VERSION));
 
 if (fail) { console.error(`FAIL feat-v3166 (${fail} failures)`); process.exit(1); }
 console.log('PASS feat-v3166 all checks');

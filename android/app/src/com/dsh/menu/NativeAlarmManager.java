@@ -137,7 +137,7 @@ final class NativeAlarmManager {
         try {
             host.startActivityForResult(intent, MainActivity.REQ_RINGTONE);
         } catch (Exception e) {
-            host.toast("无法打开系统铃声选择器：" + e.getMessage());
+            host.toast(host.getString(R.string.native_ring_picker_fail_fmt, String.valueOf(e.getMessage())));
         }
     }
 
@@ -149,7 +149,7 @@ final class NativeAlarmManager {
         try {
             host.startActivityForResult(intent, MainActivity.REQ_ALARM_FILE);
         } catch (Exception e) {
-            host.toast("无法打开音频选择器：" + e.getMessage());
+            host.toast(host.getString(R.string.native_audio_picker_fail_fmt, String.valueOf(e.getMessage())));
         }
     }
 
@@ -272,7 +272,7 @@ final class NativeAlarmManager {
                     }
                     host.runOnUiThread(new Runnable() {
                         public void run() {
-                            host.toast("播放铃声失败：" + e.getMessage());
+                            host.toast(host.getString(R.string.native_ring_play_fail_fmt, String.valueOf(e.getMessage())));
                         }
                     });
                 }

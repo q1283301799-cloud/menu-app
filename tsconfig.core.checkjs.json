@@ -37,6 +37,9 @@
     "android/app/assets/js/settings-search.js",
     "android/app/assets/js/settings-dirty-guard.js",
     "android/app/assets/js/settings-share.js",
-    "android/app/assets/js/settings-subnav.js"
-  ]
+"android/app/assets/js/settings-subnav.js",
+    "android/app/assets/js/settings-subnav-dom.js",
+    "android/app/assets/js/timer-core.js",
+    "android/app/assets/js/backup-crypto.js",
+    "android/app/assets/js/release-signature.js"  ]
 }

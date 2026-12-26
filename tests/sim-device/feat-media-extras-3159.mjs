@@ -264,7 +264,7 @@ const datahub = await ev(`(async()=>{
   localStorage.removeItem('menu-drafts-v1');
   openSettings('data'); await new Promise(r=>setTimeout(r,300));
   const card=document.querySelector('#dataMediaHubCard');
-  const ov=document.querySelector('#storageOverviewCard'); let afterOv=ov && ov.nextElementSibling; if(afterOv && afterOv.id==='storageLocationsCard') afterOv=afterOv.nextElementSibling; const pos=!!afterOv && afterOv===card;
+  const ov=document.querySelector('#storageOverviewCard'); let afterOv=ov && ov.nextElementSibling; while(afterOv && ['storageHealthCard','storageLocationsCard'].includes(afterOv.id)) afterOv=afterOv.nextElementSibling; const pos=!!afterOv && afterOv===card;
   const summary=(document.querySelector('#dataMediaSummary')||{}).textContent||'';
   const videoRows=document.querySelectorAll('#dataMediaList .data-hub-row').length;
   const videoText=(document.querySelector('#dataMediaList')||{}).innerText||'';

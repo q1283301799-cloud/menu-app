@@ -245,7 +245,7 @@ final class NativeSensorManager {
             Location last = bestLastKnownAltitude();
             if (last != null) {
                 sendAltitude(last);
-                host.toast("已读取最近一次定位");
+                host.toast(host.getString(R.string.native_location_recent_read));
                 return;
             }
             if (host.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
@@ -258,7 +258,7 @@ final class NativeSensorManager {
             }
             requestSingleAltitudeFix(LocationManager.GPS_PROVIDER);
             host.notifyJs("onNativeAltitudeStatus", altitudeStatusJson());
-            host.toast("正在刷新 GPS 海拔");
+            host.toast(host.getString(R.string.native_refreshing_gps_altitude));
         } catch (Throwable e) {
             host.notifyJs("onNativeAltitudeError", "刷新海拔失败");
         }

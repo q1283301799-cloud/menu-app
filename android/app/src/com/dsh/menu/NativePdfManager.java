@@ -28,7 +28,7 @@ class NativePdfManager {
                     intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     host.startActivityForResult(intent, MainActivity.REQ_PDF_BOOK);
                 } catch (Throwable e) {
-                    host.toast("无法打开 PDF 选择器");
+                    host.toast(host.getString(R.string.native_pdf_picker_fail));
                 }
             }
         });
@@ -66,7 +66,7 @@ class NativePdfManager {
                     public void run() {
                         dismiss();
                         host.notifyJs("onNativePdfBookImported", json);
-                        host.toast("PDF 已渲染为图片书籍");
+                        host.toast(host.getString(R.string.native_pdf_rendered));
                     }
                 });
             }
@@ -80,7 +80,7 @@ class NativePdfManager {
                 host.runOnUiThread(new Runnable() {
                     public void run() {
                         dismiss();
-                        host.toast("PDF 导入失败：" + message);
+                        host.toast(host.getString(R.string.native_pdf_import_fail_fmt, message));
                     }
                 });
             }

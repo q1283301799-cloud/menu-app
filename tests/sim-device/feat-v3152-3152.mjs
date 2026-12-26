@@ -23,7 +23,7 @@ const storSrc = read('android/app/assets/js/storage-overview.js');
 const i18nSrc = read('android/app/assets/js/i18n-core.js');
 const backupSrc = read('android/app/assets/js/backup-domain.js');
 const ciYml = read('.github/workflows/ci.yml');
-const desktopMain = ['main','ipc','backup','media','migration','download','update'].map(f=>read('desktop/'+f+'.js')).join('\n');
+const desktopMain = ['main','ipc','backup','media','migration','download','update','smoke'].map(f=>read('desktop/'+f+'.js')).join('\n');
 const publishSrc = read('scripts/publish_release.ps1');
 
 const order = ['diagnostics.js', 'storage-overview.js', 'i18n-core.js', 'state-migration.js', 'app-core.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js', 'backup-domain.js'].map(f => indexSrc.indexOf('/js/' + f));

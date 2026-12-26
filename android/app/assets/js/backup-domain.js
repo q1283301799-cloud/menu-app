@@ -113,7 +113,6 @@ function showRestorePreviewConfirm(data, title, action){
   const r = buildRestorePreview(data);
   return confirmDanger(title || '恢复备份', r.text + '\n\n' + (action || '将用备份内容替换当前同名数据，确定继续？'), '确认恢复');
 }
-
 function backupReadDrafts(){
   try{ const a = JSON.parse(localStorage.getItem('menu-drafts-v1') || '[]'); return Array.isArray(a) ? a.slice(0, 200) : []; }catch(_){ return []; }
 }
@@ -149,7 +148,6 @@ function buildBackupData(){
   if(backupCfg.includeMenu) data.plans = clone(state.plans);
   return data;
 }
-
 
 function base64ToArrayBuffer(b64){
   const bin = atob(String(b64||''));
@@ -737,23 +735,38 @@ $('#cloudBaidu') && ($('#cloudBaidu').onclick=()=>cloudBackup('baidu'));
 $('#cloudQuark') && ($('#cloudQuark').onclick=()=>cloudBackup('quark'));
 
 $('#fullBackup').onclick = async ()=>{
-  await withLoading('正在打包完整备份…', async ()=>{
+  const encCb = /** @type {HTMLInputElement|null} */ (document.getElementById('fullBackupEncrypt'));
+  const wantEncrypt = !!(encCb && encCb.checked);
+  let encPass = '';
+  if(wantEncrypt){
+    const passEl = /** @type {HTMLInputElement|null} */ (document.getElementById('fullBackupPass'));
+    const pass2El = /** @type {HTMLInputElement|null} */ (document.getElementById('fullBackupPassConfirm'));
+    encPass = passEl ? String(passEl.value || '') : '';
+    const encPass2 = pass2El ? String(pass2El.value || '') : '';
+    if(encPass.length < 8){ toast('备份密码至少需要 8 位'); return; }
+    if(encPass !== encPass2){ toast('两次输入的备份密码不一致'); return; }
+  }
+  await withLoading(wantEncrypt ? '正在加密并打包完整备份…' : '正在打包完整备份…', async ()=>{
     await safeRun('完整备份', async ()=>{
       const data = await buildFullBackupData();
-      const json = JSON.stringify(data);
-      const fileName = '菜单完整备份_' + TimeUtil.today() + '.json';
+      let json = JSON.stringify(data);
+      if(wantEncrypt){
+        if(!window.MenuBackupCrypto) throw new Error('当前版本缺少备份加密模块');
+        json = JSON.stringify(await window.MenuBackupCrypto.encryptBackupData(data, encPass));
+      }
+      const fileName = '菜单完整备份_' + TimeUtil.today() + (wantEncrypt ? '_加密' : '') + '.json';
       const res = await writeFileSmart(fileName, json, backupDirHandle, 'backup');
       if(!res.ok) throw new Error('备份写入失败');
       const info = $('#fullBackupInfo');
       const ps = data.photoSummary || { included: 0, skipped: 0 };
-      if(info) info.textContent = '完整备份完成：' + fileName + ' · ' + fmtSize(json.length) + ' · ' + data.booksContent.length + ' 本书 / ' + data.musicContent.length + ' 首音乐 / ' + ps.included + ' 张照片' + (ps.skipped ? '（跳过 ' + ps.skipped + ' 张，详见日志）' : '');
+      if(info) info.textContent = '完整备份完成：' + fileName + ' · ' + fmtSize(json.length) + ' · ' + data.booksContent.length + ' 本书 / ' + data.musicContent.length + ' 首音乐 / ' + ps.included + ' 张照片' + (ps.skipped ? '（跳过 ' + ps.skipped + ' 张，详见日志）' : '') + (wantEncrypt ? ' · AES-GCM 已加密' : ' · 明文（未加密）');
       try{
         const hist = Array.isArray(appCfg.backupHistory) ? appCfg.backupHistory.slice(-9) : [];
-        hist.push({ at:Date.now(), fileName, size:json.length, version:String(data.manifest && data.manifest.backupVersion || ''), media:ps.included, mediaSkipped:ps.skipped, books:data.booksContent.length, music:data.musicContent.length });
+        hist.push({ at:Date.now(), fileName, size:json.length, version:String(data.manifest && data.manifest.backupVersion || ''), media:ps.included, mediaSkipped:ps.skipped, books:data.booksContent.length, music:data.musicContent.length, encrypted:wantEncrypt });
         appCfg.backupHistory = hist.slice(-10); saveCfg(); updateBackupHistoryUI();
       }catch(e){ /* ignore */ }
-      toast('完整备份已导出');
-      log.info('完整备份完成: ' + fileName);
+      toast(wantEncrypt ? '加密完整备份已导出' : '完整备份已导出');
+      log.info('完整备份完成: ' + fileName + (wantEncrypt ? ' (AES-GCM)' : ''));
     });
   });
 };
@@ -943,17 +956,28 @@ async function applyFullBackup(data, opts){
     throw e;
   }
 }
+async function decodeRestoreBackupJson(text){
+  let data = JSON.parse(text);
+  const bc = window.MenuBackupCrypto;
+  if(data && data.type === 'menu-encrypted-backup'){
+    if(!bc) throw new Error('当前版本缺少备份解密模块');
+    const pass = await bc.askPassword({ title:'输入备份密码', hint:'该完整备份已使用 AES-GCM 加密，请输入备份时设置的密码进行解密和完整性校验。', minLength:1 });
+    if(pass === null) return null;
+    const plain = await bc.decryptEnvelope(data, pass);
+    data = JSON.parse(plain);
+  }
+  if(!data || data.type !== 'menu-full-backup') throw new Error('不是完整备份文件');
+  return data;
+}
+window.__menuDecodeRestoreBackupJson = decodeRestoreBackupJson;
 $('#fullRestoreFile').onchange = async e=>{
   const file = e.target.files && e.target.files[0];
   e.target.value = '';
   if(!file) return;
   try{
     const text = await file.text();
-    const data = JSON.parse(text);
-    if(!data || data.type !== 'menu-full-backup'){
-      toast('不是完整备份文件');
-      return;
-    }
+    const data = await decodeRestoreBackupJson(text);
+    if(!data) return;
     await verifyBackupIntegrity(data);
     const preview = buildRestorePreview(data);
     const ok = await confirmDanger(

@@ -22,7 +22,7 @@ ok('desktop notifyJs executes in main world', /executeJavaScript/.test(dmain) &&
 ok('desktop version ' + DESKTOP_VERSION, JSON.parse(read('desktop/package.json')).version === DESKTOP_VERSION && DESKTOP_VERSION === APP_VERSION + '.0');
 
 const idx = read('android/app/assets/index.html');
-const core = ['core-utils.js','storage-layer.js','app-core.js','tools-hub.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js','memo-module.js','body-module.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
+const core = ['core-utils.js','storage-layer.js','app-core.js','timer-core.js','tools-hub.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js','memo-module.js','body-module.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
 const idxAll = idx + '\n' + core;
 ok('index CSP meta present', /http-equiv="Content-Security-Policy"/.test(idx) && /script-src 'self' 'unsafe-inline'/.test(idx));
 ok('CSS extracted to css/app.css', fs.existsSync(path.join(R, 'android/app/assets/css/app.css')) && new RegExp('href="/css/app\\.css\\?v=' + APP_VERSION.replace(/\\./g, '\\.') + '"').test(idx) && !/<style>\n@font-face/.test(idx));

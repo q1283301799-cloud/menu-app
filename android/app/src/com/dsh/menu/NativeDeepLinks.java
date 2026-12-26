@@ -11,11 +11,15 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * v3.166 应用深链解析与系统分享辅助。
- * 仅允许本机路由与本地 ID：menuapp://settings/<tab>[/<settingId>]、
- * menuapp://recipe/<id>、menuapp://draft/<id>、menuapp://trash；拒绝查询参数、片段与非法路径。
+ * v3.167 应用深链解析与系统分享辅助。
+ * 仅允许本机路由与本地 ID：
+ * - 自定义 scheme：menuapp://settings/<tab>[/<settingId>]、menuapp://recipe/<id>、menuapp://draft/<id>、menuapp://trash
+ * - HTTPS App Links：https://q1283301799-cloud.github.io/menu/{settings|recipe|draft|trash}/...
+ * 两类入口都拒绝查询参数、片段、userinfo、端口、越界路径与非法 ID，不接受令牌等敏感参数。
  */
 public final class NativeDeepLinks {
+    public static final String APP_LINK_HOST = "q1283301799-cloud.github.io";
+    public static final String APP_LINK_PREFIX = "/menu/";
     private static final Set<String> TABS = new HashSet<>(Arrays.asList("general", "appearance", "data", "api", "about"));
 
     private NativeDeepLinks() { }
@@ -28,19 +32,63 @@ public final class NativeDeepLinks {
     private static URI parseStrict(String raw) throws Exception {
         if (raw == null) return null;
         String s = raw.trim();
-        if (!s.regionMatches(true, 0, "menuapp://", 0, 10)) return null;
+        boolean custom = s.regionMatches(true, 0, "menuapp://", 0, 10);
+        boolean https = s.regionMatches(true, 0, "https://", 0, 8);
+        if (!custom && !https) return null;
         URI uri = new URI(s);
-        if (!"menuapp".equalsIgnoreCase(uri.getScheme())) return null;
+        if (custom && !"menuapp".equalsIgnoreCase(uri.getScheme())) return null;
         if (uri.getRawQuery() != null || uri.getRawFragment() != null) return null;
         if (uri.getRawUserInfo() != null) return null;
+        if (https) {
+            if (!"https".equalsIgnoreCase(uri.getScheme())) return null;
+            if (!APP_LINK_HOST.equalsIgnoreCase(uri.getHost() == null ? "" : uri.getHost())) return null;
+            if (uri.getPort() != -1 && uri.getPort() != 443) return null;
+            String path = uri.getRawPath() == null ? "" : uri.getRawPath();
+            if (!path.startsWith(APP_LINK_PREFIX)) return null;
+        }
         return uri;
+    }
+
+    private static boolean isHttps(URI uri) {
+        return uri != null && "https".equalsIgnoreCase(uri.getScheme());
+    }
+
+    private static String routeHost(URI uri) {
+        if (uri == null) return "";
+        if (!isHttps(uri)) {
+            return uri.getHost() == null ? "" : uri.getHost().toLowerCase();
+        }
+        String path = uri.getRawPath() == null ? "" : uri.getRawPath();
+        if (!path.startsWith(APP_LINK_PREFIX)) return "";
+        String rest = path.substring(APP_LINK_PREFIX.length());
+        int slash = rest.indexOf('/');
+        String host = slash >= 0 ? rest.substring(0, slash) : rest;
+        try {
+            return URLDecoder.decode(host, "UTF-8").toLowerCase();
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    private static String routePath(URI uri) {
+        if (uri == null) return "";
+        if (!isHttps(uri)) {
+            return uri.getPath() == null ? "" : uri.getPath();
+        }
+        String path = uri.getRawPath() == null ? "" : uri.getRawPath();
+        if (!path.startsWith(APP_LINK_PREFIX)) return "";
+        String rest = path.substring(APP_LINK_PREFIX.length());
+        int slash = rest.indexOf('/');
+        if (slash < 0) return "";
+        // 保持编码形式交给后续逐段 URLDecoder.decode；避免双重解码
+        return rest.substring(slash);
     }
 
     public static String settingsHashFromUri(String raw) {
         try {
             URI uri = parseStrict(raw);
-            if (uri == null || !"settings".equalsIgnoreCase(uri.getHost())) return "";
-            String path = uri.getPath();
+            if (uri == null || !"settings".equalsIgnoreCase(routeHost(uri))) return "";
+            String path = routePath(uri);
             if (path == null) return "";
             String[] segments = path.split("/");
             String tab = "";
@@ -65,8 +113,8 @@ public final class NativeDeepLinks {
         try {
             URI uri = parseStrict(raw);
             if (uri == null) return "";
-            String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
-            String path = uri.getPath();
+            String host = routeHost(uri);
+            String path = routePath(uri);
             if (path == null) path = "";
             String[] segments = path.split("/");
             String id = "";

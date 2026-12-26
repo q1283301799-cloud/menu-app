@@ -122,7 +122,7 @@ final class NativeP2PManager {
         String value = magnet == null ? "" : magnet.trim();
         String lower = value.toLowerCase(Locale.ROOT);
         if (value.length() < 20 || !lower.startsWith("magnet:?") || !lower.contains("xt=urn:btih:")) {
-            host.toast("请输入有效的磁力链接");
+            host.toast(host.getString(R.string.native_magnet_invalid));
             return;
         }
         try {
@@ -131,7 +131,7 @@ final class NativeP2PManager {
             host.startActivity(Intent.createChooser(intent, "选择 BT 下载器"));
         } catch (Exception e) {
             host.copyToClipboard("磁力链接", value);
-            host.toast("没有可用的 BT 下载器，磁力链接已复制");
+            host.toast(host.getString(R.string.native_no_bt_downloader_magnet_copied));
         }
     }
 
@@ -142,12 +142,12 @@ final class NativeP2PManager {
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             host.startActivity(Intent.createChooser(intent, "选择 BT 下载器"));
         } catch (Exception e) {
-            host.toast("没有可打开 .torrent 的 BT 下载器");
+            host.toast(host.getString(R.string.native_no_bt_downloader_torrent));
         }
     }
 
     void importTorrentForP2P(final Uri uri) {
-        host.toast("正在读取种子…");
+        host.toast(host.getString(R.string.native_reading_torrent));
         new Thread(new Runnable() {
             public void run() {
                 InputStream in = null;
@@ -176,7 +176,7 @@ final class NativeP2PManager {
                 } catch (final Throwable e) {
                     host.runOnUiThread(new Runnable() {
                         public void run() {
-                            host.toast("种子读取失败：" + (e.getMessage() == null ? "未知错误" : e.getMessage()));
+                            host.toast(host.getString(R.string.native_torrent_read_fail_fmt, e.getMessage() == null ? host.getString(R.string.native_unknown_error) : e.getMessage()));
                         }
                     });
                 } finally {

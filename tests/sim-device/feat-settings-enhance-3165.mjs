@@ -65,7 +65,7 @@ const registry = await ev(`(async()=>{
   sums.language = langChip ? (langChip.dataset.summary || '') : '';
   return { count:all.length, targets:targets.length, unique:new Set(keys).size, allStable:targets.every(el=>!!el.dataset.settingKey), sums };
 })()`);
-add('统一设置注册表覆盖 37 项并给每个设置项稳定 data-setting-key，摘要非空', registry && registry.count===37 && registry.targets===37 && registry.unique===37 && registry.allStable && registry.sums.language && registry.sums.theme && registry.sums.performance && registry.sums.themeText==='明暗模式', JSON.stringify(registry));
+add('统一设置注册表覆盖 >=38 项并给每个设置项稳定 data-setting-key，摘要非空', registry && registry.count>=38 && registry.targets===registry.count && registry.unique===registry.count && registry.allStable && registry.sums.language && registry.sums.theme && registry.sums.performance && registry.sums.themeText==='明暗模式', JSON.stringify(registry));
 
 // 2. 旧别名/旧 ID 深链兼容 + 无效 target 回主页
 const aliases = await ev(`(async()=>{

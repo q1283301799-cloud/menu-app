@@ -8,7 +8,7 @@ function wallThumbUrl(url){
    平台能力：成果墙专用选图经 PlatformBridge；旧版回退选图经 MenuMedia；照片保存经 MenuMedia。 */
 (function(){
   'use strict';
-  const VERSION = '3.166';
+  const VERSION = '3.167';
   const $ = (sel, root)=> (root || document).querySelector(sel);
   const esc = (v)=> (typeof escapeHtml === 'function' ? escapeHtml(v) : String(v == null ? '' : v).replace(/[&<>"']/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])));
   const today = ()=> (window.TimeUtil && TimeUtil.today) ? TimeUtil.today() : (typeof localDateStr === 'function' ? localDateStr() : new Date().toISOString().slice(0,10));

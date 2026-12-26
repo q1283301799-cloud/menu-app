@@ -87,6 +87,7 @@ jobs:
           node tests/feat-v3162-test.mjs
           node tests/feat-v3165-test.mjs
           node tests/feat-v3166-test.mjs
+          node tests/feat-v3167-test.mjs
 
       - name: Desktop/Android behavior parity + dependency gate regression (v3.156)
         run: |
@@ -197,6 +198,16 @@ jobs:
           script: |
             adb install -r android/ci-debug.apk
             node tests/android-emulator-smoke.mjs
+            node tests/android-emulator-perf.mjs --perf-out android-perf-report.json
+
+      - name: Upload Android emulator performance baseline (v3.167)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-perf-baseline
+          path: android-perf-report.json
+          if-no-files-found: warn
+          retention-days: 30
 
   android-gradle-lint:
     # v3.152 真实 Gradle assembleDebug + lint 门禁（与命令行构建并行验证 Gradle 工程）
@@ -271,6 +282,50 @@ jobs:
           echo "launch $APP_BIN --smoke-test"
           timeout 45s xvfb-run -a "$APP_BIN" --no-sandbox --disable-gpu --smoke-test | tee desktop-smoke.log
           grep -q 'DESKTOP_SMOKE_OK' desktop-smoke.log
+
+  desktop-windows-smoke:
+    # v3.167 Windows 真实启动 smoke + 启动性能基线（electron-builder win dir，不依赖 Linux xvfb）
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+      - name: Install desktop dependencies (locked)
+        run: npm ci --prefix desktop --no-audit --no-fund
+      - name: Package Windows unpacked app
+        working-directory: desktop
+        run: npx electron-builder --win dir --x64 -c.directories.output=../dist-smoke-win
+      - name: Launch real packaged EXE smoke with report
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $candidates = Get-ChildItem ..\dist-smoke-win -Recurse -Filter *.exe | Where-Object { $_.Name -notmatch '^(electron|ffmpeg|chrome|d3dcompiler|vk_swiftshader|elevate|squirrel)' -and $_.FullName -notmatch '\\resources\\' }
+          if (-not $candidates) { throw 'packaged app exe not found under dist-smoke-win' }
+          $exe = $candidates | Select-Object -First 1
+          $report = Join-Path (Get-Location) 'desktop-smoke-report.json'
+          $log = Join-Path (Get-Location) 'desktop-smoke.log'
+          $env:MENU_SMOKE_REPORT = $report
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList '--smoke-test','--disable-gpu' -PassThru -RedirectStandardOutput $log -RedirectStandardError 'desktop-smoke.err.log'
+          if (-not $p.WaitForExit(90000)) { try { $p.Kill() } catch {}; throw 'desktop smoke timed out' }
+          Get-Content $log -ErrorAction SilentlyContinue
+          Get-Content 'desktop-smoke.err.log' -ErrorAction SilentlyContinue | Select-Object -First 40
+          if (-not (Test-Path $report)) { throw 'desktop smoke report missing' }
+          $j = Get-Content $report -Raw | ConvertFrom-Json
+          if (-not $j.ok) { throw ('desktop smoke report not ok: ' + $j.error) }
+          if ($j.page.modules.ReleaseSignature -ne 'object' -or $j.page.modules.MenuDataHealth -ne 'object') { throw 'v3.167 modules missing in Windows smoke' }
+          Write-Host ('DESKTOP_WINDOWS_SMOKE_OK boot=' + $j.page.bootMs + 'ms dishes=' + $j.page.dishes)
+      - name: Upload Windows desktop smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-windows-smoke-report
+          path: |
+            desktop/desktop-smoke-report.json
+            desktop/desktop-smoke.log
+            desktop/desktop-smoke.err.log
+          if-no-files-found: warn
+          retention-days: 30
 
   dependency-audit:
     # v3.154 依赖漏洞阈值阻断：每次 push / PR / 定时 / 手动均运行，high/critical 阻塞（报告留存 30 天）

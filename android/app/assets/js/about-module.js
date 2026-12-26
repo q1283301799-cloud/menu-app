@@ -3,6 +3,16 @@
 /* v3.158：工具中心子页、设置/书库覆盖层、烧土豆入口与硬件信息已拆到 tools-hub.js */
 
 const APP_CHANGELOG = [
+{ version:'3.167', date:'2026-12-26', requireReConsent:false, summary:[
+'可复现发布与防篡改：release.yml 接入 Ed25519 对 SHA256SUMS.txt 分离签名（SHA256SUMS.txt.sig）并在发布前验签；APK 两个独立干净 checkout 构建逐字节比对 SHA-256（字节级可复现，新增条目固定时间戳）；客户端更新检查强制验签失败/缺少签名拒绝更新；提供 RELEASE_SIGNING_KEY 与 Android keystore Secrets 接入说明',
+'本地备份与分享包加密：新增 backup-crypto.js（PBKDF2-SHA256 250,000 次 + AES-GCM-256），完整备份、草稿导出/分享、菜谱包导出支持可选密码加密与恢复前完整性校验；错误密码、密文篡改与短密码均拒绝',
+'备份恢复演练与存储健康趋势：新增 data-health.js，只读采样备份→JSON 往返→校验和/条目计数/媒体 SHA-256→篡改拒绝演练；记录孤立/缺失/重复/回收站/分类占用健康分与 60 天趋势，支持导出与清空',
+'HTTPS App Links 与深链安全：AndroidManifest 增加 autoVerify HTTPS 深链（recipe/draft/trash/settings），NativeDeepLinks、前端与桌面端同时支持 https://q1283301799-cloud.github.io/menu/... 且拒绝查询参数、fragment、userinfo、非 443 端口与越界 ID；提供 assetlinks.json 与 Pages 跳转页',
+'测试隔离与真实启动基线：无头 runner 每个 suite 独立浏览器进程/profile/CDP 端口；CI 新增 Windows 真实打包 EXE 启动 smoke、Android 模拟器性能基线（冷启动、1200 菜品、首屏/搜索、JS heap、PSS）与报告 artifact',
+'持续拆分与治理：app-core 拆出 timer-core.js（2464/3000），settings-subnav 拆出 settings-subnav-dom.js（446/600），MainActivity 拆出 NativeStorageBreakdown.java（3484/3750）；settings-registry.js 等新模块纳入预算/checkJs 回归，新增 feat-v3167 浏览器与契约测试',
+'i18n 收尾：新增 v3.167 界面文案 7 语言人工覆盖、迁移原生可见权限/存储/更新提示与目录标签到 strings.xml，并补充原生审计分类',
+'发布配套：版本 3.167（versionCode 184），APK/EXE 通过 GitHub Actions 干净重建并发布，更新 SHA256SUMS、Ed25519 签名与构建环境清单'
+]},
 { version:'3.166', date:'2026-12-26', requireReConsent:false, summary:[
 '设置模块继续拆分并登记预算：settings-subnav.js 从 934 行压到 565 行（≤600），拆出 settings-search.js（搜索/最近收藏/快捷键/高亮/分组/相近建议）、settings-dirty-guard.js（脏快照/离开确认/字段校验/beforeunload/pagehide）与 settings-share.js（复制链接/系统分享/二维码）；四个设置模块与 settings-registry.js 全部登记行数预算并纳入 tsconfig.core.checkjs.json',
 '大文件继续瘦身：app-core.js 拆出 appearance-core.js（图片墙与字体 334 行），主文件 3260→2930 行，预算下调至 3000；MainActivity.java 拆出 NativeImageImportManager.java（选图/成果墙导入与压缩 322 行），主类 3944→3677 行，预算下调至 3750，旧静态与真实 javac 探针同步更新',

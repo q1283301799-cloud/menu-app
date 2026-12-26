@@ -5645,6 +5645,1779 @@
       "fr": "Supprimé",
       "de": "Gelöscht",
       "ru": "Удалено"
+    },
+    "_加密": {
+      "en": "_encrypted",
+      "ja": "_暗号化",
+      "ko": "_암호화",
+      "es": "_cifrado",
+      "fr": "_chiffré",
+      "de": "_verschlüsselt",
+      "ru": "_зашифровано"
+    },
+    "备份密码": {
+      "en": "Backup password",
+      "ja": "バックアップパスワード",
+      "ko": "백업 비밀번호",
+      "es": "Contraseña de copia",
+      "fr": "Mot de passe de sauvegarde",
+      "de": "Backup-Passwort",
+      "ru": "Пароль резервной копии"
+    },
+    "清空趋势": {
+      "en": "Clear trend",
+      "ja": "トレンドを消去",
+      "ko": "추세 지우기",
+      "es": "Borrar tendencia",
+      "fr": "Effacer la tendance",
+      "de": "Trend löschen",
+      "ru": "Очистить тренд"
+    },
+    "确认密码": {
+      "en": "Confirm password",
+      "ja": "パスワード確認",
+      "ko": "비밀번호 확인",
+      "es": "Confirmar contraseña",
+      "fr": "Confirmer le mot de passe",
+      "de": "Passwort bestätigen",
+      "ru": "Подтвердите пароль"
+    },
+    "输入密码": {
+      "en": "Enter password",
+      "ja": "パスワードを入力",
+      "ko": "비밀번호 입력",
+      "es": "Ingresar contraseña",
+      "fr": "Saisir le mot de passe",
+      "de": "Passwort eingeben",
+      "ru": "Введите пароль"
+    },
+    "已取消分享": {
+      "en": "Sharing cancelled",
+      "ja": "共有をキャンセルしました",
+      "ko": "공유가 취소되었습니다",
+      "es": "Se canceló el uso compartido",
+      "fr": "Partage annulé",
+      "de": "Teilen abgebrochen",
+      "ru": "Отправка отменена"
+    },
+    "已取消导出": {
+      "en": "Export cancelled",
+      "ja": "エクスポートをキャンセルしました",
+      "ko": "내보내기가 취소되었습니다",
+      "es": "Exportación cancelada",
+      "fr": "Exportation annulée",
+      "de": "Export abgebrochen",
+      "ru": "Экспорт отменён"
+    },
+    "存储健康趋势": {
+      "en": "Storage health trend",
+      "ja": "ストレージ健全性トレンド",
+      "ko": "저장 공간 상태 추세",
+      "es": "Tendencia de salud del almacenamiento",
+      "fr": "Tendance de santé du stockage",
+      "de": "Speicherzustandstrend",
+      "ru": "Тренд здоровья хранилища"
+    },
+    "密码至少需要": {
+      "en": "Password must be at least",
+      "ja": "パスワードは最低",
+      "ko": "비밀번호는 최소",
+      "es": "La contraseña requiere al menos",
+      "fr": "Le mot de passe doit contenir au moins",
+      "de": "Passwort muss mindestens",
+      "ru": "Пароль должен быть не короче"
+    },
+    "导出演练报告": {
+      "en": "Export drill report",
+      "ja": "演習レポートを書き出す",
+      "ko": "점검 보고서 내보내기",
+      "es": "Exportar informe de ensayo",
+      "fr": "Exporter le rapport d'essai",
+      "de": "Übungsbericht exportieren",
+      "ru": "Экспортировать отчёт проверки"
+    },
+    "导出趋势报告": {
+      "en": "Export trend report",
+      "ja": "トレンドレポートを書き出す",
+      "ko": "추세 보고서 내보내기",
+      "es": "Exportar informe de tendencia",
+      "fr": "Exporter le rapport de tendance",
+      "de": "Trendbericht exportieren",
+      "ru": "Экспортировать отчёт тренда"
+    },
+    "清空趋势记录": {
+      "en": "Clear trend history",
+      "ja": "トレンド履歴を消去",
+      "ko": "추세 기록 지우기",
+      "es": "Borrar historial de tendencia",
+      "fr": "Effacer l'historique de tendance",
+      "de": "Trendverlauf löschen",
+      "ru": "Очистить историю тренда"
+    },
+    "输入备份密码": {
+      "en": "Enter backup password",
+      "ja": "バックアップパスワードを入力",
+      "ko": "백업 비밀번호 입력",
+      "es": "Ingresar contraseña de copia",
+      "fr": "Saisir le mot de passe de sauvegarde",
+      "de": "Backup-Passwort eingeben",
+      "ru": "Введите пароль резервной копии"
+    },
+    "加密包体积异常": {
+      "en": "Encrypted package size is invalid",
+      "ja": "暗号化パッケージのサイズが異常です",
+      "ko": "암호화 패키지 크기가 비정상입니다",
+      "es": "Tamaño del paquete cifrado no válido",
+      "fr": "Taille du paquet chiffré invalide",
+      "de": "Größe des verschlüsselten Pakets ungültig",
+      "ru": "Недопустимый размер зашифрованного пакета"
+    },
+    "加密包参数损坏": {
+      "en": "Encrypted package parameters are damaged",
+      "ja": "暗号化パッケージのパラメータが破損しています",
+      "ko": "암호화 패키지 매개변수가 손상되었습니다",
+      "es": "Parámetros del paquete cifrado dañados",
+      "fr": "Paramètres du paquet chiffré endommagés",
+      "de": "Parameter des verschlüsselten Pakets beschädigt",
+      "ru": "Параметры зашифрованного пакета повреждены"
+    },
+    "加密包数据损坏": {
+      "en": "Encrypted package data is damaged",
+      "ja": "暗号化パッケージのデータが破損しています",
+      "ko": "암호화 패키지 데이터가 손상되었습니다",
+      "es": "Datos del paquete cifrado dañados",
+      "fr": "Données du paquet chiffré endommagées",
+      "de": "Daten des verschlüsselten Pakets beschädigt",
+      "ru": "Данные зашифрованного пакета повреждены"
+    },
+    "演练报告已导出": {
+      "en": "Drill report exported",
+      "ja": "演習レポートを書き出しました",
+      "ko": "점검 보고서를 내보냈습니다",
+      "es": "Informe de ensayo exportado",
+      "fr": "Rapport d'essai exporté",
+      "de": "Übungsbericht exportiert",
+      "ru": "Отчёт проверки экспортирован"
+    },
+    "立即体检并记录": {
+      "en": "Check and record now",
+      "ja": "今すぐ点検して記録",
+      "ko": "지금 점검하고 기록",
+      "es": "Revisar y registrar ahora",
+      "fr": "Vérifier et enregistrer maintenant",
+      "de": "Jetzt prüfen und speichern",
+      "ru": "Проверить и записать сейчас"
+    },
+    "草稿已加密导出": {
+      "en": "Encrypted draft exported",
+      "ja": "下書きを暗号化して書き出しました",
+      "ko": "초안을 암호화하여 내보냈습니다",
+      "es": "Borrador cifrado exportado",
+      "fr": "Brouillon chiffré exporté",
+      "de": "Entwurf verschlüsselt exportiert",
+      "ru": "Черновик экспортирован в зашифрованном виде"
+    },
+    "设置分享包密码": {
+      "en": "Set sharing package password",
+      "ja": "共有パッケージのパスワードを設定",
+      "ko": "공유 패키지 비밀번호 설정",
+      "es": "Configurar contraseña del paquete",
+      "fr": "Définir le mot de passe du partage",
+      "de": "Passwort für Freigabepaket festlegen",
+      "ru": "Задайте пароль пакета для отправки"
+    },
+    "设置菜谱包密码": {
+      "en": "Set recipe pack password",
+      "ja": "レシピパックのパスワードを設定",
+      "ko": "레시피 팩 비밀번호 설정",
+      "es": "Configurar contraseña del paquete de recetas",
+      "fr": "Définir le mot de passe du pack de recettes",
+      "de": "Passwort für Rezeptpaket festlegen",
+      "ru": "Задайте пароль пакета рецептов"
+    },
+    "输入菜谱包密码": {
+      "en": "Enter recipe pack password",
+      "ja": "レシピパックのパスワードを入力",
+      "ko": "레시피 팩 비밀번호 입력",
+      "es": "Ingresar contraseña del paquete de recetas",
+      "fr": "Saisir le mot de passe du pack de recettes",
+      "de": "Passwort des Rezeptpakets eingeben",
+      "ru": "Введите пароль пакета рецептов"
+    },
+    "· 篡改检测正常": {
+      "en": " · Tamper check passed",
+      "ja": " · 改ざん検出は正常",
+      "ko": " · 변조 검사 정상",
+      "es": " · Comprobación de alteración correcta",
+      "fr": " · Contrôle d'altération réussi",
+      "de": " · Manipulationsprüfung bestanden",
+      "ru": " · Проверка на подмену пройдена"
+    },
+    "加密菜谱包已导出": {
+      "en": "Encrypted recipe pack exported",
+      "ja": "レシピパックを暗号化して書き出しました",
+      "ko": "레시피 팩을 암호화하여 내보냈습니다",
+      "es": "Paquete de recetas cifrado exportado",
+      "fr": "Pack de recettes chiffré exporté",
+      "de": "Rezeptpaket verschlüsselt exportiert",
+      "ru": "Пакет рецептов экспортирован в зашифрованном виде"
+    },
+    "备份模块尚未加载": {
+      "en": "Backup module not loaded yet",
+      "ja": "バックアップモジュールが未読み込みです",
+      "ko": "백업 모듈이 아직 로드되지 않았습니다",
+      "es": "El módulo de copia no está cargado",
+      "fr": "Le module de sauvegarde n'est pas chargé",
+      "de": "Backup-Modul noch nicht geladen",
+      "ru": "Модуль резервного копирования не загружен"
+    },
+    "已取消导出菜谱包": {
+      "en": "Recipe pack export cancelled",
+      "ja": "レシピパックの書き出しをキャンセルしました",
+      "ko": "레시피 팩 내보내기가 취소되었습니다",
+      "es": "Exportación del paquete de recetas cancelada",
+      "fr": "Exportation du pack de recettes annulée",
+      "de": "Export des Rezeptpakets abgebrochen",
+      "ru": "Экспорт пакета рецептов отменён"
+    },
+    "设置草稿分享密码": {
+      "en": "Set draft sharing password",
+      "ja": "下書き共有のパスワードを設定",
+      "ko": "초안 공유 비밀번호 설정",
+      "es": "Configurar contraseña para compartir borrador",
+      "fr": "Définir le mot de passe de partage du brouillon",
+      "de": "Passwort für Entwurfsfreigabe festlegen",
+      "ru": "Задайте пароль для отправки черновика"
+    },
+    "· 明文（未加密）": {
+      "en": " · Plain text (unencrypted)",
+      "ja": " · 平文（未暗号化）",
+      "ko": " · 평문(암호화 안 됨)",
+      "es": " · Texto plano (sin cifrar)",
+      "fr": " · Texte en clair (non chiffré)",
+      "de": " · Klartext (unverschlüsselt)",
+      "ru": " · Открытый текст (не зашифровано)"
+    },
+    "加密完整备份已导出": {
+      "en": "Encrypted full backup exported",
+      "ja": "完全バックアップを暗号化して書き出しました",
+      "ko": "전체 백업을 암호화하여 내보냈습니다",
+      "es": "Copia completa cifrada exportada",
+      "fr": "Sauvegarde complète chiffrée exportée",
+      "de": "Verschlüsseltes Vollbackup exportiert",
+      "ru": "Полная резервная копия экспортирована в зашифрованном виде"
+    },
+    "加密菜谱包内容损坏": {
+      "en": "Encrypted recipe pack content is damaged",
+      "ja": "暗号化レシピパックの内容が破損しています",
+      "ko": "암호화된 레시피 팩 내용이 손상되었습니다",
+      "es": "Contenido del paquete de recetas cifrado dañado",
+      "fr": "Contenu du pack de recettes chiffré endommagé",
+      "de": "Inhalt des verschlüsselten Rezeptpakets beschädigt",
+      "ru": "Содержимое зашифрованного пакета рецептов повреждено"
+    },
+    "备份恢复演练报告_": {
+      "en": "backup-restore-drill-report_",
+      "ja": "バックアップ復元演習レポート_",
+      "ko": "백업 복원 점검 보고서_",
+      "es": "informe-ensayo-restauracion_",
+      "fr": "rapport-essai-restauration_",
+      "de": "Backup-Wiederherstellungsbericht_",
+      "ru": "otchet-vosstanovleniya-rezerva_"
+    },
+    "存储健康趋势已清空": {
+      "en": "Storage health trend cleared",
+      "ja": "ストレージ健全性トレンドを消去しました",
+      "ko": "저장 공간 상태 추세를 지웠습니다",
+      "es": "Tendencia de salud del almacenamiento borrada",
+      "fr": "Tendance de santé du stockage effacée",
+      "de": "Speicherzustandstrend gelöscht",
+      "ru": "Тренд здоровья хранилища очищен"
+    },
+    "存储健康趋势报告_": {
+      "en": "storage-health-trend-report_",
+      "ja": "ストレージ健全性トレンドレポート_",
+      "ko": "저장-상태-추세-보고서_",
+      "es": "informe-tendencia-salud-almacenamiento_",
+      "fr": "rapport-tendance-sante-stockage_",
+      "de": "Speicherzustandstrend-Bericht_",
+      "ru": "otchet-trenda-zdorovya-hranilishcha_"
+    },
+    "演练历史：暂无记录": {
+      "en": "Drill history: no records",
+      "ja": "演習履歴：記録なし",
+      "ko": "점검 기록: 없음",
+      "es": "Historial de ensayos: sin registros",
+      "fr": "Historique des essais : aucun enregistrement",
+      "de": "Übungsverlauf: keine Einträge",
+      "ru": "История проверок: записей нет"
+    },
+    "· 错误：{msg}": {
+      "en": " · Error: {msg}",
+      "ja": " · エラー：{msg}",
+      "ko": " · 오류: {msg}",
+      "es": " · Error: {msg}",
+      "fr": " · Erreur : {msg}",
+      "de": " · Fehler: {msg}",
+      "ru": " · Ошибка: {msg}"
+    },
+    "不是菜谱包的加密文件": {
+      "en": "This encrypted file is not a recipe pack",
+      "ja": "この暗号化ファイルはレシピパックではありません",
+      "ko": "이 암호화 파일은 레시피 팩이 아닙니다",
+      "es": "Este archivo cifrado no es un paquete de recetas",
+      "fr": "Ce fichier chiffré n'est pas un pack de recettes",
+      "de": "Diese verschlüsselte Datei ist kein Rezeptpaket",
+      "ru": "Это зашифрованный файл, не являющийся пакетом рецептов"
+    },
+    "密码至少需要 8 位": {
+      "en": "Password must be at least 8 characters",
+      "ja": "パスワードは8文字以上にしてください",
+      "ko": "비밀번호는 8자 이상이어야 합니다",
+      "es": "La contraseña debe tener al menos 8 caracteres",
+      "fr": "Le mot de passe doit contenir au moins 8 caractères",
+      "de": "Das Passwort muss mindestens 8 Zeichen lang sein",
+      "ru": "Пароль должен быть не короче 8 символов"
+    },
+    "暂无存储健康趋势记录": {
+      "en": "No storage health trend records yet",
+      "ja": "ストレージ健全性トレンドの記録はまだありません",
+      "ko": "저장 공간 상태 추세 기록이 없습니다",
+      "es": "Aún no hay registros de tendencia de salud",
+      "fr": "Aucun historique de tendance de santé du stockage",
+      "de": "Noch keine Speicherzustandstrend-Einträge",
+      "ru": "Записей тренда здоровья хранилища пока нет"
+    },
+    "演练条目数量不一致：": {
+      "en": "Drill entry counts differ: ",
+      "ja": "演習の項目数が一致しません：",
+      "ko": "점검 항목 수가 일치하지 않습니다: ",
+      "es": "Cantidad de entradas del ensayo no coincide: ",
+      "fr": "Le nombre d'entrées de l'essai diffère : ",
+      "de": "Anzahl der Übungseinträge weicht ab: ",
+      "ru": "Количество записей проверки не совпадает: "
+    },
+    "解密后完整性校验失败": {
+      "en": "Integrity check failed after decryption",
+      "ja": "復号後の整合性チェックに失敗しました",
+      "ko": "복호화 후 무결성 검사에 실패했습니다",
+      "es": "Falló la comprobación de integridad tras descifrar",
+      "fr": "Échec du contrôle d'intégrité après déchiffrement",
+      "de": "Integritätsprüfung nach Entschlüsselung fehlgeschlagen",
+      "ru": "Проверка целостности после расшифровки не пройдена"
+    },
+    "存储健康趋势报告已导出": {
+      "en": "Storage health trend report exported",
+      "ja": "ストレージ健全性トレンドレポートを書き出しました",
+      "ko": "저장 공간 상태 추세 보고서를 내보냈습니다",
+      "es": "Informe de tendencia de salud exportado",
+      "fr": "Rapport de tendance de santé exporté",
+      "de": "Speicherzustandstrend-Bericht exportiert",
+      "ru": "Отчёт тренда здоровья хранилища экспортирован"
+    },
+    "密码错误或加密包已损坏": {
+      "en": "Wrong password or encrypted package is damaged",
+      "ja": "パスワードが違うか、暗号化パッケージが破損しています",
+      "ko": "비밀번호가 틀리거나 암호화 패키지가 손상되었습니다",
+      "es": "Contraseña incorrecta o paquete cifrado dañado",
+      "fr": "Mot de passe incorrect ou paquet chiffré endommagé",
+      "de": "Falsches Passwort oder verschlüsseltes Paket beschädigt",
+      "ru": "Неверный пароль или зашифрованный пакет повреждён"
+    },
+    "两次输入的备份密码不一致": {
+      "en": "The two backup passwords do not match",
+      "ja": "入力したバックアップパスワードが一致しません",
+      "ko": "입력한 백업 비밀번호가 일치하지 않습니다",
+      "es": "Las dos contraseñas de copia no coinciden",
+      "fr": "Les deux mots de passe de sauvegarde ne correspondent pas",
+      "de": "Die beiden Backup-Passwörter stimmen nicht überein",
+      "ru": "Введённые пароли резервной копии не совпадают"
+    },
+    "备份密码至少需要 8 位": {
+      "en": "Backup password must be at least 8 characters",
+      "ja": "バックアップパスワードは8文字以上にしてください",
+      "ko": "백업 비밀번호는 8자 이상이어야 합니다",
+      "es": "La contraseña de copia requiere al menos 8 caracteres",
+      "fr": "Le mot de passe de sauvegarde doit contenir au moins 8 caractères",
+      "de": "Das Backup-Passwort muss mindestens 8 Zeichen lang sein",
+      "ru": "Пароль резервной копии должен быть не короче 8 символов"
+    },
+    "备份恢复演练（只读校验）": {
+      "en": "Backup restore drill (read-only check)",
+      "ja": "バックアップ復元演習（読み取り専用検証）",
+      "ko": "백업 복원 점검(읽기 전용 검증)",
+      "es": "Ensayo de restauración (verificación de solo lectura)",
+      "fr": "Essai de restauration (vérification en lecture seule)",
+      "de": "Backup-Wiederherstellungsübung (Nur-Lese-Prüfung)",
+      "ru": "Проверка восстановления резервной копии (только чтение)"
+    },
+    "存储体检失败：{msg}": {
+      "en": "Storage check failed: {msg}",
+      "ja": "ストレージ点検に失敗：{msg}",
+      "ko": "저장 공간 점검 실패: {msg}",
+      "es": "Falló la revisión de almacenamiento: {msg}",
+      "fr": "Échec de la vérification du stockage : {msg}",
+      "de": "Speicherprüfung fehlgeschlagen: {msg}",
+      "ru": "Проверка хранилища не пройдена: {msg}"
+    },
+    "当前版本缺少备份加密模块": {
+      "en": "This version lacks the backup encryption module",
+      "ja": "このバージョンにはバックアップ暗号化モジュールがありません",
+      "ko": "이 버전에는 백업 암호화 모듈이 없습니다",
+      "es": "Esta versión carece del módulo de cifrado de copias",
+      "fr": "Cette version ne dispose pas du module de chiffrement de sauvegarde",
+      "de": "Dieser Version fehlt das Backup-Verschlüsselungsmodul",
+      "ru": "В этой версии отсутствует модуль шифрования резервных копий"
+    },
+    "当前版本缺少备份解密模块": {
+      "en": "This version lacks the backup decryption module",
+      "ja": "このバージョンにはバックアップ復号モジュールがありません",
+      "ko": "이 버전에는 백업 복호화 모듈이 없습니다",
+      "es": "Esta versión carece del módulo de descifrado de copias",
+      "fr": "Cette version ne dispose pas du module de déchiffrement de sauvegarde",
+      "de": "Dieser Version fehlt das Backup-Entschlüsselungsmodul",
+      "ru": "В этой версии отсутствует модуль расшифровки резервных копий"
+    },
+    "恢复演练失败：{msg}": {
+      "en": "Restore drill failed: {msg}",
+      "ja": "復元演習に失敗：{msg}",
+      "ko": "복원 점검 실패: {msg}",
+      "es": "Falló el ensayo de restauración: {msg}",
+      "fr": "Échec de l'essai de restauration : {msg}",
+      "de": "Wiederherstellungsübung fehlgeschlagen: {msg}",
+      "ru": "Проверка восстановления не пройдена: {msg}"
+    },
+    "正在加密并打包完整备份…": {
+      "en": "Encrypting and packaging the full backup…",
+      "ja": "完全バックアップを暗号化してパッケージ化中…",
+      "ko": "전체 백업을 암호화하고 패키징하는 중…",
+      "es": "Cifrando y empaquetando la copia completa…",
+      "fr": "Chiffrement et empaquetage de la sauvegarde complète…",
+      "de": "Vollbackup wird verschlüsselt und verpackt…",
+      "ru": "Шифрование и упаковка полной резервной копии…"
+    },
+    "· AES-GCM 已加密": {
+      "en": " · AES-GCM encrypted",
+      "ja": " · AES-GCM 暗号化済み",
+      "ko": " · AES-GCM 암호화됨",
+      "es": " · Cifrado AES-GCM",
+      "fr": " · Chiffré AES-GCM",
+      "de": " · AES-GCM-verschlüsselt",
+      "ru": " · Зашифровано AES-GCM"
+    },
+    "不是有效的加密备份或分享包": {
+      "en": "Not a valid encrypted backup or sharing package",
+      "ja": "有効な暗号化バックアップまたは共有パッケージではありません",
+      "ko": "유효한 암호화 백업 또는 공유 패키지가 아닙니다",
+      "es": "No es una copia cifrada ni paquete compartido válido",
+      "fr": "Ce n'est pas une sauvegarde chiffrée ni un partage valide",
+      "de": "Kein gültiges verschlüsseltes Backup oder Freigabepaket",
+      "ru": "Это не действительная зашифрованная резервная копия или пакет"
+    },
+    "加密包 KDF 参数不受支持": {
+      "en": "Encrypted package KDF parameters are unsupported",
+      "ja": "暗号化パッケージのKDFパラメータは非対応です",
+      "ko": "암호화 패키지 KDF 매개변수가 지원되지 않습니다",
+      "es": "Parámetros KDF del paquete cifrado no compatibles",
+      "fr": "Paramètres KDF du paquet chiffré non pris en charge",
+      "de": "KDF-Parameter des verschlüsselten Pakets werden nicht unterstützt",
+      "ru": "Параметры KDF зашифрованного пакета не поддерживаются"
+    },
+    "发布签名校验失败，已拒绝更新": {
+      "en": "Release signature verification failed; update rejected",
+      "ja": "リリース署名の検証に失敗したため更新を拒否しました",
+      "ko": "릴리스 서명 검증에 실패하여 업데이트를 거부했습니다",
+      "es": "Falló la verificación de firma de la versión; actualización rechazada",
+      "fr": "Échec de la vérification de signature de version ; mise à jour refusée",
+      "de": "Signaturprüfung der Version fehlgeschlagen; Update abgelehnt",
+      "ru": "Проверка подписи выпуска не пройдена; обновление отклонено"
+    },
+    "密码过长（最多 256 位）": {
+      "en": "Password too long (maximum 256 characters)",
+      "ja": "パスワードが長すぎます（最大256文字）",
+      "ko": "비밀번호가 너무 깁니다(최대 256자)",
+      "es": "Contraseña demasiado larga (máximo 256 caracteres)",
+      "fr": "Mot de passe trop long (256 caractères maximum)",
+      "de": "Passwort zu lang (höchstens 256 Zeichen)",
+      "ru": "Слишком длинный пароль (не более 256 символов)"
+    },
+    "演练媒体清单与媒体数量不一致": {
+      "en": "Drill media manifest count does not match media files",
+      "ja": "演習のメディア一覧とメディア数が一致しません",
+      "ko": "점검 미디어 목록과 미디어 수가 일치하지 않습니다",
+      "es": "El manifiesto de medios del ensayo no coincide con la cantidad",
+      "fr": "Le manifeste média de l'essai ne correspond pas au nombre de médias",
+      "de": "Medienliste der Übung stimmt nicht mit der Medienanzahl überein",
+      "ru": "Список медиа в проверке не совпадает с числом файлов"
+    },
+    "演练媒体 SHA-256 不一致：": {
+      "en": "Drill media SHA-256 mismatch: ",
+      "ja": "演習メディアのSHA-256が一致しません：",
+      "ko": "점검 미디어 SHA-256 불일치: ",
+      "es": "SHA-256 de medios del ensayo no coincide: ",
+      "fr": "SHA-256 du média de l'essai différent : ",
+      "de": "SHA-256 der Übungsmedien weicht ab: ",
+      "ru": "Несовпадение SHA-256 медиа в проверке: "
+    },
+    "当前版本缺少发布验签模块，已拒绝更新": {
+      "en": "This version lacks the release verification module; update rejected",
+      "ja": "このバージョンにはリリース検証モジュールがないため更新を拒否しました",
+      "ko": "이 버전에는 릴리스 검증 모듈이 없어 업데이트를 거부했습니다",
+      "es": "Esta versión carece del módulo de verificación; actualización rechazada",
+      "fr": "Cette version ne dispose pas du module de vérification ; mise à jour refusée",
+      "de": "Dieser Version fehlt das Verifikationsmodul; Update abgelehnt",
+      "ru": "В этой версии отсутствует модуль проверки подписи; обновление отклонено"
+    },
+    "导出/分享草稿与菜谱包时提示输入密码加密": {
+      "en": "Prompt for a password when exporting/sharing drafts and recipe packs",
+      "ja": "下書きやレシピパックの書き出し・共有時にパスワード入力を求める",
+      "ko": "초안 및 레시피 팩 내보내기/공유 시 비밀번호 입력 요청",
+      "es": "Pedir contraseña al exportar o compartir borradores y paquetes de recetas",
+      "fr": "Demander un mot de passe lors de l'export ou du partage de brouillons et packs",
+      "de": "Beim Exportieren/Teilen von Entwürfen und Rezeptpaketen nach Passwort fragen",
+      "ru": "Запрашивать пароль при экспорте/отправке черновиков и пакетов рецептов"
+    },
+    "空间趋势（近 {n} 条）：{spark}": {
+      "en": "Storage trend (last {n}): {spark}",
+      "ja": "容量トレンド（直近{n}件）：{spark}",
+      "ko": "공간 추세(최근 {n}건): {spark}",
+      "es": "Tendencia de espacio (últimas {n}): {spark}",
+      "fr": "Tendance d'espace (derniers {n}) : {spark}",
+      "de": "Speichertrend (letzte {n}): {spark}",
+      "ru": "Тренд объёма (последние {n}): {spark}"
+    },
+    "完整备份加密（可选密码，AES-GCM-256）": {
+      "en": "Encrypt full backup (optional password, AES-GCM-256)",
+      "ja": "完全バックアップを暗号化（任意のパスワード、AES-GCM-256）",
+      "ko": "전체 백업 암호화(선택 비밀번호, AES-GCM-256)",
+      "es": "Cifrar copia completa (contraseña opcional, AES-GCM-256)",
+      "fr": "Chiffrer la sauvegarde complète (mot de passe facultatif, AES-GCM-256)",
+      "de": "Vollbackup verschlüsseln (optionales Passwort, AES-GCM-256)",
+      "ru": "Шифровать полную копию (пароль по желанию, AES-GCM-256)"
+    },
+    "发布资产缺少 SHA256SUMS.txt，已拒绝更新": {
+      "en": "Release assets lack SHA256SUMS.txt; update rejected",
+      "ja": "リリース資産にSHA256SUMS.txtがないため更新を拒否しました",
+      "ko": "릴리스 자산에 SHA256SUMS.txt가 없어 업데이트를 거부했습니다",
+      "es": "Los recursos de la versión carecen de SHA256SUMS.txt; actualización rechazada",
+      "fr": "Les ressources de version n'ont pas de SHA256SUMS.txt ; mise à jour refusée",
+      "de": "Release-Dateien fehlt SHA256SUMS.txt; Update abgelehnt",
+      "ru": "В ресурсах выпуска нет SHA256SUMS.txt; обновление отклонено"
+    },
+    "最近演练失败 · {time} · 用时 {ms} ms": {
+      "en": "Last drill failed · {time} · took {ms} ms",
+      "ja": "前回の演習は失敗 · {time} · 所要 {ms} ms",
+      "ko": "최근 점검 실패 · {time} · 소요 {ms} ms",
+      "es": "Último ensayo fallido · {time} · duró {ms} ms",
+      "fr": "Dernier essai échoué · {time} · durée {ms} ms",
+      "de": "Letzte Übung fehlgeschlagen · {time} · Dauer {ms} ms",
+      "ru": "Последняя проверка не пройдена · {time} · заняла {ms} мс"
+    },
+    "最近演练通过 · {time} · 用时 {ms} ms": {
+      "en": "Last drill passed · {time} · took {ms} ms",
+      "ja": "前回の演習は成功 · {time} · 所要 {ms} ms",
+      "ko": "최근 점검 통과 · {time} · 소요 {ms} ms",
+      "es": "Último ensayo superado · {time} · duró {ms} ms",
+      "fr": "Dernier essai réussi · {time} · durée {ms} ms",
+      "de": "Letzte Übung bestanden · {time} · Dauer {ms} ms",
+      "ru": "Последняя проверка пройдена · {time} · заняла {ms} мс"
+    },
+    "请输入用于加密/解密的密码（至少 8 位，不会上传或保存）": {
+      "en": "Enter the password for encryption/decryption (at least 8 characters; never uploaded or stored)",
+      "ja": "暗号化・復号用のパスワードを入力（8文字以上、アップロードや保存はしません）",
+      "ko": "암호화/복호화용 비밀번호를 입력하세요(8자 이상, 업로드하거나 저장하지 않음)",
+      "es": "Ingrese la contraseña para cifrar o descifrar (mínimo 8 caracteres; no se sube ni se guarda)",
+      "fr": "Saisissez le mot de passe de chiffrement/déchiffrement (8 caractères min., jamais envoyé ni enregistré)",
+      "de": "Passwort für Ver-/Entschlüsselung eingeben (mindestens 8 Zeichen, wird nicht hochgeladen oder gespeichert)",
+      "ru": "Введите пароль для шифрования/расшифровки (не менее 8 символов; не загружается и не сохраняется)"
+    },
+    "当前已开启分享包加密；请输入至少 8 位密码后分享加密草稿。": {
+      "en": "Sharing encryption is on; enter a password of at least 8 characters to share the encrypted draft.",
+      "ja": "共有パッケージ暗号化が有効です。8文字以上のパスワードを入力して暗号化下書きを共有してください。",
+      "ko": "공유 패키지 암호화가 켜져 있습니다. 8자 이상의 비밀번호를 입력해 암호화된 초안을 공유하세요.",
+      "es": "El cifrado de paquetes está activo; ingrese una contraseña de al menos 8 caracteres para compartir el borrador cifrado.",
+      "fr": "Chiffrement activé ; saisissez 8 caractères ou plus pour partager le brouillon chiffré.",
+      "de": "Verschlüsselung aktiv; geben Sie mindestens 8 Zeichen ein, um den Entwurf verschlüsselt zu teilen.",
+      "ru": "Шифрование пакетов включено; введите пароль не короче 8 символов, чтобы отправить зашифрованный черновик."
+    },
+    "发布资产缺少 Ed25519 签名文件（.sig），已拒绝更新": {
+      "en": "Release assets lack the Ed25519 signature file (.sig); update rejected",
+      "ja": "リリース資産にEd25519署名ファイル（.sig）がないため更新を拒否しました",
+      "ko": "릴리스 자산에 Ed25519 서명 파일(.sig)이 없어 업데이트를 거부했습니다",
+      "es": "Los recursos carecen de la firma Ed25519 (.sig); actualización rechazada",
+      "fr": "Les ressources n'ont pas de signature Ed25519 (.sig) ; mise à jour refusée",
+      "de": "Release-Dateien fehlt die Ed25519-Signaturdatei (.sig); Update abgelehnt",
+      "ru": "В ресурсах выпуска нет файла подписи Ed25519 (.sig); обновление отклонено"
+    },
+    "该菜谱包已使用 AES-GCM 加密，请输入分享者设置的密码。": {
+      "en": "This recipe pack is AES-GCM encrypted; enter the password set by the sender.",
+      "ja": "このレシピパックはAES-GCMで暗号化されています。共有者が設定したパスワードを入力してください。",
+      "ko": "이 레시피 팩은 AES-GCM으로 암호화되었습니다. 공유자가 설정한 비밀번호를 입력하세요.",
+      "es": "Este paquete de recetas está cifrado con AES-GCM; ingrese la contraseña del remitente.",
+      "fr": "Ce pack de recettes est chiffré en AES-GCM ; saisissez le mot de passe défini par l'expéditeur.",
+      "de": "Dieses Rezeptpaket ist AES-GCM-verschlüsselt; geben Sie das Passwort des Absenders ein.",
+      "ru": "Пакет рецептов зашифрован AES-GCM; введите пароль, заданный отправителем."
+    },
+    "将清空本地保存的存储健康趋势记录（不影响文件与数据），确定继续？": {
+      "en": "Clear locally saved storage health trend records (files and data are unaffected)?",
+      "ja": "ローカルに保存されたストレージ健全性トレンド記録を消去します（ファイルとデータには影響しません）。続けますか？",
+      "ko": "로컬에 저장된 저장 공간 상태 추세 기록을 지웁니다(파일과 데이터에는 영향 없음). 계속할까요?",
+      "es": "¿Borrar los registros locales de tendencia de salud del almacenamiento? Los archivos y datos no se afectan.",
+      "fr": "Effacer les historiques locaux de tendance de santé du stockage (sans impact sur les fichiers et données) ?",
+      "de": "Lokal gespeicherte Speicherzustandstrend-Einträge löschen (Dateien und Daten bleiben unberührt)?",
+      "ru": "Очистить локальные записи тренда здоровья хранилища? Файлы и данные не затрагиваются."
+    },
+    "恢复演练通过：{entries} 条 / {media} 个媒体样本": {
+      "en": "Restore drill passed: {entries} entries / {media} media samples",
+      "ja": "復元演習成功：{entries} 件 / メディアサンプル {media} 件",
+      "ko": "복원 점검 통과: {entries}건 / 미디어 샘플 {media}개",
+      "es": "Ensayo de restauración superado: {entries} entradas / {media} muestras",
+      "fr": "Essai de restauration réussi : {entries} entrées / {media} médias",
+      "de": "Wiederherstellungsübung bestanden: {entries} Einträge / {media} Medienproben",
+      "ru": "Проверка восстановления пройдена: {entries} записей / {media} медиафайлов"
+    },
+    "当前已开启分享包加密；请输入至少 8 位密码，接收方导入时需要输入相同密码。": {
+      "en": "Sharing encryption is on; enter at least 8 characters. The recipient must enter the same password to import.",
+      "ja": "共有パッケージ暗号化が有効です。8文字以上のパスワードを入力してください。受信者の取り込み時にも同じパスワードが必要です。",
+      "ko": "공유 패키지 암호화가 켜져 있습니다. 8자 이상 입력하세요. 받는 사람이 가져올 때 같은 비밀번호가 필요합니다.",
+      "es": "El cifrado está activo; ingrese al menos 8 caracteres. El receptor debe usar la misma contraseña al importar.",
+      "fr": "Chiffrement activé ; saisissez au moins 8 caractères ; le destinataire devra utiliser le même mot de passe.",
+      "de": "Verschlüsselung ist aktiv; geben Sie mindestens 8 Zeichen ein. Der Empfänger benötigt beim Import dasselbe Passwort.",
+      "ru": "Шифрование включено; введите не менее 8 символов. Получателю понадобится тот же пароль при импорте."
+    },
+    "已验签的 SHA256SUMS 中缺少该安装包哈希，已拒绝更新（请联系发布者）": {
+      "en": "The signed SHA256SUMS lacks this installer hash; update rejected (contact the publisher)",
+      "ja": "署名済みSHA256SUMSにこのインストーラーのハッシュがないため更新を拒否しました（公開者に連絡してください）",
+      "ko": "서명된 SHA256SUMS에 이 설치 파일의 해시가 없어 업데이트를 거부했습니다(게시자에게 문의하세요)",
+      "es": "SHA256SUMS firmado no contiene el hash de este instalador; actualización rechazada (contacte al editor)",
+      "fr": "Le SHA256SUMS signé ne contient pas le hash de cet installateur ; mise à jour refusée (contactez l'éditeur)",
+      "de": "Die signierte SHA256SUMS enthält diesen Installer-Hash nicht; Update abgelehnt (Herausgeber kontaktieren)",
+      "ru": "В подписанном SHA256SUMS нет хеша этого установщика; обновление отклонено (свяжитесь с издателем)"
+    },
+    "SHA256SUMS Ed25519 签名校验失败，发布资产可能被篡改，已拒绝更新": {
+      "en": "SHA256SUMS Ed25519 signature verification failed; release assets may be tampered with, update rejected",
+      "ja": "SHA256SUMSのEd25519署名検証に失敗しました。リリース資産が改ざんされた可能性があるため更新を拒否しました",
+      "ko": "SHA256SUMS Ed25519 서명 검증에 실패했습니다. 릴리스 자산이 변조되었을 수 있어 업데이트를 거부했습니다",
+      "es": "Falló la firma Ed25519 de SHA256SUMS; los recursos pueden estar alterados, actualización rechazada",
+      "fr": "Échec de la signature Ed25519 de SHA256SUMS ; les ressources peuvent être altérées, mise à jour refusée",
+      "de": "SHA256SUMS-Ed25519-Signaturprüfung fehlgeschlagen; Release-Dateien möglicherweise manipuliert, Update abgelehnt",
+      "ru": "Проверка подписи Ed25519 SHA256SUMS не пройдена; ресурсы могут быть подменены, обновление отклонено"
+    },
+    "该完整备份已使用 AES-GCM 加密，请输入备份时设置的密码进行解密和完整性校验。": {
+      "en": "This full backup is AES-GCM encrypted; enter the password set during backup to decrypt and verify integrity.",
+      "ja": "この完全バックアップはAES-GCMで暗号化されています。バックアップ時に設定したパスワードを入力して復号と整合性検証を行ってください。",
+      "ko": "이 전체 백업은 AES-GCM으로 암호화되었습니다. 백업 시 설정한 비밀번호를 입력해 복호화 및 무결성 검증을 진행하세요.",
+      "es": "Esta copia completa está cifrada con AES-GCM; ingrese la contraseña fijada al crearla para descifrar y verificar la integridad.",
+      "fr": "Cette sauvegarde complète est chiffrée en AES-GCM ; saisissez le mot de passe défini lors de la sauvegarde pour déchiffrer et vérifier l'intégrité.",
+      "de": "Dieses Vollbackup ist AES-GCM-verschlüsselt; geben Sie das beim Backup gesetzte Passwort ein, um zu entschlüsseln und die Integrität zu prüfen.",
+      "ru": "Эта полная копия зашифрована AES-GCM; введите пароль, заданный при создании, для расшифровки и проверки целостности."
+    },
+    "草稿包包含菜品/日记内容与媒体引用；输入至少 8 位密码后导出为 AES-GCM 加密文件。": {
+      "en": "The draft package contains dish/diary content and media references; enter a password of at least 8 characters to export as an AES-GCM encrypted file.",
+      "ja": "下書きパッケージには料理・日記の内容とメディア参照が含まれます。8文字以上のパスワードを入力するとAES-GCM暗号化ファイルとして書き出します。",
+      "ko": "초안 패키지에는 요리/일기 내용과 미디어 참조가 포함됩니다. 8자 이상의 비밀번호를 입력하면 AES-GCM 암호화 파일로 내보냅니다.",
+      "es": "El paquete de borrador incluye contenido de platos/diario y referencias de medios; ingrese una contraseña de al menos 8 caracteres para exportarlo cifrado con AES-GCM.",
+      "fr": "Le pack de brouillon contient des plats/journal et des références média ; saisissez au moins 8 caractères pour l'exporter chiffré en AES-GCM.",
+      "de": "Das Entwurfspaket enthält Gerichte/Tagebuch und Medienverweise; geben Sie mindestens 8 Zeichen ein, um es als AES-GCM-verschlüsselte Datei zu exportieren.",
+      "ru": "Пакет черновика содержит блюда/дневник и ссылки на медиа; введите пароль не короче 8 символов для экспорта в файл, зашифрованный AES-GCM."
+    },
+    "· 核对 {entries} 条数据 / {media} 个媒体样本（SHA-256 全部一致）": {
+      "en": " · Checked {entries} entries / {media} media samples (all SHA-256 match)",
+      "ja": " · {entries} 件のデータ / メディアサンプル {media} 件を確認（SHA-256 はすべて一致）",
+      "ko": " · 데이터 {entries}건 / 미디어 샘플 {media}개 확인(SHA-256 모두 일치)",
+      "es": " · Verificadas {entries} entradas / {media} muestras (SHA-256 coincide)",
+      "fr": " · {entries} entrées / {media} médias vérifiés (SHA-256 conformes)",
+      "de": " · {entries} Einträge / {media} Medienproben geprüft (SHA-256 stimmt überein)",
+      "ru": " · Проверено {entries} записей / {media} медиафайлов (SHA-256 совпадает)"
+    },
+    "尚未执行恢复演练：将采样导出并校验校验和、条目数量、媒体清单与 SHA-256，不会改动当前数据。": {
+      "en": "Restore drill not run yet: it samples an export and verifies checksum, entry counts, media manifest and SHA-256 without changing current data.",
+      "ja": "復元演習は未実行です。サンプルを書き出し、チェックサム・項目数・メディア一覧・SHA-256を検証します（現在のデータは変更しません）。",
+      "ko": "복원 점검을 아직 실행하지 않았습니다. 샘플을 내보내 체크섬, 항목 수, 미디어 목록, SHA-256을 검증하며 현재 데이터는 변경하지 않습니다.",
+      "es": "Aún no se ejecutó el ensayo: exporta una muestra y verifica suma de comprobación, conteos, manifiesto y SHA-256 sin modificar los datos actuales.",
+      "fr": "Essai de restauration non exécuté : il exporte un échantillon et vérifie somme de contrôle, nombres d'entrées, manifeste média et SHA-256 sans modifier les données actuelles.",
+      "de": "Wiederherstellungsübung noch nicht ausgeführt: Sie exportiert eine Stichprobe und prüft Prüfsumme, Eintragsanzahl, Medienliste und SHA-256, ohne aktuelle Daten zu ändern.",
+      "ru": "Проверка восстановления ещё не выполнялась: она экспортирует образец и проверяет контрольную сумму, количество записей, список медиа и SHA-256, не изменяя данные."
+    },
+    "记录孤立媒体、缺失文件、重复媒体和回收站容量的变化趋势，并支持导出 JSON 报告；建议每周或清理前后各体检一次。": {
+      "en": "Track trends of orphan media, missing files, duplicate media and trash size, with JSON report export; run weekly or before/after cleanup.",
+      "ja": "孤立メディア、欠落ファイル、重複メディア、ごみ箱容量の推移を記録し、JSONレポートを書き出せます。週1回または整理の前後に実行してください。",
+      "ko": "고립 미디어, 누락 파일, 중복 미디어, 휴지통 용량의 변화 추세를 기록하고 JSON 보고서를 내보냅니다. 매주 또는 정리 전후에 점검하세요.",
+      "es": "Registra tendencias de medios huérfanos, archivos faltantes, duplicados y tamaño de papelera, con exportación JSON; revíselo semanalmente o antes y después de limpiar.",
+      "fr": "Suit les tendances des médias orphelins, fichiers manquants, doublons et taille de la corbeille, avec export JSON ; à lancer chaque semaine ou avant/après un nettoyage.",
+      "de": "Verfolgt Trends bei verwaisten Medien, fehlenden Dateien, Duplikaten und Papierkorngröße inklusive JSON-Export; wöchentlich oder vor/nach dem Aufräumen ausführen.",
+      "ru": "Отслеживает тренды осиротевших медиа, отсутствующих файлов, дубликатов и объёма корзины с экспортом JSON; запускайте еженедельно или до/после очистки."
+    },
+    "· 较上次：空间 {dUsed} B / 孤立 {dOrphan} / 缺失 {dMiss} / 回收站 {dTrash}": {
+      "en": " · vs last: storage {dUsed} B / orphans {dOrphan} / missing {dMiss} / trash {dTrash}",
+      "ja": " · 前回比：容量 {dUsed} B / 孤立 {dOrphan} / 欠落 {dMiss} / ごみ箱 {dTrash}",
+      "ko": " · 이전 대비: 공간 {dUsed} B / 고립 {dOrphan} / 누락 {dMiss} / 휴지통 {dTrash}",
+      "es": " · vs anterior: espacio {dUsed} B / huérfanos {dOrphan} / faltantes {dMiss} / papelera {dTrash}",
+      "fr": " · vs précédent : espace {dUsed} B / orphelins {dOrphan} / manquants {dMiss} / corbeille {dTrash}",
+      "de": " · vs. zuletzt: Speicher {dUsed} B / verwaist {dOrphan} / fehlend {dMiss} / Papierkorb {dTrash}",
+      "ru": " · к прошлому: объём {dUsed} B / осиротевшие {dOrphan} / отсутствуют {dMiss} / корзина {dTrash}"
+    },
+    "存储健康已记录：健康分 {score} · 孤立 {orphans} · 缺失 {missing} · 重复组 {dups}": {
+      "en": "Storage health recorded: score {score} · orphans {orphans} · missing {missing} · duplicate groups {dups}",
+      "ja": "ストレージ健全性を記録：健康点 {score} · 孤立 {orphans} · 欠落 {missing} · 重複組 {dups}",
+      "ko": "저장 공간 상태 기록됨: 상태 점수 {score} · 고립 {orphans} · 누락 {missing} · 중복 그룹 {dups}",
+      "es": "Salud del almacenamiento registrada: puntaje {score} · huérfanos {orphans} · faltantes {missing} · grupos duplicados {dups}",
+      "fr": "Santé du stockage enregistrée : score {score} · orphelins {orphans} · manquants {missing} · groupes en double {dups}",
+      "de": "Speicherzustand gespeichert: Punktzahl {score} · verwaist {orphans} · fehlend {missing} · Duplikatgruppen {dups}",
+      "ru": "Состояние хранилища записано: оценка {score} · осиротевшие {orphans} · отсутствующие {missing} · группы дублей {dups}"
+    },
+    "演练历史：共 {total} 次，成功 {ok} 次，失败 {fail} 次 · 最近：{time}（只读采样，不改当前数据）": {
+      "en": "Drill history: {total} runs, {ok} passed, {fail} failed · last: {time} (read-only sample, data unchanged)",
+      "ja": "演習履歴：計 {total} 回、成功 {ok} 回、失敗 {fail} 回 · 最近：{time}（読み取り専用サンプル、データは変更なし）",
+      "ko": "점검 기록: 총 {total}회, 성공 {ok}회, 실패 {fail}회 · 최근: {time}(읽기 전용 샘플, 데이터 변경 없음)",
+      "es": "Historial: {total} ensayos, {ok} superados, {fail} fallidos · último: {time} (muestra de solo lectura)",
+      "fr": "Historique : {total} essais, {ok} réussis, {fail} échoués · dernier : {time} (échantillon en lecture seule)",
+      "de": "Übungsverlauf: {total} Läufe, {ok} bestanden, {fail} fehlgeschlagen · zuletzt: {time} (Nur-Lese-Stichprobe, Daten unverändert)",
+      "ru": "История проверок: {total} запусков, успешно {ok}, с ошибкой {fail} · последний: {time} (образец только для чтения)"
+    },
+    "开启后使用 PBKDF2-SHA256（250,000 次）+ AES-GCM-256 加密完整备份；恢复前提示输入密码并校验 SHA-256 与清单完整性。": {
+      "en": "When enabled, encrypt full backups with PBKDF2-SHA256 (250,000 iterations) + AES-GCM-256; restore prompts for the password and verifies SHA-256 and manifest integrity.",
+      "ja": "有効にするとPBKDF2-SHA256（250,000回）とAES-GCM-256で完全バックアップを暗号化します。復元時にパスワード入力を求め、SHA-256と一覧の整合性を検証します。",
+      "ko": "켜면 PBKDF2-SHA256(250,000회) + AES-GCM-256으로 전체 백업을 암호화합니다. 복원 시 비밀번호를 묻고 SHA-256과 목록 무결성을 검증합니다.",
+      "es": "Al activarlo, cifra las copias completas con PBKDF2-SHA256 (250.000 iteraciones) + AES-GCM-256; al restaurar pide la contraseña y verifica SHA-256 y el manifiesto.",
+      "fr": "Une fois activé, chiffre les sauvegardes complètes avec PBKDF2-SHA256 (250 000 itérations) + AES-GCM-256 ; la restauration demande le mot de passe et vérifie SHA-256 et le manifeste.",
+      "de": "Wenn aktiviert, verschlüsselt es Vollbackups mit PBKDF2-SHA256 (250.000 Iterationen) + AES-GCM-256; beim Wiederherstellen wird das Passwort abgefragt und SHA-256 sowie Manifest geprüft.",
+      "ru": "При включении шифрует полные копии через PBKDF2-SHA256 (250 000 итераций) + AES-GCM-256; при восстановлении запрашивает пароль и проверяет SHA-256 и целостность списка."
+    },
+    "{date} · 健康 {score} · 空间 {used} · 孤立 {orphans} / 缺失 {missing} / 重复 {dups} 组 / 回收站 {trash} 项": {
+      "en": "{date} · health {score} · storage {used} · orphans {orphans} / missing {missing} / dup groups {dups} / trash {trash}",
+      "ja": "{date} · 健康 {score} · 容量 {used} · 孤立 {orphans} / 欠落 {missing} / 重複 {dups} 組 / ごみ箱 {trash} 件",
+      "ko": "{date} · 상태 {score} · 공간 {used} · 고립 {orphans} / 누락 {missing} / 중복 {dups}그룹 / 휴지통 {trash}개",
+      "es": "{date} · salud {score} · espacio {used} · huérfanos {orphans} / faltantes {missing} / duplicados {dups} grupos / papelera {trash}",
+      "fr": "{date} · santé {score} · espace {used} · orphelins {orphans} / manquants {missing} / doublons {dups} groupes / corbeille {trash}",
+      "de": "{date} · Zustand {score} · Speicher {used} · verwaist {orphans} / fehlend {missing} / Duplikate {dups} Gruppen / Papierkorb {trash}",
+      "ru": "{date} · здоровье {score} · объём {used} · осиротевшие {orphans} / отсутствуют {missing} / дубли {dups} групп / корзина {trash}"
+    },
+    "暂无数据": {
+      "en": "No data",
+      "ja": "データがありません",
+      "ko": "데이터 없음",
+      "es": "Sin datos",
+      "fr": "Aucune donnée",
+      "de": "Keine Daten",
+      "ru": "Нет данных"
+    },
+    "未找到": {
+      "en": "Not found",
+      "ja": "見つかりません",
+      "ko": "찾을 수 없음",
+      "es": "No encontrado",
+      "fr": "Introuvable",
+      "de": "Nicht gefunden",
+      "ru": "Не найдено"
+    },
+    "默认": {
+      "en": "Default",
+      "ja": "デフォルト",
+      "ko": "기본값",
+      "es": "Predeterminado",
+      "fr": "Par défaut",
+      "de": "Standard",
+      "ru": "По умолчанию"
+    },
+    "重命名": {
+      "en": "Rename",
+      "ja": "名前を変更",
+      "ko": "이름 바꾸기",
+      "es": "Renombrar",
+      "fr": "Renommer",
+      "de": "Umbenennen",
+      "ru": "Переименовать"
+    },
+    "移动": {
+      "en": "Move",
+      "ja": "移動",
+      "ko": "이동",
+      "es": "Mover",
+      "fr": "Déplacer",
+      "de": "Verschieben",
+      "ru": "Переместить"
+    },
+    "下一步": {
+      "en": "Next",
+      "ja": "次へ",
+      "ko": "다음",
+      "es": "Siguiente",
+      "fr": "Suivant",
+      "de": "Weiter",
+      "ru": "Далее"
+    },
+    "上一步": {
+      "en": "Back",
+      "ja": "前へ",
+      "ko": "이전",
+      "es": "Anterior",
+      "fr": "Précédent",
+      "de": "Zurück",
+      "ru": "Назад"
+    },
+    "知道了": {
+      "en": "Got it",
+      "ja": "了解",
+      "ko": "확인",
+      "es": "Entendido",
+      "fr": "Compris",
+      "de": "Verstanden",
+      "ru": "Понятно"
+    },
+    "复制恢复记录": {
+      "en": "Copy recovery log",
+      "ja": "復旧記録をコピー",
+      "ko": "복구 기록 복사",
+      "es": "Copiar registro de recuperación",
+      "fr": "Copier le journal de récupération",
+      "de": "Wiederherstellungsprotokoll kopieren",
+      "ru": "Копировать журнал восстановления"
+    },
+    "恢复记录已复制": {
+      "en": "Recovery log copied",
+      "ja": "復旧記録をコピーしました",
+      "ko": "복구 기록이 복사되었습니다",
+      "es": "Registro de recuperación copiado",
+      "fr": "Journal de récupération copié",
+      "de": "Wiederherstellungsprotokoll kopiert",
+      "ru": "Журнал восстановления скопирован"
+    },
+    "复制失败，请手动复制": {
+      "en": "Copy failed, please copy manually",
+      "ja": "コピーに失敗しました。手動でコピーしてください",
+      "ko": "복사하지 못했습니다. 직접 복사해 주세요",
+      "es": "No se pudo copiar, cópialo manualmente",
+      "fr": "Échec de la copie, copiez manuellement",
+      "de": "Kopieren fehlgeschlagen, bitte manuell kopieren",
+      "ru": "Не удалось скопировать, скопируйте вручную"
+    },
+    "深色模式": {
+      "en": "Dark mode",
+      "ja": "ダークモード",
+      "ko": "다크 모드",
+      "es": "Modo oscuro",
+      "fr": "Mode sombre",
+      "de": "Dunkelmodus",
+      "ru": "Тёмный режим"
+    },
+    "跟随系统": {
+      "en": "Follow system",
+      "ja": "システムに従う",
+      "ko": "시스템 설정 따르기",
+      "es": "Seguir el sistema",
+      "fr": "Suivre le système",
+      "de": "System folgen",
+      "ru": "Как в системе"
+    },
+    "字体大小": {
+      "en": "Font size",
+      "ja": "フォントサイズ",
+      "ko": "글꼴 크기",
+      "es": "Tamaño de fuente",
+      "fr": "Taille de police",
+      "de": "Schriftgröße",
+      "ru": "Размер шрифта"
+    },
+    "通知": {
+      "en": "Notifications",
+      "ja": "通知",
+      "ko": "알림",
+      "es": "Notificaciones",
+      "fr": "Notifications",
+      "de": "Benachrichtigungen",
+      "ru": "Уведомления"
+    },
+    "权限": {
+      "en": "Permissions",
+      "ja": "権限",
+      "ko": "권한",
+      "es": "Permisos",
+      "fr": "Autorisations",
+      "de": "Berechtigungen",
+      "ru": "Разрешения"
+    },
+    "导出诊断": {
+      "en": "Export diagnostics",
+      "ja": "診断をエクスポート",
+      "ko": "진단 내보내기",
+      "es": "Exportar diagnóstico",
+      "fr": "Exporter le diagnostic",
+      "de": "Diagnose exportieren",
+      "ru": "Экспорт диагностики"
+    },
+    "清除缓存": {
+      "en": "Clear cache",
+      "ja": "キャッシュをクリア",
+      "ko": "캐시 지우기",
+      "es": "Borrar caché",
+      "fr": "Vider le cache",
+      "de": "Cache leeren",
+      "ru": "Очистить кэш"
+    },
+    "恢复默认": {
+      "en": "Reset to defaults",
+      "ja": "デフォルトに戻す",
+      "ko": "기본값으로 재설정",
+      "es": "Restablecer valores",
+      "fr": "Rétablir les valeurs par défaut",
+      "de": "Auf Standard zurücksetzen",
+      "ru": "Сбросить настройки"
+    },
+    "关于应用": {
+      "en": "About app",
+      "ja": "アプリについて",
+      "ko": "앱 정보",
+      "es": "Acerca de la app",
+      "fr": "À propos de l'application",
+      "de": "Über die App",
+      "ru": "О приложении"
+    },
+    "隐私政策": {
+      "en": "Privacy policy",
+      "ja": "プライバシーポリシー",
+      "ko": "개인정보 처리방침",
+      "es": "Política de privacidad",
+      "fr": "Politique de confidentialité",
+      "de": "Datenschutzerklärung",
+      "ru": "Политика конфиденциальности"
+    },
+    "用户协议": {
+      "en": "Terms of use",
+      "ja": "利用規約",
+      "ko": "이용 약관",
+      "es": "Términos de uso",
+      "fr": "Conditions d'utilisation",
+      "de": "Nutzungsbedingungen",
+      "ru": "Условия использования"
+    },
+    "意见反馈": {
+      "en": "Feedback",
+      "ja": "フィードバック",
+      "ko": "의견 보내기",
+      "es": "Comentarios",
+      "fr": "Commentaires",
+      "de": "Feedback",
+      "ru": "Обратная связь"
+    },
+    "检查更新": {
+      "en": "Check for updates",
+      "ja": "アップデートを確認",
+      "ko": "업데이트 확인",
+      "es": "Buscar actualizaciones",
+      "fr": "Rechercher des mises à jour",
+      "de": "Nach Updates suchen",
+      "ru": "Проверить обновления"
+    },
+    "局域网同步": {
+      "en": "LAN sync",
+      "ja": "ローカルネットワーク同期",
+      "ko": "로컬 네트워크 동기화",
+      "es": "Sincronización LAN",
+      "fr": "Synchronisation LAN",
+      "de": "LAN-Synchronisierung",
+      "ru": "Синхронизация по локальной сети"
+    },
+    "配对码": {
+      "en": "Pairing code",
+      "ja": "ペアリングコード",
+      "ko": "페어링 코드",
+      "es": "Código de emparejamiento",
+      "fr": "Code d'appairage",
+      "de": "Kopplungscode",
+      "ru": "Код сопряжения"
+    },
+    "上传带宽": {
+      "en": "Upload bandwidth",
+      "ja": "アップロード帯域幅",
+      "ko": "업로드 대역폭",
+      "es": "Ancho de banda de subida",
+      "fr": "Bande passante d'envoi",
+      "de": "Upload-Bandbreite",
+      "ru": "Пропускная способность загрузки"
+    },
+    "做种上传": {
+      "en": "Seeding upload",
+      "ja": "シードアップロード",
+      "ko": "시드 업로드",
+      "es": "Subida de siembra",
+      "fr": "Téléversement en partage",
+      "de": "Seed-Upload",
+      "ru": "Раздача"
+    },
+    "今日": {
+      "en": "Today",
+      "ja": "今日",
+      "ko": "오늘",
+      "es": "Hoy",
+      "fr": "Aujourd'hui",
+      "de": "Heute",
+      "ru": "Сегодня"
+    },
+    "近7天": {
+      "en": "Last 7 days",
+      "ja": "過去7日",
+      "ko": "최근 7일",
+      "es": "Últimos 7 días",
+      "fr": "7 derniers jours",
+      "de": "Letzte 7 Tage",
+      "ru": "Последние 7 дней"
+    },
+    "每100ml": {
+      "en": "Per 100 ml",
+      "ja": "100mlあたり",
+      "ko": "100ml당",
+      "es": "Por 100 ml",
+      "fr": "Pour 100 ml",
+      "de": "Pro 100 ml",
+      "ru": "На 100 мл"
+    },
+    "无数据": {
+      "en": "No data",
+      "ja": "データなし",
+      "ko": "데이터 없음",
+      "es": "Sin datos",
+      "fr": "Aucune donnée",
+      "de": "Keine Daten",
+      "ru": "Нет данных"
+    },
+    "请输入": {
+      "en": "Please enter",
+      "ja": "入力してください",
+      "ko": "입력하세요",
+      "es": "Introduce",
+      "fr": "Veuillez saisir",
+      "de": "Bitte eingeben",
+      "ru": "Введите"
+    },
+    "操作失败": {
+      "en": "Operation failed",
+      "ja": "操作に失敗しました",
+      "ko": "작업 실패",
+      "es": "Error en la operación",
+      "fr": "Échec de l'opération",
+      "de": "Vorgang fehlgeschlagen",
+      "ru": "Ошибка операции"
+    },
+    "保存失败": {
+      "en": "Save failed",
+      "ja": "保存に失敗しました",
+      "ko": "저장 실패",
+      "es": "Error al guardar",
+      "fr": "Échec de l'enregistrement",
+      "de": "Speichern fehlgeschlagen",
+      "ru": "Ошибка сохранения"
+    },
+    "下载失败": {
+      "en": "Download failed",
+      "ja": "ダウンロードに失敗しました",
+      "ko": "다운로드 실패",
+      "es": "Error al descargar",
+      "fr": "Échec du téléchargement",
+      "de": "Download fehlgeschlagen",
+      "ru": "Ошибка загрузки"
+    },
+    "备份失败": {
+      "en": "Backup failed",
+      "ja": "バックアップに失敗しました",
+      "ko": "백업 실패",
+      "es": "Error al copiar",
+      "fr": "Échec de la sauvegarde",
+      "de": "Sicherung fehlgeschlagen",
+      "ru": "Ошибка резервного копирования"
+    },
+    "恢复失败": {
+      "en": "Restore failed",
+      "ja": "復元に失敗しました",
+      "ko": "복원 실패",
+      "es": "Error al restaurar",
+      "fr": "Échec de la restauration",
+      "de": "Wiederherstellung fehlgeschlagen",
+      "ru": "Ошибка восстановления"
+    },
+    "数据": {
+      "en": "Data",
+      "ja": "データ",
+      "ko": "데이터",
+      "es": "Datos",
+      "fr": "Données",
+      "de": "Daten",
+      "ru": "Данные"
+    },
+    "菜品": {
+      "en": "Dishes",
+      "ja": "料理",
+      "ko": "요리",
+      "es": "Platos",
+      "fr": "Plats",
+      "de": "Gerichte",
+      "ru": "Блюда"
+    },
+    "自动": {
+      "en": "Auto",
+      "ja": "自動",
+      "ko": "자동",
+      "es": "Automático",
+      "fr": "Auto",
+      "de": "Automatisch",
+      "ru": "Авто"
+    },
+    "菜谱": {
+      "en": "Recipes",
+      "ja": "レシピ",
+      "ko": "레시피",
+      "es": "Recetas",
+      "fr": "Recettes",
+      "de": "Rezepte",
+      "ru": "Рецепты"
+    },
+    "记录": {
+      "en": "Records",
+      "ja": "記録",
+      "ko": "기록",
+      "es": "Registros",
+      "fr": "Historique",
+      "de": "Einträge",
+      "ru": "Записи"
+    },
+    "菜单": {
+      "en": "Menu",
+      "ja": "メニュー",
+      "ko": "메뉴",
+      "es": "Menú",
+      "fr": "Menu",
+      "de": "Menü",
+      "ru": "Меню"
+    },
+    "食材": {
+      "en": "Ingredients",
+      "ja": "食材",
+      "ko": "식재료",
+      "es": "Ingredientes",
+      "fr": "Ingrédients",
+      "de": "Zutaten",
+      "ru": "Ингредиенты"
+    },
+    "音乐": {
+      "en": "Music",
+      "ja": "音楽",
+      "ko": "음악",
+      "es": "Música",
+      "fr": "Musique",
+      "de": "Musik",
+      "ru": "Музыка"
+    },
+    "系统": {
+      "en": "System",
+      "ja": "システム",
+      "ko": "시스템",
+      "es": "Sistema",
+      "fr": "Système",
+      "de": "System",
+      "ru": "Система"
+    },
+    "饮品": {
+      "en": "Drinks",
+      "ja": "飲み物",
+      "ko": "음료",
+      "es": "Bebidas",
+      "fr": "Boissons",
+      "de": "Getränke",
+      "ru": "Напитки"
+    },
+    "备忘": {
+      "en": "Notes",
+      "ja": "メモ",
+      "ko": "메모",
+      "es": "Notas",
+      "fr": "Notes",
+      "de": "Notizen",
+      "ru": "Заметки"
+    },
+    "步骤": {
+      "en": "Steps",
+      "ja": "手順",
+      "ko": "단계",
+      "es": "Pasos",
+      "fr": "Étapes",
+      "de": "Schritte",
+      "ru": "Шаги"
+    },
+    "生成": {
+      "en": "Generate",
+      "ja": "生成",
+      "ko": "생성",
+      "es": "Generar",
+      "fr": "Générer",
+      "de": "Erzeugen",
+      "ru": "Создать"
+    },
+    "计时": {
+      "en": "Timer",
+      "ja": "タイマー",
+      "ko": "타이머",
+      "es": "Temporizador",
+      "fr": "Minuteur",
+      "de": "Timer",
+      "ru": "Таймер"
+    },
+    "版本": {
+      "en": "Version",
+      "ja": "バージョン",
+      "ko": "버전",
+      "es": "Versión",
+      "fr": "Version",
+      "de": "Version",
+      "ru": "Версия"
+    },
+    "可用": {
+      "en": "Available",
+      "ja": "利用可能",
+      "ko": "사용 가능",
+      "es": "Disponible",
+      "fr": "Disponible",
+      "de": "Verfügbar",
+      "ru": "Доступно"
+    },
+    "本地": {
+      "en": "Local",
+      "ja": "ローカル",
+      "ko": "로컬",
+      "es": "Local",
+      "fr": "Local",
+      "de": "Lokal",
+      "ru": "Локально"
+    },
+    "书库": {
+      "en": "Library",
+      "ja": "書庫",
+      "ko": "서재",
+      "es": "Biblioteca",
+      "fr": "Bibliothèque",
+      "de": "Bibliothek",
+      "ru": "Библиотека"
+    },
+    "购物": {
+      "en": "Shopping",
+      "ja": "買い物",
+      "ko": "쇼핑",
+      "es": "Compras",
+      "fr": "Courses",
+      "de": "Einkauf",
+      "ru": "Покупки"
+    },
+    "照片": {
+      "en": "Photos",
+      "ja": "写真",
+      "ko": "사진",
+      "es": "Fotos",
+      "fr": "Photos",
+      "de": "Fotos",
+      "ru": "Фото"
+    },
+    "开启": {
+      "en": "Enable",
+      "ja": "有効にする",
+      "ko": "켜기",
+      "es": "Activar",
+      "fr": "Activer",
+      "de": "Aktivieren",
+      "ru": "Включить"
+    },
+    "分钟": {
+      "en": "min",
+      "ja": "分",
+      "ko": "분",
+      "es": "min",
+      "fr": "min",
+      "de": "Min.",
+      "ru": "мин"
+    },
+    "百度网盘": {
+      "en": "Baidu Netdisk",
+      "ja": "百度網盤",
+      "ko": "바이두 넷디스크",
+      "es": "Baidu Netdisk",
+      "fr": "Baidu Netdisk",
+      "de": "Baidu Netdisk",
+      "ru": "Baidu Netdisk"
+    },
+    "已取消": {
+      "en": "Cancelled",
+      "ja": "キャンセル済み",
+      "ko": "취소됨",
+      "es": "Cancelado",
+      "fr": "Annulé",
+      "de": "Abgebrochen",
+      "ru": "Отменено"
+    },
+    "书籍": {
+      "en": "Books",
+      "ja": "書籍",
+      "ko": "책",
+      "es": "Libros",
+      "fr": "Livres",
+      "de": "Bücher",
+      "ru": "Книги"
+    },
+    "打包": {
+      "en": "Pack",
+      "ja": "パッケージ化",
+      "ko": "패키징",
+      "es": "Empaquetar",
+      "fr": "Empaqueter",
+      "de": "Verpacken",
+      "ru": "Упаковать"
+    },
+    "字体": {
+      "en": "Fonts",
+      "ja": "フォント",
+      "ko": "글꼴",
+      "es": "Fuentes",
+      "fr": "Polices",
+      "de": "Schriften",
+      "ru": "Шрифты"
+    },
+    "阅读": {
+      "en": "Reading",
+      "ja": "読書",
+      "ko": "독서",
+      "es": "Lectura",
+      "fr": "Lecture",
+      "de": "Lesen",
+      "ru": "Чтение"
+    },
+    "开始": {
+      "en": "Start",
+      "ja": "開始",
+      "ko": "시작",
+      "es": "Iniciar",
+      "fr": "Démarrer",
+      "de": "Starten",
+      "ru": "Начать"
+    },
+    "暂停": {
+      "en": "Pause",
+      "ja": "一時停止",
+      "ko": "일시정지",
+      "es": "Pausar",
+      "fr": "Pause",
+      "de": "Pause",
+      "ru": "Пауза"
+    },
+    "工具": {
+      "en": "Tools",
+      "ja": "ツール",
+      "ko": "도구",
+      "es": "Herramientas",
+      "fr": "Outils",
+      "de": "Werkzeuge",
+      "ru": "Инструменты"
+    },
+    "预览": {
+      "en": "Preview",
+      "ja": "プレビュー",
+      "ko": "미리보기",
+      "es": "Vista previa",
+      "fr": "Aperçu",
+      "de": "Vorschau",
+      "ru": "Предпросмотр"
+    },
+    "不可用": {
+      "en": "Unavailable",
+      "ja": "利用不可",
+      "ko": "사용 불가",
+      "es": "No disponible",
+      "fr": "Indisponible",
+      "de": "Nicht verfügbar",
+      "ru": "Недоступно"
+    },
+    "查询": {
+      "en": "Query",
+      "ja": "照会",
+      "ko": "조회",
+      "es": "Consultar",
+      "fr": "Consulter",
+      "de": "Abfragen",
+      "ru": "Запрос"
+    },
+    "烹饪": {
+      "en": "Cooking",
+      "ja": "調理",
+      "ko": "요리",
+      "es": "Cocina",
+      "fr": "Cuisine",
+      "de": "Kochen",
+      "ru": "Готовка"
+    },
+    "设备": {
+      "en": "Devices",
+      "ja": "デバイス",
+      "ko": "기기",
+      "es": "Dispositivos",
+      "fr": "Appareils",
+      "de": "Geräte",
+      "ru": "Устройства"
+    },
+    "远端": {
+      "en": "Remote",
+      "ja": "リモート",
+      "ko": "원격",
+      "es": "Remoto",
+      "fr": "Distant",
+      "de": "Remote",
+      "ru": "Удалённый"
+    },
+    "解锁": {
+      "en": "Unlock",
+      "ja": "ロック解除",
+      "ko": "잠금 해제",
+      "es": "Desbloquear",
+      "fr": "Déverrouiller",
+      "de": "Entsperren",
+      "ru": "Разблокировать"
+    },
+    "发现": {
+      "en": "Discover",
+      "ja": "見つける",
+      "ko": "발견",
+      "es": "Descubrir",
+      "fr": "Découvrir",
+      "de": "Entdecken",
+      "ru": "Обнаружить"
+    },
+    "临期": {
+      "en": "Expiring soon",
+      "ja": "期限間近",
+      "ko": "유통 임박",
+      "es": "Próximo a vencer",
+      "fr": "Bientôt périmé",
+      "de": "Bald ablaufend",
+      "ru": "Скоро истекает"
+    },
+    "成品": {
+      "en": "Finished",
+      "ja": "完成品",
+      "ko": "완성품",
+      "es": "Terminado",
+      "fr": "Fini",
+      "de": "Fertig",
+      "ru": "Готово"
+    },
+    "内置": {
+      "en": "Built-in",
+      "ja": "内蔵",
+      "ko": "내장",
+      "es": "Integrado",
+      "fr": "Intégré",
+      "de": "Integriert",
+      "ru": "Встроенный"
+    },
+    "菜名": {
+      "en": "Dish name",
+      "ja": "料理名",
+      "ko": "요리 이름",
+      "es": "Nombre del plato",
+      "fr": "Nom du plat",
+      "de": "Gerichtname",
+      "ru": "Название блюда"
+    },
+    "锁定": {
+      "en": "Lock",
+      "ja": "ロック",
+      "ko": "잠금",
+      "es": "Bloquear",
+      "fr": "Verrouiller",
+      "de": "Sperren",
+      "ru": "Заблокировать"
+    },
+    "内存": {
+      "en": "Memory",
+      "ja": "メモリ",
+      "ko": "메모리",
+      "es": "Memoria",
+      "fr": "Mémoire",
+      "de": "Speicher",
+      "ru": "Память"
+    },
+    "音频": {
+      "en": "Audio",
+      "ja": "音声",
+      "ko": "오디오",
+      "es": "Audio",
+      "fr": "Audio",
+      "de": "Audio",
+      "ru": "Аудио"
+    },
+    "链接": {
+      "en": "Link",
+      "ja": "リンク",
+      "ko": "링크",
+      "es": "Enlace",
+      "fr": "Lien",
+      "de": "Link",
+      "ru": "Ссылка"
+    },
+    "饮品库": {
+      "en": "Drinks library",
+      "ja": "ドリンクライブラリ",
+      "ko": "음료 라이브러리",
+      "es": "Biblioteca de bebidas",
+      "fr": "Bibliothèque de boissons",
+      "de": "Getränkebibliothek",
+      "ru": "Библиотека напитков"
+    },
+    "跳过": {
+      "en": "Skip",
+      "ja": "スキップ",
+      "ko": "건너뛰기",
+      "es": "Omitir",
+      "fr": "Passer",
+      "de": "Überspringen",
+      "ru": "Пропустить"
+    },
+    "文件名": {
+      "en": "File name",
+      "ja": "ファイル名",
+      "ko": "파일 이름",
+      "es": "Nombre de archivo",
+      "fr": "Nom du fichier",
+      "de": "Dateiname",
+      "ru": "Имя файла"
+    },
+    "海拔": {
+      "en": "Altitude",
+      "ja": "標高",
+      "ko": "고도",
+      "es": "Altitud",
+      "fr": "Altitude",
+      "de": "Höhe",
+      "ru": "Высота"
+    },
+    "目标": {
+      "en": "Goal",
+      "ja": "目標",
+      "ko": "목표",
+      "es": "Objetivo",
+      "fr": "Objectif",
+      "de": "Ziel",
+      "ru": "Цель"
+    },
+    "其他": {
+      "en": "Other",
+      "ja": "その他",
+      "ko": "기타",
+      "es": "Otros",
+      "fr": "Autres",
+      "de": "Sonstiges",
+      "ru": "Другое"
+    },
+    "导出失败": {
+      "en": "Export failed",
+      "ja": "書き出しに失敗しました",
+      "ko": "내보내기 실패",
+      "es": "Error al exportar",
+      "fr": "Échec de l'exportation",
+      "de": "Export fehlgeschlagen",
+      "ru": "Ошибка экспорта"
+    },
+    "备忘录": {
+      "en": "Memos",
+      "ja": "メモ帳",
+      "ko": "메모장",
+      "es": "Notas",
+      "fr": "Mémos",
+      "de": "Notizen",
+      "ru": "Заметки"
+    },
+    "三餐": {
+      "en": "Meals",
+      "ja": "三食",
+      "ko": "세 끼",
+      "es": "Comidas",
+      "fr": "Repas",
+      "de": "Mahlzeiten",
+      "ru": "Приёмы пищи"
+    },
+    "估算": {
+      "en": "Estimate",
+      "ja": "見積もり",
+      "ko": "추정",
+      "es": "Estimar",
+      "fr": "Estimer",
+      "de": "Schätzen",
+      "ru": "Оценить"
+    },
+    "已选": {
+      "en": "Selected",
+      "ja": "選択済み",
+      "ko": "선택됨",
+      "es": "Seleccionado",
+      "fr": "Sélectionné",
+      "de": "Ausgewählt",
+      "ru": "Выбрано"
+    },
+    "事件": {
+      "en": "Events",
+      "ja": "イベント",
+      "ko": "이벤트",
+      "es": "Eventos",
+      "fr": "Événements",
+      "de": "Ereignisse",
+      "ru": "События"
+    },
+    "移入回收站": {
+      "en": "Move to trash",
+      "ja": "ごみ箱へ移動",
+      "ko": "휴지통으로 이동",
+      "es": "Mover a la papelera",
+      "fr": "Mettre à la corbeille",
+      "de": "In den Papierkorb",
+      "ru": "Переместить в корзину"
+    },
+    "未命名": {
+      "en": "Unnamed",
+      "ja": "名称未設定",
+      "ko": "이름 없음",
+      "es": "Sin nombre",
+      "fr": "Sans nom",
+      "de": "Unbenannt",
+      "ru": "Без названия"
+    },
+    "背景图": {
+      "en": "Background image",
+      "ja": "背景画像",
+      "ko": "배경 이미지",
+      "es": "Imagen de fondo",
+      "fr": "Image d'arrière-plan",
+      "de": "Hintergrundbild",
+      "ru": "Фоновое изображение"
+    },
+    "未配置": {
+      "en": "Not configured",
+      "ja": "未設定",
+      "ko": "설정 안 됨",
+      "es": "No configurado",
+      "fr": "Non configuré",
+      "de": "Nicht konfiguriert",
+      "ru": "Не настроено"
+    },
+    "原料": {
+      "en": "Ingredients",
+      "ja": "原材料",
+      "ko": "원재료",
+      "es": "Ingredientes",
+      "fr": "Ingrédients",
+      "de": "Zutaten",
+      "ru": "Ингредиенты"
+    },
+    "已恢复": {
+      "en": "Restored",
+      "ja": "復元済み",
+      "ko": "복원됨",
+      "es": "Restaurado",
+      "fr": "Restauré",
+      "de": "Wiederhergestellt",
+      "ru": "Восстановлено"
+    },
+    "入库": {
+      "en": "Stock in",
+      "ja": "在庫登録",
+      "ko": "재고 등록",
+      "es": "Ingresar al inventario",
+      "fr": "Ajouter au stock",
+      "de": "Einlagern",
+      "ru": "На склад"
+    },
+    "已锁定": {
+      "en": "Locked",
+      "ja": "ロック中",
+      "ko": "잠김",
+      "es": "Bloqueado",
+      "fr": "Verrouillé",
+      "de": "Gesperrt",
+      "ru": "Заблокировано"
+    },
+    "剩菜": {
+      "en": "Leftovers",
+      "ja": "残り物",
+      "ko": "남은 음식",
+      "es": "Sobras",
+      "fr": "Restes",
+      "de": "Reste",
+      "ru": "Остатки"
+    },
+    "菜谱书库": {
+      "en": "Recipe library",
+      "ja": "レシピ書庫",
+      "ko": "레시피 서재",
+      "es": "Biblioteca de recetas",
+      "fr": "Bibliothèque de recettes",
+      "de": "Rezeptbibliothek",
+      "ru": "Библиотека рецептов"
+    },
+    "应用内": {
+      "en": "In-app",
+      "ja": "アプリ内",
+      "ko": "앱 내",
+      "es": "En la app",
+      "fr": "Dans l'app",
+      "de": "In der App",
+      "ru": "В приложении"
+    },
+    "网络": {
+      "en": "Network",
+      "ja": "ネットワーク",
+      "ko": "네트워크",
+      "es": "Red",
+      "fr": "Réseau",
+      "de": "Netzwerk",
+      "ru": "Сеть"
+    },
+    "土豆": {
+      "en": "Potatoes",
+      "ja": "じゃがいも",
+      "ko": "감자",
+      "es": "Patatas",
+      "fr": "Pommes de terre",
+      "de": "Kartoffeln",
+      "ru": "Картофель"
+    },
+    "顾客": {
+      "en": "Customer",
+      "ja": "お客様",
+      "ko": "고객",
+      "es": "Cliente",
+      "fr": "Client",
+      "de": "Kunde",
+      "ru": "Клиент"
+    },
+    "金币": {
+      "en": "Coins",
+      "ja": "コイン",
+      "ko": "코인",
+      "es": "Monedas",
+      "fr": "Pièces",
+      "de": "Münzen",
+      "ru": "Монеты"
+    },
+    "自动厨师": {
+      "en": "AutoChef",
+      "ja": "自動シェフ",
+      "ko": "오토 셰프",
+      "es": "Chef automático",
+      "fr": "Chef automatique",
+      "de": "Auto-Koch",
+      "ru": "Автошеф"
+    },
+    "菜谱书": {
+      "en": "Recipe book",
+      "ja": "レシピ本",
+      "ko": "레시피북",
+      "es": "Libro de recetas",
+      "fr": "Livre de recettes",
+      "de": "Rezeptbuch",
+      "ru": "Книга рецептов"
     }
   },
   "reviewed_at": "2026-12-26",

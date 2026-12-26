@@ -1,0 +1,15 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menu App Links</title>
+<script>
+(function(){
+  var p = location.pathname || '';
+  if (p.indexOf('/menu/') === 0) {
+    var rest = p.slice(6).replace(/^\/+|\/+$/g, '');
+    var parts = rest.split('/').filter(Boolean);
+    var ok = false;
+    if (parts.length === 1 && parts[0] === 'trash') ok = true;
+    if ((parts[0] === 'recipe' || parts[0] === 'draft') && parts.length === 2 && /^[A-Za-z0-9._-]{1,80}$/.test(parts[1]) && parts[1].indexOf('..') < 0) ok = true;
+    if (parts[0] === 'settings' && parts.length >= 2 && ['general','appearance','data','api','about'].indexOf(parts[1]) >= 0 && parts.length <= 4) ok = true;
+    if (ok) { location.replace('menuapp://' + rest); }
+  }
+})();
+</script></head><body style="font-family:system-ui;padding:24px"><h1>Menu App</h1><p>正在尝试打开菜单 App… 若未自动跳转，请先安装 Menu App。</p><p><a href="https://github.com/q1283301799-cloud/menu-app/releases/latest">前往 GitHub Releases 下载</a></p></body></html>

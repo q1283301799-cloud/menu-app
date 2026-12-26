@@ -49,11 +49,11 @@ ok('无头回归与静态回归已接线',
   read('tests/sim-device/feat-settings-custom-3159.mjs').includes('settings-subpage-mode') && read('tests/sim-device/feat-settings-custom-3159.mjs').includes('内容总管理独立子页'));
 
 const browser = read('android/app/src/com/dsh/menu/NativeStorageBrowser.java');
-ok('版本号统一为 3.166 (183)',
-  APP_VERSION === '3.166' && APP_VERSION_CODE === '183' && DESKTOP_VERSION === '3.166.0' && browser.includes('"3.166"') &&
-  read('desktop/main.js').includes("APP_VERSION = '3.166'") && read('scripts/ci_check.py').includes('3.166'));
-ok('CHANGELOG / APP_CHANGELOG / README 顶部记录 v3.166',
-  read('CHANGELOG.md').includes('## v3.166') && read('android/app/assets/js/about-module.js').includes("version:'3.166'") && read('README.md').includes('3.166'));
+ok('版本号统一为当前 v' + APP_VERSION + ' (' + APP_VERSION_CODE + ')',
+  DESKTOP_VERSION === APP_VERSION + '.0' && browser.includes('"' + APP_VERSION + '"') &&
+  read('desktop/main.js').includes("APP_VERSION = '" + APP_VERSION + "'") && read('desktop/main.js').includes("VERSION_CODE = '" + APP_VERSION_CODE + "'") && read('scripts/ci_check.py').includes('version consistency'));
+ok('CHANGELOG / APP_CHANGELOG / README 记录 v3.166 历史与当前版本',
+  read('CHANGELOG.md').includes('## v3.166') && read('CHANGELOG.md').includes('## v' + APP_VERSION) && read('android/app/assets/js/about-module.js').includes("version:'3.166'") && read('android/app/assets/js/about-module.js').includes("version:'" + APP_VERSION + "'") && read('README.md').includes(APP_VERSION));
 
 if (fail) { console.error(`FAIL feat-v3164 (${fail} failures)`); process.exit(1); }
 console.log('PASS feat-v3164 all checks');

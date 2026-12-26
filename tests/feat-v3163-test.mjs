@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { APP_VERSION, APP_VERSION_CODE, DESKTOP_VERSION } from './_version.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 let fail = 0;
@@ -44,8 +45,8 @@ ok('桌面统一存储测试与无头套件存在并接线', fs.existsSync(path.
 /* 5. 版本与多语言 */
 const manifest = read('android/app/AndroidManifest.xml');
 const dPkg = JSON.parse(read('desktop/package.json'));
-ok('版本号统一为 3.166 (183)', /android:versionName="3\.166"/.test(manifest) && /android:versionCode="183"/.test(manifest) && dPkg.version === '3.166.0' && browser.includes('"3.166"'));
-ok('CHANGELOG 与 APP_CHANGELOG 顶部为 3.166', read('CHANGELOG.md').includes('v3.166') && read('android/app/assets/js/about-module.js').includes('3.166') && read('README.md').includes('3.166'));
+ok('版本号统一为当前 v' + APP_VERSION + ' (' + APP_VERSION_CODE + ')', manifest.includes('android:versionName="' + APP_VERSION + '"') && manifest.includes('android:versionCode="' + APP_VERSION_CODE + '"') && dPkg.version === DESKTOP_VERSION && browser.includes('"' + APP_VERSION + '"'));
+ok('CHANGELOG 与 APP_CHANGELOG 顶部为当前版本（保留 v3.166 历史）', read('CHANGELOG.md').includes('v' + APP_VERSION) && read('CHANGELOG.md').includes('v3.166') && read('android/app/assets/js/about-module.js').includes(APP_VERSION) && read('README.md').includes(APP_VERSION));
 const manual = JSON.parse(read('i18n/manual-overrides.json')).overrides;
 ok('v3.166 新增文案已人工覆盖 7 语言（导出全部资源/媒体使用地图/路径越界）', ['导出全部资源','媒体使用地图','路径越界','输入新文件名（保留扩展名）'].every(k => manual[k] && ['en','ja','ko','es','fr','de','ru'].every(l => manual[k][l])) && Object.keys(manual).length >= 620);
 

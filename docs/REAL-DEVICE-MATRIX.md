@@ -72,3 +72,14 @@
 | 设置卡片 autosave 与 staged 未保存保护、字段级校验 | 待实测 | 待实测 | 操作录屏，含 beforeunload/返回键/刷新 |
 | 原生 Dialog/通知/Toast/播放器文案 7 语言切换 | 待实测 | 不适用 | 各语言截图，确认无硬编码中文 |
 | 选图与成果墙导入（拆分 NativeImageImportManager 后） | 待实测 | 不适用 | 多选/取消/失败/压缩后文件大小 |
+
+## v3.167 新增验收行（待真机执行）
+
+| 类别 | 真机验收项 | Android 真机 | Windows 真机 | 备注 |
+|---|---|---|---|---|
+| 发布验签 | Ed25519 `SHA256SUMS.txt.sig` 验签成功才允许更新；缺失/篡改拒绝 | 待测 | 待测 | Actions 签名与客户端公钥固定 |
+| HTTPS App Links | `autoVerify` 通过 `assetlinks.json` 校验；recipe/draft/trash/settings 深链验证 | 待测 | 待测 | 需先发布 GitHub Pages `/.well-known/assetlinks.json` |
+| 备份加密 | 完整备份/草稿/菜谱包密码加密导出与恢复前校验 | 待测 | 待测 | 错误密码/篡改必须拒绝 |
+| 演练/健康趋势 | 恢复演练只读不改数据、健康趋势跨天记录与导出 | 待测 | 待测 | CI 仅无头/静态覆盖 |
+| 性能基线 | 冷启动、1200 菜品重载、首屏/搜索、PSS/heap | 待测（模拟器 CI 基线已建） | 待测（CI smoke 已建） | 低端机仍需实测 |
+| 启动 smoke | Windows 真实打包 EXE 启动并输出报告 | 不适用 | 待测（CI windows-latest 已建） | 无头/静态不能替代真机 |

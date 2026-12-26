@@ -8,11 +8,13 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 const zlib = require('zlib');
+const http = require('http');
 const { spawnSync } = require('child_process');
 const deepLink = require('./deep-link');
+const { attachSmoke } = require('./smoke');
 
-const APP_VERSION = '3.166';
-const VERSION_CODE = '183';
+const APP_VERSION = '3.167';
+const VERSION_CODE = '184';
 const APP_ID = 'com.dsh.menu.desktop';
 
 let localOrigin = '';
@@ -25,7 +27,7 @@ let pendingSettingsHash = deepLink.settingsHashFromArgv(process.argv) || deepLin
 /* 共享上下文：模块通过 getter/setter 访问可变状态，避免复制引用 */
 const ctx = {
   app, BrowserWindow, ipcMain, dialog, shell, Menu, session, screen, net, Notification, Tray, nativeImage, globalShortcut,
-  fs, path, os, crypto, zlib, spawnSync, APP_VERSION, VERSION_CODE, APP_ID,
+  fs, path, os, crypto, zlib, http, Buffer, spawnSync, APP_VERSION, VERSION_CODE, APP_ID,
   get mainWindow() { return mainWindow; },
   set mainWindow(v) { mainWindow = v; },
   get desktopState() { return desktopState; },
@@ -143,12 +145,7 @@ function createWindow() {
   const initialHash = pendingSettingsHash;
   pendingSettingsHash = '';
   mainWindow.loadURL(ctx.localOrigin + '/index.html' + initialHash);
-  if (process.argv.includes('--smoke-test')) {
-    mainWindow.webContents.once('did-finish-load', () => {
-      console.log('DESKTOP_SMOKE_OK');
-      setTimeout(() => { isQuitting = true; app.quit(); }, 300);
-    });
-  }
+  if (process.argv.includes('--smoke-test')) attachSmoke(mainWindow, ctx, Date.now());
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) shell.openExternal(url);
     return { action: 'deny' };

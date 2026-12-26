@@ -91,10 +91,17 @@ done
 python3 - "$out/unsigned.apk" "$out/dex/classes.dex" "$out/native" <<'PY'
 import sys, zipfile
 apk, dex, native = sys.argv[1:4]
+# v3.167 字节级可复现：aapt2 生成的条目固定为 1980-01-01，新增 dex/so 也必须使用固定时间戳与权限
+def add_fixed(z, src, name):
+    zi = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+    zi.compress_type = zipfile.ZIP_DEFLATED
+    zi.external_attr = 0o644 << 16
+    with open(src, 'rb') as f:
+        z.writestr(zi, f.read())
 with zipfile.ZipFile(apk, 'a', zipfile.ZIP_DEFLATED) as z:
-    z.write(dex, 'classes.dex')
+    add_fixed(z, dex, 'classes.dex')
     for abi in ('arm64-v8a', 'armeabi-v7a'):
-        z.write(f'{native}/{abi}/libtorrent4j.so', f'lib/{abi}/libtorrent4j.so')
+        add_fixed(z, f'{native}/{abi}/libtorrent4j.so', f'lib/{abi}/libtorrent4j.so')
 PY
 echo "== 6/7 zipalign"
 # build-tools 35+ 才支持 -P 16（16KB 页对齐）；旧版自动退回 -p 避免直接构建失败

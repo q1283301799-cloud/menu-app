@@ -394,13 +394,13 @@ final class NativeStorageLayout {
                     intent.setDataAndType(uri, "vnd.android.document/directory");
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     host.startActivity(intent);
-                    host.toast("已打开文件夹：" + path);
+                    host.toast(host.getString(R.string.native_folder_opened_fmt, path));
                     return;
                 }
             } catch (Throwable ignored) { /* 文件管理器不可用 */ }
-            host.toast("已复制保存位置：" + path);
+            host.toast(host.getString(R.string.native_save_path_copied_fmt, path));
         } catch (Throwable e) {
-            host.toast("无法打开文件夹");
+            host.toast(host.getString(R.string.native_folder_open_fail));
         }
     }
 }

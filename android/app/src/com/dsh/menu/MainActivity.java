@@ -283,7 +283,7 @@ public class MainActivity extends Activity {
                             .putInt("renderer_crash_count", count)
                             .apply();
                     if (count <= 2) {
-                        toast("页面渲染异常，正在自动恢复…");
+                        toast(getString(R.string.native_page_render_recovering));
                         view.postDelayed(new Runnable() {
                             public void run() {
                                 recreate();
@@ -339,7 +339,7 @@ public class MainActivity extends Activity {
                     startActivityForResult(Intent.createChooser(intent, "选择文件"), REQ_FILE);
                 } catch (Exception e) {
                     filePathCallback = null;
-                    toast("没有可用的文件选择器");
+                    toast(getString(R.string.native_no_file_picker));
                     return false;
                 }
                 return true;
@@ -383,11 +383,11 @@ public class MainActivity extends Activity {
                             public void onClick(DialogInterface dialog, int which) { finish(); }
                         })
                         .show();
-            } catch (Throwable ignored) { toast("本地页面服务启动失败：端口 18765 被占用，请关闭占用应用后重试"); }
+            } catch (Throwable ignored) { toast(getString(R.string.native_local_server_port_busy)); }
         }
         web.postDelayed(new Runnable() {
             public void run() {
-                CrashReporter.showLastCrashIfAny(MainActivity.this, new Runnable() { public void run() { toast("日志已复制"); } });
+                CrashReporter.showLastCrashIfAny(MainActivity.this, new Runnable() { public void run() { toast(getString(R.string.native_crash_copied)); } });
                 handleShortcutIntent(getIntent());
             }
         }, 1200);
@@ -603,7 +603,7 @@ public class MainActivity extends Activity {
                     }
                 }).start();
             } else {
-                toast("未选择音乐文件夹");
+                toast(getString(R.string.native_music_folder_not_selected));
             }
             return;
         }
@@ -611,7 +611,7 @@ public class MainActivity extends Activity {
             if (resultCode == RESULT_OK && data != null && data.getData() != null) {
                 startPdfImport(data.getData());
             } else {
-                toast("未选择 PDF 文件");
+                toast(getString(R.string.native_pdf_not_selected));
             }
             return;
         }
@@ -633,7 +633,7 @@ public class MainActivity extends Activity {
                     }
                 }).start();
             } else {
-                toast("未选择字体文件夹");
+                toast(getString(R.string.native_font_folder_not_selected));
             }
             return;
         }
@@ -764,7 +764,7 @@ public class MainActivity extends Activity {
             if (!pendingUpdateInstall) return;
             pendingUpdateInstall = false;
             if (android.os.Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-                toast("尚未允许安装未知应用，授权后请重新检查更新");
+                toast(getString(R.string.native_install_unknown_not_allowed));
                 return;
             }
             if (bridge != null && UpdateFileProvider.file(this).isFile()) {
@@ -820,23 +820,23 @@ public class MainActivity extends Activity {
             if (type != null && type.startsWith("image/")) {
                 Uri stream = intent.getParcelableExtra(Intent.EXTRA_STREAM);
                 if (stream == null) stream = intent.getData();
-                if (stream == null) { toast("分享内容中没有图片"); return; }
+                if (stream == null) { toast(getString(R.string.native_share_no_image)); return; }
                 intent.setAction(Intent.ACTION_VIEW);
                 Intent wrapper = new Intent();
                 wrapper.setData(stream);
-                toast("正在把分享的图片保存到成果墙…");
+                toast(getString(R.string.native_share_saving_image));
                 importWallImages(wrapper);
                 return;
             }
             CharSequence cs = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
             String text = cs == null ? "" : cs.toString().trim();
-            if (text.isEmpty()) { toast("分享内容为空"); return; }
+            if (text.isEmpty()) { toast(getString(R.string.native_share_empty)); return; }
             intent.setAction(Intent.ACTION_VIEW);
             notifyJs("onSharedText", text);
-            toast("已接收分享文本");
+            toast(getString(R.string.native_share_text_received));
         } catch (Throwable e) {
             Log.w("MenuApp", "处理系统分享失败", e);
-            toast("处理分享内容失败");
+            toast(getString(R.string.native_share_process_fail));
         }
     }
 
@@ -1033,7 +1033,7 @@ public class MainActivity extends Activity {
             startActivity(Intent.createChooser(i, "在文件管理器中查看「下载」"));
             return;
         } catch (Exception ignored) { /* ignore */ }
-        toast("没有可用的文件管理器，请手动打开「下载」目录");
+        toast(getString(R.string.native_no_file_manager_download));
     }
 
     void copyToClipboard(String text) {
@@ -1249,7 +1249,7 @@ public class MainActivity extends Activity {
                     } catch (final Exception e) {
                         runOnUiThread(new Runnable() {
                             public void run() {
-                                toast("打开视频失败：" + e.getMessage());
+                                toast(getString(R.string.native_open_video_fail_fmt, String.valueOf(e.getMessage())));
                             }
                         });
                     }
@@ -1355,7 +1355,7 @@ public class MainActivity extends Activity {
                     String value = magnet == null ? "" : magnet.trim();
                     String lower = value.toLowerCase(Locale.ROOT);
                     if (value.length() < 20 || !lower.startsWith("magnet:?") || !lower.contains("xt=urn:btih:")) {
-                        toast("请输入有效的磁力链接");
+                        toast(getString(R.string.native_magnet_invalid));
                         return;
                     }
                     requestNotificationPermissionIfNeeded();
@@ -1379,7 +1379,7 @@ public class MainActivity extends Activity {
                         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         startActivityForResult(intent, REQ_TORRENT);
                     } catch (Exception e) {
-                        toast("无法打开文件选择器");
+                        toast(getString(R.string.native_file_picker_open_fail));
                     }
                 }
             });
@@ -1465,7 +1465,7 @@ public class MainActivity extends Activity {
                                 | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
                         startActivityForResult(intent, REQ_FONT_FOLDER);
                     } catch (Throwable e) {
-                        toast("无法打开字体文件夹选择器");
+                        toast(getString(R.string.native_font_picker_open_fail));
                     }
                 }
             });
@@ -1763,7 +1763,7 @@ public class MainActivity extends Activity {
                         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         startActivityForResult(intent, REQ_TORRENT);
                     } catch (Exception e) {
-                        toast("无法打开文件选择器");
+                        toast(getString(R.string.native_file_picker_open_fail));
                     }
                 }
             });
@@ -1785,7 +1785,7 @@ public class MainActivity extends Activity {
                             return;
                         } catch (Exception ignored) { /* ignore */ }
                     }
-                    toast("下载目录：" + getDownloadDir());
+                    toast(getString(R.string.native_download_dir_fmt, getDownloadDir()));
                 }
             });
         }
@@ -1883,7 +1883,7 @@ public class MainActivity extends Activity {
                     } catch (final Exception e) {
                         runOnUiThread(new Runnable() {
                             public void run() {
-                                toast("旧图片迁移失败：" + e.getMessage());
+                                toast(getString(R.string.native_old_image_migrate_fail_fmt, String.valueOf(e.getMessage())));
                             }
                         });
                     }
@@ -1940,13 +1940,13 @@ public class MainActivity extends Activity {
                         final String display = prefs.getString("folder_name_" + kind, "文件夹");
                         runOnUiThread(new Runnable() {
                             public void run() {
-                                toast("已保存到 " + display + "/" + safe);
+                                toast(getString(R.string.native_saved_to_fmt, display, safe));
                             }
                         });
                     } catch (final Exception e) {
                         runOnUiThread(new Runnable() {
                             public void run() {
-                                toast("保存失败：" + e.getMessage());
+                                toast(getString(R.string.native_save_fail_fmt, String.valueOf(e.getMessage())));
                             }
                         });
                     }
@@ -1978,208 +1978,15 @@ public class MainActivity extends Activity {
             return o.toString();
         }
 
-        private final java.util.concurrent.atomic.AtomicInteger storageBreakdownSeq = new java.util.concurrent.atomic.AtomicInteger(0);
+        private NativeStorageBreakdown breakdownRef;
+        private NativeStorageBreakdown storageBreakdown() {
+            if (breakdownRef == null) breakdownRef = new NativeStorageBreakdown(MainActivity.this);
+            return breakdownRef;
+        }
 
         @JavascriptInterface
         public void requestStorageBreakdown(final String requestId) {
-            // v3.127: 新请求会使旧扫描尽快停止；只有最新一次扫描结果会回传前端，并带回 requestId 供前端丢弃过时结果
-            final int seq = storageBreakdownSeq.incrementAndGet();
-            new Thread(new Runnable() {
-                public void run() {
-                    String json = buildStorageBreakdownJson(seq, requestId);
-                    if (json != null && seq == storageBreakdownSeq.get()) {
-                        notifyJsOnUi("onStorageBreakdown", json);
-                    }
-                }
-            }, "menu-storage-breakdown").start();
-        }
-
-        private void addStorageStat(Map<String, long[]> map, String key, long files, long bytes) {
-            if (key == null) return;
-            long[] v = map.get(key);
-            if (v == null) { v = new long[]{0L, 0L}; map.put(key, v); }
-            v[0] += Math.max(0L, files);
-            v[1] += Math.max(0L, bytes);
-        }
-
-        private String classifyStorageRel(String rel) {
-            String r = rel == null ? "" : rel.replace('\\', '/').toLowerCase(Locale.ROOT);
-            if (r.startsWith("images/")) return "images";
-            if (r.startsWith("videos/")) return "videos";
-            if (r.startsWith("pdfbooks/") || r.startsWith("books/")) return "books";
-            if (r.startsWith("fonts/")) return "fonts";
-            if (r.startsWith("memos/")) return "memos";
-            if (r.startsWith("trash/")) return "other";
-            if (r.startsWith("imported-music/") || r.startsWith("music/")) return "audio";
-            if (r.startsWith("recipes/") || r.startsWith("backups/") || r.startsWith("exports/") || r.startsWith("downloads/") || r.startsWith("books/")) return "documents";
-            if (r.startsWith("migrated-folders/")) return "migrated";
-            String ext = "";
-            int slash = r.lastIndexOf('/');
-            int dot = r.lastIndexOf('.');
-            if (dot > slash) ext = r.substring(dot);
-            if (ext.equals(".jpg") || ext.equals(".jpeg") || ext.equals(".png") || ext.equals(".webp")
-                    || ext.equals(".gif") || ext.equals(".bmp") || ext.equals(".avif") || ext.equals(".svg") || ext.equals(".heic")) return "images";
-            if (ext.equals(".mp4") || ext.equals(".mov") || ext.equals(".mkv") || ext.equals(".avi") || ext.equals(".webm")
-                    || ext.equals(".m4v") || ext.equals(".3gp") || ext.equals(".ts") || ext.equals(".flv")) return "videos";
-            if (ext.equals(".mp3") || ext.equals(".wav") || ext.equals(".flac") || ext.equals(".aac") || ext.equals(".ogg")
-                    || ext.equals(".m4a") || ext.equals(".opus") || ext.equals(".wma")) return "audio";
-            if (ext.equals(".ttf") || ext.equals(".otf") || ext.equals(".woff") || ext.equals(".woff2")) return "fonts";
-            if (ext.equals(".pdf") || ext.equals(".epub") || ext.equals(".mobi") || ext.equals(".azw3")) return "books";
-            if (ext.equals(".doc") || ext.equals(".docx") || ext.equals(".xls") || ext.equals(".xlsx") || ext.equals(".ppt")
-                    || ext.equals(".pptx") || ext.equals(".txt") || ext.equals(".md") || ext.equals(".csv") || ext.equals(".json")
-                    || ext.equals(".rtf") || ext.equals(".odt")) return "documents";
-            return "other";
-        }
-
-        private void scanStorageDir(File dir, String relPrefix, String fixedKey, Map<String, long[]> map,
-                                    int[] budget, boolean[] truncated, int depth, Set<String> excludeDirs, int seq) {
-            if (dir == null || depth > 16) return;
-            if (seq != storageBreakdownSeq.get()) return;
-            if (budget[0] <= 0 || budget[1] <= 0) { truncated[0] = true; return; }
-            File[] list = dir.listFiles();
-            if (list == null) return;
-            for (File f : list) {
-                if (seq != storageBreakdownSeq.get()) return;
-                if (budget[0] <= 0 || budget[1] <= 0) { truncated[0] = true; return; }
-                String name = f.getName();
-                String rel = relPrefix.isEmpty() ? name : relPrefix + "/" + name;
-                if (f.isDirectory()) {
-                    if (excludeDirs != null && excludeDirs.contains(f.getAbsolutePath())) continue;
-                    budget[1]--;
-                    scanStorageDir(f, rel, fixedKey, map, budget, truncated, depth + 1, excludeDirs, seq);
-                } else if (f.isFile()) {
-                    budget[0]--;
-                    budget[1]--;
-                    long len = 0;
-                    try { len = f.length(); } catch (Throwable ignored) { /* ignore */ }
-                    String key = fixedKey != null ? fixedKey : classifyStorageRel(rel);
-                    addStorageStat(map, key, 1L, len);
-                }
-            }
-        }
-
-        private void measureSavTreeStorage(Uri tree, String authority, String parentId, int depth, int[] budget,
-                                           long[] fc, boolean[] truncated, Set<String> scannedDirs,
-                                           Set<String> countedDocs, int seq) {
-            if (seq != storageBreakdownSeq.get()) return;
-            if (depth > 8 || parentId == null) return;
-            String dirKey = authority + "|" + parentId;
-            // v3.127: 跨自定义文件夹共享已扫描目录与已统计文件，避免同一个 SAF 文件夹被选到多个类型时重复计数
-            if (scannedDirs.contains(dirKey)) return;
-            if (budget[0] <= 0 || budget[1] <= 0) { truncated[0] = true; return; }
-            budget[1]--;
-            scannedDirs.add(dirKey);
-            Cursor c = null;
-            try {
-                Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId);
-                c = getContentResolver().query(children, new String[]{
-                        DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                        DocumentsContract.Document.COLUMN_MIME_TYPE,
-                        DocumentsContract.Document.COLUMN_SIZE
-                }, null, null, null);
-                if (c == null) return;
-                while (c.moveToNext()) {
-                    if (seq != storageBreakdownSeq.get()) return;
-                    if (budget[0] <= 0 || budget[1] <= 0) { truncated[0] = true; break; }
-                    String docId = c.getString(0);
-                    String mime = c.getString(1);
-                    long size = c.isNull(2) ? -1 : c.getLong(2);
-                    if (docId == null) continue;
-                    if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
-                        measureSavTreeStorage(tree, authority, docId, depth + 1, budget, fc, truncated, scannedDirs, countedDocs, seq);
-                    } else {
-                        String docKey = authority + "|" + docId;
-                        if (!countedDocs.add(docKey)) continue;
-                        budget[0]--;
-                        budget[1]--;
-                        fc[0]++;
-                        if (size > 0) fc[1] += size;
-                    }
-                }
-            } catch (Throwable ignored) { /* ignore */ } finally {
-                if (c != null) { try { c.close(); } catch (Throwable ignored) { /* ignore */ } }
-            }
-        }
-
-        private String buildStorageBreakdownJson(int seq, String requestId) {
-            JSONObject out = new JSONObject();
-            try {
-                File mediaRoot = (mediaDir != null) ? mediaDir : getFilesDir();
-                File memoRoot = memoDir;
-                Map<String, long[]> map = new LinkedHashMap<String, long[]>();
-                int[] budget = new int[]{200000, 400000};
-                boolean[] truncated = new boolean[]{false};
-                String mediaPath = mediaRoot.getAbsolutePath();
-                String memoPath = memoRoot != null ? memoRoot.getAbsolutePath() : "";
-                boolean memoInsideMedia = !memoPath.isEmpty() && (memoPath.equals(mediaPath) || memoPath.startsWith(mediaPath + File.separator));
-                boolean mediaInsideMemo = !memoPath.isEmpty() && !memoInsideMedia && mediaPath.startsWith(memoPath + File.separator);
-                if (memoInsideMedia) {
-                    // 默认备忘目录落在媒体目录内时：先按备忘录归类，再扫媒体并跳过该子目录
-                    scanStorageDir(memoRoot, "", "memos", map, budget, truncated, 0, null, seq);
-                    Set<String> ex = new HashSet<String>();
-                    ex.add(memoPath);
-                    scanStorageDir(mediaRoot, "", null, map, budget, truncated, 0, ex, seq);
-                } else {
-                    scanStorageDir(mediaRoot, "", null, map, budget, truncated, 0, null, seq);
-                    if (memoRoot != null && !mediaInsideMemo) {
-                        scanStorageDir(memoRoot, "", "memos", map, budget, truncated, 0, null, seq);
-                    }
-                }
-                if (seq != storageBreakdownSeq.get()) return null;
-                Set<String> scannedDirs = new HashSet<String>();
-                Set<String> countedDocs = new HashSet<String>();
-                for (String kind : MIGRATION_FOLDER_KINDS) {
-                    if (seq != storageBreakdownSeq.get()) return null;
-                    if (budget[0] <= 0 || budget[1] <= 0) { truncated[0] = true; break; }
-                    String uriStr = "";
-                    try { uriStr = prefs.getString("folder_" + kind, ""); } catch (Throwable ignored) { /* ignore */ }
-                    if (uriStr == null || uriStr.isEmpty()) continue;
-                    try {
-                        Uri tree = Uri.parse(uriStr);
-                        String authority = tree.getAuthority() == null ? "" : tree.getAuthority();
-                        String rootId = DocumentsContract.getTreeDocumentId(tree);
-                        long[] fc = new long[]{0L, 0L};
-                        boolean[] t2 = new boolean[]{false};
-                        measureSavTreeStorage(tree, authority, rootId, 0, budget, fc, t2, scannedDirs, countedDocs, seq);
-                        if (t2[0]) truncated[0] = true;
-                        if (fc[0] > 0) addStorageStat(map, "folder:" + kind, fc[0], fc[1]);
-                    } catch (Throwable ignored) { /* ignore */ }
-                }
-                if (seq != storageBreakdownSeq.get()) return null;
-                JSONArray arr = new JSONArray();
-                for (Map.Entry<String, long[]> e : map.entrySet()) {
-                    if (e.getValue()[0] <= 0) continue;
-                    JSONObject c = new JSONObject();
-                    c.put("key", e.getKey());
-                    c.put("files", e.getValue()[0]);
-                    c.put("bytes", e.getValue()[1]);
-                    arr.put(c);
-                }
-                long total = 0, free = 0;
-                try {
-                    StatFs stat = new StatFs(mediaRoot.getAbsolutePath());
-                    total = stat.getTotalBytes();
-                    free = stat.getAvailableBytes();
-                } catch (Throwable ignored) { /* ignore */ }
-                out.put("ok", true);
-                out.put("source", "android");
-                out.put("total", total);
-                out.put("free", free);
-                out.put("truncated", truncated[0]);
-                if (requestId != null && !requestId.isEmpty()) out.put("requestId", requestId);
-                out.put("categories", arr);
-                try {
-                    String webData = getDataDir().getAbsolutePath() + "/app_webview";
-                    out.put("locations", storage == null ? new JSONArray() : storage.locationsJson(prefs, webData));
-                    out.put("rootDir", storage == null ? "" : storage.rootDir.getAbsolutePath());
-                    out.put("scannedAt", System.currentTimeMillis());
-                    out.put("manifestSchema", NativeStorageBrowser.SCHEMA_VERSION);
-                    out.put("migrationStatus", storage == null ? "" : (storage.migrateConflictCount > 0 ? "partial" : (storage.migratedCount > 0 ? "completed" : "noop")));
-                } catch (Throwable ignored) { /* ignore */ }
-            } catch (Throwable e) {
-                try { out.put("ok", false); out.put("message", String.valueOf(e.getMessage())); } catch (Throwable ignored) { /* ignore */ }
-            }
-            return out.toString();
+            storageBreakdown().requestStorageBreakdown(requestId);
         }
 
         @JavascriptInterface
@@ -2229,7 +2036,7 @@ public class MainActivity extends Activity {
                     } catch (final Exception e) {
                         runOnUiThread(new Runnable() {
                             public void run() {
-                                toast("旧视频迁移失败：" + e.getMessage());
+                                toast(getString(R.string.native_old_video_migrate_fail_fmt, String.valueOf(e.getMessage())));
                             }
                         });
                     }
@@ -2259,7 +2066,7 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 public void run() {
                     if (storage != null) storage.openFolder(MainActivity.this, "videos");
-                    else toast("视频目录：" + dir);
+                    else toast(getString(R.string.native_video_dir_fmt, dir));
                 }
             });
         }
@@ -2274,7 +2081,7 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 public void run() {
                     if (storage != null) storage.openFolder(MainActivity.this, kind);
-                    else toast("保存位置不可用");
+                    else toast(getString(R.string.native_save_location_unavailable));
                 }
             });
         }
@@ -2589,9 +2396,9 @@ public class MainActivity extends Activity {
                 public void run() {
                     try {
                         File f = UpdateFileProvider.file(MainActivity.this);
-                        if (!f.isFile() || f.length() < 1024) { toast("安装包不存在"); return; }
+                        if (!f.isFile() || f.length() < 1024) { toast(getString(R.string.native_installer_missing)); return; }
                         if (android.os.Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-                            toast("请允许本应用安装未知应用后重试");
+                            toast(getString(R.string.native_install_unknown_retry));
                             try {
                                 Intent i = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                                         Uri.parse("package:" + getPackageName()));
@@ -2606,7 +2413,7 @@ public class MainActivity extends Activity {
                         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
                         startActivity(i);
                         DownloadService.stop(MainActivity.this);
-                    } catch (Throwable e) { toast("安装失败：" + e.getMessage()); }
+                    } catch (Throwable e) { toast(getString(R.string.native_install_fail_fmt, String.valueOf(e.getMessage()))); }
                 }
             });
         }
@@ -2655,7 +2462,7 @@ public class MainActivity extends Activity {
                         } else {
                             tts.speak(text == null ? "" : text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "menu-cook");
                         }
-                    } catch (Throwable e) { toast("语音朗读不可用"); }
+                    } catch (Throwable e) { toast(getString(R.string.native_tts_unavailable)); }
                 }
             });
         }

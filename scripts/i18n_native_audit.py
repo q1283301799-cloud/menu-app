@@ -35,6 +35,11 @@ def classify(src, start, fname):
         return 'Dialog'
     if 'Widget' in fname or 'views.setTextViewText' in ctx:
         return 'Widget'
+    # v3.167 将内部日志/异常从 Other 中单列，便于区分真正待迁移的原生 UI 文案
+    if re.search(r'(?<![A-Za-z])(Log\.|log\.|LogCat|println|printStackTrace|logInfo|logWarn|logError)', ctx):
+        return 'Log'
+    if 'throw new' in ctx or re.search(r'new\s+\w+Exception', ctx):
+        return 'Exception'
     return 'Other'
 
 def scan():

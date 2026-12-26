@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.166**（Android versionCode 183；Windows 桌面版 3.166.0）
+> 当前源码版本：**3.167**（Android versionCode 184；Windows 桌面版 3.167.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.166：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.167：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.166 升级：设置模块继续拆分并登记预算：settings-subnav.js 从 934 行压到 565 行（≤600），拆出 settings-search.js（搜索/最近收藏/快捷键/高亮/分组/相近建议）、settings-dirty-guard.js（脏快照/离开确认/字段校验/beforeunload/pagehide）与 settings-share.js（复制链接/系统分享/二维码）；四个设置模块与 settings-registry.js 全部登记行数预算并纳入 tsconfig.core.checkjs.json；大文件继续瘦身：app-core.js 拆出 appearance-core.js（图片墙与字体 334 行），主文件 3260→2930 行，预算下调至 3000；MainActivity.java 拆出 NativeImageImportManager.java（选图/成果墙导入与压缩 322 行），主类 3944→3677 行，预算下调至 3750，旧静态与真实 javac 探针同步更新；未保存保护与字段级校验扩展：偏好设置、自动备份、媒体管理、导出卡片接入 autosave 守卫（校验通过且即时保存后自动重拍快照），设备同步/网盘使用 staged 守卫；主机 IP、端口 1-65535、远端目录以 / 开头等字段提供行内错误与 aria-invalid；beforeunload 拦截、pagehide 留痕并在下次打开提示恢复；原生文案迁移：新增 52 条 strings.xml 资源（默认 38→90 条，8 套语言 100% 覆盖），迁移 MainActivity 弹窗/导出/导入、CrashReporter、NativeAlarmManager、NativePdfManager、P2PService 通知、PlayerActivity 控件与 Toast 及权限拒绝提示；审计脚本修复跨行误报，Dialog/Toast/Notification/Widget 硬编码告警归零，剩余 470 条均为 Other 内部日志/错误文本；WebView 人工覆盖 670→720 条（新增 50 条高频按钮/错误/媒体/草稿/压缩文案 7 语言），自动字典重建覆盖 3467/3467；内容深链扩展：新增 app-deep-links.js 支持 recipe/<id>、draft/<id>、trash 并拒绝查询参数/越界/多段 ID；Android NativeDeepLinks 增加严格解析 contentHashFromUri/Intent 与 hashFromUri，Manifest 注册 recipe/draft/trash host，MainActivity 冷启动拼 hash、热启动通知 onAppDeepLink；桌面 deep-link.js/main.js 同步支持并拒绝查询参数与 userinfo；设置搜索增强：Ctrl/Cmd+K 与 / 全局快捷键打开并聚焦搜索，结果按主标签分组并用 mark 高亮匹配词，无结果时显示“猜你想找”相近建议且可点击直达稳定子页；新增 feat-settings-guard-deeplink-3166 无头回归与 feat-v3166 静态契约测试并接入 CI/发布工作流。
+> v3.167 升级：可复现发布与防篡改：release.yml 接入 Ed25519 对 SHA256SUMS.txt 分离签名（SHA256SUMS.txt.sig）并在发布前验签；APK 两个独立干净 checkout 构建逐字节比对 SHA-256（字节级可复现，新增条目固定时间戳）；客户端更新检查强制验签失败/缺少签名拒绝更新；提供 RELEASE_SIGNING_KEY 与 Android keystore Secrets 接入说明；本地备份与分享包加密：新增 backup-crypto.js（PBKDF2-SHA256 250,000 次 + AES-GCM-256），完整备份、草稿导出/分享、菜谱包导出支持可选密码加密与恢复前完整性校验；错误密码、密文篡改与短密码均拒绝；备份恢复演练与存储健康趋势：新增 data-health.js，只读采样备份→JSON 往返→校验和/条目计数/媒体 SHA-256→篡改拒绝演练；记录孤立/缺失/重复/回收站/分类占用健康分与 60 天趋势，支持导出与清空；HTTPS App Links 与深链安全：AndroidManifest 增加 autoVerify HTTPS 深链（recipe/draft/trash/settings），NativeDeepLinks、前端与桌面端同时支持 https://q1283301799-cloud.github.io/menu/... 且拒绝查询参数、fragment、userinfo、非 443 端口与越界 ID；提供 assetlinks.json 与 Pages 跳转页；测试隔离与真实启动基线：无头 runner 每个 suite 独立浏览器进程/profile/CDP 端口；CI 新增 Windows 真实打包 EXE 启动 smoke、Android 模拟器性能基线（冷启动、1200 菜品、首屏/搜索、JS heap、PSS）与报告 artifact；持续拆分与治理：app-core 拆出 timer-core.js（2464/3000），settings-subnav 拆出 settings-subnav-dom.js（446/600），MainActivity 拆出 NativeStorageBreakdown.java（3484/3750）；settings-registry.js 等新模块纳入预算/checkJs 回归，新增 feat-v3167 浏览器与契约测试；i18n 收尾：新增 v3.167 界面文案 7 语言人工覆盖、迁移原生可见权限/存储/更新提示与目录标签到 strings.xml，并补充原生审计分类；发布配套：版本 3.167（versionCode 184），APK/EXE 通过 GitHub Actions 干净重建并发布，更新 SHA256SUMS、Ed25519 签名与构建环境清单。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.166；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.167；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

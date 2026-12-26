@@ -27,6 +27,7 @@ JS_DIR = os.path.join(ASSETS, 'js')
 LINE_BUDGETS = {
     'android/app/assets/index.html': 14900,
     'android/app/src/com/dsh/menu/MainActivity.java': 3750,
+    'android/app/src/com/dsh/menu/NativeStorageBreakdown.java': 250,
     'android/app/src/com/dsh/menu/NativeImageImportManager.java': 340,
     'android/app/src/com/dsh/menu/NativePdfManager.java': 180,
     'android/app/src/com/dsh/menu/NativeFontManager.java': 240,
@@ -42,6 +43,12 @@ LINE_BUDGETS = {
     'android/app/assets/js/app-core.js': 3000,
     'android/app/assets/js/appearance-core.js': 360,
     'android/app/assets/js/app-deep-links.js': 130,
+    'android/app/assets/js/backup-crypto.js': 150,
+    'android/app/assets/js/data-health.js': 360,
+    'android/app/assets/js/release-signature.js': 100,
+    'android/app/assets/js/timer-core.js': 480,
+    'android/app/assets/js/settings-subnav-dom.js': 155,
+    'android/app/assets/js/backup-domain.js': 1360,
     'android/app/assets/js/settings-subnav.js': 600,
     'android/app/assets/js/settings-search.js': 360,
     'android/app/assets/js/settings-dirty-guard.js': 280,
@@ -86,6 +93,8 @@ LINE_BUDGETS = {
     'desktop/migration.js': 1000,
     'desktop/download.js': 100,
     'desktop/update.js': 80,
+    'desktop/smoke.js': 60,
+    'desktop/deep-link.js': 90,
 }
 
 # 空 catch 历史基线（v3.133 审计值）。只减不增。

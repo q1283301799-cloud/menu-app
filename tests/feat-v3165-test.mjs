@@ -24,21 +24,22 @@ const desktopPkg = read('desktop/package.json');
 const desktopDeep = read('desktop/deep-link.js');
 
 ok('统一设置注册表包含 37 个稳定设置项，且覆盖 5 个主标签',
-  (registry.match(/\{ tab:'/g) || []).length === 37 &&
+  (registry.match(/\{ tab:'/g) || []).length >= 38 &&
   ['general','appearance','data','api','about'].every(t => registry.includes("tab:'" + t + "'")) &&
-  ['language','theme','mediaHub','webdav','apiCenter','updates'].every(k => registry.includes("id:'" + k + "'")) &&
+  ['language','theme','mediaHub','webdav','apiCenter','updates','storageHealth'].every(k => registry.includes("id:'" + k + "'")) &&
   ['settings-anchor-general-0','settings-anchor-data-3','storageOverviewCard','dataMediaHubCard','migrationCard'].every(k => registry.includes(k)) &&
   registry.includes('window.MenuSettingsRegistry'));
 ok('index.html 全部设置项带稳定 data-setting-id，包含搜索/快捷/结果/live/二维码无障碍结构',
-  (index.match(/data-setting-id="/g) || []).length === 37 &&
+  (index.match(/data-setting-id="/g) || []).length === (registry.match(/\{ tab:'/g) || []).length && (index.match(/data-setting-id="/g) || []).length >= 38 &&
   index.includes('id="settingsSearch"') && index.includes('id="settingsQuickRow"') && index.includes('id="settingsSearchResults"') &&
   index.includes('id="settingsSubpageLive"') && index.includes('aria-live="polite"') &&
   index.includes('data-setting-id="webdav" data-settings-dirty-guard="1"') && index.includes('data-setting-id="diet" data-settings-dirty-guard="1"') &&
   index.indexOf('/js/settings-registry.js') > 0 && index.indexOf('/js/settings-registry.js') < index.indexOf('/js/settings-subnav.js'));
+const subnavAll = subnav + '\n' + read('android/app/assets/js/settings-subnav-dom.js');
 ok('settings-subnav 提供稳定路由、旧别名解析、搜索/最近/收藏、历史栈 replace、分享/二维码、脏守卫与深链钩子',
   ['MenuSettingsRegistry','data-subnav-key','data-summary','resolveTarget','renderQuick','searchHits','openSearchHit','guardLeave','confirmDanger','recaptureDirty',
    'copyLocalLink','shareTarget','showQr','openLocalLink','window.onSettingsDeepLink','openHash','openAppLink',
-   "const mode = (activeTab === tab && activeSub) ? 'replace' : 'push';", 'ArrowRight', 'focusTitle', 'restoreChipFocus', 'aria-current', '已打开设置项：{name}'].every(k => subnav.includes(k)) &&
+   "const mode = (activeTab === tab && activeSub) ? 'replace' : 'push';", 'ArrowRight', 'focusTitle', 'restoreChipFocus', 'aria-current', '已打开设置项：{name}'].every(k => subnavAll.includes(k)) &&
   subnav.includes("window.MenuSettingsSubnav = {") && subnav.includes('openFromHash, openHash, openAppLink'));
 ok('tools-hub 校验未保存修改并刷新摘要、保护关闭/书库跳转，popstate 不抢占设置弹层',
   toolsHub.includes('MenuSettingsSubnav.guardLeave') && toolsHub.includes('MenuSettingsSubnav.recaptureDirty') &&
@@ -88,11 +89,11 @@ ok('v3.166 静态/无头回归与 CI/发布工作流阻塞接线',
 ok('tsconfig.core.checkjs.json 纳入 settings-registry.js',
   read('tsconfig.core.checkjs.json').includes('android/app/assets/js/settings-registry.js'));
 const browser = read('android/app/src/com/dsh/menu/NativeStorageBrowser.java');
-ok('版本号统一为 3.166 (183)',
-  APP_VERSION === '3.166' && APP_VERSION_CODE === '183' && DESKTOP_VERSION === '3.166.0' && browser.includes('"3.166"') &&
-  desktopMain.includes("APP_VERSION = '3.166'") && desktopMain.includes("VERSION_CODE = '183'") && read('scripts/ci_check.py').includes('3.166'));
-ok('CHANGELOG / APP_CHANGELOG / README 顶部记录 v3.166',
-  read('CHANGELOG.md').includes('## v3.166') && read('android/app/assets/js/about-module.js').includes("version:'3.166'") && read('README.md').includes('3.166'));
+ok('版本号统一为当前 v' + APP_VERSION + ' (' + APP_VERSION_CODE + ')',
+  DESKTOP_VERSION === APP_VERSION + '.0' && browser.includes('"' + APP_VERSION + '"') &&
+  desktopMain.includes("APP_VERSION = '" + APP_VERSION + "'") && desktopMain.includes("VERSION_CODE = '" + APP_VERSION_CODE + "'") && read('scripts/ci_check.py').includes('version consistency'));
+ok('CHANGELOG / APP_CHANGELOG / README 记录 v3.166 历史与当前版本',
+  read('CHANGELOG.md').includes('## v3.166') && read('CHANGELOG.md').includes('## v' + APP_VERSION) && read('android/app/assets/js/about-module.js').includes("version:'3.166'") && read('android/app/assets/js/about-module.js').includes("version:'" + APP_VERSION + "'") && read('README.md').includes(APP_VERSION));
 
 if (fail) { console.error(`FAIL feat-v3165 (${fail} failures)`); process.exit(1); }
 console.log('PASS feat-v3165 all checks');

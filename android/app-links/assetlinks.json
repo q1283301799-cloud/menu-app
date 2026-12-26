@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.dsh.menu",
+      "sha256_cert_fingerprints": [
+        "12:84:46:87:C2:5F:99:A1:82:2D:46:DA:C2:28:2B:60:E2:48:BE:69:34:90:98:5A:4F:DD:A5:0F:61:26:C3:84"
+      ]
+    }
+  }
+]

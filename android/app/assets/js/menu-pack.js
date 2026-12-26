@@ -132,9 +132,15 @@
     try{ pkg = JSON.parse(String(text || '')); }catch(_e){ throw new Error('菜谱包内容不是有效 JSON'); }
     return validatePack(pkg);
   }
-  function downloadPack(pack){
-    const text = JSON.stringify(pack);
-    const fileName = S().safeFileName((pack.name || '家庭菜谱包') + '.menu-pack', '家庭菜谱包.menu-pack');
+  async function downloadPack(pack){
+    let text = JSON.stringify(pack);
+    let encrypted = false;
+    if(window.MenuBackupCrypto && typeof MenuBackupCrypto.encryptForShareIfEnabled === 'function'){
+      const r = await MenuBackupCrypto.encryptForShareIfEnabled(text, 'menu-pack', { title:'设置菜谱包密码', hint:'当前已开启分享包加密；请输入至少 8 位密码，接收方导入时需要输入相同密码。' });
+      if(r === null){ info('已取消导出菜谱包'); return null; }
+      text = r.text; encrypted = !!r.encrypted;
+    }
+    const fileName = S().safeFileName((pack.name || '家庭菜谱包') + (encrypted ? '_加密' : '') + '.menu-pack', '家庭菜谱包.menu-pack');
     const blob = new Blob([text], { type:'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -143,19 +149,28 @@
     a.click();
     a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
-    return { fileName, bytes:blob.size, text };
+    return { fileName, bytes:blob.size, text, encrypted };
   }
   async function exportPack(){
     const pack = await buildPack(state.dishes);
-    const res = downloadPack(pack);
-    info('已导出只读菜谱包：' + res.fileName + ' · ' + pack.dishes.length + ' 道 · ' + (typeof fmtSize === 'function' ? fmtSize(res.bytes) : res.bytes + ' B') + '（不含个人库存/日记/备份）');
-    toastSafe('菜谱包已导出');
+    const res = await downloadPack(pack);
+    if(!res) return null;
+    info('已导出只读菜谱包：' + res.fileName + ' · ' + pack.dishes.length + ' 道 · ' + (typeof fmtSize === 'function' ? fmtSize(res.bytes) : res.bytes + ' B') + (res.encrypted ? ' · AES-GCM 已加密' : '') + '（不含个人库存/日记/备份）');
+    toastSafe(res.encrypted ? '加密菜谱包已导出' : '菜谱包已导出');
     return res;
   }
   async function importPackFile(file){
     if(!file) return null;
     if(file.size > 32 * 1024 * 1024) throw new Error('菜谱包超过 32MB');
-    const text = await (typeof readFileText === 'function' ? readFileText(file) : file.text());
+    let text = await (typeof readFileText === 'function' ? readFileText(file) : file.text());
+    if(window.MenuBackupCrypto && MenuBackupCrypto.isEncryptedText(text)){
+      let env;
+      try{ env = JSON.parse(text); }catch(_e){ throw new Error('加密菜谱包内容损坏'); }
+      if(env.purpose && env.purpose !== 'menu-pack') throw new Error('不是菜谱包的加密文件');
+      const pass = await MenuBackupCrypto.askPassword({ title:'输入菜谱包密码', hint:'该菜谱包已使用 AES-GCM 加密，请输入分享者设置的密码。', minLength:1 });
+      if(pass === null){ info('已取消导入菜谱包'); return null; }
+      text = await MenuBackupCrypto.decryptEnvelope(env, pass);
+    }
     const pkg = parsePackText(text);
     const preview = importPack(pkg, { dryRun:true });
     const ok = await confirmDanger('导入只读菜谱包', `将导入《${preview.packName}》中的 ${pkg.dishes.length} 道菜（预计新增 ${preview.added} 道，跳过重复 ${preview.skipped} 道，无效 ${preview.failed} 条）。导入后标记为只读来源，不包含个人数据。确定继续？`, '确认导入');

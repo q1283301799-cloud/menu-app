@@ -1,5 +1,17 @@
 # 更新记录
 
+## v3.167 — 2026-12-26
+
+- **发布防篡改**：`release.yml` 在发布前用 Ed25519 对 `SHA256SUMS.txt` 签名生成 `SHA256SUMS.txt.sig` 并验签，缺失 `RELEASE_SIGNING_KEY` 直接失败；客户端 `release-signature.js` 内置公钥验签（WebCrypto 优先、TweetNaCl 回退），无签名/验签失败/哈希缺失拒绝更新。
+- **字节级可复现构建**：`build-linux.sh` 对追加的 `classes.dex` 与 `libtorrent4j.so` 固定 1980-01-01 时间戳；`release.yml` 新增独立 `apk-repro` 任务从第二个干净 checkout 重建并逐字节比对 SHA-256（`repro-check`）。
+- **备份/分享包加密**：新增 `backup-crypto.js`（PBKDF2-SHA256 250k + AES-GCM-256），完整备份、草稿导出/分享、菜谱包导出支持密码加密；恢复/导入前校验密码与 `plainSha256`，错误密码/篡改/短密码拒绝。
+- **演练与健康趋势**：新增 `data-health.js`，只读备份恢复演练（条目计数、校验和、媒体 SHA-256、篡改拒绝，最多 20 条历史）；存储健康采样（孤立/缺失/重复/回收站/分类占用、健康分、60 天趋势）支持渲染、导出与清空。
+- **HTTPS App Links**：`AndroidManifest.xml` 注册 `autoVerify` HTTPS intent-filter；`NativeDeepLinks`、`app-deep-links.js`、`desktop/deep-link.js` 同步支持 `https://q1283301799-cloud.github.io/menu/...` 并拒绝 query/fragment/userinfo/非443端口/越界 ID；新增 `android/app-links/assetlinks.json` 与 Pages 跳转页。
+- **测试隔离与真实基线**：无头 runner 每个 suite 独立浏览器进程 + 独立 profile + 新 CDP 端口；CI 新增 Windows 真实启动 smoke（`desktop/smoke.js` + `desktop-windows-smoke`）与 Android 模拟器性能基线 `tests/android-emulator-perf.mjs`（冷启动、1200 菜品重载、首屏/搜索、JS heap、PSS）。
+- **继续拆分**：`timer-core.js`（463 行）从 `app-core.js` 拆出，`app-core.js` 2464/3000；`settings-subnav-dom.js`（139 行）从 `settings-subnav.js` 拆出，主文件 446/600；`NativeStorageBreakdown.java`（231 行）从 `MainActivity.java` 拆出，主类 3484/3750；新模块与 `settings-registry.js` 纳入行数预算/checkJs。
+- **i18n 收尾**：补充 v3.167 文案 7 语言人工覆盖，原生可见提示与目录标签迁移到 `strings.xml`，重建自动字典与审计基线。
+- **回归**：新增 `tests/sim-device/feat-v3167-3167.mjs` 与 `tests/feat-v3167-test.mjs`，接入 CI/发布工作流。
+
 ## v3.166 — 2026-12-26
 
 - **设置模块拆分与预算**：`settings-subnav.js` 934→565 行（预算 600），拆出 `settings-search.js`、`settings-dirty-guard.js`、`settings-share.js`；四个设置模块与 `settings-registry.js` 均登记行数预算并纳入 `tsconfig.core.checkjs.json`。

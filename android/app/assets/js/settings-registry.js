@@ -17,6 +17,7 @@
     /* 数据 */
     { tab:'data', id:'storageOverview', title:'存储容量总览', legacyIds:['storageOverviewCard'], keywords:['storage','space','capacity','cunchu','size','shuju'] },
     { tab:'data', id:'storageLocations', title:'文件保存位置', legacyIds:['storageLocationsCard'], keywords:['path','folder','location','directory','baocunweizhi','shuju'] },
+    { tab:'data', id:'storageHealth', title:'存储健康趋势', legacyIds:['storageHealthCard'], keywords:['health','trend','orphans','missing','duplicates','trash','jiankang','qushi','shuju'] },
     { tab:'data', id:'mediaHub', title:'内容总管理', legacyIds:['dataMediaHubCard'], keywords:['media','content','manager','hub','neirong','images','videos','shuju'] },
     { tab:'data', id:'preferences', title:'偏好设置', legacyIds:['settings-anchor-data-3'], keywords:['preferences','confirm','settings','pianhao'] },
     { tab:'data', id:'diet', title:'忌口与过敏原提醒', legacyIds:['settings-anchor-data-4'], keywords:['diet','allergy','allergen','avoid','jikou'], dirty:true },
