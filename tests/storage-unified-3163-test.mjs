@@ -1,4 +1,4 @@
-// v3.163 桌面端统一 menu-app 资源目录、旧目录迁移、manifest、文件浏览器与 ZIP 导出单测。
+// v3.166 桌面端统一 menu-app 资源目录、旧目录迁移、manifest、文件浏览器与 ZIP 导出单测。
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -23,7 +23,7 @@ function makeModule(userData) {
   const ctx = {
     app: { isPackaged: false, getPath: () => userData, getLocale: () => 'zh-CN' },
     fs, path, os, http, crypto, nativeImage: { createFromPath: () => null }, shell: {}, screen: {},
-    atomicWriteFileSync, APP_VERSION: '3.163', VERSION_CODE: 180, localOrigin: 'http://127.0.0.1:19999',
+    atomicWriteFileSync, APP_VERSION: '3.166', VERSION_CODE: 182, localOrigin: 'http://127.0.0.1:19999',
     desktopState: { folders: { image: path.join(userData, 'external-image') } }
   };
   return createMediaModule(ctx);

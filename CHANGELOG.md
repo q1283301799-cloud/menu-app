@@ -1,5 +1,32 @@
 # 更新记录
 
+## v3.166 — 2026-12-26
+
+- **设置模块拆分与预算**：`settings-subnav.js` 934→565 行（预算 600），拆出 `settings-search.js`、`settings-dirty-guard.js`、`settings-share.js`；四个设置模块与 `settings-registry.js` 均登记行数预算并纳入 `tsconfig.core.checkjs.json`。
+- **继续拆分大文件**：`app-core.js` 拆出 `appearance-core.js`（图片墙/字体），3260→2930 行，预算 3400→3000；`MainActivity.java` 拆出 `NativeImageImportManager.java`（选图/成果墙导入与压缩），3944→3677 行，预算 4000→3750；`wall-native-3132`、`android-security-3138` 静态测试与 `native-media-actions` javac 探针同步更新。
+- **未保存保护与字段校验**：偏好设置、自动备份、媒体管理、导出卡片使用 `autosave` 脏守卫，设备同步/网盘使用 staged 守卫；主机 IP、端口、远端目录字段提供语义化行内错误、`aria-invalid`、错误清除与聚焦；`beforeunload` 拦截、`pagehide` 留痕、下次打开提示上次未保存修改。
+- **原生 i18n**：`strings.xml` 38→90 条（新增 52 条，8 套语言 100% 覆盖），迁移所有原生 Dialog/Toast/Notification 与 Player 控件及权限拒绝提示；审计脚本修复跨行误报，硬编码告警 Dialog/Toast/Notification/Widget 归零，剩余 470 条为 Other 类（主要为内部日志与异常文本，非 Dialog/Toast/Notification/Widget）；报告与基线重建。
+- **WebView 人工校对**：`manual-overrides.json` 670→720 条（新增 50 条高频按钮、错误提示、媒体/草稿/压缩文案 7 语言），自动字典重建 3467/3467 全语言覆盖。
+- **深链扩展**：`menuapp://recipe/<id>`、`menuapp://draft/<id>`、`menuapp://trash` 接入前端（`app-deep-links.js`）、Android（`NativeDeepLinks.java` 严格解析、Manifest host、`MainActivity` 冷/热启动）与桌面（`desktop/deep-link.js`/`main.js`）；拒绝查询参数、fragment、userinfo、多段与越界 ID。
+- **设置搜索增强**：`Ctrl/Cmd+K` 与 `/` 全局快捷键、结果按主标签分组、`<mark>` 高亮、无结果“猜你想找”相近建议；新增无头 `feat-settings-guard-deeplink-3166.mjs`（7 项）与静态 `feat-v3166-test.mjs` 并接入 CI/发布工作流。
+
+## v3.165 — 2026-12-25
+
+- **设置注册表与稳定 ID**：新增 `settings-registry.js` 统一登记 37 个设置项（`language`、`theme`、`mediaHub`、`webdav` 等稳定 key）、标题关键词、状态摘要函数与旧 `settings-anchor-*` / 旧卡片 id 别名。子页路由改为 `#settings/<tab>/<稳定key>`；旧链接自动映射并替换为规范 hash，DOM 顺序变化后旧锚点仍可打开；无效 target 回到主标签根页并提示。
+- **设置搜索、最近访问与常用置顶**：设置顶部新增搜索框与结果列表，支持中文标题、英文/拼音关键词检索（`theme` / `主题` / `zhuti`）、Enter 打开首条、Esc 清除与无匹配提示；新增最近访问（最多 6 条）与收藏常用置顶（`★`/`常用设置`），支持清除最近记录，保存在 `localStorage` 的 `menu_settings_recent_v1` / `menu_settings_fav_v1`。
+- **跨设备深链与分享**：子页返回栏新增收藏、复制应用内链接（`menuapp://settings/<tab>/<key>`）、复制本机链接、系统分享、二维码弹层与在本机打开。Android `AndroidManifest.xml` 注册 `menuapp://settings` VIEW；`MainActivity` 冷启动把解析出的 hash 拼到 `loadUrl`，`onNewIntent` 通知 `onSettingsDeepLink`；新增 `NativeDeepLinks.java` 解析/校验与 `AndroidBridge.shareText` 系统分享。桌面新增 `desktop/deep-link.js`，`main.js` 注册 `menuapp` 协议并处理 `second-instance` / `open-url` 深链转发，打包文件清单已纳入 `deep-link.js`。
+- **历史栈与无障碍**：主标签根页→子页 `pushState`，同主标签子页切换 `replaceState`，浏览器返回直接回根页；进入子页焦点移至标题，返回恢复原 chip，chip 支持左右方向键移动焦点，新增 `aria-live="polite"` 区域播报；面包屑“设置”回通用根页、“当前主标签”回本标签根页且均可键盘聚焦。
+- **状态摘要与未保存提醒**：chip 通过 `data-summary` 与 CSS `::after` 展示语言、背景图、背景效果、导航布局、明暗模式、性能模式、字体、自动备份当前值摘要；忌口与 WebDAV 卡片增加脏状态检测、“有未保存修改”徽标，切换子页/主标签或关闭设置前通过 `confirmDanger` 确认，取消停留在原页。
+- **i18n 与回归**：`i18n/manual-overrides.json` 新增 30 条设置相关文案 7 语言人工译文（640→670 条），自动字典 3445 key 全覆盖；新增无头 `feat-settings-enhance-3165.mjs`（11 项）与静态 `feat-v3165-test.mjs`，`native-media-actions-test.mjs` 增加 `NativeDeepLinks` 真实 javac 探针，`desktop/deep-link.js` Node 单测纳入静态回归；CI 与 release 工作流加入 v3.165 阻塞项；`docs/REAL-DEVICE-MATRIX.md` 补充设置深链/无障碍真机用例（真机与 TalkBack 仍待实测）。
+
+## v3.164 — 2026-12-25
+
+- **设置子项独立子页**：`settings-subnav.js` 从锚点滚动升级为独立子页路由。点击任一设置子标签 chip 后仅展示目标卡片/项目，其他设置项隐藏；子页顶部显示返回按钮、面包屑（设置 / 主标签 / 子项）与“复制子页链接”按钮。
+- **Hash 路由与深链**：支持 `#settings/<tab>` 主标签根页与 `#settings/<tab>/<targetId>` 子页（如 `#settings/data/dataMediaHubCard`）。首次加载/刷新/分享链接可直接打开设置并进入对应子页；无效目标回退到主标签根页。
+- **历史与返回键**：子页切换、主标签切换使用 `history.pushState`，浏览器前进/后退通过 `popstate` 同步子页显隐与 hash；关闭设置时恢复打开前的地址 hash，打开设置期间跳过工具中心 `#tools/<id>` 的 popstate 处理。Android 返回键按“子页 → 主标签根页 → 通用 → 关闭设置”逐级返回。
+- **布局与文案**：子页模式单列展示目标项，主标签根页保持桌面端双列栅格；`i18n/manual-overrides.json` 新增“复制子页链接 / 已复制子页链接”7 语言人工译文，重新生成 7 个自动字典文件。
+- **回归**：新增 `tests/sim-device/feat-settings-subpage-3164.mjs`（10 项：根路由、子页显隐/面包屑、切换与复制链接、返回按钮、popstate 后退前进、主标签切换、关闭清理 hash、Android 返回键、非卡片项目、深链直达与后退重开）与 `tests/feat-v3164-test.mjs`；更新 `feat-settings-custom-3159.mjs` 子标签断言为独立子页行为。
+
 ## v3.163 — 2026-12-25
 
 - **桌面端统一资源根目录**：`desktop/media.js` 将 `mediaRoot()` / `memosDefaultDir()` / `downloadsDir()` 全部归集到 `userData/menu-app`，新增 `desktop/storage-files.js` 负责旧 `userData/media`、`userData/memos` 自动迁移（保留冲突源文件、记录 moved/conflicts）、`manifest.json`（schemaVersion=2）原子写入与迁移审计；保存/打开位置不再被自定义文件夹绕过。

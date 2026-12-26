@@ -1,4 +1,4 @@
-// v3.163 内容总管理识别自定义文件夹 + 设置页子标签回归
+// v3.166 内容总管理识别自定义文件夹 + 设置页子标签回归
 import fs from 'node:fs';
 import path from 'node:path';
 const port = Number(process.argv[2] || 9541);
@@ -158,7 +158,7 @@ const orphan = await ev(`(async()=>{
 })()`);
 add('孤立媒体扫描排除自定义文件夹（保留原有应用内孤立清理范围）', orphan && orphan.supported && orphan.names.includes('app-orphan.jpg') && !orphan.names.includes('custom-pic.jpg') && orphan.total===100, JSON.stringify(orphan));
 
-// 5. 设置各主标签页均生成子标签，chip 可定位到真实设置项，数据页覆盖内容总管理
+// 5. 设置各主标签页均生成子标签，点击 chip 进入独立子页（hash/仅显示目标项/返回栏）
 const nav = await ev(`(async()=>{
   const out={};
   const panes={ general:'#settingsGeneralPane', appearance:'#settingsAppearanceHost', data:'#settingsDataHost', api:'#settingsApiPane', about:'#settingsAboutPane' };
@@ -169,22 +169,27 @@ const nav = await ev(`(async()=>{
     const chips=navs[0]?Array.from(navs[0].querySelectorAll('.settings-subnav-chip')):[];
     out[tab]={ navCount:navs.length, chips:chips.length, titles:chips.map(c=>c.textContent.trim()), allTargets:chips.every(c=>{ const el=document.getElementById(c.dataset.subnavTarget); return !!(el && el.classList.contains('settings-subnav-target')); }), active:chips.filter(c=>c.classList.contains('on')).length };
   }
-  document.querySelector('#settingsTabs [data-settings-tab="data"]').click(); await new Promise(r=>setTimeout(r,100));
+  const dataTab=document.querySelector('#settingsTabs [data-settings-tab="data"]'); if(dataTab) dataTab.click(); await new Promise(r=>setTimeout(r,100));
   const dataChips=Array.from(document.querySelectorAll('#settingsDataHost .settings-subnav-chip'));
   const body=document.querySelector('#settingsOverlay .settings-body');
-  const before=body?body.scrollTop:0;
-  const last=dataChips[dataChips.length-1]; if(last) last.click(); await new Promise(r=>setTimeout(r,420));
-  const scrolled=body?body.scrollTop:0;
   const chip=dataChips.find(c=>c.textContent.includes('内容总管理'));
-  if(chip) chip.click(); await new Promise(r=>setTimeout(r,420));
+  const last=dataChips[dataChips.length-1]; if(last) last.click(); await new Promise(r=>setTimeout(r,140));
+  const afterLast={ hash:location.hash, lastTarget:last&&last.dataset.subnavTarget, lastKey:last&&last.dataset.subnavKey, subpageMode:!!document.querySelector('#settingsDataHost.settings-subpage-mode') };
+  if(chip) chip.click(); await new Promise(r=>setTimeout(r,140));
   const target=chip?document.getElementById(chip.dataset.subnavTarget):null;
-  const targetTop=target&&body?Math.round(target.getBoundingClientRect().top-body.getBoundingClientRect().top):-1;
-  out.dataClick={ found:!!chip, targetId:target&&target.id, targetOn:!!(chip&&chip.classList.contains('on')), navSticky:!!document.querySelector('#settingsDataHost .settings-subnav'), before, scrolled, afterClick:body?body.scrollTop:0, targetTop };
-  // 桌面宽度下检查子标签横跨栅格
+  const targets=Array.from(document.querySelectorAll('#settingsDataHost .settings-subnav-target'));
+  const othersHidden=targets.filter(el=>el!==target).every(el=>getComputedStyle(el).display==='none');
+  const bar=document.querySelector('#settingsDataHost .settings-subpage-bar');
+  const crumb=bar?bar.querySelector('.settings-subpage-crumb'):null;
+  const activeVisible=target?getComputedStyle(target).display!=='none':false;
+  out.dataClick={ found:!!chip, targetId:target&&target.id, targetOn:!!(chip&&chip.classList.contains('on')), navSticky:!!document.querySelector('#settingsDataHost .settings-subnav'), hash:location.hash, subpageMode:!!document.querySelector('#settingsDataHost.settings-subpage-mode'), activeVisible, othersHidden, barVisible:!!(bar && !bar.hidden), crumb:crumb?String(crumb.textContent||'').trim():'', afterLast, scrollTop:body?body.scrollTop:-1 };
+  const backBtn=bar&&bar.querySelector('.settings-subpage-back'); if(backBtn) backBtn.click(); await new Promise(r=>setTimeout(r,100));
+  const backTargets=Array.from(document.querySelectorAll('#settingsDataHost .settings-subnav-target'));
+  out.afterBack={ hash:location.hash, subpageMode:!!document.querySelector('#settingsDataHost.settings-subpage-mode'), barHidden:!!(bar && bar.hidden), allVisible:backTargets.length>0 && backTargets.every(el=>getComputedStyle(el).display!=='none') };
   return out;
 })()`);
-const navOk = nav && ['general','appearance','data','api','about'].every(t=>nav[t] && nav[t].navCount===1 && nav[t].chips>=2 && nav[t].allTargets && nav[t].active===1) && nav.general.titles.includes('界面语言') && nav.general.titles.includes('GitHub 项目') && nav.data.chips>=15 && nav.data.titles.includes('存储容量总览') && nav.data.titles.includes('内容总管理') && nav.api.titles.includes('API 管理中心') && nav.about.titles.includes('检查更新') && nav.dataClick.found && nav.dataClick.targetId==='dataMediaHubCard' && nav.dataClick.targetOn && nav.dataClick.navSticky && nav.dataClick.scrolled > nav.dataClick.before + 20 && nav.dataClick.targetTop >= 0 && nav.dataClick.targetTop < 220;
-add('设置 5 个主标签均生成子标签导航，覆盖全部设置卡片/项目，点击可定位到内容总管理', navOk, JSON.stringify(nav));
+const navOk = nav && ['general','appearance','data','api','about'].every(t=>nav[t] && nav[t].navCount===1 && nav[t].chips>=2 && nav[t].allTargets && nav[t].active===1) && nav.general.titles.includes('界面语言') && nav.general.titles.includes('GitHub 项目') && nav.data.chips>=15 && nav.data.titles.includes('存储容量总览') && nav.data.titles.includes('内容总管理') && nav.api.titles.includes('API 管理中心') && nav.about.titles.includes('检查更新') && nav.dataClick.found && nav.dataClick.targetId==='dataMediaHubCard' && nav.dataClick.targetOn && nav.dataClick.navSticky && nav.dataClick.hash==='#settings/data/mediaHub' && nav.dataClick.subpageMode && nav.dataClick.activeVisible && nav.dataClick.othersHidden && nav.dataClick.barVisible && nav.dataClick.crumb.includes('内容总管理') && nav.dataClick.afterLast.hash==='#settings/data/'+nav.dataClick.afterLast.lastKey && nav.dataClick.afterLast.subpageMode && nav.afterBack.hash==='#settings/data' && !nav.afterBack.subpageMode && nav.afterBack.barHidden && nav.afterBack.allVisible;
+add('设置 5 个主标签均生成子标签导航，点击 chip 进入内容总管理独立子页并可返回', navOk, JSON.stringify(nav));
 
 const report = { total:results.length, passed:results.filter(r=>r.pass).length, failed:results.filter(r=>!r.pass), errors };
 fs.writeFileSync(path.join(artifacts,'feat-settings-custom-3159-report.json'), JSON.stringify(report,null,2));

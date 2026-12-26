@@ -117,7 +117,7 @@ const compactUi = await ev(`(()=>{
   const chipSingleRow=chipRows.length===2 && Math.abs(chipRows[0]-chipRows[1])<=2;
   return { primary:primary.length, ids:primary.map(e=>e.id||e.parentElement.id), menuItems, menuFits, closed, chipSingleRow };
 })()`);
-ok('v3.163 mobile header keeps 4 primary controls (home recycle bin entry added) and folds extras into More menu', compactUi && compactUi.primary === 4 && compactUi.ids[0] === 'homeTrashBtn' && compactUi.menuItems >= 4 && compactUi.menuFits && compactUi.closed, JSON.stringify(compactUi));
+ok('v3.166 mobile header keeps 4 primary controls (home recycle bin entry added) and folds extras into More menu', compactUi && compactUi.primary === 4 && compactUi.ids[0] === 'homeTrashBtn' && compactUi.menuItems >= 4 && compactUi.menuFits && compactUi.closed, JSON.stringify(compactUi));
 ok('v3.144 library category and quick chips share one horizontal row', compactUi && compactUi.chipSingleRow, JSON.stringify(compactUi));
 
 // ---------- modal / confirmDanger dismissal ----------

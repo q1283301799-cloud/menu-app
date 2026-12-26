@@ -102,19 +102,19 @@ public final class CrashReporter {
                 try { af.write(text.getBytes(StandardCharsets.UTF_8)); af.flush(); } finally { af.close(); }
             } catch (Throwable ignored) { /* 归档失败不影响弹窗 */ }
             new AlertDialog.Builder(activity)
-                    .setTitle("上次异常退出")
+                    .setTitle(activity.getString(R.string.native_crash_title))
                     .setMessage(preview)
-                    .setPositiveButton("复制日志", new DialogInterface.OnClickListener() {
+                    .setPositiveButton(activity.getString(R.string.native_crash_copy_log), new DialogInterface.OnClickListener() {
                         public void onClick(DialogInterface dialog, int which) {
                             try {
                                 ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
-                                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("崩溃日志", text));
+                                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText(activity.getString(R.string.native_crash_log_label), text));
                                 if (onCopied != null) onCopied.run();
-                                else Toast.makeText(activity, "日志已复制", Toast.LENGTH_SHORT).show();
+                                else Toast.makeText(activity, activity.getString(R.string.native_crash_copied), Toast.LENGTH_SHORT).show();
                             } catch (Throwable ignored) { /* ignore */ }
                         }
                     })
-                    .setNegativeButton("关闭", null)
+                    .setNegativeButton(activity.getString(R.string.native_close), null)
                     .show();
         } catch (Throwable ignored) { /* ignore */ }
     }

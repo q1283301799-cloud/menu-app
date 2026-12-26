@@ -1,4 +1,4 @@
-// v3.163 首页顶部回收站垃圾桶图标入口回归
+// v3.166 首页顶部回收站垃圾桶图标入口回归
 import fs from 'node:fs';
 import path from 'node:path';
 const port = Number(process.argv[2] || 9561);
@@ -34,6 +34,7 @@ await send('Runtime.enable'); await send('Page.enable');
 await send('Emulation.setDeviceMetricsOverride', { width:390, height:844, deviceScaleFactor:2, mobile:true });
 await send('Page.addScriptToEvaluateOnNewDocument', { source:`
   window.__deletedMedia = [];
+  try { localStorage.removeItem('menu-media-trash-v1'); localStorage.removeItem('menu-media-audit-v1'); localStorage.removeItem('menu-media-meta-v1'); } catch (_e) {}
   window.AndroidBridge = {
     isDesktop:false, getDeviceAbi(){return 'arm64-v8a';}, vibrate(){return true;},
     setKeepScreenOn(){}, updateWidget(){}, scheduleReminder(){return true;}, cancelAllReminders(){},

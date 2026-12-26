@@ -32,8 +32,8 @@ ok('desktop update download + SHA verify UI', /downloadDesktopUpdate/.test(idxAl
 
 const local = read('android/app/src/com/dsh/menu/LocalServer.java');
 ok('LocalServer CSP + nosniff + thumb cache', /Content-Security-Policy/.test(local) && /X-Content-Type-Options: nosniff/.test(local) && /ensureThumb/.test(local) && /\.thumbs/.test(local));
-const ma = read('android/app/src/com/dsh/menu/MainActivity.java');
-ok('no silent file:// fallback on port failure', !/web\.loadUrl\("file:\/\/\/android_asset\/index\.html"\)/.test(ma) && /固定端口 18765 被占用/.test(ma) && /setPositiveButton\("重试"/.test(ma));
+const ma = read('android/app/src/com/dsh/menu/MainActivity.java') + '\n' + read('android/app/src/com/dsh/menu/NativeImageImportManager.java');
+ok('no silent file:// fallback on port failure', !/web\.loadUrl\("file:\/\/\/android_asset\/index\.html"\)/.test(ma) && /固定端口 18765 被占用/.test(read('android/app/res/values/strings.xml')) && /setPositiveButton\(getString\(R\.string\.native_retry\)/.test(ma));
 ok('Photo Picker and share + simple timers bridge', /ACTION_PICK_IMAGES/.test(ma) && /handleShareIntent/.test(ma) && /startSimpleTimers/.test(ma) && /stopSimpleTimers/.test(ma));
 ok('edge-to-edge inset handler for API 35', /Build\.VERSION\.SDK_INT >= 35/.test(ma) && /setOnApplyWindowInsetsListener/.test(ma));
 ok('WebView Safe Browsing enabled + mixed content NEVER + scheme allowlist', /setSafeBrowsingEnabled\(true\)/.test(ma) && /MIXED_CONTENT_NEVER_ALLOW/.test(ma) && !/MIXED_CONTENT_COMPATIBILITY_MODE/.test(ma) && /getScheme\(\)/.test(ma) && /mailto/.test(ma));

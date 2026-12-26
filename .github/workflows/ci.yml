@@ -82,8 +82,11 @@ jobs:
       - name: NativeMediaActions Java behavior test (v3.156)
         run: node tests/native-media-actions-test.mjs
 
-      - name: v3.162 feature regression (storage layout / merge / perf gate / workflow)
-        run: node tests/feat-v3162-test.mjs
+      - name: v3.162/v3.165 feature regression (storage layout / merge / perf gate / settings deep links)
+        run: |
+          node tests/feat-v3162-test.mjs
+          node tests/feat-v3165-test.mjs
+          node tests/feat-v3166-test.mjs
 
       - name: Desktop/Android behavior parity + dependency gate regression (v3.156)
         run: |

@@ -1,3 +1,25 @@
+## v3.166 真机验收补充（未执行）
+
+> 以下为 v3.166 拆分、未保存保护、原生 i18n 与内容深链新增项，需在真实 Android 与 Windows 桌面验收留档；无头/静态探针不能替代真机。
+
+- [ ] Android 真机验证 `adb shell am start -a android.intent.action.VIEW -d "menuapp://recipe/<真实菜品ID>"` 冷/热启动均打开对应菜品详情；`menuapp://draft/<草稿ID>` 打开草稿，`menuapp://trash` 打开媒体回收站
+- [ ] 含 `?token=1`、fragment、多段或越界 ID 的深链被拒绝且不外泄；桌面端重复启动参数 `menuapp://recipe/<id>`、`menuapp://trash` 正常唤起并路由
+- [ ] 设置搜索按 `Ctrl+K` 与 `/` 聚焦、结果按主标签分组与高亮、无结果时相近建议可点击；真实中文输入法与 TalkBack 朗读正常
+- [ ] 偏好/自动备份/媒体管理/导出修改后即时保存不误报脏；设备同步/网盘修改后切换标签/关闭/刷新/Android 返回键弹出确认；非法端口/IP/远端目录显示行内错误并聚焦
+- [ ] 系统语言切换英文/日文/韩文等后，重启/导入视频/铃声/PDF、P2P 通知、视频播放器控件与权限拒绝提示来自 `strings.xml` 无中文残留
+- [ ] 成果墙与普通选图（Photo Picker 与旧系统 SAF 回退）压缩、原子写入、取消与错误提示行为与 v3.165 一致
+
+## v3.165 真机验收补充（未执行）
+
+> 以下为 v3.165 设置增强新增项，需在真实 Android 设备与 Windows 桌面环境验收并留档；无头/静态探针不能替代真机。
+
+- [ ] 覆盖安装 v3.165（182）后旧数据保留，设置子页旧链接 `#settings/general/settings-anchor-general-0`、`#settings/data/dataMediaHubCard` 仍能打开并落到稳定路由
+- [ ] Android 冷启动 `adb shell am start -a android.intent.action.VIEW -d "menuapp://settings/data/mediaHub"`、热启动同命令及浏览器唤起均可直达对应设置子页
+- [ ] 设置子页返回键按“子页 → 主标签根页 → 通用 → 关闭设置”逐级返回；桌面端 `menuapp://settings/appearance/theme` 二次启动可唤起并切到明暗模式
+- [ ] 设置搜索（中文/英文/拼音）、最近访问、收藏常用置顶与清除最近记录在重启后保持；TalkBack 朗读标题/返回 chip 焦点与 live 播报
+- [ ] WebDAV 编辑后切换子页/关闭设置弹出“有未保存修改”，取消停留且徽标不消失；确认离开后重置脏状态
+- [ ] 复制应用内/本机链接、系统分享面板、二维码弹层（Android 离线生成）与桌面端“在本机打开”行为正确
+
 ## v3.163 真机验收补充（未执行）
 
 > 以下为 v3.163 新增项，需在真实 Android 设备与 Windows 桌面环境验收并留档 JSON/截图；无头测试不能替代真机。

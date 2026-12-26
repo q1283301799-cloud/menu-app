@@ -194,7 +194,7 @@ final class NativeSensorManager {
             handler().post(altitudeTicker);
             sendAltitudeStatus();
         } catch (SecurityException e) {
-            host.notifyJs("onNativeAltitudeError", "没有定位权限");
+            host.notifyJs("onNativeAltitudeError", host.getString(R.string.native_no_location_permission));
         } catch (Throwable e) {
             host.notifyJs("onNativeAltitudeError", "高度仪启动失败：" + (e.getMessage() == null ? "定位不可用" : e.getMessage()));
         }
@@ -250,7 +250,7 @@ final class NativeSensorManager {
             }
             if (host.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
                     != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                host.notifyJs("onNativeAltitudeError", "没有定位权限");
+                host.notifyJs("onNativeAltitudeError", host.getString(R.string.native_no_location_permission));
                 return;
             }
             if (!altimeterRunning) {

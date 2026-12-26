@@ -3,6 +3,28 @@
 /* v3.158：工具中心子页、设置/书库覆盖层、烧土豆入口与硬件信息已拆到 tools-hub.js */
 
 const APP_CHANGELOG = [
+{ version:'3.166', date:'2026-12-26', requireReConsent:false, summary:[
+'设置模块继续拆分并登记预算：settings-subnav.js 从 934 行压到 565 行（≤600），拆出 settings-search.js（搜索/最近收藏/快捷键/高亮/分组/相近建议）、settings-dirty-guard.js（脏快照/离开确认/字段校验/beforeunload/pagehide）与 settings-share.js（复制链接/系统分享/二维码）；四个设置模块与 settings-registry.js 全部登记行数预算并纳入 tsconfig.core.checkjs.json',
+'大文件继续瘦身：app-core.js 拆出 appearance-core.js（图片墙与字体 334 行），主文件 3260→2930 行，预算下调至 3000；MainActivity.java 拆出 NativeImageImportManager.java（选图/成果墙导入与压缩 322 行），主类 3944→3677 行，预算下调至 3750，旧静态与真实 javac 探针同步更新',
+'未保存保护与字段级校验扩展：偏好设置、自动备份、媒体管理、导出卡片接入 autosave 守卫（校验通过且即时保存后自动重拍快照），设备同步/网盘使用 staged 守卫；主机 IP、端口 1-65535、远端目录以 / 开头等字段提供行内错误与 aria-invalid；beforeunload 拦截、pagehide 留痕并在下次打开提示恢复',
+'原生文案迁移：新增 52 条 strings.xml 资源（默认 38→90 条，8 套语言 100% 覆盖），迁移 MainActivity 弹窗/导出/导入、CrashReporter、NativeAlarmManager、NativePdfManager、P2PService 通知、PlayerActivity 控件与 Toast 及权限拒绝提示；审计脚本修复跨行误报，Dialog/Toast/Notification/Widget 硬编码告警归零，剩余 470 条均为 Other 类（主要为内部日志与异常文本，非 Dialog/Toast/Notification/Widget）；WebView 人工覆盖 670→720 条（新增 50 条高频按钮/错误/媒体/草稿/压缩文案 7 语言），自动字典重建覆盖 3467/3467',
+'内容深链扩展：新增 app-deep-links.js 支持 recipe/<id>、draft/<id>、trash 并拒绝查询参数/越界/多段 ID；Android NativeDeepLinks 增加严格解析 contentHashFromUri/Intent 与 hashFromUri，Manifest 注册 recipe/draft/trash host，MainActivity 冷启动拼 hash、热启动通知 onAppDeepLink；桌面 deep-link.js/main.js 同步支持并拒绝查询参数与 userinfo',
+'设置搜索增强：Ctrl/Cmd+K 与 / 全局快捷键打开并聚焦搜索，结果按主标签分组并用 mark 高亮匹配词，无结果时显示“猜你想找”相近建议且可点击直达稳定子页；新增 feat-settings-guard-deeplink-3166 无头回归与 feat-v3166 静态契约测试并接入 CI/发布工作流'
+]},
+{ version:'3.165', date:'2026-12-25', requireReConsent:false, summary:[
+'设置稳定 ID 与注册表：新增 settings-registry.js 统一登记 37 个设置项的稳定 key（如 mediaHub / theme / webdav）、旧卡片 id 与 settings-anchor-* 序号别名映射；子页路由改为 #settings/<tab>/<稳定key>，旧链接与 DOM 顺序变化后仍可打开，无效目标回到主标签根页并提示',
+'设置搜索与快捷入口：设置顶部新增全局搜索（支持中英文标题/关键词/拼音片段，Enter 打开首条、Esc 清除、无结果提示），展示最近访问与收藏置顶常用设置，可一键清除最近记录',
+'跨设备深链与分享：子页支持复制应用内链接 menuapp://settings/... 与复制本机链接、系统分享、二维码弹层、在本机打开；AndroidManifest 注册 VIEW 深链，MainActivity 冷启动拼 hash / onNewIntent 热通知 onSettingsDeepLink，新增 NativeDeepLinks.java 解析与系统分享桥；桌面端新增 deep-link.js、menuapp 协议注册、single-instance/open-url 转发',
+'历史栈、焦点与状态摘要：主标签根页到子页 pushState，同主标签子页之间 replaceState，浏览器返回直接回根页；进入子页焦点移至标题、返回恢复原 chip、chip 支持左右方向键、live 区域播报且面包屑“设置 / 当前主标签”可点击；chip 通过 data-summary 展示语言/背景/布局/明暗/性能/字体/自动备份当前值摘要',
+'未保存提醒：为忌口与 WebDAV 等需手动保存的卡片增加脏状态检测与“有未保存修改”徽标，切换子页、切主标签或关闭设置前确认，取消则留在原页；编辑后回滚或确认离开会重置快照',
+'i18n 与回归：30 条新增设置文案补齐 7 语言人工覆盖（manual 640→670，自动字典 3445 key 全覆盖）；新增无头 feat-settings-enhance-3165（11 项）与 feat-v3165 静态契约测试，Java NativeDeepLinks 行为探针、desktop/deep-link 单测纳入 CI/发布工作流；真机矩阵补充设置深链与无障碍验收项（真机/TalkBack 仍待实测）'
+]},
+{ version:'3.164', date:'2026-12-25', requireReConsent:false, summary:[
+'设置每个子项独立成页：点击设置页内任一子标签 chip 进入独立子页，仅展示目标卡片/项目，顶部提供返回按钮、面包屑与“复制子页链接”，不再只是滚动定位',
+'设置子页深链与历史同步：新增 #settings/<主标签>/<目标id> 路由（如 #settings/data/dataMediaHubCard），支持分享、刷新直达与浏览器前进后退；主标签根路由为 #settings/<主标签>；关闭设置恢复原地址 hash，并与工具中心 #tools/<id> 路由互不干扰',
+'返回与移动端适配：Android 返回键按“子页 → 主标签根页 → 通用 → 关闭设置”逐级返回；子页单列展示目标卡片，主标签根页保留桌面双列布局；补齐“复制子页链接 / 已复制子页链接”7 语言人工译文',
+'回归：新增 feat-settings-subpage-3164 无头套件（10 项）与 feat-v3164 静态测试，更新设置子标签回归；checkJs、i18n 与行数门禁通过'
+]},
 { version:'3.163', date:'2026-12-25', requireReConsent:false, summary:[
 '桌面端统一资源根目录：所有资源从 userData/media、userData/memos、系统下载目录统一迁入 userData/menu-app（images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks / trash），首次启动自动迁移旧目录并保留冲突源文件；不再让自定义文件夹绕过根目录保存',
 '二级分类目录：images 下分 recipes / diary / wall / drafts / trash / thumbs，videos 下分 recipes / diary / wall / drafts / trash，backups 下分 auto / manual；Android 成果墙/日记新图片写入 images/wall 与 images/diary，视频与图片目录统一由软件管理',

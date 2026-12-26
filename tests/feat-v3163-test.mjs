@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// v3.163 回归：统一 menu-app 资源目录 / 二级分类 / 软件内文件浏览器 / 导出 ZIP / 备份排除 / 多语言与版本
+// v3.166 回归：统一 menu-app 资源目录 / 二级分类 / 软件内文件浏览器 / 导出 ZIP / 备份排除 / 多语言与版本
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -44,10 +44,10 @@ ok('桌面统一存储测试与无头套件存在并接线', fs.existsSync(path.
 /* 5. 版本与多语言 */
 const manifest = read('android/app/AndroidManifest.xml');
 const dPkg = JSON.parse(read('desktop/package.json'));
-ok('版本号统一为 3.163 (180)', /android:versionName="3\.163"/.test(manifest) && /android:versionCode="180"/.test(manifest) && dPkg.version === '3.163.0' && browser.includes('"3.163"'));
-ok('CHANGELOG 与 APP_CHANGELOG 顶部为 3.163', read('CHANGELOG.md').includes('v3.163') && read('android/app/assets/js/about-module.js').includes('3.163') && read('README.md').includes('3.163'));
+ok('版本号统一为 3.166 (183)', /android:versionName="3\.166"/.test(manifest) && /android:versionCode="183"/.test(manifest) && dPkg.version === '3.166.0' && browser.includes('"3.166"'));
+ok('CHANGELOG 与 APP_CHANGELOG 顶部为 3.166', read('CHANGELOG.md').includes('v3.166') && read('android/app/assets/js/about-module.js').includes('3.166') && read('README.md').includes('3.166'));
 const manual = JSON.parse(read('i18n/manual-overrides.json')).overrides;
-ok('v3.163 新增文案已人工覆盖 7 语言（导出全部资源/媒体使用地图/路径越界）', ['导出全部资源','媒体使用地图','路径越界','输入新文件名（保留扩展名）'].every(k => manual[k] && ['en','ja','ko','es','fr','de','ru'].every(l => manual[k][l])) && Object.keys(manual).length >= 620);
+ok('v3.166 新增文案已人工覆盖 7 语言（导出全部资源/媒体使用地图/路径越界）', ['导出全部资源','媒体使用地图','路径越界','输入新文件名（保留扩展名）'].every(k => manual[k] && ['en','ja','ko','es','fr','de','ru'].every(l => manual[k][l])) && Object.keys(manual).length >= 620);
 
 if (fail) { console.error(`FAIL feat-v3163 (${fail} failures)`); process.exit(1); }
 console.log('PASS feat-v3163 all checks');

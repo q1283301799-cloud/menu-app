@@ -42,6 +42,7 @@ function bindToolsHubOnce(){
   const back = $('#toolsBack');
   if(back) back.addEventListener('click', ()=> closeToolPage());
   window.addEventListener('popstate', ()=>{
+    if(document.querySelector('#settingsOverlay.open')) return;
     if(currentPage !== 'tools') return;
     const id = toolsHashId();
     if(id && id !== toolsDetailId) openToolPage(id, { fromHistory:true });
@@ -221,7 +222,11 @@ function initSettingsOverlay(){
   }
   try{ if(window.MenuSettingsSubnav && MenuSettingsSubnav.build) MenuSettingsSubnav.build(); }catch(e){ log.warn('subnav build failed: ' + (e.message || e)); }
   $$('#settingsTabs [data-settings-tab]').forEach(btn=>{
-    btn.onclick = ()=>switchSettingsTab(btn.dataset.settingsTab);
+    btn.onclick = ()=>{
+      const go = ()=>switchSettingsTab(btn.dataset.settingsTab);
+      if(window.MenuSettingsSubnav && MenuSettingsSubnav.guardLeave){ MenuSettingsSubnav.guardLeave(go); return; }
+      go();
+    };
   });
 }
 function updateBookShortcut(){
@@ -250,7 +255,7 @@ function initBookOverlay(){
 function openBookLibrary(){
   const overlay = $('#bookOverlay');
   if(!overlay) return;
-  closeSettings();
+  if(closeSettings() === false) return;
   document.body.classList.add('book-open');
   overlay.classList.add('open');
   try{ renderBooks(); updateBookDirInfo(); }catch(e){ log.warn('打开书库失败: ' + (e.message||e)); }
@@ -262,7 +267,7 @@ function closeBookLibrary(){
   document.body.classList.remove('book-open');
 }
 $('#bookShortcut').onclick = openBookLibrary;
-$('#bookOpenFromData').onclick = ()=>{ closeSettings(); openBookLibrary(); };
+$('#bookOpenFromData').onclick = ()=>{ if(closeSettings() === false) return; openBookLibrary(); };
 $('#bookOverlayClose').onclick = closeBookLibrary;
 $('#bookOverlay').addEventListener('click', e=>{
   if(e.target === $('#bookOverlay')) closeBookLibrary();
@@ -273,8 +278,10 @@ document.addEventListener('keydown', e=>{
   if($('#settingsOverlay')?.classList.contains('open')){ closeSettings(); return; }
   if($('#bookOverlay')?.classList.contains('open')) closeBookLibrary();
 });
-function switchSettingsTab(tab){
+function switchSettingsTab(tab, opts){
   const active = ['general','appearance','data','api','about'].includes(tab) ? tab : 'general';
+  const target = opts && typeof opts.target === 'string' ? opts.target : '';
+  const urlMode = opts && opts.urlMode ? opts.urlMode : 'push';
   appCfg.settingsTab = active;
   saveCfg();
   $$('#settingsTabs [data-settings-tab]').forEach(btn=>btn.classList.toggle('on', btn.dataset.settingsTab === active));
@@ -288,7 +295,7 @@ function switchSettingsTab(tab){
   if(dh) dh.classList.toggle('on', active === 'data');
   if(ap) ap.classList.toggle('on', active === 'api');
   if(ab) ab.classList.toggle('on', active === 'about');
-  try{ if(window.MenuSettingsSubnav && MenuSettingsSubnav.activate) MenuSettingsSubnav.activate(active); }catch(e){ log.warn('subnav activate failed: ' + (e.message || e)); }
+  try{ if(window.MenuSettingsSubnav && MenuSettingsSubnav.activate) MenuSettingsSubnav.activate(active, target, { urlMode }); }catch(e){ log.warn('subnav activate failed: ' + (e.message || e)); }
   if(active === 'api'){
     try{ if(typeof window.renderApiCenter === 'function') window.renderApiCenter(); }catch(e){ log.warn('刷新 API 管理中心失败: ' + (e.message||e)); }
   }
@@ -306,23 +313,40 @@ function switchSettingsTab(tab){
       renderSnapshotInfo(); refreshBuildInfo();
     }catch(e){ log.error('刷新数据设置失败: ' + (e.message||e)); }
   }
+  try{ if(window.MenuSettingsSubnav && MenuSettingsSubnav.recaptureDirty) MenuSettingsSubnav.recaptureDirty(); if(window.MenuSettingsSubnav && MenuSettingsSubnav.refresh) MenuSettingsSubnav.refresh(); }catch(e){ log.warn('settings refresh failed: ' + (e.message||e)); }
 }
-function openSettings(tab){
+function openSettings(tab, target, opts){
   const overlay = $('#settingsOverlay');
   if(!overlay) return;
+  const wasOpen = overlay.classList.contains('open');
   if(!overlay.dataset.ready){
     initSettingsOverlay();
     overlay.dataset.ready = '1';
   }
+  if(!wasOpen && !(opts && opts.fromHistory)){
+    try{ if(window.MenuSettingsSubnav && MenuSettingsSubnav.prepareOpen) MenuSettingsSubnav.prepareOpen(); }catch(e){ log.warn('subnav prepare failed: ' + (e.message || e)); }
+  }
   document.body.classList.add('settings-open');
   overlay.classList.add('open');
-  switchSettingsTab(tab || appCfg.settingsTab || 'general');
+  switchSettingsTab(tab || appCfg.settingsTab || 'general', { target: target || '', fromHistory: !!(opts && opts.fromHistory), urlMode: opts && opts.urlMode ? opts.urlMode : 'push' });
 }
-function closeSettings(){
+function doCloseSettings(opts){
   const overlay = $('#settingsOverlay');
+  const wasOpen = !!(overlay && overlay.classList.contains('open'));
   if(overlay) overlay.classList.remove('open');
   document.body.classList.remove('settings-open');
   if(typeof stopFontWatch === 'function') stopFontWatch();
+  if(wasOpen){
+    try{ if(window.MenuSettingsSubnav && MenuSettingsSubnav.onClose) MenuSettingsSubnav.onClose(opts || {}); }catch(e){ log.warn('subnav close failed: ' + (e.message || e)); }
+  }
+  return true;
+}
+function closeSettings(opts){
+  if(!(opts && opts.fromHistory) && window.MenuSettingsSubnav && MenuSettingsSubnav.guardLeave && MenuSettingsSubnav.isDirty && MenuSettingsSubnav.isDirty()){
+    MenuSettingsSubnav.guardLeave(()=>doCloseSettings(opts));
+    return false;
+  }
+  return doCloseSettings(opts);
 }
 $('#settingsClose').onclick = closeSettings;
 $('#settingsOverlay').addEventListener('click', e=>{

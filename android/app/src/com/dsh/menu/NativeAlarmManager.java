@@ -154,7 +154,7 @@ final class NativeAlarmManager {
     }
 
     void importAlarmFile(final Uri uri) {
-        host.importDialog = ProgressDialog.show(host, "导入铃声", "正在复制音频文件…", true, false);
+        host.importDialog = ProgressDialog.show(host, host.getString(R.string.native_import_alarm), host.getString(R.string.native_copying_audio), true, false);
         new Thread(new Runnable() {
             public void run() {
                 InputStream in = null;
@@ -184,14 +184,14 @@ final class NativeAlarmManager {
                         public void run() {
                             host.dismissImportDialog();
                             host.notifyJs("onAlarmSoundPicked", name);
-                            host.toast("铃声已设置：" + name);
+                            host.toast(host.getString(R.string.native_alarm_set_fmt, name));
                         }
                     });
                 } catch (final Exception e) {
                     host.runOnUiThread(new Runnable() {
                         public void run() {
                             host.dismissImportDialog();
-                            host.toast("导入铃声失败：" + e.getMessage());
+                            host.toast(host.getString(R.string.native_alarm_import_fail_fmt, e.getMessage()));
                         }
                     });
                 } finally {

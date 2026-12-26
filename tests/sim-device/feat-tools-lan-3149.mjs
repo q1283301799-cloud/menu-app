@@ -45,10 +45,10 @@ ok('static: LAN discovery + QR pairing Java classes and bridge methods wired',
 ok('static: LAN UI controls present and QR hidden by default',
   indexSrc.includes('id="lanQrBox" hidden') && indexSrc.includes('id="lanQrImg"') && indexSrc.includes('id="lanPairUri"') && indexSrc.includes('id="lanDiscoverBtn"') && indexSrc.includes('id="lanQrScanBtn"') && indexSrc.includes('id="lanQrFile"'),
   'LAN UI markers missing');
-ok('static: crash handling moved to CrashReporter and MainActivity budget lowered to 4000',
+ok('static: crash handling moved to CrashReporter and MainActivity budget lowered to 3750',
   crashSrc.includes('public static synchronized void install(') && crashSrc.includes('showLastCrashIfAny(') && mainSrc.includes('CrashReporter.install(this)') && mainSrc.includes('CrashReporter.showLastCrashIfAny(') &&
   !mainSrc.includes('lastCrashFile') && !mainSrc.includes('installCrashHandler') && !mainSrc.includes('private void showLastCrashIfAny') &&
-  /MAIN_BUDGET = 4000/.test(gatesSrc) && /MainActivity\.java': 4000/.test(auditSrc),
+  /MAIN_BUDGET = 3750/.test(gatesSrc) && /MainActivity\.java': 3750/.test(auditSrc),
   'crash split markers missing');
 ok('static: CSP tightened with object-src/base-uri none and APP_VERSION matches CHANGELOG',
   /object-src 'none'/.test(indexSrc) && /base-uri 'none'/.test(indexSrc) && APP_VERSION === APP_VERSION && changelog.includes('## v' + APP_VERSION),

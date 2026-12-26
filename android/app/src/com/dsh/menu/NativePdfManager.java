@@ -39,7 +39,7 @@ class NativePdfManager {
         host.runOnUiThread(new Runnable() {
             public void run() {
                 try {
-                    dialog = ProgressDialog.show(host, "导入 PDF", "正在渲染页面…", true, true);
+                    dialog = ProgressDialog.show(host, host.getString(R.string.native_import_pdf), host.getString(R.string.native_rendering_pages), true, true);
                     dialog.setOnCancelListener(new DialogInterface.OnCancelListener() {
                         public void onCancel(DialogInterface d) {
                             cancelled = true;

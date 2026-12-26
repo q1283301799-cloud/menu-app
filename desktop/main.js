@@ -9,9 +9,10 @@ const os = require('os');
 const crypto = require('crypto');
 const zlib = require('zlib');
 const { spawnSync } = require('child_process');
+const deepLink = require('./deep-link');
 
-const APP_VERSION = '3.163';
-const VERSION_CODE = '180';
+const APP_VERSION = '3.166';
+const VERSION_CODE = '183';
 const APP_ID = 'com.dsh.menu.desktop';
 
 let localOrigin = '';
@@ -19,6 +20,7 @@ let mainWindow = null;
 let desktopState = { folders: {}, restoreTree: '', locale: { saved: '', chosen: false, followSystem: false } };
 let tray = null;
 let isQuitting = false;
+let pendingSettingsHash = deepLink.settingsHashFromArgv(process.argv) || deepLink.contentHashFromArgv(process.argv) || '';
 
 /* 共享上下文：模块通过 getter/setter 访问可变状态，避免复制引用 */
 const ctx = {
@@ -61,6 +63,31 @@ function showMainWindow() {
   if (!mainWindow) return;
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.show(); mainWindow.focus();
+}
+function sendSettingsHash(hash) {
+  if (!hash) return;
+  if (!mainWindow) { pendingSettingsHash = hash; return; }
+  showMainWindow();
+  const js = '(window.onAppDeepLink || window.onSettingsDeepLink) && (window.onAppDeepLink || window.onSettingsDeepLink)(' + JSON.stringify(hash) + ');';
+  const run = () => {
+    try {
+      const p = mainWindow && mainWindow.webContents.executeJavaScript(js);
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch (_) { /* ignore */ }
+  };
+  try {
+    if (mainWindow.webContents.isLoading()) mainWindow.webContents.once('did-finish-load', run);
+    else run();
+  } catch (_) { /* ignore */ }
+}
+function registerDeepLinkProtocol() {
+  try {
+    if (process.defaultApp && process.argv.length >= 2) {
+      app.setAsDefaultProtocolClient('menuapp', process.execPath, [path.resolve(process.argv[1])]);
+    } else {
+      app.setAsDefaultProtocolClient('menuapp');
+    }
+  } catch (e) { console.warn('注册 menuapp 协议失败', e && e.message); }
 }
 function setupDesktopShell() {
   const iconPath = path.join(__dirname, 'build', 'icon.ico');
@@ -113,7 +140,9 @@ function createWindow() {
       spellcheck: false
     }
   });
-  mainWindow.loadURL(ctx.localOrigin + '/index.html');
+  const initialHash = pendingSettingsHash;
+  pendingSettingsHash = '';
+  mainWindow.loadURL(ctx.localOrigin + '/index.html' + initialHash);
   if (process.argv.includes('--smoke-test')) {
     mainWindow.webContents.once('did-finish-load', () => {
       console.log('DESKTOP_SMOKE_OK');
@@ -146,11 +175,21 @@ function createWindow() {
   mainWindow.on('closed', () => { mainWindow = null; });
 }
 
+registerDeepLinkProtocol();
+app.on('open-url', (event, url) => {
+  try {
+    event.preventDefault();
+    const hash = deepLink.hashFromUrl(url);
+    if (hash) sendSettingsHash(hash);
+  } catch (_) { /* ignore */ }
+});
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (event, commandLine) => {
+    const hash = deepLink.hashFromArgv(commandLine);
+    if (hash) sendSettingsHash(hash);
     if (mainWindow) {
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.show();

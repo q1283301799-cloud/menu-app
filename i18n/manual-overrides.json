@@ -4907,8 +4907,746 @@
       "fr": "Un fichier de ce nom existe déjà à destination",
       "de": "Am Ziel existiert bereits eine Datei mit diesem Namen",
       "ru": "В месте назначения уже есть файл с таким именем"
+    },
+    "复制子页链接": {
+      "en": "Copy subpage link",
+      "ja": "サブページのリンクをコピー",
+      "ko": "하위 페이지 링크 복사",
+      "es": "Copiar enlace de subpágina",
+      "fr": "Copier le lien de la sous-page",
+      "de": "Link zur Unterseite kopieren",
+      "ru": "Копировать ссылку на подстраницу"
+    },
+    "已复制子页链接": {
+      "en": "Subpage link copied",
+      "ja": "サブページのリンクをコピーしました",
+      "ko": "하위 페이지 링크를 복사했습니다",
+      "es": "Enlace de subpágina copiado",
+      "fr": "Lien de la sous-page copié",
+      "de": "Link zur Unterseite kopiert",
+      "ru": "Ссылка на подстраницу скопирована"
+    },
+    "搜索设置项…": {
+      "en": "Search settings…",
+      "ja": "設定項目を検索…",
+      "ko": "설정 항목 검색…",
+      "es": "Buscar ajustes…",
+      "fr": "Rechercher des paramètres…",
+      "de": "Einstellungen suchen…",
+      "ru": "Поиск настроек…"
+    },
+    "设置搜索结果": {
+      "en": "Settings search results",
+      "ja": "設定の検索結果",
+      "ko": "설정 검색 결과",
+      "es": "Resultados de búsqueda de ajustes",
+      "fr": "Résultats de recherche des paramètres",
+      "de": "Suchergebnisse für Einstellungen",
+      "ru": "Результаты поиска настроек"
+    },
+    "清除": {
+      "en": "Clear",
+      "ja": "クリア",
+      "ko": "지우기",
+      "es": "Borrar",
+      "fr": "Effacer",
+      "de": "Löschen",
+      "ru": "Очистить"
+    },
+    "离开": {
+      "en": "Leave",
+      "ja": "離れる",
+      "ko": "나가기",
+      "es": "Salir",
+      "fr": "Quitter",
+      "de": "Verlassen",
+      "ru": "Выйти"
+    },
+    "有未保存修改": {
+      "en": "Unsaved changes",
+      "ja": "未保存の変更",
+      "ko": "저장되지 않은 변경 사항",
+      "es": "Cambios sin guardar",
+      "fr": "Modifications non enregistrées",
+      "de": "Ungespeicherte Änderungen",
+      "ru": "Несохранённые изменения"
+    },
+    "当前设置项有未保存的修改，确定离开吗？": {
+      "en": "This setting has unsaved changes. Leave anyway?",
+      "ja": "この設定項目に未保存の変更があります。離れますか？",
+      "ko": "현재 설정 항목에 저장되지 않은 변경 사항이 있습니다. 나가시겠습니까?",
+      "es": "Este ajuste tiene cambios sin guardar. ¿Salir de todos modos?",
+      "fr": "Ce paramètre contient des modifications non enregistrées. Quitter quand même ?",
+      "de": "Diese Einstellung hat ungespeicherte Änderungen. Trotzdem verlassen?",
+      "ru": "В этом параметре есть несохранённые изменения. Всё равно выйти?"
+    },
+    "已打开设置项：{name}": {
+      "en": "Opened setting: {name}",
+      "ja": "設定項目を開きました：{name}",
+      "ko": "설정 항목을 열었습니다: {name}",
+      "es": "Ajuste abierto: {name}",
+      "fr": "Paramètre ouvert : {name}",
+      "de": "Einstellung geöffnet: {name}",
+      "ru": "Открыт параметр: {name}"
+    },
+    "未找到该设置项，已返回设置主页": {
+      "en": "Setting not found. Returned to settings home.",
+      "ja": "設定項目が見つからないため、設定ホームに戻りました。",
+      "ko": "설정 항목을 찾을 수 없어 설정 홈으로 돌아갔습니다.",
+      "es": "No se encontró el ajuste. Se volvió al inicio de ajustes.",
+      "fr": "Paramètre introuvable. Retour à l’accueil des paramètres.",
+      "de": "Einstellung nicht gefunden. Zurück zur Einstellungsübersicht.",
+      "ru": "Параметр не найден. Возвращено на главную страницу настроек."
+    },
+    "已复制应用内链接": {
+      "en": "App link copied",
+      "ja": "アプリ内リンクをコピーしました",
+      "ko": "앱 링크를 복사했습니다",
+      "es": "Enlace de la app copiado",
+      "fr": "Lien de l’application copié",
+      "de": "App-Link kopiert",
+      "ru": "Ссылка приложения скопирована"
+    },
+    "已复制本机链接": {
+      "en": "Local link copied",
+      "ja": "ローカルリンクをコピーしました",
+      "ko": "로컬 링크를 복사했습니다",
+      "es": "Enlace local copiado",
+      "fr": "Lien local copié",
+      "de": "Lokalen Link kopiert",
+      "ru": "Локальная ссылка скопирована"
+    },
+    "复制应用内链接": {
+      "en": "Copy app link",
+      "ja": "アプリ内リンクをコピー",
+      "ko": "앱 링크 복사",
+      "es": "Copiar enlace de la app",
+      "fr": "Copier le lien de l’application",
+      "de": "App-Link kopieren",
+      "ru": "Копировать ссылку приложения"
+    },
+    "复制本机链接": {
+      "en": "Copy local link",
+      "ja": "ローカルリンクをコピー",
+      "ko": "로컬 링크 복사",
+      "es": "Copiar enlace local",
+      "fr": "Copier le lien local",
+      "de": "Lokalen Link kopieren",
+      "ru": "Копировать локальную ссылку"
+    },
+    "分享": {
+      "en": "Share",
+      "ja": "共有",
+      "ko": "공유",
+      "es": "Compartir",
+      "fr": "Partager",
+      "de": "Teilen",
+      "ru": "Поделиться"
+    },
+    "二维码": {
+      "en": "QR code",
+      "ja": "QRコード",
+      "ko": "QR 코드",
+      "es": "Código QR",
+      "fr": "Code QR",
+      "de": "QR-Code",
+      "ru": "QR-код"
+    },
+    "设置项二维码": {
+      "en": "Setting QR code",
+      "ja": "設定項目のQRコード",
+      "ko": "설정 항목 QR 코드",
+      "es": "Código QR del ajuste",
+      "fr": "Code QR du paramètre",
+      "de": "QR-Code der Einstellung",
+      "ru": "QR-код параметра"
+    },
+    "在本机打开": {
+      "en": "Open locally",
+      "ja": "この端末で開く",
+      "ko": "기기에서 열기",
+      "es": "Abrir en este dispositivo",
+      "fr": "Ouvrir localement",
+      "de": "Lokal öffnen",
+      "ru": "Открыть локально"
+    },
+    "关闭": {
+      "en": "Close",
+      "ja": "閉じる",
+      "ko": "닫기",
+      "es": "Cerrar",
+      "fr": "Fermer",
+      "de": "Schließen",
+      "ru": "Закрыть"
+    },
+    "当前环境不支持二维码，已复制应用内链接": {
+      "en": "QR codes are not supported here. App link copied.",
+      "ja": "この環境ではQRコードを利用できません。アプリ内リンクをコピーしました。",
+      "ko": "현재 환경에서는 QR 코드를 지원하지 않아 앱 링크를 복사했습니다.",
+      "es": "Este entorno no admite códigos QR. Se copió el enlace de la app.",
+      "fr": "Les codes QR ne sont pas pris en charge ici. Lien de l’application copié.",
+      "de": "QR-Codes werden hier nicht unterstützt. App-Link kopiert.",
+      "ru": "QR-коды здесь не поддерживаются. Ссылка приложения скопирована."
+    },
+    "最近访问": {
+      "en": "Recent",
+      "ja": "最近アクセス",
+      "ko": "최근 방문",
+      "es": "Reciente",
+      "fr": "Récents",
+      "de": "Kürzlich",
+      "ru": "Недавние"
+    },
+    "常用设置": {
+      "en": "Favorites",
+      "ja": "よく使う設定",
+      "ko": "즐겨찾기 설정",
+      "es": "Ajustes favoritos",
+      "fr": "Paramètres favoris",
+      "de": "Favoriten",
+      "ru": "Избранные настройки"
+    },
+    "清除最近记录": {
+      "en": "Clear recent history",
+      "ja": "最近の履歴を消去",
+      "ko": "최근 기록 지우기",
+      "es": "Borrar historial reciente",
+      "fr": "Effacer l’historique récent",
+      "de": "Verlauf löschen",
+      "ru": "Очистить недавние"
+    },
+    "无匹配设置项": {
+      "en": "No matching settings",
+      "ja": "一致する設定項目がありません",
+      "ko": "일치하는 설정 항목이 없습니다",
+      "es": "No hay ajustes coincidentes",
+      "fr": "Aucun paramètre correspondant",
+      "de": "Keine passenden Einstellungen",
+      "ru": "Подходящих параметров нет"
+    },
+    "已打开分享": {
+      "en": "Share sheet opened",
+      "ja": "共有画面を開きました",
+      "ko": "공유 화면을 열었습니다",
+      "es": "Se abrió el menú de compartir",
+      "fr": "Fenêtre de partage ouverte",
+      "de": "Teilen-Menü geöffnet",
+      "ru": "Окно «Поделиться» открыто"
+    },
+    "已设置": {
+      "en": "Set",
+      "ja": "設定済み",
+      "ko": "설정됨",
+      "es": "Configurado",
+      "fr": "Défini",
+      "de": "Festgelegt",
+      "ru": "Задано"
+    },
+    "未设置": {
+      "en": "Not set",
+      "ja": "未設定",
+      "ko": "설정 안 됨",
+      "es": "Sin configurar",
+      "fr": "Non défini",
+      "de": "Nicht festgelegt",
+      "ru": "Не задано"
+    },
+    "深色": {
+      "en": "Dark",
+      "ja": "ダーク",
+      "ko": "어두움",
+      "es": "Oscuro",
+      "fr": "Sombre",
+      "de": "Dunkel",
+      "ru": "Тёмная"
+    },
+    "浅色": {
+      "en": "Light",
+      "ja": "ライト",
+      "ko": "밝음",
+      "es": "Claro",
+      "fr": "Clair",
+      "de": "Hell",
+      "ru": "Светлая"
+    },
+    "已开启": {
+      "en": "On",
+      "ja": "オン",
+      "ko": "켜짐",
+      "es": "Activado",
+      "fr": "Activé",
+      "de": "Aktiv",
+      "ru": "Включено"
+    },
+    "已关闭": {
+      "en": "Off",
+      "ja": "オフ",
+      "ko": "꺼짐",
+      "es": "Desactivado",
+      "fr": "Désactivé",
+      "de": "Aus",
+      "ru": "Выключено"
+    },
+    "已收藏": {
+      "en": "Favorited",
+      "ja": "お気に入り済み",
+      "ko": "즐겨찾기됨",
+      "es": "En favoritos",
+      "fr": "En favoris",
+      "de": "Favorisiert",
+      "ru": "В избранном"
+    },
+    "猜你想找": {
+      "en": "You might be looking for",
+      "ja": "もしかして",
+      "ko": "이런 항목을 찾으시나요",
+      "es": "Quizá busques",
+      "fr": "Vous cherchez peut-être",
+      "de": "Vielleicht suchen Sie",
+      "ru": "Возможно, вы ищете"
+    },
+    "未找到该草稿": {
+      "en": "Draft not found",
+      "ja": "下書きが見つかりません",
+      "ko": "초안을 찾을 수 없습니다",
+      "es": "No se encontró el borrador",
+      "fr": "Brouillon introuvable",
+      "de": "Entwurf nicht gefunden",
+      "ru": "Черновик не найден"
+    },
+    "未找到该菜品": {
+      "en": "Dish not found",
+      "ja": "料理が見つかりません",
+      "ko": "요리를 찾을 수 없습니다",
+      "es": "No se encontró el plato",
+      "fr": "Plat introuvable",
+      "de": "Gericht nicht gefunden",
+      "ru": "Блюдо не найдено"
+    },
+    "请填写必填项": {
+      "en": "Please fill in the required fields",
+      "ja": "必須項目を入力してください",
+      "ko": "필수 항목을 입력하세요",
+      "es": "Completa los campos obligatorios",
+      "fr": "Veuillez remplir les champs obligatoires",
+      "de": "Bitte füllen Sie die Pflichtfelder aus",
+      "ru": "Заполните обязательные поля"
+    },
+    "请输入有效数值": {
+      "en": "Enter a valid number",
+      "ja": "有効な数値を入力してください",
+      "ko": "유효한 숫자를 입력하세요",
+      "es": "Introduce un número válido",
+      "fr": "Saisissez un nombre valide",
+      "de": "Geben Sie eine gültige Zahl ein",
+      "ru": "Введите корректное число"
+    },
+    "请输入有效网址": {
+      "en": "Enter a valid URL",
+      "ja": "有効な URL を入力してください",
+      "ko": "유효한 URL을 입력하세요",
+      "es": "Introduce una URL válida",
+      "fr": "Saisissez une URL valide",
+      "de": "Geben Sie eine gültige URL ein",
+      "ru": "Введите корректный URL"
+    },
+    "输入格式不正确": {
+      "en": "Invalid format",
+      "ja": "入力形式が正しくありません",
+      "ko": "입력 형식이 올바르지 않습니다",
+      "es": "Formato no válido",
+      "fr": "Format non valide",
+      "de": "Ungültiges Format",
+      "ru": "Неверный формат"
+    },
+    "媒体回收站不可用": {
+      "en": "Media recycle bin is unavailable",
+      "ja": "メディアのごみ箱を利用できません",
+      "ko": "미디어 휴지통을 사용할 수 없습니다",
+      "es": "La papelera de medios no está disponible",
+      "fr": "La corbeille multimédia est indisponible",
+      "de": "Medien-Papierkorb ist nicht verfügbar",
+      "ru": "Корзина медиафайлов недоступна"
+    },
+    "数值超出允许范围": {
+      "en": "Value is out of range",
+      "ja": "値が許容範囲外です",
+      "ko": "값이 허용 범위를 벗어났습니다",
+      "es": "El valor está fuera del rango permitido",
+      "fr": "La valeur est hors limites",
+      "de": "Wert liegt außerhalb des zulässigen Bereichs",
+      "ru": "Значение вне допустимого диапазона"
+    },
+    "请输入有效的主机地址": {
+      "en": "Enter a valid host address",
+      "ja": "有効なホストアドレスを入力してください",
+      "ko": "유효한 호스트 주소를 입력하세요",
+      "es": "Introduce una dirección de host válida",
+      "fr": "Saisissez une adresse d’hôte valide",
+      "de": "Geben Sie eine gültige Host-Adresse ein",
+      "ru": "Введите корректный адрес хоста"
+    },
+    "存在无效输入，请先修正": {
+      "en": "Please fix the invalid input first",
+      "ja": "無効な入力があります。先に修正してください",
+      "ko": "잘못된 입력이 있습니다. 먼저 수정하세요",
+      "es": "Corrige primero los campos no válidos",
+      "fr": "Corrigez d’abord les champs non valides",
+      "de": "Bitte korrigieren Sie zuerst die ungültigen Eingaben",
+      "ru": "Сначала исправьте некорректные поля"
+    },
+    "远端目录应以 / 开头": {
+      "en": "Remote path must start with /",
+      "ja": "リモートディレクトリは / で始まる必要があります",
+      "ko": "원격 디렉터리는 /로 시작해야 합니다",
+      "es": "La carpeta remota debe empezar por /",
+      "fr": "Le dossier distant doit commencer par /",
+      "de": "Das Remote-Verzeichnis muss mit / beginnen",
+      "ru": "Удалённый каталог должен начинаться с /"
+    },
+    "当前环境不支持打开菜品详情": {
+      "en": "Opening dish details is not supported in this environment",
+      "ja": "この環境では料理の詳細を開けません",
+      "ko": "이 환경에서는 요리 상세를 열 수 없습니다",
+      "es": "Este entorno no permite abrir los detalles del plato",
+      "fr": "Cet environnement ne permet pas d’ouvrir les détails du plat",
+      "de": "In dieser Umgebung können Gerichtdetails nicht geöffnet werden",
+      "ru": "В этой среде нельзя открыть подробности блюда"
+    },
+    "检测到上次离开设置时有未保存修改": {
+      "en": "Unsaved settings changes were detected from your last visit",
+      "ja": "前回設定を離れた際に未保存の変更がありました",
+      "ko": "지난번 설정을 떠날 때 저장되지 않은 변경 사항이 있습니다",
+      "es": "Se detectaron cambios sin guardar al salir de ajustes la última vez",
+      "fr": "Des modifications non enregistrées ont été détectées lors de votre dernière sortie des réglages",
+      "de": "Beim letzten Verlassen der Einstellungen wurden ungespeicherte Änderungen erkannt",
+      "ru": "Обнаружены несохранённые изменения настроек с прошлого выхода"
+    },
+    "端口应为 1-65535 的整数": {
+      "en": "Port must be an integer from 1 to 65535",
+      "ja": "ポートは 1～65535 の整数で入力してください",
+      "ko": "포트는 1–65535 사이의 정수여야 합니다",
+      "es": "El puerto debe ser un entero entre 1 y 65535",
+      "fr": "Le port doit être un entier compris entre 1 et 65535",
+      "de": "Der Port muss eine ganze Zahl von 1 bis 65535 sein",
+      "ru": "Порт должен быть целым числом от 1 до 65535"
+    },
+    "按 Ctrl+K 或 / 快速搜索": {
+      "en": "Press Ctrl+K or / to search quickly",
+      "ja": "Ctrl+K または / で素早く検索",
+      "ko": "Ctrl+K 또는 /로 빠르게 검색",
+      "es": "Pulsa Ctrl+K o / para buscar rápidamente",
+      "fr": "Appuyez sur Ctrl+K ou / pour rechercher rapidement",
+      "de": "Mit Ctrl+K oder / schnell suchen",
+      "ru": "Нажмите Ctrl+K или / для быстрого поиска"
+    },
+    "暂不支持恢复该类型草稿": {
+      "en": "Restoring this draft type is not supported yet",
+      "ja": "この種類の下書きの復元はまだサポートされていません",
+      "ko": "이 유형의 초안 복원은 아직 지원되지 않습니다",
+      "es": "Aún no se puede restaurar este tipo de borrador",
+      "fr": "La restauration de ce type de brouillon n’est pas encore prise en charge",
+      "de": "Das Wiederherstellen dieses Entwurfstyps wird noch nicht unterstützt",
+      "ru": "Восстановление черновиков этого типа пока не поддерживается"
+    },
+    "保存": {
+      "en": "Save",
+      "ja": "保存",
+      "ko": "저장",
+      "es": "Guardar",
+      "fr": "Enregistrer",
+      "de": "Speichern",
+      "ru": "Сохранить"
+    },
+    "删除": {
+      "en": "Delete",
+      "ja": "削除",
+      "ko": "삭제",
+      "es": "Eliminar",
+      "fr": "Supprimer",
+      "de": "Löschen",
+      "ru": "Удалить"
+    },
+    "导入": {
+      "en": "Import",
+      "ja": "インポート",
+      "ko": "가져오기",
+      "es": "Importar",
+      "fr": "Importer",
+      "de": "Importieren",
+      "ru": "Импортировать"
+    },
+    "选择": {
+      "en": "Select",
+      "ja": "選択",
+      "ko": "선택",
+      "es": "Seleccionar",
+      "fr": "Sélectionner",
+      "de": "Auswählen",
+      "ru": "Выбрать"
+    },
+    "视频": {
+      "en": "Video",
+      "ja": "動画",
+      "ko": "동영상",
+      "es": "Vídeo",
+      "fr": "Vidéo",
+      "de": "Video",
+      "ru": "Видео"
+    },
+    "文件夹": {
+      "en": "Folder",
+      "ja": "フォルダー",
+      "ko": "폴더",
+      "es": "Carpeta",
+      "fr": "Dossier",
+      "de": "Ordner",
+      "ru": "Папка"
+    },
+    "下载": {
+      "en": "Download",
+      "ja": "ダウンロード",
+      "ko": "다운로드",
+      "es": "Descargar",
+      "fr": "Télécharger",
+      "de": "Herunterladen",
+      "ru": "Скачать"
+    },
+    "添加": {
+      "en": "Add",
+      "ja": "追加",
+      "ko": "추가",
+      "es": "Añadir",
+      "fr": "Ajouter",
+      "de": "Hinzufügen",
+      "ru": "Добавить"
+    },
+    "取消": {
+      "en": "Cancel",
+      "ja": "キャンセル",
+      "ko": "취소",
+      "es": "Cancelar",
+      "fr": "Annuler",
+      "de": "Abbrechen",
+      "ru": "Отмена"
+    },
+    "编辑": {
+      "en": "Edit",
+      "ja": "編集",
+      "ko": "편집",
+      "es": "Editar",
+      "fr": "Modifier",
+      "de": "Bearbeiten",
+      "ru": "Изменить"
+    },
+    "刷新": {
+      "en": "Refresh",
+      "ja": "更新",
+      "ko": "새로고침",
+      "es": "Actualizar",
+      "fr": "Actualiser",
+      "de": "Aktualisieren",
+      "ru": "Обновить"
+    },
+    "复制": {
+      "en": "Copy",
+      "ja": "コピー",
+      "ko": "복사",
+      "es": "Copiar",
+      "fr": "Copier",
+      "de": "Kopieren",
+      "ru": "Копировать"
+    },
+    "清理": {
+      "en": "Clean up",
+      "ja": "整理",
+      "ko": "정리",
+      "es": "Limpiar",
+      "fr": "Nettoyer",
+      "de": "Bereinigen",
+      "ru": "Очистить"
+    },
+    "继续": {
+      "en": "Continue",
+      "ja": "続ける",
+      "ko": "계속",
+      "es": "Continuar",
+      "fr": "Continuer",
+      "de": "Weiter",
+      "ru": "Продолжить"
+    },
+    "确认": {
+      "en": "Confirm",
+      "ja": "確認",
+      "ko": "확인",
+      "es": "Confirmar",
+      "fr": "Confirmer",
+      "de": "Bestätigen",
+      "ru": "Подтвердить"
+    },
+    "已保存": {
+      "en": "Saved",
+      "ja": "保存済み",
+      "ko": "저장됨",
+      "es": "Guardado",
+      "fr": "Enregistré",
+      "de": "Gespeichert",
+      "ru": "Сохранено"
+    },
+    "重置": {
+      "en": "Reset",
+      "ja": "リセット",
+      "ko": "초기화",
+      "es": "Restablecer",
+      "fr": "Réinitialiser",
+      "de": "Zurücksetzen",
+      "ru": "Сбросить"
+    },
+    "媒体管理": {
+      "en": "Media management",
+      "ja": "メディア管理",
+      "ko": "미디어 관리",
+      "es": "Gestión de medios",
+      "fr": "Gestion des médias",
+      "de": "Medienverwaltung",
+      "ru": "Управление медиафайлами"
+    },
+    "网络错误": {
+      "en": "Network error",
+      "ja": "ネットワークエラー",
+      "ko": "네트워크 오류",
+      "es": "Error de red",
+      "fr": "Erreur réseau",
+      "de": "Netzwerkfehler",
+      "ru": "Ошибка сети"
+    },
+    "自动备份": {
+      "en": "Auto backup",
+      "ja": "自動バックアップ",
+      "ko": "자동 백업",
+      "es": "Copia de seguridad automática",
+      "fr": "Sauvegarde automatique",
+      "de": "Automatische Sicherung",
+      "ru": "Авторезервное копирование"
+    },
+    "完整备份": {
+      "en": "Full backup",
+      "ja": "完全バックアップ",
+      "ko": "전체 백업",
+      "es": "Copia completa",
+      "fr": "Sauvegarde complète",
+      "de": "Vollständige Sicherung",
+      "ru": "Полная резервная копия"
+    },
+    "成果墙": {
+      "en": "Results wall",
+      "ja": "成果ギャラリー",
+      "ko": "성과 갤러리",
+      "es": "Muro de resultados",
+      "fr": "Mur de réalisations",
+      "de": "Ergebniswand",
+      "ru": "Стена результатов"
+    },
+    "引用": {
+      "en": "References",
+      "ja": "参照",
+      "ko": "참조",
+      "es": "Referencias",
+      "fr": "Références",
+      "de": "Referenzen",
+      "ru": "Ссылки"
+    },
+    "媒体回收站": {
+      "en": "Media recycle bin",
+      "ja": "メディアのごみ箱",
+      "ko": "미디어 휴지통",
+      "es": "Papelera de medios",
+      "fr": "Corbeille multimédia",
+      "de": "Medien-Papierkorb",
+      "ru": "Корзина медиафайлов"
+    },
+    "删除草稿": {
+      "en": "Delete draft",
+      "ja": "下書きを削除",
+      "ko": "초안 삭제",
+      "es": "Eliminar borrador",
+      "fr": "Supprimer le brouillon",
+      "de": "Entwurf löschen",
+      "ru": "Удалить черновик"
+    },
+    "放弃草稿": {
+      "en": "Discard draft",
+      "ja": "下書きを破棄",
+      "ko": "초안 버리기",
+      "es": "Descartar borrador",
+      "fr": "Abandonner le brouillon",
+      "de": "Entwurf verwerfen",
+      "ru": "Отменить черновик"
+    },
+    "孤立媒体": {
+      "en": "Orphaned media",
+      "ja": "孤立メディア",
+      "ko": "고아 미디어",
+      "es": "Medios huérfanos",
+      "fr": "Médias orphelins",
+      "de": "Verwaiste Medien",
+      "ru": "Брошенные медиафайлы"
+    },
+    "重复媒体": {
+      "en": "Duplicate media",
+      "ja": "重複メディア",
+      "ko": "중복 미디어",
+      "es": "Medios duplicados",
+      "fr": "Médias en double",
+      "de": "Doppelte Medien",
+      "ru": "Дубликаты медиафайлов"
+    },
+    "压缩预设": {
+      "en": "Compression preset",
+      "ja": "圧縮プリセット",
+      "ko": "압축 프리셋",
+      "es": "Ajuste de compresión",
+      "fr": "Préréglage de compression",
+      "de": "Komprimierungsvoreinstellung",
+      "ru": "Пресет сжатия"
+    },
+    "省空间": {
+      "en": "Save space",
+      "ja": "容量を節約",
+      "ko": "공간 절약",
+      "es": "Ahorrar espacio",
+      "fr": "Économiser l’espace",
+      "de": "Speicher sparen",
+      "ru": "Экономия места"
+    },
+    "均衡": {
+      "en": "Balanced",
+      "ja": "バランス",
+      "ko": "균형",
+      "es": "Equilibrado",
+      "fr": "Équilibré",
+      "de": "Ausgewogen",
+      "ru": "Сбалансированный"
+    },
+    "高画质": {
+      "en": "High quality",
+      "ja": "高画質",
+      "ko": "고화질",
+      "es": "Alta calidad",
+      "fr": "Haute qualité",
+      "de": "Hohe Qualität",
+      "ru": "Высокое качество"
+    },
+    "已删除": {
+      "en": "Deleted",
+      "ja": "削除しました",
+      "ko": "삭제됨",
+      "es": "Eliminado",
+      "fr": "Supprimé",
+      "de": "Gelöscht",
+      "ru": "Удалено"
     }
   },
-  "reviewed_at": "2026-12-25",
-  "review_note": "v3.162 人工复核批次：高频按钮/设置项/回收站/草稿箱/媒体入口，7 语言齐备"
+  "reviewed_at": "2026-12-26",
+  "review_note": "v3.166 人工复核补充：设置搜索快捷键/分组/相近建议、脏检查与字段校验提示、内容深链、媒体/草稿/压缩常用按钮与错误提示，7 语言齐备"
 }

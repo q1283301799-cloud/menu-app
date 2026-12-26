@@ -60,6 +60,8 @@ jobs:
           python3 scripts/i18n_quality.py
           node tests/native-media-actions-test.mjs
           node tests/feat-v3162-test.mjs
+          node tests/feat-v3165-test.mjs
+          node tests/feat-v3166-test.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: build-env-manifest

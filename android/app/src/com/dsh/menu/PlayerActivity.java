@@ -136,7 +136,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
 
         Button back = new Button(this);
         styleButton(back);
-        back.setText("‹ 返回");
+        back.setText(getString(R.string.native_player_back));
         back.setOnClickListener(v -> onBackPressed());
         topBar.addView(back, new LinearLayout.LayoutParams(dp(76), dp(40)));
 
@@ -183,7 +183,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
 
         playButton = new Button(this);
         styleButton(playButton);
-        playButton.setText("暂停");
+        playButton.setText(getString(R.string.native_player_pause));
         controlRow.addView(playButton, new LinearLayout.LayoutParams(dp(64), dp(40)));
 
         speedButton = new Button(this);
@@ -196,7 +196,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
 
         fullscreenButton = new Button(this);
         styleButton(fullscreenButton);
-        fullscreenButton.setText("全屏");
+        fullscreenButton.setText(getString(R.string.native_player_fullscreen));
         controlRow.addView(fullscreenButton, new LinearLayout.LayoutParams(dp(80), dp(40)));
 
         bottomBar.addView(controlRow, new LinearLayout.LayoutParams(
@@ -273,11 +273,11 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         String source = intent == null ? null : intent.getStringExtra(EXTRA_SOURCE);
         String title = intent == null ? null : intent.getStringExtra(EXTRA_TITLE);
         if (source == null || source.isEmpty()) {
-            Toast.makeText(this, "没有视频地址", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.native_player_no_source), Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
-        titleView.setText(title == null || title.isEmpty() ? "视频" : title);
+        titleView.setText(title == null || title.isEmpty() ? getString(R.string.native_player_video) : title);
 
         try {
             player = new MediaPlayer();
@@ -305,17 +305,17 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                     try { mp.setSurface(s); } catch (Exception ignored) { }
                     mp.start();
                     applySpeed();
-                    playButton.setText("暂停");
+                    playButton.setText(getString(R.string.native_player_pause));
                 } else {
                     // 等 Surface 就绪后再起播，避免首帧黑屏/无画面
                     pendingStart = true;
                     buffering.setVisibility(View.VISIBLE);
-                    playButton.setText("播放");
+                    playButton.setText(getString(R.string.native_player_play));
                 }
                 updateProgress();
             });
             player.setOnCompletionListener(mp -> {
-                playButton.setText("重播");
+                playButton.setText(getString(R.string.native_player_replay));
                 seekBar.setProgress(1000);
             });
             player.setOnInfoListener((mp, what, extra) -> {
@@ -333,14 +333,14 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                 adjustAspect(width, height);
             });
             player.setOnErrorListener((mp, what, extra) -> {
-                Toast.makeText(PlayerActivity.this, "视频播放失败（" + what + "）", Toast.LENGTH_LONG).show();
+                Toast.makeText(PlayerActivity.this, getString(R.string.native_player_fail_fmt, what), Toast.LENGTH_LONG).show();
                 finish();
                 return true;
             });
             player.prepareAsync();
             buffering.setVisibility(View.VISIBLE);
         } catch (Exception e) {
-            Toast.makeText(this, "无法打开视频：" + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.native_player_open_fail_fmt, e.getMessage()), Toast.LENGTH_LONG).show();
             finish();
         }
     }
@@ -351,17 +351,17 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
             try {
                 if (player.isPlaying()) {
                     player.pause();
-                    playButton.setText("播放");
+                    playButton.setText(getString(R.string.native_player_play));
                 } else {
                     if (durationMs > 0 && player.getCurrentPosition() >= durationMs - 200) {
                         player.seekTo(0);
                     }
                     player.start();
                     applySpeed();
-                    playButton.setText("暂停");
+                    playButton.setText(getString(R.string.native_player_pause));
                 }
             } catch (Exception e) {
-                Toast.makeText(this, "播放控制失败：" + e.getMessage(), Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.native_player_control_fail_fmt, e.getMessage()), Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -452,7 +452,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                 ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                 : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         // 关键：全屏按钮属于 bottomBar，不能把 bottomBar / 按钮隐藏，否则无法退出全屏
-        fullscreenButton.setText(full ? "退出全屏" : "全屏");
+        fullscreenButton.setText(getString(full ? R.string.native_player_exit_fullscreen : R.string.native_player_fullscreen));
         if (lastInsets != null) applyInsets(lastInsets);
         root.postDelayed(() -> root.requestApplyInsets(), 120);
     }
@@ -502,7 +502,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         if (player != null && player.isPlaying()) {
             try {
                 player.pause();
-                playButton.setText("播放");
+                playButton.setText(getString(R.string.native_player_play));
             } catch (Exception ignored) {
             }
         }
@@ -539,7 +539,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                 try {
                     player.start();
                     applySpeed();
-                    playButton.setText("暂停");
+                    playButton.setText(getString(R.string.native_player_pause));
                     buffering.setVisibility(View.GONE);
                 } catch (Exception ignored) { }
             }

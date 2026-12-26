@@ -4,6 +4,8 @@
     "types/menu-globals-core.d.ts",
     "android/app/assets/js/state-migration.js",
     "android/app/assets/js/app-core.js",
+    "android/app/assets/js/appearance-core.js",
+    "android/app/assets/js/app-deep-links.js",
     "android/app/assets/js/memo-module.js",
     "android/app/assets/js/body-module.js",
     "android/app/assets/js/about-module.js",
@@ -31,6 +33,10 @@
     "android/app/assets/js/music-tools.js",
     "android/app/assets/js/storage-layer.js",
     "android/app/assets/js/tools-hub.js",
+    "android/app/assets/js/settings-registry.js",
+    "android/app/assets/js/settings-search.js",
+    "android/app/assets/js/settings-dirty-guard.js",
+    "android/app/assets/js/settings-share.js",
     "android/app/assets/js/settings-subnav.js"
   ]
 }

@@ -70,19 +70,26 @@ public class NativeMediaActionsProbe {
     check("recipe export routes to recipesDir", layout.defaultDirForSaveKind("export", "菜品库_2026.json") == layout.recipesDir, "recipe dir");
     check("generic export routes to exportsDir", layout.defaultDirForSaveKind("export", "日志.txt") == layout.exportsDir, "export dir");
     check("download kind routes to downloadsDir", layout.defaultDirForSaveKind("download", "a.zip") == layout.downloadsDir, "download dir");
-    check("v3.163 second-level dirs created", layout.imagesRecipesDir.isDirectory() && layout.imagesDiaryDir.isDirectory() && layout.imagesWallDir.isDirectory() && layout.imagesDraftsDir.isDirectory() && layout.imagesTrashDir.isDirectory() && layout.imagesThumbsDir.isDirectory() && layout.videosRecipesDir.isDirectory() && layout.videosTrashDir.isDirectory() && layout.backupsAutoDir.isDirectory() && layout.backupsManualDir.isDirectory() && layout.trashDir.isDirectory(), "missing subdirs");
-    check("v3.163 trash kind maps to trashDir", layout.folderFor("trash") == layout.trashDir, String.valueOf(layout.folderFor("trash")));
-    check("v3.163 migration counters recorded", layout.migratedCount >= 4 && layout.migrationAttempted, "moved=" + layout.migratedCount);
+    check("v3.166 second-level dirs created", layout.imagesRecipesDir.isDirectory() && layout.imagesDiaryDir.isDirectory() && layout.imagesWallDir.isDirectory() && layout.imagesDraftsDir.isDirectory() && layout.imagesTrashDir.isDirectory() && layout.imagesThumbsDir.isDirectory() && layout.videosRecipesDir.isDirectory() && layout.videosTrashDir.isDirectory() && layout.backupsAutoDir.isDirectory() && layout.backupsManualDir.isDirectory() && layout.trashDir.isDirectory(), "missing subdirs");
+    check("v3.166 trash kind maps to trashDir", layout.folderFor("trash") == layout.trashDir, String.valueOf(layout.folderFor("trash")));
+    check("v3.166 migration counters recorded", layout.migratedCount >= 4 && layout.migrationAttempted, "moved=" + layout.migratedCount);
     String mf = new String(java.nio.file.Files.readAllBytes(new File(layout.rootDir, "manifest.json").toPath()), "UTF-8");
-    check("v3.163 manifest schemaVersion/root/categories", mf.contains("\\\"schemaVersion\\\": 2") && mf.contains("\\\"root\\\": \\\"menu-app\\\"") && mf.contains("\\\"trash\\\"") && mf.contains("\\\"images/wall\\\"") && mf.contains("\\\"moved\\\": " + layout.migratedCount), mf);
+    check("v3.166 manifest schemaVersion/root/categories", mf.contains("\\\"schemaVersion\\\": 2") && mf.contains("\\\"root\\\": \\\"menu-app\\\"") && mf.contains("\\\"trash\\\"") && mf.contains("\\\"images/wall\\\"") && mf.contains("\\\"moved\\\": " + layout.migratedCount), mf);
     boolean travRej = false;
     try { NativeStorageBrowser.sanitizeRel("../secret"); } catch (java.io.IOException e) { travRej = true; }
-    check("v3.163 sanitizeRel rejects traversal", travRej, "not rejected");
+    check("v3.166 sanitizeRel rejects traversal", travRej, "not rejected");
     boolean nameRej = false;
     try { NativeStorageBrowser.safeName("a/b.jpg"); } catch (java.io.IOException e) { nameRej = true; }
-    check("v3.163 safeName rejects path separators", nameRej, "not rejected");
-    check("v3.163 safeName accepts normal unicode name", "菜品 1.jpg".equals(NativeStorageBrowser.safeName("菜品 1.jpg")), "unicode");
-    check("v3.163 inside rejects outside path", !NativeStorageBrowser.inside(layout.imagesDir, new File(a[0], "outside.jpg")), "inside");
+    check("v3.166 safeName rejects path separators", nameRej, "not rejected");
+    check("v3.166 safeName accepts normal unicode name", "菜品 1.jpg".equals(NativeStorageBrowser.safeName("菜品 1.jpg")), "unicode");
+    check("v3.166 inside rejects outside path", !NativeStorageBrowser.inside(layout.imagesDir, new File(a[0], "outside.jpg")), "inside");
+    check("v3.166 NativeDeepLinks parses tab + target", "#settings/data/mediaHub".equals(NativeDeepLinks.settingsHashFromUri("menuapp://settings/data/mediaHub")), NativeDeepLinks.settingsHashFromUri("menuapp://settings/data/mediaHub"));
+    check("v3.166 NativeDeepLinks defaults to general", "#settings/general".equals(NativeDeepLinks.settingsHashFromUri("menuapp://settings")), NativeDeepLinks.settingsHashFromUri("menuapp://settings"));
+    check("v3.166 NativeDeepLinks rejects unknown tab/target/traversal", "".equals(NativeDeepLinks.settingsHashFromUri("menuapp://settings/nope/x")) && "".equals(NativeDeepLinks.settingsHashFromUri("menuapp://settings/data/a/b")) && "".equals(NativeDeepLinks.settingsHashFromUri("menuapp://settings/data/..%2Fx")) && "".equals(NativeDeepLinks.settingsHashFromUri("https://settings/data/x")) && "".equals(NativeDeepLinks.settingsHashFromUri("")) && "".equals(NativeDeepLinks.settingsHashFromUri(null)), "reject");
+    check("v3.166 NativeDeepLinks null intent safe", "".equals(NativeDeepLinks.settingsHashFromIntent(null)), "null");
+    check("v3.166 NativeDeepLinks content hash recipe/draft/trash", "#recipe/d_abc-1".equals(NativeDeepLinks.contentHashFromUri("menuapp://recipe/d_abc-1")) && "#draft/dr_123".equals(NativeDeepLinks.contentHashFromUri("menuapp://draft/dr_123")) && "#trash".equals(NativeDeepLinks.contentHashFromUri("menuapp://trash")) && "#trash".equals(NativeDeepLinks.contentHashFromUri("menuapp://trash/")), "content");
+    check("v3.166 NativeDeepLinks rejects query/fragment/userinfo and unsafe content ids", "".equals(NativeDeepLinks.contentHashFromUri("menuapp://recipe/a?token=1")) && "".equals(NativeDeepLinks.settingsHashFromUri("menuapp://settings/data/x?y=1")) && "".equals(NativeDeepLinks.contentHashFromUri("menuapp://draft/a#frag")) && "".equals(NativeDeepLinks.contentHashFromUri("menuapp://recipe/a/b")) && "".equals(NativeDeepLinks.contentHashFromUri("menuapp://recipe/..%2Fx")) && "".equals(NativeDeepLinks.contentHashFromUri("menuapp://trash/x")) && "".equals(NativeDeepLinks.contentHashFromUri("menuapp://recipe/%2e%2e")) && "".equals(NativeDeepLinks.contentHashFromUri("menuapp://user@recipe/a")), "reject");
+    check("v3.166 NativeDeepLinks combined hash + intent safe", "#recipe/r1".equals(NativeDeepLinks.hashFromUri("menuapp://recipe/r1")) && "#settings/general".equals(NativeDeepLinks.hashFromUri("menuapp://settings")) && "".equals(NativeDeepLinks.hashFromUri("https://recipe/r1")) && "".equals(NativeDeepLinks.appHashFromIntent(null)) && "".equals(NativeDeepLinks.contentHashFromIntent(null)), "hash");
     if (fail > 0) System.exit(1);
   }
 }`;

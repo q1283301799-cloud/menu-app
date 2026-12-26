@@ -67,7 +67,7 @@ public class P2PService extends Service {
         public void cancel() {
             taskGeneration++;
             if (manager != null) manager.cancel();
-            updateNotification("已取消", 0, 0, 0, 0, 0, false);
+            updateNotification(getString(R.string.native_p2p_cancelled), 0, 0, 0, 0, 0, false);
             stopAfterDelay(taskGeneration);
             if (listener != null) listener.onCancelled();
         }
@@ -97,12 +97,12 @@ public class P2PService extends Service {
                 if (listener != null) listener.onProgress(percent, done, total, rate, peers);
             }
             public void onFinished(String name, String path) {
-                updateNotification("下载完成：" + (name == null ? "" : name), 100, 0, 0, 0, 0, false);
+                updateNotification(getString(R.string.native_p2p_done_fmt, name == null ? "" : name), 100, 0, 0, 0, 0, false);
                 if (listener != null) listener.onFinished(name, path);
                 stopAfterDelay(taskGeneration);
             }
             public void onError(String message) {
-                updateNotification("下载失败：" + (message == null ? "" : message), lastPercent, 0, 0, 0, 0, false);
+                updateNotification(getString(R.string.native_p2p_fail_fmt, message == null ? "" : message), lastPercent, 0, 0, 0, 0, false);
                 if (listener != null) listener.onError(message);
                 stopAfterDelay(taskGeneration);
             }
@@ -184,7 +184,7 @@ public class P2PService extends Service {
         if (Build.VERSION.SDK_INT >= 26) b = new Notification.Builder(this, CHANNEL_ID);
         else b = new Notification.Builder(this);
         b.setSmallIcon(android.R.drawable.stat_sys_download)
-                .setContentTitle("菜单 · P2P 下载")
+                .setContentTitle(getString(R.string.native_p2p_notif_title))
                 .setContentText(text)
                 .setContentIntent(content)
                 .setOngoing(ongoing)
@@ -192,7 +192,7 @@ public class P2PService extends Service {
                 .setAutoCancel(!ongoing);
         if (total > 0) b.setProgress(100, Math.max(0, Math.min(100, percent)), false);
         else b.setProgress(0, 0, true);
-        if (ongoing) b.addAction(android.R.drawable.ic_menu_close_clear_cancel, "取消", cancelPi);
+        if (ongoing) b.addAction(android.R.drawable.ic_menu_close_clear_cancel, getString(R.string.native_cancel), cancelPi);
         return b.build();
     }
 
@@ -207,8 +207,8 @@ public class P2PService extends Service {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm == null) return;
-        NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "P2P 下载", NotificationManager.IMPORTANCE_LOW);
-        ch.setDescription("P2P 下载进度与取消");
+        NotificationChannel ch = new NotificationChannel(CHANNEL_ID, getString(R.string.native_p2p_channel_title), NotificationManager.IMPORTANCE_LOW);
+        ch.setDescription(getString(R.string.native_p2p_channel_desc));
         ch.setShowBadge(false);
         nm.createNotificationChannel(ch);
     }

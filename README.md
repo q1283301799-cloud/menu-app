@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.163**（Android versionCode 180；Windows 桌面版 3.163.0）
+> 当前源码版本：**3.166**（Android versionCode 183；Windows 桌面版 3.166.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.163：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.166：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.163 升级：桌面端统一资源根目录：所有资源从 userData/media、userData/memos、系统下载目录统一迁入 userData/menu-app（images / videos / recipes / memos / downloads / backups / exports / fonts / books / music / pdfbooks / trash），首次启动自动迁移旧目录并保留冲突源文件；不再让自定义文件夹绕过根目录保存；二级分类目录：images 下分 recipes / diary / wall / drafts / trash / thumbs，videos 下分 recipes / diary / wall / drafts / trash，backups 下分 auto / manual；Android 成果墙/日记新图片写入 images/wall 与 images/diary，视频与图片目录统一由软件管理；manifest.json 与迁移审计：Android 与桌面均在 menu-app 根目录原子写入 schemaVersion=2 manifest（分类、二级目录、迁移 moved/conflicts/status），旧目录迁移计数与冲突记录可追溯，路径校验拒绝越界与非法文件名；软件内文件浏览器增强：设置 → 文件保存位置升级为可进入子目录的面包屑浏览器，支持搜索、按名称/大小/时间排序、图片/视频预览、重命名、移动、批量删除、复制路径、系统文件夹快捷打开、导出 ZIP；重命名/移动媒体自动同步菜品、步骤、日记、成果墙与草稿引用；统一回收站与清理中心：媒体管理新增“查看文件”定位与“大文件 Top 10”，文件浏览器删除媒体走媒体回收站并移除引用，其他文件移入 menu-app/trash/<分类>/ 并保留路径记录；删除前显示文件数与空间提示；Android 公共目录导出：新增 exportAppFolderZip 桥，可在软件内一键把任一分类或全部资源打包导出到 exports 并复制到公共“下载/MenuApp”目录（Android 10+ 走 MediaStore），同时保留软件内浏览兜底；备份/恢复结构增强：Android 与桌面迁移包 manifest 增加 storageManifest 与文件 SHA-256 校验，排除 .tmp/.part、.thumbs、images/thumbs、根 manifest 与重复 memos 子树；保留文件夹结构与旧目录兼容；存储位置信息升级：容量总览补充实际根目录、最后扫描时间、manifest 版本与迁移完成状态，各分类展示文件数与占用；新增桌面统一目录行为测试、无头文件浏览器回归与 Java 探针测试。
+> v3.166 升级：设置模块继续拆分并登记预算：settings-subnav.js 从 934 行压到 565 行（≤600），拆出 settings-search.js（搜索/最近收藏/快捷键/高亮/分组/相近建议）、settings-dirty-guard.js（脏快照/离开确认/字段校验/beforeunload/pagehide）与 settings-share.js（复制链接/系统分享/二维码）；四个设置模块与 settings-registry.js 全部登记行数预算并纳入 tsconfig.core.checkjs.json；大文件继续瘦身：app-core.js 拆出 appearance-core.js（图片墙与字体 334 行），主文件 3260→2930 行，预算下调至 3000；MainActivity.java 拆出 NativeImageImportManager.java（选图/成果墙导入与压缩 322 行），主类 3944→3677 行，预算下调至 3750，旧静态与真实 javac 探针同步更新；未保存保护与字段级校验扩展：偏好设置、自动备份、媒体管理、导出卡片接入 autosave 守卫（校验通过且即时保存后自动重拍快照），设备同步/网盘使用 staged 守卫；主机 IP、端口 1-65535、远端目录以 / 开头等字段提供行内错误与 aria-invalid；beforeunload 拦截、pagehide 留痕并在下次打开提示恢复；原生文案迁移：新增 52 条 strings.xml 资源（默认 38→90 条，8 套语言 100% 覆盖），迁移 MainActivity 弹窗/导出/导入、CrashReporter、NativeAlarmManager、NativePdfManager、P2PService 通知、PlayerActivity 控件与 Toast 及权限拒绝提示；审计脚本修复跨行误报，Dialog/Toast/Notification/Widget 硬编码告警归零，剩余 470 条均为 Other 内部日志/错误文本；WebView 人工覆盖 670→720 条（新增 50 条高频按钮/错误/媒体/草稿/压缩文案 7 语言），自动字典重建覆盖 3467/3467；内容深链扩展：新增 app-deep-links.js 支持 recipe/<id>、draft/<id>、trash 并拒绝查询参数/越界/多段 ID；Android NativeDeepLinks 增加严格解析 contentHashFromUri/Intent 与 hashFromUri，Manifest 注册 recipe/draft/trash host，MainActivity 冷启动拼 hash、热启动通知 onAppDeepLink；桌面 deep-link.js/main.js 同步支持并拒绝查询参数与 userinfo；设置搜索增强：Ctrl/Cmd+K 与 / 全局快捷键打开并聚焦搜索，结果按主标签分组并用 mark 高亮匹配词，无结果时显示“猜你想找”相近建议且可点击直达稳定子页；新增 feat-settings-guard-deeplink-3166 无头回归与 feat-v3166 静态契约测试并接入 CI/发布工作流。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.163；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.166；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

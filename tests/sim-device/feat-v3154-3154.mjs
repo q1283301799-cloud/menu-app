@@ -20,7 +20,7 @@ const ciYml = read('.github/workflows/ci.yml');
 const order = ['core-utils.js', 'diagnostics.js', 'storage-overview.js', 'i18n-core.js', 'sanitize-utils.js', 'search-utils.js', 'state-migration.js', 'app-core.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js', 'backup-domain.js', 'pantry-extras.js', 'menu-pack.js', 'recipe-import.js'].map(f => indexSrc.indexOf('/js/' + f));
 ok('static v3.157: core-utils/pantry-extras split, budgets lowered, new modules in checkJs and index order',
   order.every(x => x > 0) && order.every((x, i) => i === 0 || x > order[i - 1]) &&
-  coreSrc.split('\n').length <= 3400 && read('scripts/check_static_gates.py').includes('APP_CORE_BUDGET = 3400') &&
+  coreSrc.split('\n').length <= 3000 && read('scripts/check_static_gates.py').includes('APP_CORE_BUDGET = 3000') &&
   read('tsconfig.core.checkjs.json').includes('sync-safety.js') && read('tsconfig.core.checkjs.json').includes('menu-pack.js') && read('tsconfig.core.checkjs.json').includes('recipe-import.js') &&
   read('tsconfig.core.checkjs.json').includes('core-utils.js') && read('tsconfig.core.checkjs.json').includes('search-utils.js') &&
   read('android/app/assets/js/menu-modules.js').includes('window.MenuSyncSafety') && read('android/app/assets/js/state-migration.js').includes('MIGRATION_STEPS'),
@@ -29,7 +29,7 @@ ok('static v3.157: core-utils/pantry-extras split, budgets lowered, new modules 
 ok('static v3.157: security/deps/a11y/reproducible-build/packaging gates wired',
   ciYml.includes('dependency_gate.py') && ciYml.includes('a11y_audit.py') && ciYml.includes('build_env_manifest.py') &&
   !/dependency-audit[\s\S]{0,200}continue-on-error/.test(ciYml) &&
-  read('scripts/check_static_gates.py').includes('APP_CORE_BUDGET = 3400') &&
+  read('scripts/check_static_gates.py').includes('APP_CORE_BUDGET = 3000') &&
   read('android/app/src/com/dsh/menu/LocalServer.java').includes('THUMB_MAX_FILES') && read('android/app/src/com/dsh/menu/LocalServer.java').includes('pruneThumbs') &&
   read('android/app/src/com/dsh/menu/NativeDownloadManager.java').includes('DOWNLOAD_POOL') && read('android/app/src/com/dsh/menu/NativeDownloadManager.java').includes('SEGMENT_POOL') &&
   read('android/app/src/com/dsh/menu/MainActivity.java').includes('generateQrDataUrl') &&

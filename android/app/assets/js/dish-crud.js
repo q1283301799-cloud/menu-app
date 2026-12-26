@@ -1215,6 +1215,7 @@ function saveDish(){
 }
 window.MenuDish = {
   openForm: openForm,
+  openDetail: openDetail,
   openDraft: function(draft){
     if(!draft) return;
     const p = Object.assign({}, draft.payload || {});

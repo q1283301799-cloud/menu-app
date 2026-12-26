@@ -17,7 +17,7 @@ OUT_MD = os.path.join(ROOT, 'docs', 'I18N-NATIVE-AUDIT.md')
 BASELINE = os.path.join(ROOT, 'scripts', 'i18n_native_baseline.json')
 LANGS = ['en', 'de', 'es', 'fr', 'ja', 'ko', 'ru']
 CJK = re.compile(r'[\u4e00-\u9fff]')
-STR = re.compile(r'"((?:[^"\\]|\\.)*[\u4e00-\u9fff](?:[^"\\]|\\.)*)"')
+STR = re.compile(r'"((?:[^"\\\n]|\\.)*[\u4e00-\u9fff](?:[^"\\\n]|\\.)*)"')
 
 def res_keys(path):
     if not os.path.exists(path):

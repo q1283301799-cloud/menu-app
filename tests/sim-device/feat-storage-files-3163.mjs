@@ -1,4 +1,4 @@
-// v3.163 软件内资源文件浏览器：面包屑/搜索/排序/预览/改名/移动/批量删除/导出 ZIP/从媒体定位/引用同步
+// v3.166 软件内资源文件浏览器：面包屑/搜索/排序/预览/改名/移动/批量删除/导出 ZIP/从媒体定位/引用同步
 import fs from 'node:fs';
 import path from 'node:path';
 const port = Number(process.argv[2] || 9561);

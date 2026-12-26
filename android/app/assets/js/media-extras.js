@@ -3,7 +3,7 @@
    视频封面与媒体信息、媒体使用地图、缺失媒体修复、审计日志。 */
 (function(){
   'use strict';
-  const VERSION = '3.163';
+  const VERSION = '3.166';
   const TRASH_KEY = 'menu-media-trash-v1';
   const AUDIT_KEY = 'menu-media-audit-v1';
   const META_KEY = 'menu-media-meta-v1';

@@ -7,8 +7,8 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MAIN_BUDGET = 4000
-APP_CORE_BUDGET = 3400
+MAIN_BUDGET = 3750
+APP_CORE_BUDGET = 3000
 BARE_SAVE = re.compile(r'(?<![\w.$])(scheduleSave|save)\(\)')
 DEF_LINE = re.compile(r'function\s+(scheduleSave|save)\s*\(')
 

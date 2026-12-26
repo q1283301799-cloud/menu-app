@@ -1,7 +1,7 @@
 /* v3.163 软件内资源文件浏览器：面包屑 / 搜索 / 排序 / 预览 / 重命名 / 移动 / 批量删除 / 导出 ZIP / 从内容定位文件。 */
 (function(){
   'use strict';
-  const VERSION = '3.163';
+  const VERSION = '3.166';
   const MAX_ROWS = 500;
   const state = { kind:'root', label:'', knownPath:'', rel:'', highlight:'', info:null, query:'', sort:'name', order:'asc', selected:new Set(), preview:null, loading:false };
   const $ = (s)=>document.querySelector(s);

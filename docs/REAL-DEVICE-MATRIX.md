@@ -1,4 +1,4 @@
-# 真机验收矩阵（v3.162）
+# 真机验收矩阵（v3.166）
 
 > 本文档定义真机验收的设备档位、性能阈值、功能用例和留档方式。当前仓库/CI 环境没有真实 Android 设备与真实账号，**以下真机项尚未实测，状态均为“待真机”**；不得用无头浏览器或模拟器数据代替真机结论。
 
@@ -43,6 +43,8 @@
 | 10 | 多语言 | 切换 en/ja/ko/es/fr/de/ru | WebView 文案全覆盖；通知/小组件跟随系统语言，无中文残留（除 ja 允许汉字） | 待真机 |
 | 11 | 大字体/深色/TalkBack | 系统字体 200%、深色模式、TalkBack | 不截断关键按钮；对比度通过；可朗读主要控件 | 待真机 |
 | 12 | 低电量/断网/后台 | 下载/压缩中切后台、断网、杀进程 | 任务可恢复或明确失败，不丢已保存数据 | 待真机 |
+| 13 | 设置子页与深链 | 启动 `menuapp://settings/data/mediaHub`、`menuapp://settings/appearance/theme`；从通知/浏览器/桌面协议唤起；进程重建后重试 | 直达对应设置子页；返回键先回主标签根页；旧 `#settings/...` 链接与旧序号锚点仍可打开；无效目标回设置主页并提示；`onSettingsDeepLink` 热启动生效 | 待真机 |
+| 14 | 设置搜索/未保存/无障碍 | 搜索中英文与拼音（theme/主题/zhuti）；编辑 WebDAV 后切子页取消/确认；TalkBack 读标题与返回焦点 | 搜索结果可键盘打开；未保存修改显示脏标记并可取消离开；焦点进入标题、返回恢复原 chip、live 区域播报 | 待真机 |
 
 ## 4. 证据留档
 
@@ -57,4 +59,16 @@
 
 - GitHub Actions：`ci.yml` 跑静态门禁、完整无头套件、Android emulator smoke、Gradle lint、桌面 smoke；`release.yml` 在干净 clone 上构建签名 APK/EXE 并输出 SHA-256。
 - 无头性能：`tests/sim-device/perf-3124.mjs`、`perf-large-3158.mjs`（1200 菜品 / 4000 备忘 / 20000 历史 / 400 书）。
+- 设置深链自动接线：`menuapp://settings/<tab>/<settingId>` 已接入 AndroidManifest VIEW / MainActivity 冷热启动、`NativeDeepLinks.java`（真实 javac 探针）、Electron `desktop/deep-link.js` + single-instance/open-url 与 `feat-v3165-test.mjs` 静态契约；无头 `feat-settings-enhance-3165.mjs` 覆盖 11 组设置交互，仍不等同真实设备/TalkBack 实测。
 - 真机脚本已接入阈值，但必须在真实设备上执行后填写结果，当前无真机实测数据。
+
+
+## v3.166 新增验收行（待真机执行）
+
+| 用例 | Android 真机 | Windows 桌面 | 证据要求 |
+|---|---|---|---|
+| 内容深链 recipe/draft/trash 冷启动与热启动 | 待实测 | 待实测 | screenrecord + logcat，确认非法 query/多段被拒绝 |
+| 设置搜索快捷键/高亮/分组/相近建议 | 待实测 | 待实测 | 截图 + TalkBack 录音 |
+| 设置卡片 autosave 与 staged 未保存保护、字段级校验 | 待实测 | 待实测 | 操作录屏，含 beforeunload/返回键/刷新 |
+| 原生 Dialog/通知/Toast/播放器文案 7 语言切换 | 待实测 | 不适用 | 各语言截图，确认无硬编码中文 |
+| 选图与成果墙导入（拆分 NativeImageImportManager 后） | 待实测 | 不适用 | 多选/取消/失败/压缩后文件大小 |

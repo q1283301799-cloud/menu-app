@@ -175,7 +175,7 @@ const quotaRetry = await ev(`(()=>{
 })()`);
 add('腾出空间后同一份数据可正常落盘', quotaRetry && !quotaRetry.err && quotaRetry.writes === 1 && quotaRetry.memos === 1200, JSON.stringify(quotaRetry).slice(0, 300));
 
-/* ---------- C. 20 次连续重载的堆增长（v3.163 稳定化：预热 + 多次 GC + 中位数基线） ---------- */
+/* ---------- C. 20 次连续重载的堆增长（v3.166 稳定化：预热 + 多次 GC + 中位数基线） ---------- */
 await ev(`(()=>{ state.memos=[]; for(let i=0;i<3000;i++) state.memos.push({id:'rm'+i,title:'重载备忘'+i,content:'内容'.repeat(60),createdAt:Date.now(),updatedAt:Date.now(),pinned:false,tags:[]}); save(); flushSave(); return true })()`);
 const sampleHeapStable = async () => {
   for (let i = 0; i < 3; i++) {
