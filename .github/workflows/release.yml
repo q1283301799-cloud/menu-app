@@ -44,6 +44,7 @@ jobs:
       - name: Install dependencies (locked)
         run: |
           npm ci --no-audit --no-fund
+          npm ci --prefix desktop --ignore-scripts --no-audit --no-fund
           pip install -r requirements-dev.txt
       - name: Reproducibility + static gates
         run: |
