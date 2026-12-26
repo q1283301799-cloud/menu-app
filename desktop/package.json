@@ -66,5 +66,8 @@
       "requestExecutionLevel": "user"
     },
     "compression": "normal"
+  },
+  "overrides": {
+    "tar": "8.2.1"
   }
 }
