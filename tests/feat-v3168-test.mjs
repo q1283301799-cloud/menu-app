@@ -22,7 +22,7 @@ const pinned = {
   'actions/upload-artifact': 'cf430e030ddbb5b0abf93d22962f4752f3646cd9',
   'actions/download-artifact': '9000827ccba6bdab643e8b6fd33ac0654aef8333',
   'gradle/actions/setup-gradle': 'e8fca55a592a1b6a1217db26eec54c8faaf5aceb',
-  'reactivecircus/android-emulator-runner': 'e93c997dcab69054e999e3924af3d21c4a736e13',
+  'reactivecircus/android-emulator-runner': 'a421e43855164a8197daf9d8d40fe71c6996bb0d',
 };
 const uses = [...workflows.matchAll(/uses:\s+([^\s#]+)/g)].map(m => m[1]);
 const unpinned = uses.filter(u => !/@[0-9a-f]{40}$/.test(u));

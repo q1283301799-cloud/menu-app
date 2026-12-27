@@ -4,7 +4,7 @@
 
 const APP_CHANGELOG = [
 { version:'3.168', date:'2026-12-27', requireReConsent:false, summary:[
-'GitHub Actions 维护升级：checkout/setup-node/setup-python/upload-artifact 升至 v7、setup-java 升至 v6、download-artifact v8、setup-gradle v6.5.0、android-emulator-runner v2.9.0，并全部固定到 40 位完整 commit SHA；CI 与 release 工作流同步接入 feat-v3168 回归',
+'GitHub Actions 维护升级：checkout/setup-node/setup-python/upload-artifact 升至 v7、setup-java 升至 v6、download-artifact v8、setup-gradle v6.5.0、android-emulator-runner v2.38.0，并全部固定到 40 位完整 commit SHA；CI 与 release 工作流同步接入 feat-v3168 回归',
 '桌面依赖告警清零：保留 tar 8.2.1，定向 override minimatch@9/@10 → 11.0.28 与 app-builder-lib 内 semver → 7.8.6，npm audit 0 漏洞且不破坏 glob/dir-compare 的 minimatch 3.x 兼容；桌面 main 拆出 shell.js/errors.js 并纳入打包清单',
 '空 catch 治理与结构化上报：新增共享 reportMenuError（时间/页面/级别/作用域/堆栈，2.5s 节流）与桌面 errors.js attachReporter，关键媒体/草稿/OCR/备份/局域网/存储/下载模块由静默吞错改为结构化日志并可附带 toast；基线从 498 收紧到 213（JS 96 / Android 117 / 桌面 0）',
 '原生 i18n 收尾第一批：strings.xml 新增 77 条环境/设置/权限/更新/备份/媒体错误文案（136→213 条，8 套语言 100% 覆盖），迁移 MainActivity 更新验签、安装包校验、文件/图片错误、NativeStorageLayout 目录与保存位置标签、NativeImageImportManager、NativeBackupBridge、NativeDownloadManager 等；原生硬编码 419→314，WebView 人工校对 917→967 条并重建 7 语言自动字典',
