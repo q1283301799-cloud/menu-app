@@ -68,6 +68,7 @@ LINE_BUDGETS = {
     'desktop/storage-files.js': 420,
     'android/app/assets/js/settings-theme.js': 380,
     'android/app/assets/js/ingredient-parser.js': 360,
+    'android/app/assets/js/ingredient-editor.js': 170,
     'android/app/assets/js/dish-crud.js': 1260,
     'android/app/assets/js/stats-plan.js': 1350,
     'android/app/assets/js/state-migration.js': 900,

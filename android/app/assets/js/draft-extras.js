@@ -3,7 +3,7 @@
    若页面崩溃或误关闭，下次启动提示恢复。 */
 (function(){
   'use strict';
-  const VERSION = '3.169';
+  const VERSION = '3.170';
   const AUTOSAVE_KEY = 'menu-draft-autosave-v1';
   const $ = (s, r)=> (r || document).querySelector(s);
   const esc = (v)=> String(v == null ? '' : v).replace(/[&<>"']/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -24,7 +24,7 @@
         editId:'', name:($('#fName') || {}).value || '', cat:($('#fCat') || {}).value || '', newCat:($('#fNewCat') || {}).value || '',
         tags:($('#fTags') || {}).value || '', url:($('#fUrl') || {}).value || '', steps:($('#fSteps') || {}).value || '',
         servings:($('#fServings') || {}).value || 2, cookMinutes:($('#fCookMinutes') || {}).value || 0, difficulty:($('#fDifficulty') || {}).value || 'easy',
-        ingredients: Array.from(document.querySelectorAll('#ingBox [data-rm-ing]')).map(row=>{ const spans = row.parentNode.querySelectorAll('span'); return { name:(spans[0] && spans[0].textContent) || '', amount:(spans[1] && spans[1].textContent) || '' }; }).filter(x=>x.name),
+        ingredients: Array.from(document.querySelectorAll('#ingBox [data-rm-ing]')).map(row=>{ const host = row.parentNode; const n = host.querySelector('[data-ing-name]'), a = host.querySelector('[data-ing-amount]'), c = host.querySelector('[data-ing-cost]'); const o = { name:(n && n.textContent) || '', amount:(a && a.textContent) || '' }; const cv = c ? Number(c.value) : NaN; if(c && c.value !== '' && Number.isFinite(cv) && cv >= 0 && cv <= 999999.99) o.cost = Math.round(cv * 100) / 100; return o; }).filter(x=>x.name),
         images:imgs, stepImages:stepImgs, video:null, rating:Number(document.querySelector('#formStars .star.on:last-of-type')?.dataset?.star) || 0, favorite:!!($('#fFav') || {}).checked
       } };
     }

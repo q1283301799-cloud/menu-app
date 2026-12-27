@@ -457,6 +457,11 @@
     const name = String(ing && (ing.name || ing.ingredient) || '').trim();
     const pa = parseAmount(ing && ing.amount);
     if(!name) return { known:false, reason:'no_name' };
+    const manual = ing && ing.cost !== '' && ing.cost != null ? Number(ing.cost) : NaN;
+    if(Number.isFinite(manual) && manual >= 0 && manual <= 999999.99){
+      const knownQty = !pa.loose && pa.qty != null;
+      return { known:true, manual:true, name, cost: round2(manual * factor), need: knownQty ? round3(pa.qty * factor) : null, unit: pa.unit || '', unitPrice: round2(manual), priceUnit: '' };
+    }
     if(pa.loose || pa.qty == null) return { known:false, reason:'amount', name };
     const need = round3(pa.qty * factor);
     const price = getUnitPrice(name);
@@ -1032,6 +1037,8 @@
     </div>`;
   }
   let lastDetailDishId = null;
+  let detailPriceApplying = false;
+  let detailExtrasRendering = false;
   document.addEventListener('click', e => {
     const t = e.target;
     if(!t || !t.closest) return;
@@ -1040,8 +1047,11 @@
     }
   });
   function injectDetailExtras(dish){
+    if(detailExtrasRendering) return;
+    detailExtrasRendering = true;
+    try{
     const sheet = qs('#sheet'); if(!sheet || !dish) return;
-    const old = qs('#dKitchenExtras'); if(old) old.remove();
+    sheet.querySelectorAll('#dKitchenExtras').forEach(el => { if(el.parentNode) el.parentNode.removeChild(el); });
     const html = detailExtrasHtml(dish);
     const actions = sheet.querySelector('.actions');
     if(actions) actions.insertAdjacentHTML('beforebegin', html);
@@ -1050,17 +1060,27 @@
     if(!box) return;
     box.querySelectorAll('input[data-kk-price]').forEach(inp => {
       const apply = () => {
+        if(detailPriceApplying) return;
         const v = Number(inp.value);
         if(!isFinite(v) || v <= 0) return;
+        const pname = inp.getAttribute('data-kk-price');
         const punit = inp.getAttribute('data-kk-pdefault') || '份';
-        setUnitPrice(inp.getAttribute('data-kk-price'), v, punit);
-        saveSafe();
-        injectDetailExtras(dish);
-        toastSafe('已记录单价 ' + inp.getAttribute('data-kk-price') + ' ¥' + fmtMoney(v) + '/' + punit);
+        detailPriceApplying = true;
+        try{
+          setUnitPrice(pname, v, punit);
+          saveSafe();
+          injectDetailExtras(dish);
+          toastSafe('已记录单价 ' + pname + ' ¥' + fmtMoney(v) + '/' + punit);
+        }catch(e){
+          reportMenuError('kitchen-v4.price', e);
+        }finally{
+          detailPriceApplying = false;
+        }
       };
       inp.onchange = apply;
       inp.onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); apply(); } };
     });
+    }finally{ detailExtrasRendering = false; }
   }
 
   /* =========================================================

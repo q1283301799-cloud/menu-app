@@ -1,5 +1,14 @@
 # 更新记录
 
+## v3.170 — 2026-12-27
+
+- **修复厨房成本面板重入崩溃**：`kitchen-v4.js` 的 `injectDetailExtras` 在输入单价后按 Enter 会移除当前聚焦输入框，触发 blur/change 二次进入并抛 `NotFoundError: remove ... no longer a child`；现改为安全清理全部旧 `#dKitchenExtras`（检查 `parentNode`）并加 `detailPriceApplying` 重入保护，移除期间二次回调直接忽略，异常走 `reportMenuError`，重绘后只保留一个面板。
+- **菜品编辑逐项食材成本**：新增 `ingredient-editor.js`（预算 170 行，纳入 checkJs/预算门禁），编辑弹窗每个食材行提供「成本 ¥」数字输入与“自动”占位（留空沿用库存单价自动计算，填写 0～999999.99 按整项覆盖，最多两位小数）；实时刷新 `#ingCostSummary` 合计/未定价/单位不匹配/份量不明，非法值失焦恢复并 toast，输入变更进入草稿自动保存；`MenuInventory.dishCost` 优先使用手动成本并按份量比例换算。
+- **成本字段全链路保留**：`ingredient-parser.js` 合并时保留已有 `cost`，`state-migration.js` 校验 0～999999.99，`menu-pack.js` 导出/导入保留，`draft-extras.js` 草稿抓取新行 DOM 时读取成本；`dish-crud.js` 食材行渲染委托新模块，移除食材也进入草稿保存。
+- **报错日志逻辑与详情增强**：`reportMenuError` 改为写入 `error` 级日志与错误历史（同时更新 `PERF.errors`），新增来源位置解析（file:line:col）、错误名/消息/1600 字堆栈、页面、操作、hash、版本、ISO 时间、重复次数（2.5 秒节流并统计抑制次数）与可选上下文 `context`（`ctx_*`）；修正错误的 `window.reportError = reportError` 自引用为 `window.reportMenuError`；全局 `window.onerror` / `unhandledrejection` 同样记录完整字段。
+- **报错日志 UI 与导出**：数据页错误历史每条显示作用域/来源/页面/操作/次数标签和「查看详情」折叠区（错误名、版本、hash、ISO 时间、堆栈）；普通日志同步显示标签；复制日志附带 scope/source/重复次数/堆栈，JSON 导出升级 schemaVersion 2 并包含 summary、perf、完整 errorHistory。
+- **i18n 与回归**：新增 12 条成本/错误日志文案的 7 语言人工校对（manual-overrides 973→985），自动字典覆盖 3566/3566；新增 `tests/feat-v3170-test.mjs` 与 `tests/sim-device/feat-v3170-3170.mjs`（食材成本编辑/校验/保存/份量换算、Enter 重入回归、详细错误日志与面板渲染），接入 CI 与发布工作流；版本 3.170（versionCode 187）。
+
 ## v3.169 — 2026-12-27
 
 - **食材文字一键识别并添加**：菜品编辑弹窗食材区新增多行文本框与「一键识别并添加」按钮（支持 Ctrl/Cmd+Enter）；粘贴菜谱食材段或多行文字后自动拆分出食材名称与数量，渲染到当前食材列表，并随菜品一起保存；已存在同名食材且用量为空时自动补全，重复项跳过，最多 50 条并提示超限数量。

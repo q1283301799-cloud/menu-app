@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// v3.169 回归：GitHub Actions 固定 SHA / 桌面 moderate 依赖归零 / 空 catch 收紧 / 原生文案迁移 / 注册表与桌面壳拆分
+// v3.170 回归：GitHub Actions 固定 SHA / 桌面 moderate 依赖归零 / 空 catch 收紧 / 原生文案迁移 / 注册表与桌面壳拆分
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,7 +47,7 @@ const srcEmpty = (() => { const m = /'android\/app\/src':\s*(\d+),/.exec(audit);
 const deskEmpty = (() => { const m = /'desktop':\s*(\d+),/.exec(audit); return m ? Number(m[1]) : -1; })();
 ok('空 catch 基线收紧：JS 96 / Android 117 / 桌面 0，关键路径改为结构化日志',
   jsEmpty === 96 && srcEmpty === 117 && deskEmpty === 0 &&
-  read('android/app/assets/js/core-utils.js').includes('function reportMenuError(scope, err, userMessage)') &&
+  read('android/app/assets/js/core-utils.js').includes('function reportMenuError(scope, err, userMessage, context)') &&
   exists('desktop/errors.js') && read('desktop/errors.js').includes('attachReporter') &&
   read('desktop/media.js').includes("reportMenuError('media'") && read('desktop/backup.js').includes("reportMenuError('backup'") &&
   read('android/app/src/com/dsh/menu/NativeDownloadManager.java').includes('Log.w("MenuDownload", "probe failed: "') &&
@@ -97,8 +97,8 @@ ok('settings-registry 静态数据拆出（51/86 行）与 desktop shell/errors 
   JSON.stringify({ registry: lines('android/app/assets/js/settings-registry.js'), data: lines('android/app/assets/js/settings-registry-data.js'), main: lines('desktop/main.js'), shell: lines('desktop/shell.js') }));
 
 ok('版本同步与 CHANGELOG 当前 v' + APP_VERSION + ' (' + APP_VERSION_CODE + ') / desktop ' + DESKTOP_VERSION,
-  APP_VERSION === '3.169' && /^\d+$/.test(String(APP_VERSION_CODE)) && DESKTOP_VERSION === '3.169.0' &&
-  read('CHANGELOG.md').includes('## v3.169') && read('android/app/assets/js/about-module.js').includes("version:'3.169'"));
+  APP_VERSION === '3.170' && /^\d+$/.test(String(APP_VERSION_CODE)) && DESKTOP_VERSION === '3.170.0' &&
+  read('CHANGELOG.md').includes('## v3.170') && read('android/app/assets/js/about-module.js').includes("version:'3.170'"));
 
 console.log(JSON.stringify({ suite: 'feat-v3168-test.mjs', version: APP_VERSION, failed: fail }));
 process.exit(fail ? 1 : 0);

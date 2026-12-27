@@ -197,3 +197,7 @@ v3.167 新增 `release-signature.js`（客户端内置 Ed25519 公钥验签）�
 ## v3.168 补充：结构化错误日志与依赖治理
 
 v3.168 新增 `reportMenuError`（WebView）与 `desktop/errors.js`（桌面端）用于替代关键路径的空 catch：错误日志仅在本地控制台/应用内日志中记录作用域、错误名、消息与截断堆栈（2.5 秒同作用域节流），不包含输入内容、密码或令牌；可选 toast 仅展示通用提示文案。Android 关键路径改用 `android.util.Log.w` 本地日志。`strings.xml` 扩充原生界面文案并保持 8 套语言；桌面端仅调整构建依赖 override 版本（tar / minimatch / semver），不新增运行时权限、不上传任何数据。
+
+## v3.170 补充：单项食材成本与报错日志详情
+
+v3.170 为菜品食材增加可选的手动成本字段 `cost`（仅本地菜品/草稿/菜谱包/备份携带，不联网）；`reportMenuError` 的错误历史增加来源 `file:line:col`、页面/操作、版本、重复次数、上下文标量与最多 1600 字堆栈，仍只保存在本机 `localStorage`/导出的本地 JSON，不包含输入内容、密码或令牌；导出日志 JSON（schemaVersion 2）仅在用户主动点击下载时写入本地文件。未新增权限、网络请求或第三方统计/崩溃上报 SDK。

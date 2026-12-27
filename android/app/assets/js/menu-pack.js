@@ -7,6 +7,7 @@
   const MAX_IMAGES_BYTES = 24 * 1024 * 1024;
   const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
   function S(){ return window.MenuSanitize || { safeFileName:(n,f)=>String(n||f||'file'), truncate:(s,n)=>String(s||'').slice(0,n||200), escapeHtml:s=>String(s||'') }; }
+  function cleanCost(x){ const n = Number(x && x.cost); return x && x.cost !== '' && x.cost != null && Number.isFinite(n) && n >= 0 && n <= 999999.99 ? Math.round(n * 100) / 100 : null; }
   function info(text){
     const el = document.getElementById('menuPackInfo');
     if(el) el.textContent = text;
@@ -38,7 +39,7 @@
       name: S().truncate(d.name, 100).trim(),
       cat: S().truncate(d.cat || '未分类', 20).trim() || '未分类',
       tags: Array.isArray(d.tags) ? d.tags.map(x=>S().truncate(x, 20).trim()).filter(Boolean).slice(0, 20) : [],
-      ingredients: Array.isArray(d.ingredients) ? d.ingredients.slice(0, 50).map(x=>({ name:S().truncate(x && x.name || '', 50), amount:S().truncate(x && x.amount || '', 30) })).filter(x=>x.name) : [],
+      ingredients: Array.isArray(d.ingredients) ? d.ingredients.slice(0, 50).map(x=>{ const o = { name:S().truncate(x && x.name || '', 50), amount:S().truncate(x && x.amount || '', 30) }; const c = cleanCost(x); if(c != null) o.cost = c; return o; }).filter(x=>x.name) : [],
       steps: S().truncate(d.steps || '', 10000),
       cookMinutes: Number(d.cookMinutes) || 0,
       difficulty: ['easy','medium','hard'].includes(d.difficulty) ? d.difficulty : 'easy',
@@ -100,7 +101,7 @@
         name,
         cat: S().truncate(raw.cat || '未分类', 20).trim() || '未分类',
         tags: Array.isArray(raw.tags) ? raw.tags.map(x=>S().truncate(x, 20).trim()).filter(Boolean).slice(0, 20) : [],
-        ingredients: Array.isArray(raw.ingredients) ? raw.ingredients.slice(0, 50).map(x=>({ name:S().truncate(x && x.name || '', 50).trim(), amount:S().truncate(x && x.amount || '', 30).trim() })).filter(x=>x.name) : [],
+        ingredients: Array.isArray(raw.ingredients) ? raw.ingredients.slice(0, 50).map(x=>{ const o = { name:S().truncate(x && x.name || '', 50).trim(), amount:S().truncate(x && x.amount || '', 30).trim() }; const c = cleanCost(x); if(c != null) o.cost = c; return o; }).filter(x=>x.name) : [],
         steps: S().truncate(raw.steps || '', 10000),
         cookMinutes: Math.max(0, Math.min(600, Number(raw.cookMinutes) || 0)),
         difficulty: ['easy','medium','hard'].includes(raw.difficulty) ? raw.difficulty : 'easy',
@@ -188,7 +189,7 @@
     const base = { type:PACK_TYPE, version:PACK_VERSION, name:'二维码菜谱包', exportedAt:new Date().toISOString(), readOnly:true, includes:['dishes','tags'], excludes:['images','pantry','diary','wallImages','backup','settings','drinks'], dishes:out };
     for(const d of src){
       if(!d || !d.name) continue;
-      const item = { name:S().truncate(d.name,60).trim(), cat:S().truncate(d.cat || '未分类',16).trim() || '未分类', tags:Array.isArray(d.tags)?d.tags.map(x=>S().truncate(x,12).trim()).filter(Boolean).slice(0,8):[], ingredients:Array.isArray(d.ingredients)?d.ingredients.slice(0,20).map(x=>({name:S().truncate(x&&x.name||'',24),amount:S().truncate(x&&x.amount||'',12)})).filter(x=>x.name):[], steps:S().truncate(d.steps||'',600), cookMinutes:Number(d.cookMinutes)||0, difficulty:['easy','medium','hard'].includes(d.difficulty)?d.difficulty:'easy', servings:Number(d.servings)||2 };
+      const item = { name:S().truncate(d.name,60).trim(), cat:S().truncate(d.cat || '未分类',16).trim() || '未分类', tags:Array.isArray(d.tags)?d.tags.map(x=>S().truncate(x,12).trim()).filter(Boolean).slice(0,8):[], ingredients:Array.isArray(d.ingredients)?d.ingredients.slice(0,20).map(x=>{const o={name:S().truncate(x&&x.name||'',24),amount:S().truncate(x&&x.amount||'',12)};const c=cleanCost(x);if(c!=null)o.cost=c;return o;}).filter(x=>x.name):[], steps:S().truncate(d.steps||'',600), cookMinutes:Number(d.cookMinutes)||0, difficulty:['easy','medium','hard'].includes(d.difficulty)?d.difficulty:'easy', servings:Number(d.servings)||2 };
       out.push(item);
       if(JSON.stringify(base).length > limit){ out.pop(); break; }
     }

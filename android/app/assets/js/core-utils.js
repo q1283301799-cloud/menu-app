@@ -20,24 +20,51 @@ function shuffle(list){
 }
 const pad = n=>String(n).padStart(2,'0');
 
-/* v3.168 统一错误上报：写入结构化日志（时间/页面/级别/堆栈），可选用户可见提示；日志本身失败也不抛出。 */
+/* v3.170 统一错误上报：写入 error 级日志与错误历史（作用域/错误名/来源位置/页面/操作/版本/重复次数/堆栈），2.5 秒节流；日志失败也不抛出。 */
 const __reportThrottle = new Map();
-function reportMenuError(scope, err, userMessage){
-  const msg = (err && err.message) ? String(err.message) : String(err || '未知错误');
-  const key = String(scope || 'app') + '|' + msg;
-  const now = Date.now();
-  if (now - (__reportThrottle.get(key) || 0) < 2500) return null;
-  __reportThrottle.set(key, now);
-  if (__reportThrottle.size > 120) { const first = __reportThrottle.keys().next().value; __reportThrottle.delete(first); }
-  const detail = { scope: String(scope || ''), name: (err && err.name) || 'Error', message: msg, stack: (err && err.stack) ? String(err.stack).slice(0, 800) : '' };
-  try {
-    if (typeof log !== 'undefined' && log && log.warn) log.warn(String(scope || 'app') + ': ' + msg, detail);
-    else if (typeof console !== 'undefined') console.warn('[MenuApp] ' + (scope || 'app') + ': ' + msg);
-  } catch (_) { /* ignore */ }
-  if (userMessage && typeof toast === 'function') { try { toast(userMessage); } catch (_) { /* ignore */ } }
-  return null;
+function __menuErrorSource(stack){
+  const m = /((?:https?:\/\/|file:\/\/|blob:)[^\s()]+)/i.exec(String(stack || ''));
+  if(!m) return { file:'', line:0, col:0, source:'' };
+  let file = m[1], line = 0, col = 0;
+  const tail = /:(\d+)(?::(\d+))?$/.exec(file);
+  if(tail){ line = Number(tail[1]) || 0; col = Number(tail[2]) || 0; file = file.slice(0, file.length - tail[0].length); }
+  file = file.slice(0, 220);
+  return { file, line, col, source: file + (line ? ':' + line + (col ? ':' + col : '') : '') };
 }
-window.reportError = reportError;
+function reportMenuError(scope, err, userMessage, context){
+  const sc = String(scope || 'app').slice(0, 60);
+  const name = String((err && err.name) || 'Error').slice(0, 60);
+  const msg = String((err && err.message) ? err.message : (err == null ? '未知错误' : err)).slice(0, 500);
+  const now = Date.now();
+  const key = sc + '|' + name + '|' + msg;
+  const prev = __reportThrottle.get(key);
+  if(prev && now - prev.t < 2500){ prev.suppressed = (prev.suppressed || 0) + 1; return null; }
+  const repeat = prev && now - prev.t < 60000 ? (prev.repeat || 1) + 1 + (prev.suppressed || 0) : 1;
+  __reportThrottle.set(key, { t:now, repeat, suppressed:0 });
+  if(__reportThrottle.size > 120){ const first = __reportThrottle.keys().next().value; __reportThrottle.delete(first); }
+  const stack = String((err && err.stack) || '').slice(0, 1600);
+  const src = __menuErrorSource(stack);
+  const detail = {
+    scope: sc, name, message: msg, stack,
+    source: src.source, file: src.file, line: src.line, col: src.col,
+    page: (typeof currentPage !== 'undefined' ? String(currentPage) : ''),
+    action: (typeof currentAction !== 'undefined' ? String(currentAction) : ''),
+    hash: (typeof location !== 'undefined' ? String(location.hash || '').slice(0, 120) : ''),
+    appVersion: (typeof APP_VERSION_FALLBACK !== 'undefined' ? APP_VERSION_FALLBACK : ''),
+    repeat, at: new Date(now).toISOString()
+  };
+  if(context && typeof context === 'object'){
+    try{ Object.keys(context).slice(0, 12).forEach(k=>{ const v = context[k]; if(v == null || ['string','number','boolean'].includes(typeof v)) detail['ctx_' + k] = String(v == null ? '' : v).slice(0, 200); }); }catch(_e){ /* ignore */ }
+  }
+  try {
+    if (typeof log !== 'undefined' && log && log.error) log.error(sc + ': ' + msg, detail);
+    else if (typeof console !== 'undefined') console.warn('[MenuApp] ' + sc + ': ' + msg);
+    if (typeof PERF !== 'undefined' && PERF) PERF.errors++;
+  } catch (_e) { /* ignore */ }
+  if (userMessage && typeof toast === 'function') { try { toast(String(userMessage)); } catch (_e) { /* ignore */ } }
+  return detail;
+}
+window.reportMenuError = reportMenuError;
 
 /* v3.146 非核心模块按需加载：烧土豆/OCR 不再阻塞首屏解析。
    Potato 由 launchPotatoGame 内已有动态补载逻辑处理；OCR 在进入工具页或打开 OCR 卡片时加载。 */
@@ -51,7 +78,7 @@ function loadMenuLazyModule(key){
   if(window.__menuLazyModules[key]) return window.__menuLazyModules[key];
   window.__menuLazyModules[key] = new Promise((resolve, reject)=>{
     const sc = document.createElement('script');
-    sc.src = LAZY_MODULE_PATHS[key] + '?lazy=1&v=' + encodeURIComponent(window.APP_VERSION || '3.169');
+    sc.src = LAZY_MODULE_PATHS[key] + '?lazy=1&v=' + encodeURIComponent(window.APP_VERSION || '3.170');
     sc.async = true;
     sc.dataset.lazyModule = key;
     sc.onload = ()=>{ log.info('懒加载模块完成: ' + key); resolve(key === 'ocr' ? window.MenuOcr : true); };

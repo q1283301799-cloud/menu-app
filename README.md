@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.169**（Android versionCode 186；Windows 桌面版 3.169.0）
+> 当前源码版本：**3.170**（Android versionCode 187；Windows 桌面版 3.170.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.169：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.170：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.169 升级：食材文字一键识别并添加：菜品编辑食材区新增多行文本框与「一键识别并添加」按钮，粘贴菜谱食材文字后自动识别食材名称与用量并批量加入当前菜品；同名空用量补全、重复跳过、最多 50 条并提示超限数量；新增共享 ingredient-parser.js（纳入行数预算与 checkJs）：支持换行/逗号/顿号/项目符号/序号/冒号、前后缀数量、分数/范围/中文数字/半单位、常用中英文单位、括号备注、共享用量与步骤行过滤；recipe-import 与 menu-v3114（含 OCR 菜谱导入）复用同一解析器；多语言：新增 6 条界面与 toast 文案 7 语言人工校对（manual-overrides 967→973），自动字典覆盖 3554/3554 keys；回归与发布：新增 feat-v3169 静态解析/合并契约测试与无头浏览器弹窗交互/保存落库测试 7 项，接入 CI 与发布工作流；版本 3.169（versionCode 186）。
+> v3.170 升级：修复厨房成本面板 Enter 重入崩溃：injectDetailExtras 安全清理旧节点并加 detailPriceApplying 保护，移除聚焦输入框触发 blur/change 二次进入时不再抛 NotFoundError，重绘只保留一个面板；菜品编辑新增逐项食材成本：新增 ingredient-editor.js（预算 170 行），每个食材行可填成本或留空自动；实时显示成本合计/未定价/单位不匹配/份量不明，非法值恢复并提示，手动成本随菜品/草稿/状态校验/菜谱包保留并按份量换算；报错日志逻辑与详情增强：reportMenuError 写入 error 级日志和错误历史，记录作用域/错误名/来源 file:line:col/页面/操作/版本/重复次数/上下文/堆栈；全局 error 与 unhandledrejection 同步详细字段，修正 window.reportMenuError 暴露；报错日志 UI 与导出升级：错误历史显示作用域/来源/页面/操作/次数标签与可展开详情，普通日志同步标签；复制附带来源与堆栈，JSON 导出 schemaVersion 2 包含 summary/perf/errorHistory；多语言与回归：新增 12 条文案 7 语言人工校对（manual-overrides 973→985），自动字典 3566/3566；新增 feat-v3170 静态与无头浏览器回归并接入 CI/发布；版本 3.170（versionCode 187）。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.169；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.170；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

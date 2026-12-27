@@ -549,6 +549,7 @@ function openForm(id, draftPayload, draftId){
     <span class="lbl" style="margin-top:16px">食材<span class="hint">用于购物清单汇总</span></span>
     <div id="ingParseBox"></div>
     <div id="ingBox"></div>
+    <div class="ing-cost-summary" id="ingCostSummary" hidden></div>
     <div class="row" style="margin-top:6px">
       <input type="text" id="ingName" placeholder="食材名，如 番茄" style="flex:1" maxlength="50">
       <input type="text" id="ingAmount" placeholder="用量，如 2个" style="flex:0 0 110px" maxlength="30">
@@ -697,6 +698,10 @@ function openForm(id, draftPayload, draftId){
     renderStepImagesInForm();
     if(typeof scheduleDishDraft === 'function') scheduleDishDraft();
   });
+  $('#fServings').addEventListener('input', ()=>{
+    if(window.MenuIngredientEditor) window.MenuIngredientEditor.refreshSummary($('#ingCostSummary'), tempIngredients);
+    if(typeof scheduleDishDraft === 'function') scheduleDishDraft();
+  });
   $('#fCancel').onclick = ()=>{ handleDishCancel(); };
   $('#fSave').onclick = saveDish;
   modalOnDismiss = ()=>{ if(!dishExitBusy) handleDishExitAfterClose(); };
@@ -775,22 +780,12 @@ function bindIngredientTextParser(){
 }
 function renderIngredientsInForm(){
   const box = $('#ingBox');
-  if(!box) return;
-  if(!tempIngredients.length){
-    box.innerHTML = '<p class="empty" style="margin-bottom:8px">还没有食材</p>';
-    return;
-  }
-  box.innerHTML = tempIngredients.map((ing,i)=>`
-    <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--card);border:1px solid var(--line);border-radius:9px;margin-bottom:6px">
-      <span style="flex:1;font-size:14px">${esc(ing.name)}</span>
-      <span style="font-size:12px;color:var(--muted)">${esc(ing.amount||'')}</span>
-      <button class="mini danger" data-rm-ing="${i}" style="border:0;background:none;color:var(--danger);cursor:pointer;font-size:13px">移除</button>
-    </div>`).join('');
-  $$('#ingBox [data-rm-ing]').forEach(b=>{
-    b.onclick = ()=>{
-      tempIngredients.splice(+b.dataset.rmIng, 1);
-      renderIngredientsInForm();
-    };
+  if(!box || !window.MenuIngredientEditor) return;
+  window.MenuIngredientEditor.render({
+    box, summary:$('#ingCostSummary'), list:tempIngredients,
+    onRemove:i=>{ tempIngredients.splice(i, 1); renderIngredientsInForm(); if(typeof scheduleDishDraft === 'function') scheduleDishDraft(); },
+    onChanged:()=>{ if(typeof scheduleDishDraft === 'function') scheduleDishDraft(); },
+    onInvalid:msg=>{ toast(msg); }
   });
 }
 function renderVideoBox(){

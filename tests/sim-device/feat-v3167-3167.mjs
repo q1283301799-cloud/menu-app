@@ -1,4 +1,4 @@
-// v3.169 浏览器回归：本地备份/分享包加密、Ed25519 验签模块、备份恢复演练、存储健康趋势。
+// v3.170 浏览器回归：本地备份/分享包加密、Ed25519 验签模块、备份恢复演练、存储健康趋势。
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,7 +41,7 @@ const mods = await ev(`JSON.stringify({
   nacl: typeof window.nacl, scripts: [...document.scripts].map(s=>s.getAttribute('src')||'').filter(x=>/tweetnacl|release-signature|backup-crypto|data-health|timer-core|settings-subnav-dom/.test(x))
 })`);
 const m = JSON.parse(mods);
-ok('v3.169 modules loaded in app page', m.crypto === 'object' && m.sig === 'object' && m.health === 'object' && m.nacl === 'object' && m.scripts.length >= 6, mods);
+ok('v3.170 modules loaded in app page', m.crypto === 'object' && m.sig === 'object' && m.health === 'object' && m.nacl === 'object' && m.scripts.length >= 6, mods);
 
 const crypto = await ev(`(async()=>{
   const C = window.MenuBackupCrypto;
@@ -70,7 +70,7 @@ const crypto = await ev(`(async()=>{
   return JSON.stringify(out);
 })()`);
 const c = crypto && crypto.__error ? { __error: crypto.__error } : JSON.parse(crypto || '{}');
-ok('v3.169 backup/share encryption AES-GCM roundtrip, wrong password and tamper rejection',
+ok('v3.170 backup/share encryption AES-GCM roundtrip, wrong password and tamper rejection',
   !c.__error && c.encryptedFlag && c.noPlainLeak && c.roundtrip && c.iterations && c.wrongPasswordRejected && c.tamperedRejected && c.shortPasswordRejected && c.shareEnvelope && c.shareRoundtrip && c.shareEncryptOff, JSON.stringify(c));
 
 const sig = await ev(`(async()=>{
@@ -78,9 +78,9 @@ const sig = await ev(`(async()=>{
   const out = {};
   out.alg = R.algorithm === 'Ed25519';
   out.pub = R.publicKeyBase64 === '8zgyHslRP/OMzs8YuVsoHO8O1sUGItzbOYqGIUQ+yiQ=';
-  const sums = 'a'.repeat(64) + '  menu-universal.apk\\n' + 'b'.repeat(64) + '  MenuApp-3.169.0-portable-x64.exe\\n';
+  const sums = 'a'.repeat(64) + '  menu-universal.apk\\n' + 'b'.repeat(64) + '  MenuApp-3.170.0-portable-x64.exe\\n';
   const map = R.parseSums(sums);
-  out.parse = map['menu-universal.apk'] === 'a'.repeat(64) && map['MenuApp-3.169.0-portable-x64.exe'] === 'b'.repeat(64);
+  out.parse = map['menu-universal.apk'] === 'a'.repeat(64) && map['MenuApp-3.170.0-portable-x64.exe'] === 'b'.repeat(64);
   out.assetLookup = R.hashForAsset(sums, 'menu-universal.apk') === 'a'.repeat(64) && R.hashForAsset(sums, 'missing.apk') === '';
   out.bogusRejected = (await R.verifyDetached(btoa(String.fromCharCode(...new Uint8Array(64))), sums)) === false;
   let missingSig = false;
@@ -93,7 +93,7 @@ const sig = await ev(`(async()=>{
   return JSON.stringify(out);
 })()`);
 const s = sig && sig.__error ? { __error: sig.__error } : JSON.parse(sig || '{}');
-ok('v3.169 release signature parsing and fail-closed fetch without .sig',
+ok('v3.170 release signature parsing and fail-closed fetch without .sig',
   !s.__error && s.alg && s.pub && s.parse && s.assetLookup && s.bogusRejected && s.missingSigRejected && s.emptyAssetsRejected, JSON.stringify(s));
 
 fs.mkdirSync(fixtureDir, { recursive: true });
@@ -117,7 +117,7 @@ try{ drillRaw = await ev(`(async()=>{
   try { fs.unlinkSync(fixtureFile); } catch (_e) { }
 }
 const d = drillRaw && drillRaw.__error ? { __error: drillRaw.__error } : JSON.parse(drillRaw || '{}');
-ok('v3.169 backup restore drill (readonly sample, counts, checksum, media hash, tamper rejection, history)',
+ok('v3.170 backup restore drill (readonly sample, counts, checksum, media hash, tamper rejection, history)',
   !d.__error && d.ok && d.checksumOk && d.mediaManifestOk && d.tamper === 'yes' && d.compared >= 18 && Array.isArray(d.mismatches) && d.mismatches.length === 0 && d.histLen === 1 && d.histLastOk && d.dataUnchanged, JSON.stringify(d));
 
 const health = await ev(`(async()=>{
@@ -138,7 +138,7 @@ const health = await ev(`(async()=>{
   return JSON.stringify(out);
 })()`);
 const h = health && health.__error ? { __error: health.__error } : JSON.parse(health || '{}');
-ok('v3.169 storage health sample + trend dedupe same day + render + clear',
+ok('v3.170 storage health sample + trend dedupe same day + render + clear',
   !h.__error && typeof h.score === 'number' && h.score >= 0 && h.score <= 100 && h.hist1 === 1 && h.sameDayReplaced && h.hasFields && /健康分/.test(h.summary) && h.cleared, JSON.stringify(h));
 
 errors.push(...results.filter(r => !r.pass));

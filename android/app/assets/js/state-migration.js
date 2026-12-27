@@ -62,7 +62,7 @@ function validateDish(d){
     ingredients: Array.isArray(d.ingredients)
       ? d.ingredients
           .filter(i=>i && typeof i.name === 'string' && i.name.trim())
-          .map(i=>({ name: sanitizeString(i.name,50).trim(), amount: sanitizeString(i.amount || '',30).trim() }))
+          .map(i=>{ const row = { name: sanitizeString(i.name,50).trim(), amount: sanitizeString(i.amount || '',30).trim() }; const c = Number(i.cost); if(i.cost !== '' && i.cost != null && Number.isFinite(c) && c >= 0 && c <= 999999.99) row.cost = Math.round(c * 100) / 100; return row; })
           .filter(i=>i.name)
           .slice(0, 50)
       : [],

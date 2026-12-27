@@ -268,6 +268,7 @@
 | `android/app/assets/js/kitchen-v4.js` | ~1.5 千行 | 库存批次、FIFO、流水、剩菜、看板、成本/营养、过敏原、库存感知周菜单 | 通过 `window.MenuInventory` / `window.KitchenV4` 暴露；业务不直接操作界面 |
 | `android/app/assets/js/menu-v3114.js` | ~1 千行 | 智能周菜单、账本、提醒、家庭共享、宴客、月度报告、导入导出 | 依赖主脚本全局，不改原生桥协议 |
 | `android/app/assets/js/ingredient-parser.js` | ~300 行 | `window.MenuIngredientParser`：食材文字解析名称+用量、共享用量拆解、去重合并与菜品编辑弹窗一键识别绑定 | 纯解析不读写状态；弹窗绑定经回调更新 `tempIngredients` 并触发草稿保存；`recipe-import.js` / `menu-v3114.js` 复用同一解析器 |
+| `android/app/assets/js/ingredient-editor.js` | ~140 行 | `window.MenuIngredientEditor`：菜品编辑食材行渲染（名称/用量/移除/逐项成本）、成本校验 `normalizeCost`/`parseCostText` 与合计刷新 | 只操作传入容器与 `list`；成本留空=自动，0～999999.99 为整项手动覆盖；经 `onRemove/onChanged/onInvalid` 回调与 `dish-crud.js` 协作，`MenuInventory.dishCost` 优先使用手动成本并随份量换算 |
 | `android/app/assets/js/focus-v4.js` | ~600 行 | 烹饪专注模式、多步计时、语音指令（能力检测、可降级） | 语音不可用时不显示入口，不影响普通计时 |
 | `android/app/assets/js/ocr-import.js` | ~500 行 | OCR 草稿、纠错、在线/本地引擎选择、降级 | 草稿独立 key，不自动写入 `state.dishes` |
 | `android/app/assets/js/api-center.js` | ~400 行 | API 管理中心、调用记录、Open Food Facts | 外部请求白名单，不泄露本地数据 |

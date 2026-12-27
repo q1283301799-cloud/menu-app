@@ -27,6 +27,7 @@
     "android/app/assets/js/recipe-import.js",
     "android/app/assets/js/settings-theme.js",
     "android/app/assets/js/ingredient-parser.js",
+    "android/app/assets/js/ingredient-editor.js",
     "android/app/assets/js/dish-crud.js",
     "android/app/assets/js/stats-plan.js",
     "android/app/assets/js/book-module.js",

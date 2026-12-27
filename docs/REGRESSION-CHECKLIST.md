@@ -30,6 +30,8 @@
 | 11 | 更换手机后的数据恢复 | `migration-test.mjs`、`desktop-migration-native-test.mjs` | 手机↔电脑双向迁移 |
 | 12 | 应用升级后旧数据兼容 | `migration-test.mjs`、`torture-3114.mjs`、`bugfix-regression.mjs` | 覆盖 v3/v4/v5→v6 与 `.bak`/`.corrupt` 恢复 |
 | 13 | 菜品编辑：粘贴食材文字一键识别并添加 | `feat-v3169-test.mjs`、`feat-v3169-3169.mjs` | 验证名称/数量解析、共享用量、步骤行过滤、补全空用量、重复跳过、50 条截断与保存落库 |
+| 14 | 菜品编辑：逐项食材成本可修改 | `feat-v3170-test.mjs`、`feat-v3170-3170.mjs` | 验证成本输入/自动占位、0～999999.99 校验与非法恢复、合计/未定价实时刷新、保存与份量换算、草稿/菜谱包保留 |
+| 15 | 厨房成本面板 Enter 重入修复与详细报错日志 | `feat-v3170-test.mjs`、`feat-v3170-3170.mjs`、`feat-v3168-3168.mjs` | 验证单价 Enter 触发 change 重入不抛 NotFoundError、只保留单一面板；错误历史含来源/页面/操作/版本/重复次数/堆栈并可展开查看 |
 
 ### 2.1 压力与异常底线（自动化必须覆盖）
 

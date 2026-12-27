@@ -1,5 +1,5 @@
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.169';
+const APP_VERSION_FALLBACK = '3.170';
 
 function getAppVersionKey(){
   let version = '';
@@ -107,7 +107,7 @@ function addLog(level, msg, extra){
     page: currentPage,
     action: currentAction || '',
     msg: String(msg).slice(0, 500),
-    extra: extra ? { ...extra, stack: extra.stack ? String(extra.stack).slice(0, 800) : undefined } : null
+    extra: extra ? { ...extra, stack: extra.stack ? String(extra.stack).slice(0, 1600) : undefined } : null
   };
   logs.push(entry);
   if(logs.length > LOG_MAX) logs = logs.slice(-LOG_MAX);
@@ -184,11 +184,12 @@ window.addEventListener('error', e=>{
     log.debug('忽略无来源脚本错误（通常来自 WebView 注入脚本）');
     return;
   }
-  const stack = (e.error && e.error.stack) ? e.error.stack.split('\n').slice(0,5).join('\n') : '';
+  const stack = (e.error && e.error.stack) ? String(e.error.stack).slice(0, 1600) : '';
+  const src = e.filename ? String(e.filename) + ':' + (e.lineno || 0) + (e.colno ? ':' + e.colno : '') : '';
   PERF.errors++;
   log.error(
     (e.message || '未知错误') + ' @ ' + (e.filename || '') + ':' + (e.lineno || ''),
-    { stack, action: currentAction, device: DEVICE_INFO, source: e.filename || '', line: e.lineno || 0, col: e.colno || 0 }
+    { scope:'window.onerror', name:(e.error && e.error.name) || 'Error', message:e.message || '', stack, source:src, file:e.filename || '', line:e.lineno || 0, col:e.colno || 0, page:currentPage, action:currentAction, hash:String(location.hash || '').slice(0,120), appVersion:APP_VERSION_FALLBACK, repeat:1, at:new Date().toISOString() }
   );
   showCrashFallback(e.error);
 });
@@ -199,9 +200,9 @@ window.addEventListener('unhandledrejection', e=>{
     return;
   }
   const msg = reason && reason.message ? reason.message : String(reason);
-  const stack = reason && reason.stack ? reason.stack.split('\n').slice(0,5).join('\n') : '';
+  const stack = reason && reason.stack ? String(reason.stack).slice(0, 1600) : '';
   PERF.errors++;
-  log.error('Promise 未捕获: ' + msg, { stack, action: currentAction });
+  log.error('Promise 未捕获: ' + msg, { scope:'unhandledrejection', name:(reason && reason.name) || 'Error', message:msg, stack, page:currentPage, action:currentAction, hash:String(location.hash || '').slice(0,120), appVersion:APP_VERSION_FALLBACK, repeat:1, at:new Date().toISOString() });
   showCrashFallback(reason);
 });
 
@@ -1982,6 +1983,29 @@ setTimeout(function initUpdateUI(){
 /* =========================================================
    日志渲染与操作
    ========================================================= */
+function logT(key){ try{ return (typeof i18nText === 'function') ? i18nText(key) : key; }catch(_e){ return key; } }
+function logMetaHtml(l){
+  const x = l.extra || {};
+  const tags = [];
+  if(x.scope) tags.push(`<span class="log-tag"><b>${esc(logT('作用域'))}</b> ${esc(x.scope)}</span>`);
+  if(x.source) tags.push(`<span class="log-tag"><b>${esc(logT('来源'))}</b> ${esc(x.source)}</span>`);
+  if(x.page) tags.push(`<span class="log-tag"><b>${esc(logT('页面'))}</b> ${esc(x.page)}</span>`);
+  if(x.action) tags.push(`<span class="log-tag"><b>${esc(logT('操作'))}</b> ${esc(x.action)}</span>`);
+  if(Number(x.repeat) > 1) tags.push(`<span class="log-tag"><b>${esc(logT('次数'))}</b> ×${esc(String(x.repeat))}</span>`);
+  return tags.length ? `<div class="log-meta">${tags.join('')}</div>` : '';
+}
+function logDetailHtml(l){
+  const x = l.extra || {};
+  const meta = [];
+  if(x.name) meta.push(esc(x.name));
+  if(x.appVersion) meta.push('v' + esc(x.appVersion));
+  if(x.hash) meta.push(esc(x.hash));
+  if(x.at) meta.push(esc(x.at));
+  const head = meta.length ? `<div class="log-detail-meta">${meta.join(' · ')}</div>` : '';
+  const stack = x.stack ? `<div class="log-stack">${esc(x.stack)}</div>` : '';
+  if(!head && !stack) return '';
+  return `<details class="log-details"><summary>${esc(logT('查看详情'))}</summary>${head}${stack}</details>`;
+}
 function renderLogs(){
   const box = $('#logBox');
   if(!box) return;
@@ -1996,6 +2020,7 @@ function renderLogs(){
       <span class="log-time">${esc(l.t)}</span>
       <span class="log-type ${esc(l.level)}">${esc((l.level||'').toUpperCase())}</span>
       <span class="log-msg">${esc(l.msg)}</span>
+      ${logMetaHtml(l)}
       ${l.extra && l.extra.stack ? `<div class="log-stack">${esc(l.extra.stack)}</div>` : ''}
     </div>`).join('');
   renderErrorHistory();
@@ -2010,11 +2035,12 @@ function renderErrorHistory(){
     return;
   }
   box.innerHTML = errorHistory.slice().reverse().map(l=>`
-    <div class="log-line">
+    <div class="log-line log-error-item">
       <span class="log-time">${esc(l.t)}</span>
       <span class="log-type error">ERROR</span>
       <span class="log-msg">${esc(l.msg)}</span>
-      ${l.extra && l.extra.stack ? `<div class="log-stack">${esc(l.extra.stack)}</div>` : ''}
+      ${logMetaHtml(l)}
+      ${logDetailHtml(l)}
     </div>`).join('');
 }
 $('#logRefresh').onclick = renderLogs;
@@ -2031,7 +2057,14 @@ $('#logClear').onclick = async ()=>{
 $('#logCopy').onclick = async ()=>{
   const filtered = logs.filter(l=>l.level !== 'debug' || appCfg.debugLog);
   if(!filtered.length){ toast('没有日志可复制'); return; }
-  const txt = filtered.map(l=>`[${l.t}] [${l.level}] [${l.page}] ${l.msg}`).join('\n');
+  const txt = filtered.map(l=>{
+    const x = l.extra || {};
+    let line = `[${l.t}] [${l.level}] [${l.page || '-'}]` + (x.scope ? ` [${x.scope}]` : '') + ' ' + l.msg;
+    if(x.source) line += ' @ ' + x.source;
+    if(Number(x.repeat) > 1) line += ' ×' + x.repeat;
+    if(x.stack) line += '\n' + x.stack;
+    return line;
+  }).join('\n');
   const ok = await copyText(txt);
   toast(ok ? '日志已复制' : '复制失败');
 };
@@ -2039,11 +2072,17 @@ $('#logDownload').onclick = async ()=>{
   const filtered = logs.filter(l=>l.level !== 'debug' || appCfg.debugLog);
   if(!filtered.length){ toast('没有日志可导出'); return; }
   await withLoading('导出日志...', async ()=>{
+    const errorOnly = filtered.filter(l=>l.level === 'error');
     const json = JSON.stringify({
+      schemaVersion: 2,
       exportedAt: new Date().toISOString(),
+      appVersion: APP_VERSION_FALLBACK,
       dataVersion: DATA_VERSION,
       debug: appCfg.debugLog,
       device: DEVICE_INFO,
+      summary: { logs: filtered.length, errors: errorOnly.length, errorHistory: errorHistory.length },
+      perf: { bootMs: PERF.bootMs, longTasks: PERF.longTasks, maxLongTaskMs: PERF.maxLongTaskMs, lastFps: PERF.lastFps, errors: PERF.errors },
+      errorHistory,
       logs: filtered
     }, null, 2);
     const fileName = `日志_${TimeUtil.nowFull()}.json`;

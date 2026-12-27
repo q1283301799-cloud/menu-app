@@ -1,4 +1,4 @@
-// v3.169 浏览器回归：设置注册表数据拆分、reportMenuError 结构化上报、核心模块加载与设置深链无回归。
+// v3.170 浏览器回归：设置注册表数据拆分、reportMenuError 结构化上报、核心模块加载与设置深链无回归。
 const port = Number(process.argv[2] || 9580);
 const base = process.argv[3] || 'http://127.0.0.1:18766';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -45,16 +45,17 @@ const state = await ev(`(()=>{
   try {
     const list = JSON.parse(localStorage.getItem('menu-app-logs') || '[]');
     const hit = list.slice().reverse().find(x => x && String(x.msg || '').includes('v3168.test: boom'));
-    out.logged = !!hit && hit.level === 'warn' && !!hit.extra && hit.extra.scope === 'v3168.test';
+    const errs = JSON.parse(localStorage.getItem('menu-app-errors') || '[]');
+    out.logged = !!hit && hit.level === 'error' && !!hit.extra && hit.extra.scope === 'v3168.test' && errs.some(x => x && x.extra && x.extra.scope === 'v3168.test');
   } catch(e) { out.logged = false; out.logReadError = String(e && e.message || e); }
   return JSON.stringify(out);
 })()`);
 const st = state && state.__error ? { __error: state.__error } : JSON.parse(state || '{}');
-ok('v3.169 settings registry data split loaded before registry and 38 entries resolve',
+ok('v3.170 settings registry data split loaded before registry and 38 entries resolve',
   !st.__error && st.reg === 'object' && st.regData === 'object' && st.entries === 38 && st.resolve === 'language' && st.order, JSON.stringify(st));
-ok('v3.169 reportMenuError records structured warning with scope and stack metadata',
+ok('v3.170 reportMenuError records structured error with scope and stack metadata',
   !st.__error && st.helper === 'function' && st.logged === true, JSON.stringify(st));
-ok('v3.169 core media/draft/backup modules still load after structured error refactor',
+ok('v3.170 core media/draft/backup modules still load after structured error refactor',
   !st.__error && st.modules === true, JSON.stringify(st));
 
 console.log(JSON.stringify({ suite: 'feat-v3168-3168.mjs', total: results.length, passed: results.filter(r => r.pass).length, failed: results.filter(r => !r.pass) }));

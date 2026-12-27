@@ -2,7 +2,7 @@
    纯解析函数同时供菜品编辑弹窗、菜谱文字导入与通用格式导入复用。 */
 (function(){
   'use strict';
-  const VERSION = '3.169';
+  const VERSION = '3.170';
   const MAX_ITEMS = 50;
   const MAX_NAME = 50;
   const MAX_AMOUNT = 30;
@@ -226,9 +226,14 @@
     }
     return out;
   }
+  function keepCost(row, raw){
+    const c = raw && typeof raw === 'object' ? Number(raw.cost) : NaN;
+    if(raw && raw.cost !== '' && raw.cost != null && Number.isFinite(c) && c >= 0 && c <= 999999.99) row.cost = Math.round(c * 100) / 100;
+    return row;
+  }
   function merge(existing, incoming, limit){
     const max = Math.max(1, Math.min(MAX_ITEMS, Number(limit) || MAX_ITEMS));
-    const list = (Array.isArray(existing) ? existing : []).map(x => ({ name: trimStr(x && x.name).slice(0, MAX_NAME), amount: trimStr(x && x.amount).slice(0, MAX_AMOUNT) })).filter(x => x.name);
+    const list = (Array.isArray(existing) ? existing : []).map(x => keepCost({ name: trimStr(x && x.name).slice(0, MAX_NAME), amount: trimStr(x && x.amount).slice(0, MAX_AMOUNT) }, x)).filter(x => x.name);
     const index = new Map();
     list.forEach((x, i) => { const k = x.name.toLowerCase().replace(/\s+/g, ''); if(!index.has(k)) index.set(k, i); });
     let added = 0, updated = 0, skipped = 0, truncated = 0;
@@ -245,7 +250,7 @@
       }
       if(list.length >= max){ truncated++; return; }
       index.set(key, list.length);
-      list.push({ name, amount });
+      list.push(keepCost({ name, amount }, raw));
       added++;
     });
     return { list, added, updated, skipped, truncated };

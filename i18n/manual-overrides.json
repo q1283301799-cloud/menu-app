@@ -7922,6 +7922,114 @@
       "fr": "Terminé : {added} ajoutés, {updated} quantités complétées, {skipped} doublons ignorés, {truncated} hors limite",
       "de": "Fertig: {added} hinzugefügt, {updated} Mengen ergänzt, {skipped} doppelt übersprungen, {truncated} über Limit",
       "ru": "Готово: добавлено {added}, дополнено {updated}, пропущено дублей {skipped}, сверх лимита {truncated}"
+    },
+    "成本": {
+      "en": "Cost",
+      "ja": "コスト",
+      "ko": "원가",
+      "es": "Coste",
+      "fr": "Coût",
+      "de": "Kosten",
+      "ru": "Стоимость"
+    },
+    "食材成本": {
+      "en": "Ingredient cost",
+      "ja": "食材コスト",
+      "ko": "재료 원가",
+      "es": "Coste del ingrediente",
+      "fr": "Coût de l'ingrédient",
+      "de": "Zutatenkosten",
+      "ru": "Стоимость ингредиента"
+    },
+    "成本合计": {
+      "en": "Total cost",
+      "ja": "コスト合計",
+      "ko": "총원가",
+      "es": "Coste total",
+      "fr": "Coût total",
+      "de": "Gesamtkosten",
+      "ru": "Итого стоимость"
+    },
+    "未定价": {
+      "en": "No price",
+      "ja": "価格未設定",
+      "ko": "가격 미정",
+      "es": "Sin precio",
+      "fr": "Sans prix",
+      "de": "Kein Preis",
+      "ru": "Цена не задана"
+    },
+    "单位不匹配": {
+      "en": "Unit mismatch",
+      "ja": "単位が不一致",
+      "ko": "단위 불일치",
+      "es": "Unidades incompatibles",
+      "fr": "Unités incompatibles",
+      "de": "Einheiten passen nicht",
+      "ru": "Единицы не совпадают"
+    },
+    "份量不明": {
+      "en": "Amount unclear",
+      "ja": "分量不明",
+      "ko": "분량 불명",
+      "es": "Cantidad desconocida",
+      "fr": "Quantité inconnue",
+      "de": "Menge unklar",
+      "ru": "Количество не указано"
+    },
+    "成本需为 0～999999.99，最多两位小数": {
+      "en": "Cost must be 0–999999.99 with at most 2 decimals",
+      "ja": "コストは0～999999.99、小数点以下2桁まで",
+      "ko": "원가는 0～999999.99, 소수점 둘째 자리까지",
+      "es": "El coste debe ser 0–999999.99, máximo 2 decimales",
+      "fr": "Le coût doit être entre 0 et 999999.99, 2 décimales max.",
+      "de": "Kosten müssen 0–999999.99 sein, höchstens 2 Dezimalstellen",
+      "ru": "Стоимость должна быть от 0 до 999999.99, не более 2 знаков после запятой"
+    },
+    "作用域": {
+      "en": "Scope",
+      "ja": "スコープ",
+      "ko": "범위",
+      "es": "Ámbito",
+      "fr": "Portée",
+      "de": "Bereich",
+      "ru": "Область"
+    },
+    "来源": {
+      "en": "Source",
+      "ja": "発生元",
+      "ko": "출처",
+      "es": "Origen",
+      "fr": "Source",
+      "de": "Quelle",
+      "ru": "Источник"
+    },
+    "页面": {
+      "en": "Page",
+      "ja": "ページ",
+      "ko": "페이지",
+      "es": "Página",
+      "fr": "Page",
+      "de": "Seite",
+      "ru": "Страница"
+    },
+    "次数": {
+      "en": "Count",
+      "ja": "回数",
+      "ko": "횟수",
+      "es": "Veces",
+      "fr": "Occurrences",
+      "de": "Anzahl",
+      "ru": "Количество"
+    },
+    "查看详情": {
+      "en": "View details",
+      "ja": "詳細を表示",
+      "ko": "상세 보기",
+      "es": "Ver detalles",
+      "fr": "Voir les détails",
+      "de": "Details anzeigen",
+      "ru": "Подробнее"
     }
   },
   "reviewed_at": "2026-12-27",
