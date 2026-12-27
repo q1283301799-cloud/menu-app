@@ -143,7 +143,7 @@
     <string name="native_write_failed">쓰기 실패</string>
     <string name="native_default_alarm">시스템 기본 알람</string>
     <string name="native_copy_path">경로 복사</string>
-    <string name="native_open_downloads_in_file_manager">파일 관리자에서 '다운로드' 보기</string>
+    <string name="native_open_downloads_in_file_manager">파일 관리자에서 \'다운로드\' 보기</string>
     <string name="native_file_name_empty">파일 이름이 비어 있습니다</string>
     <string name="native_file_missing_moved">파일이 없거나 이동되었습니다</string>
     <string name="native_delete_failed">삭제 실패</string>

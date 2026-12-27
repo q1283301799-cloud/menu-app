@@ -291,6 +291,35 @@ def check_ui_guards():
     check('UI hardening guards', not problems, ', '.join(problems) if problems else 'modal lock/backdrop dismiss/balanced nav')
 
 
+def check_android_strings():
+    problems = []
+    for path in sorted(glob.glob(os.path.join(ROOT, 'android', 'app', 'res', 'values*', 'strings.xml'))):
+        rel = os.path.relpath(path, ROOT).replace(os.sep, '/')
+        for lineno, line in enumerate(open(path, encoding='utf-8').read().splitlines(), 1):
+            m = re.search(r'<string(?:\s[^>]*)?>(.*)</string>', line)
+            if not m:
+                continue
+            val = m.group(1)
+            i = 0
+            while i < len(val):
+                ch = val[i]
+                if ch == '\\':
+                    if i + 1 >= len(val):
+                        problems.append('%s:%d dangling backslash' % (rel, lineno)); break
+                    nxt = val[i + 1]
+                    if nxt == 'u':
+                        if not re.fullmatch(r'[0-9a-fA-F]{4}', val[i + 2:i + 6] or ''):
+                            problems.append('%s:%d bad unicode escape' % (rel, lineno)); break
+                        i += 6; continue
+                    if nxt not in "nt'\"\\@?":
+                        problems.append('%s:%d bad escape \\%s' % (rel, lineno, nxt)); break
+                    i += 2; continue
+                if ch == "'":
+                    problems.append('%s:%d unescaped apostrophe' % (rel, lineno)); break
+                i += 1
+    check('Android strings escaping', not problems, '; '.join(problems[:5]) if problems else 'apostrophes/backslash escapes valid')
+
+
 if __name__ == '__main__':
     check_js()
     check_java()
@@ -300,5 +329,6 @@ if __name__ == '__main__':
     check_test_pipeline()
     check_governance()
     check_ui_guards()
+    check_android_strings()
     print('CI CHECK ' + ('PASS' if not errors else 'FAIL: ' + ', '.join(errors)))
     sys.exit(0 if not errors else 1)
