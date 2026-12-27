@@ -1,5 +1,13 @@
 # 更新记录
 
+## v3.169 — 2026-12-27
+
+- **食材文字一键识别并添加**：菜品编辑弹窗食材区新增多行文本框与「一键识别并添加」按钮（支持 Ctrl/Cmd+Enter）；粘贴菜谱食材段或多行文字后自动拆分出食材名称与数量，渲染到当前食材列表，并随菜品一起保存；已存在同名食材且用量为空时自动补全，重复项跳过，最多 50 条并提示超限数量。
+- **共享解析器**：新增 `android/app/assets/js/ingredient-parser.js`（298 行，纳入 360 行预算与 checkJs），支持换行/逗号/顿号/分号/竖线/列表序号/项目符号、冒号、括号备注、前后缀用量（如 `500g牛肉`、`2个鸡蛋`）、分数/范围/中文数字/半单位、常见中英文单位与「葱、姜、蒜各适量 / 盐和胡椒各少许 / 番茄、鸡蛋各2个」共享用量；自动跳过纯步骤行并去除分组标题；`recipe-import.js` 与 `menu-v3114.js`（含 OCR 菜谱导入）复用同一解析器。
+- **多语言**：新增 6 条界面与 toast 文案的 7 语言人工校对（`manual-overrides.json` 967→973），重建自动字典覆盖 3554/3554 keys，质量门禁 0 回退。
+- **预算说明**：`about-module.js` 因 `APP_CHANGELOG` 追加 v3.169 条目为 763 行，预算由 760 调整至 800（仅版本日志数据增长，无业务逻辑）。
+- **回归与发布**：新增 `tests/feat-v3169-test.mjs`（纯解析/合并/接线/i18n/门禁契约）与 `tests/sim-device/feat-v3169-3169.mjs`（弹窗真实交互与保存落库 7 项），接入 CI 与发布工作流；版本 3.169（versionCode 186）。
+
 ## v3.168 — 2026-12-27
 
 - **GitHub Actions 升级并固定 SHA**：`actions/checkout` 升 v7、`setup-node` v7、`setup-python` v7、`upload-artifact` v7、`setup-java` v6、`download-artifact` v8、`gradle/actions/setup-gradle` v6.5.0、`android-emulator-runner` v2.9.0，全部固定 40 位 commit SHA，消除 Node 20 弃用警告；`tests/sim-device/feat-v3152-3152.mjs` 同步改为校验固定 SHA。

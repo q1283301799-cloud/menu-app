@@ -87,7 +87,7 @@ fs.mkdirSync(artifactsDir, { recursive: true });
 const httpPort = Number(process.env.HTTP_PORT) || await freePort();
 const server = spawn(python, ['-m', 'http.server', String(httpPort), '--bind', '127.0.0.1', '--directory', assetsDir], { stdio: 'ignore', windowsHide: true });
 
-// v3.168 测试隔离：每个 suite 使用独立浏览器进程、独立 CDP 端口与全新 profile 目录，
+// v3.169 测试隔离：每个 suite 使用独立浏览器进程、独立 CDP 端口与全新 profile 目录，
 // 彻底隔离 localStorage / IndexedDB / Cache Storage / Service Worker，避免执行顺序污染。
 async function startIsolatedBrowser() {
   const cdpPort = await freePort();
@@ -173,8 +173,9 @@ const scripts = [
   ['feat-settings-subpage-3164.mjs', 'v3.166 设置各子项独立子页：hash 路由/深链/返回/复制链接/历史同步/Android 返回键'],
   ['feat-settings-enhance-3165.mjs', 'v3.166 设置增强：稳定ID/搜索/最近常用/摘要/历史栈/焦点无障碍/未保存提醒/深链分享二维码'],
   ['feat-settings-guard-deeplink-3166.mjs', 'v3.166 设置搜索快捷键/分组建议/字段校验/未保存守卫/内容深链'],
-  ['feat-v3167-3167.mjs', 'v3.168 备份加密/Ed25519 验签/恢复演练/存储健康趋势']
-  ,['feat-v3168-3168.mjs', 'v3.168 设置注册表数据拆分/结构化错误上报/核心模块加载回归']
+  ['feat-v3167-3167.mjs', 'v3.169 备份加密/Ed25519 验签/恢复演练/存储健康趋势']
+  ,['feat-v3168-3168.mjs', 'v3.169 设置注册表数据拆分/结构化错误上报/核心模块加载回归']
+  ,['feat-v3169-3169.mjs', 'v3.169 菜品编辑弹窗粘贴食材文字一键识别名称+用量、合并去重与保存']
 ].filter(([script]) => !onlySuites.length || onlySuites.includes(script));
 let failed = null;
 let activeBrowser = null;

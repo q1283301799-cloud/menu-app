@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.168**（Android versionCode 185；Windows 桌面版 3.168.0）
+> 当前源码版本：**3.169**（Android versionCode 186；Windows 桌面版 3.169.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.168：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.169：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.168 升级：GitHub Actions 维护升级：checkout/setup-node/setup-python/upload-artifact 升至 v7、setup-java 升至 v6、download-artifact v8、setup-gradle v6.5.0、android-emulator-runner v2.38.0，并全部固定到 40 位完整 commit SHA；CI 与 release 工作流同步接入 feat-v3168 回归；桌面依赖告警清零：保留 tar 8.2.1，定向 override minimatch@9/@10 → 11.0.28 与 app-builder-lib 内 semver → 7.8.6，npm audit 0 漏洞且不破坏 glob/dir-compare 的 minimatch 3.x 兼容；桌面 main 拆出 shell.js/errors.js 并纳入打包清单；空 catch 治理与结构化上报：新增共享 reportMenuError（时间/页面/级别/作用域/堆栈，2.5s 节流）与桌面 errors.js attachReporter，关键媒体/草稿/OCR/备份/局域网/存储/下载模块由静默吞错改为结构化日志并可附带 toast；基线从 498 收紧到 213（JS 96 / Android 117 / 桌面 0）；原生 i18n 收尾第一批：strings.xml 新增 77 条环境/设置/权限/更新/备份/媒体错误文案（136→213 条，8 套语言 100% 覆盖），迁移 MainActivity 更新验签、安装包校验、文件/图片错误、NativeStorageLayout 目录与保存位置标签、NativeImageImportManager、NativeBackupBridge、NativeDownloadManager 等；原生硬编码 419→314，WebView 人工校对 917→967 条并重建 7 语言自动字典；预算文件继续拆分：settings-registry.js 129→86 行，静态数据拆入 settings-registry-data.js（51 行）并保持加载顺序；desktop/main.js 221→187 行，托盘/自启/快捷键抽到 shell.js（56 行）、结构化错误抽到 errors.js；行数预算相应下调；回归与发布：新增 feat-v3168 静态契约与无头浏览器套件，覆盖固定 SHA、override、空 catch 基线、原生资源覆盖、注册表数据拆分与结构化日志；版本 3.168（versionCode 185）。
+> v3.169 升级：食材文字一键识别并添加：菜品编辑食材区新增多行文本框与「一键识别并添加」按钮，粘贴菜谱食材文字后自动识别食材名称与用量并批量加入当前菜品；同名空用量补全、重复跳过、最多 50 条并提示超限数量；新增共享 ingredient-parser.js（纳入行数预算与 checkJs）：支持换行/逗号/顿号/项目符号/序号/冒号、前后缀数量、分数/范围/中文数字/半单位、常用中英文单位、括号备注、共享用量与步骤行过滤；recipe-import 与 menu-v3114（含 OCR 菜谱导入）复用同一解析器；多语言：新增 6 条界面与 toast 文案 7 语言人工校对（manual-overrides 967→973），自动字典覆盖 3554/3554 keys；回归与发布：新增 feat-v3169 静态解析/合并契约测试与无头浏览器弹窗交互/保存落库测试 7 项，接入 CI 与发布工作流；版本 3.169（versionCode 186）。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.168；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.169；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

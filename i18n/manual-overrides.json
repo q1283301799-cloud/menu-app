@@ -7868,8 +7868,62 @@
       "fr": "Erreur réseau",
       "de": "Netzwerkfehler",
       "ru": "Ошибка сети"
+    },
+    "粘贴含食材的文字，如：番茄2个，鸡蛋3个；或每行一条": {
+      "en": "Paste ingredient text, e.g. tomato 2, eggs 3; or one per line",
+      "ja": "食材のテキストを貼り付け（例：トマト2個、卵3個、または1行に1つ）",
+      "ko": "재료 텍스트를 붙여넣으세요. 예: 토마토 2개, 달걀 3개; 또는 한 줄에 하나씩",
+      "es": "Pega el texto de ingredientes, p. ej. tomate 2, huevos 3; o uno por línea",
+      "fr": "Collez le texte des ingrédients, ex. tomate 2, œufs 3 ; ou un par ligne",
+      "de": "Zutatentext einfügen, z. B. Tomate 2, Eier 3; oder eine pro Zeile",
+      "ru": "Вставьте текст ингредиентов, напр. томат 2, яйца 3; или по одному в строке"
+    },
+    "一键识别并添加": {
+      "en": "Recognize & Add All",
+      "ja": "一括認識して追加",
+      "ko": "한 번에 인식 후 추가",
+      "es": "Reconocer y añadir todo",
+      "fr": "Reconnaître et tout ajouter",
+      "de": "Alle erkennen und hinzufügen",
+      "ru": "Распознать и добавить все"
+    },
+    "自动识别食材名称和数量，支持克、个、勺、毫升等常用单位": {
+      "en": "Detects ingredient names and amounts, including g, pcs, spoons, ml and more",
+      "ja": "食材名と数量を自動認識（g、個、さじ、ml などに対応）",
+      "ko": "재료명과 수량을 자동 인식(g, 개, 스푼, ml 등 지원)",
+      "es": "Detecta nombres y cantidades (g, uds., cucharas, ml y más)",
+      "fr": "Détecte noms et quantités (g, pcs, cuillères, ml, etc.)",
+      "de": "Erkennt Namen und Mengen (g, Stk., Löffel, ml u. a.)",
+      "ru": "Распознаёт названия и количество (г, шт., ложки, мл и др.)"
+    },
+    "请先粘贴或输入食材文字": {
+      "en": "Paste or type ingredient text first",
+      "ja": "先に食材のテキストを貼り付けるか入力してください",
+      "ko": "먼저 재료 텍스트를 붙여넣거나 입력하세요",
+      "es": "Primero pega o escribe el texto de ingredientes",
+      "fr": "Collez ou saisissez d'abord le texte des ingrédients",
+      "de": "Bitte zuerst Zutatentext einfügen oder eingeben",
+      "ru": "Сначала вставьте или введите текст ингредиентов"
+    },
+    "没有识别到食材，请检查文字格式": {
+      "en": "No ingredients recognized. Check the text format",
+      "ja": "食材を認識できませんでした。書式を確認してください",
+      "ko": "재료를 인식하지 못했습니다. 텍스트 형식을 확인하세요",
+      "es": "No se reconocieron ingredientes. Revisa el formato del texto",
+      "fr": "Aucun ingrédient reconnu. Vérifiez le format du texte",
+      "de": "Keine Zutaten erkannt. Bitte Textformat prüfen",
+      "ru": "Ингредиенты не распознаны. Проверьте формат текста"
+    },
+    "识别完成：新增 {added} 条，补全 {updated} 条，跳过 {skipped} 条，超限 {truncated} 条": {
+      "en": "Done: {added} added, {updated} amounts filled, {skipped} duplicates skipped, {truncated} over limit",
+      "ja": "認識完了：追加 {added} 件、用量補完 {updated} 件、重複スキップ {skipped} 件、上限超過 {truncated} 件",
+      "ko": "인식 완료: 추가 {added}개, 수량 보완 {updated}개, 중복 건너뜀 {skipped}개, 한도 초과 {truncated}개",
+      "es": "Listo: {added} añadidos, {updated} cantidades completadas, {skipped} duplicados omitidos, {truncated} fuera de límite",
+      "fr": "Terminé : {added} ajoutés, {updated} quantités complétées, {skipped} doublons ignorés, {truncated} hors limite",
+      "de": "Fertig: {added} hinzugefügt, {updated} Mengen ergänzt, {skipped} doppelt übersprungen, {truncated} über Limit",
+      "ru": "Готово: добавлено {added}, дополнено {updated}, пропущено дублей {skipped}, сверх лимита {truncated}"
     }
   },
   "reviewed_at": "2026-12-27",
-  "review_note": "v3.168：新增 50 条高频按钮、错误提示、媒体/备份/同步/搜索文案 7 语言人工校对；累计 967 条。"
+  "review_note": "v3.169 新增食材文字一键识别 UI 与提示文案（7 语言人工校对）"
 }

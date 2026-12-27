@@ -51,6 +51,9 @@
     return String(value || '').split(/[|｜;；\n]+/).map(x=>String(x).trim()).filter(Boolean);
   }
   function parseIngredients(value){
+    if(window.MenuIngredientParser && typeof MenuIngredientParser.parse === 'function'){
+      return MenuIngredientParser.parse(String(value || ''), { limit: 50 });
+    }
     return splitList(value).map(part=>{
       const s = String(part || '').trim();
       if(!s) return null;

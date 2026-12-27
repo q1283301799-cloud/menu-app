@@ -3,6 +3,12 @@
 /* v3.158：工具中心子页、设置/书库覆盖层、烧土豆入口与硬件信息已拆到 tools-hub.js */
 
 const APP_CHANGELOG = [
+{ version:'3.169', date:'2026-12-27', requireReConsent:false, summary:[
+'食材文字一键识别并添加：菜品编辑食材区新增多行文本框与「一键识别并添加」按钮，粘贴菜谱食材文字后自动识别食材名称与用量并批量加入当前菜品；同名空用量补全、重复跳过、最多 50 条并提示超限数量',
+'新增共享 ingredient-parser.js（纳入行数预算与 checkJs）：支持换行/逗号/顿号/项目符号/序号/冒号、前后缀数量、分数/范围/中文数字/半单位、常用中英文单位、括号备注、共享用量与步骤行过滤；recipe-import 与 menu-v3114（含 OCR 菜谱导入）复用同一解析器',
+'多语言：新增 6 条界面与 toast 文案 7 语言人工校对（manual-overrides 967→973），自动字典覆盖 3554/3554 keys',
+'回归与发布：新增 feat-v3169 静态解析/合并契约测试与无头浏览器弹窗交互/保存落库测试 7 项，接入 CI 与发布工作流；版本 3.169（versionCode 186）'
+]},
 { version:'3.168', date:'2026-12-27', requireReConsent:false, summary:[
 'GitHub Actions 维护升级：checkout/setup-node/setup-python/upload-artifact 升至 v7、setup-java 升至 v6、download-artifact v8、setup-gradle v6.5.0、android-emulator-runner v2.38.0，并全部固定到 40 位完整 commit SHA；CI 与 release 工作流同步接入 feat-v3168 回归',
 '桌面依赖告警清零：保留 tar 8.2.1，定向 override minimatch@9/@10 → 11.0.28 与 app-builder-lib 内 semver → 7.8.6，npm audit 0 漏洞且不破坏 glob/dir-compare 的 minimatch 3.x 兼容；桌面 main 拆出 shell.js/errors.js 并纳入打包清单',

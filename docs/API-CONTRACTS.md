@@ -87,6 +87,7 @@ Android 端方法定义在 `MainActivity.java` 的 `Bridge` 类（`@JavascriptIn
 | `js/menu-modules.js` | `window.MenuInventory` 之外的菜单扩展、`window.mmRenderAll` 等、同步扩展 | 周菜单/同步/分析/备份扩展（日记、成果墙已拆出） | 依赖 `state`、`save()`、`esc()`、`toast()` 等主脚本全局；通过 `MenuDiary` / `MenuWall` 调用；媒体桥只经 `PlatformBridge` / `MenuMedia` |
 | `js/kitchen-v4.js` | `window.MenuInventory`、`window.KitchenV4`（`_version`） | 库存批次、FIFO、剩菜、看板、成本营养、过敏原 | 不直接操作原生界面（除保存/迁移桥按既有实现） |
 | `js/menu-v3114.js` | `window.mm3114Api` 等 | 智能周菜单、账本、提醒、宴客、导入导出 | 依赖主脚本全局 |
+| `js/ingredient-parser.js` | `window.MenuIngredientParser`（`parse(text,{limit})`、`merge(existing,incoming,limit)`、`bindDishEditor(opts)`） | 食材文字解析为 `{name,amount}`：支持前后缀数量、分数/范围/中文数字、中英文单位、括号备注、列表序号、共享用量与步骤行过滤；合并同名补全空用量并限制 50 条 | 必须在 `dish-crud.js` 与导入模块之前加载；`parse` 纯函数不写状态；`bindDishEditor` 只操作传入容器，经 `getList/setList/render/onChanged` 回调接入 |
 | `js/focus-v4.js` | `window.MenuFocus`（`version`） | 专注模式、多步计时、语音指令（能力检测） | 语音能力不可用时隐藏入口 |
 | `js/ocr-import.js` | `window.MenuOcr`（`version`） | OCR 导入草稿、纠错、降级 | 草稿不自动入库；在线接口默认关闭 |
 | `js/api-center.js` | `window.renderApiCenter`、`window.apiEnabled`、营养搜索 | API 中心、调用统计、Open Food Facts | 外部请求必须 HTTPS 白名单 |

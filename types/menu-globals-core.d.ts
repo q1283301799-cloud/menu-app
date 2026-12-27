@@ -66,6 +66,7 @@ declare var MenuCloudAdapters: any;
 declare var MenuLan: any;
 declare var MenuModules: any;
 declare var MenuV3114: any;
+declare var MenuIngredientParser: any;
 declare var MenuV3148: any;
 declare var MenuKitchenV4: any;
 declare var MenuFocusV4: any;

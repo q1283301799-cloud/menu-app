@@ -29,6 +29,7 @@
 | 10 | 数据备份和恢复 | `v3114-features.mjs`、`migration-test.mjs`、`desktop-migration-native-test.mjs` | 跨设备恢复后媒体/日记/成果墙可见 |
 | 11 | 更换手机后的数据恢复 | `migration-test.mjs`、`desktop-migration-native-test.mjs` | 手机↔电脑双向迁移 |
 | 12 | 应用升级后旧数据兼容 | `migration-test.mjs`、`torture-3114.mjs`、`bugfix-regression.mjs` | 覆盖 v3/v4/v5→v6 与 `.bak`/`.corrupt` 恢复 |
+| 13 | 菜品编辑：粘贴食材文字一键识别并添加 | `feat-v3169-test.mjs`、`feat-v3169-3169.mjs` | 验证名称/数量解析、共享用量、步骤行过滤、补全空用量、重复跳过、50 条截断与保存落库 |
 
 ### 2.1 压力与异常底线（自动化必须覆盖）
 

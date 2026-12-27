@@ -816,6 +816,7 @@
     };
   }
   function parseIngredientText(text){
+    if(window.MenuIngredientParser && typeof MenuIngredientParser.parse === 'function') return MenuIngredientParser.parse(text, { limit: 60 });
     const parts = String(text || '').split(/[\n,，;；]+/).map(s => s.trim()).filter(Boolean);
     return parts.map(p => {
       const m = p.match(/^(.+?)\s+([0-9][0-9\s./~～a-zA-Z\u4e00-\u9fa5]*)$/);

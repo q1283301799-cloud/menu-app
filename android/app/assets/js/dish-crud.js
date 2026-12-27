@@ -547,6 +547,7 @@ function openForm(id, draftPayload, draftId){
       </select>
     </label>
     <span class="lbl" style="margin-top:16px">食材<span class="hint">用于购物清单汇总</span></span>
+    <div id="ingParseBox"></div>
     <div id="ingBox"></div>
     <div class="row" style="margin-top:6px">
       <input type="text" id="ingName" placeholder="食材名，如 番茄" style="flex:1" maxlength="50">
@@ -571,6 +572,7 @@ function openForm(id, draftPayload, draftId){
   renderUploader();
   renderVideoBox();
   renderIngredientsInForm();
+  bindIngredientTextParser();
   renderStepImagesInForm();
 
   $('#fCat').onchange = ()=>{
@@ -683,6 +685,7 @@ function openForm(id, draftPayload, draftId){
     $('#ingAmount').value = '';
     $('#ingName').focus();
     renderIngredientsInForm();
+    if(typeof scheduleDishDraft === 'function') scheduleDishDraft();
   };
   $('#ingName').addEventListener('keydown', e=>{
     if(e.key === 'Enter'){ e.preventDefault(); $('#ingAdd').click(); }
@@ -762,6 +765,14 @@ function validateDishForm(){
   return { ok:true, name, cat, url };
 }
 
+function bindIngredientTextParser(){
+  if(!window.MenuIngredientParser || !MenuIngredientParser.bindDishEditor) return;
+  MenuIngredientParser.bindDishEditor({
+    box:$('#ingParseBox'), getList:()=>tempIngredients,
+    setList:list=>{ tempIngredients = list; }, render:renderIngredientsInForm, toast:toast,
+    onChanged:()=>{ if(typeof scheduleDishDraft === 'function') scheduleDishDraft(); }
+  });
+}
 function renderIngredientsInForm(){
   const box = $('#ingBox');
   if(!box) return;
