@@ -2,6 +2,7 @@
 'use strict';
 
 function createCustomMediaModule(ctx) {
+  const reportMenuError = (typeof ctx.reportMenuError === 'function') ? ctx.reportMenuError : function(scope, e){ try { console.warn('[menu-app][' + scope + '] ' + ((e && e.message) || e)); } catch (_) { /* ignore */ } };
   const { fs, path } = ctx;
   const KINDS = ['backup', 'export', 'video', 'image', 'memo', 'download', 'books', 'music', 'font', 'body', 'restore'];
   const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.heic', '.heif']);
@@ -115,7 +116,7 @@ function createCustomMediaModule(ctx) {
     const parsed = parsePath(pathname);
     if (!parsed) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Not found'); return true; }
     let wantThumb = false;
-    try { wantThumb = new URL(req.url, 'http://127.0.0.1').searchParams.get('thumb') === '1'; } catch (_) { }
+    try { wantThumb = new URL(req.url, 'http://127.0.0.1').searchParams.get('thumb') === '1'; } catch(_){ reportMenuError('custom-media', _); }
     if (wantThumb && parsed.type === 'image' && ctx.ensureDesktopThumb) {
       const thumb = ctx.ensureDesktopThumb(parsed.full);
       if (thumb) { ctx.serveFile(thumb, req, res, true); return true; }

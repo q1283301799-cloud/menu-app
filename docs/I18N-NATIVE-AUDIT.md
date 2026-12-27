@@ -4,37 +4,37 @@
 
 ## 1. 资源字符串覆盖
 
-- 默认资源 `res/values/strings.xml`：136 条
+- 默认资源 `res/values/strings.xml`：213 条
 - 已补充语言目录：values-en, values-de, values-es, values-fr, values-ja, values-ko, values-ru
 - 覆盖结果：全部语言 100% 覆盖
 
 ## 2. Java 硬编码中文清单统计
 
-- 总计：419 条（仅作审计基线，不阻断现有代码；新增会触发 CI 失败）
-- 分类：Exception 174，Log 8，Other 237
+- 总计：314 条（仅作审计基线，不阻断现有代码；新增会触发 CI 失败）
+- 分类：Exception 174，Log 8，Other 132
 
 | 文件 | 条数 |
 |---|---|
 | NativeMigrationManager.java | 90 |
-| MainActivity.java | 74 |
 | MigrationZip.java | 44 |
-| NativeStorageLayout.java | 41 |
-| NativeImageImportManager.java | 29 |
+| MainActivity.java | 36 |
 | BaiduNetdiskClient.java | 26 |
+| NativeImageImportManager.java | 22 |
 | WebDavClient.java | 21 |
 | NativeSensorManager.java | 14 |
 | P2PManager.java | 14 |
-| NativeBackupBridge.java | 13 |
-| NativeDownloadManager.java | 11 |
 | PdfBookRenderer.java | 11 |
 | FileTreeUtils.java | 7 |
-| NativeP2PManager.java | 6 |
-| NativeMediaActions.java | 4 |
-| NativeAlarmManager.java | 3 |
+| NativeBackupBridge.java | 6 |
+| NativeDownloadManager.java | 6 |
 | NativeFontManager.java | 3 |
+| NativeP2PManager.java | 3 |
 | P2PService.java | 3 |
 | NativeMusicManager.java | 2 |
+| NativeStorageLayout.java | 2 |
 | LocalServer.java | 1 |
+| NativeAlarmManager.java | 1 |
+| NativeBarcodeScanner.java | 1 |
 
 ## 3. 通知 / 弹窗 / 小组件 / Toast 优先校对清单
 

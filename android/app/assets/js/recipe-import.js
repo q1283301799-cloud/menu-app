@@ -275,7 +275,7 @@
     });
     if(added.length){
       if(typeof save === 'function') save('import');
-      try{ if(typeof renderDishes === 'function') renderDishes(); }catch(_e){}
+      try{ if(typeof renderDishes === 'function') renderDishes(); }catch(_e){ reportMenuError('recipe-import', _e); }
     }
     lastReport = { added: added.length, overwritten, renamed, skipped: skipped.length, failed: failed.length, skippedItems: skipped, failedItems: failed, fileName: parsed.fileName || '', format: parsed.format, duplicatePolicy: policy };
     return lastReport;

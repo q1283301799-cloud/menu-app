@@ -395,15 +395,15 @@
     Object.values(webReminderTimers).forEach(t => clearTimeout(t));
     webReminderTimers = {};
     if(window.AndroidBridge && typeof AndroidBridge.cancelAllReminders === 'function'){
-      try{ AndroidBridge.cancelAllReminders(); }catch(e){}
+      try{ AndroidBridge.cancelAllReminders(); }catch(e){ reportMenuError('menu-v3114', e); }
     }
     const active = state.reminders.filter(r => r.enabled !== false).map(scheduleReminderData).filter(Boolean);
     if(window.AndroidBridge && typeof AndroidBridge.scheduleReminder === 'function'){
-      try{ active.forEach(r => AndroidBridge.scheduleReminder(JSON.stringify(r))); return; }catch(e){}
+      try{ active.forEach(r => AndroidBridge.scheduleReminder(JSON.stringify(r))); return; }catch(e){ reportMenuError('menu-v3114', e); }
     }
     if(window.AndroidBridge && AndroidBridge.isDesktop){
-      try{ AndroidBridge.cancelAllReminders && AndroidBridge.cancelAllReminders(); }catch(e){}
-      try{ active.forEach(r => AndroidBridge.scheduleReminder(JSON.stringify(r))); return; }catch(e){}
+      try{ AndroidBridge.cancelAllReminders && AndroidBridge.cancelAllReminders(); }catch(e){ reportMenuError('menu-v3114', e); }
+      try{ active.forEach(r => AndroidBridge.scheduleReminder(JSON.stringify(r))); return; }catch(e){ reportMenuError('menu-v3114', e); }
     }
     active.forEach(r => {
       const delay = r.at - Date.now();
@@ -432,7 +432,7 @@
   }
   function requestRemPerm(){
     if(window.AndroidBridge && typeof AndroidBridge.requestNotificationPermission === 'function'){
-      try{ AndroidBridge.requestNotificationPermission(); toast('已请求通知权限，请在系统弹窗中允许'); return; }catch(e){}
+      try{ AndroidBridge.requestNotificationPermission(); toast('已请求通知权限，请在系统弹窗中允许'); return; }catch(e){ reportMenuError('menu-v3114', e); }
     }
     if(typeof Notification !== 'undefined' && Notification.requestPermission){
       Notification.requestPermission().then(() => { renderReminders(); toast(Notification.permission === 'granted' ? '通知权限已开启' : '通知权限未开启'); }).catch(()=>{});
@@ -442,10 +442,10 @@
   }
   function testNotification(title, body){
     if(window.AndroidBridge && typeof AndroidBridge.testReminderNotification === 'function'){
-      try{ AndroidBridge.testReminderNotification(title, body); toast('已发送测试通知'); return; }catch(e){}
+      try{ AndroidBridge.testReminderNotification(title, body); toast('已发送测试通知'); return; }catch(e){ reportMenuError('menu-v3114', e); }
     }
     if(window.AndroidBridge && typeof AndroidBridge.testNotification === 'function'){
-      try{ AndroidBridge.testNotification(title, body); toast('已发送测试通知'); return; }catch(e){}
+      try{ AndroidBridge.testNotification(title, body); toast('已发送测试通知'); return; }catch(e){ reportMenuError('menu-v3114', e); }
     }
     if(typeof Notification !== 'undefined' && Notification.permission === 'granted'){
       new Notification(title || '菜单', { body: body || '' }); toast('已发送测试通知'); return;
@@ -955,7 +955,7 @@
           return `<li>☐ ${H(n)}${am ? ' · ' + H(am) : ''}</li>`;
         }).join('') + '</ul>';
       }
-    }catch(e){}
+    }catch(e){ reportMenuError('menu-v3114', e); }
     return `<h1>本周菜单</h1><div class="meta">${H(dates[0])} ~ ${H(dates[6])} · 导出时间 ${H(new Date().toLocaleString('zh-CN'))}</div>${daysHtml}${shopHtml}`;
   }
   function buildShopHtml(){
@@ -964,7 +964,7 @@
       const dates = typeof getShoppingRange === 'function' ? getShoppingRange() : [todayStr()];
       map = collectIngredients(dates);
       names = Object.keys(map).sort((a,b) => a.localeCompare(b, 'zh'));
-    }catch(e){}
+    }catch(e){ reportMenuError('menu-v3114', e); }
     const budget = Number(state.shop && state.shop.budget) || 0;
     const prices = state.shop && state.shop.prices || {};
     let total = 0;
@@ -1022,9 +1022,9 @@
         line3: '晚：' + names('dinner')
       };
       /* v3.123 WIDGET-01：追加临期/过期数量 + 剩菜份数（由 kitchen-v4 提供，未加载时自动跳过） */
-      try{ if(window.MenuInventory && typeof window.MenuInventory.widgetPayloadExtra === 'function') Object.assign(payload, window.MenuInventory.widgetPayloadExtra()); }catch(e){}
+      try{ if(window.MenuInventory && typeof window.MenuInventory.widgetPayloadExtra === 'function') Object.assign(payload, window.MenuInventory.widgetPayloadExtra()); }catch(e){ reportMenuError('menu-v3114', e); }
       AndroidBridge.updateWidget(JSON.stringify(payload));
-    }catch(e){}
+    }catch(e){ reportMenuError('menu-v3114', e); }
   }
   function enhanceCook(){
     if(window.__mmCookTimerHooked) return;
@@ -1042,7 +1042,7 @@
             else if(mm) sec = Math.round(parseFloat(mm[1]) * 60);
             if(sec > 0 && sec <= 7200 && typeof cookResetTimer === 'function') cookResetTimer(sec);
           }
-        }catch(e){}
+        }catch(e){ reportMenuError('menu-v3114', e); }
         return r;
       };
     }

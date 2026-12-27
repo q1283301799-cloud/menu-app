@@ -65,9 +65,9 @@ final class NativeImageImportManager {
 
     void pickImageInternal(int requestCode) {
         // v3.138: API 33+ 优先系统 Photo Picker；任何失败都明确回传，避免前端停在“选择图片中…”。
-        if (launchImagePicker(requestCode, "选择图片")) return;
+        if (launchImagePicker(requestCode, act.getString(R.string.native_choose_image))) return;
         act.toast(act.getString(R.string.native_image_picker_unavailable));
-        act.notifyJs("onNativeImagePickDone", "0", "1", "未找到可用的相册/文件管理器");
+        act.notifyJs("onNativeImagePickDone", "0", "1", act.getString(R.string.native_no_gallery_or_file_manager));
     }
 
     void importPickedImages(Intent data) {
@@ -127,7 +127,7 @@ final class NativeImageImportManager {
                     } catch (Throwable e) {
                         failCount++;
                         String em = e.getMessage();
-                        lastError = (em == null || em.trim().isEmpty()) ? "图片保存失败" : em;
+                        lastError = (em == null || em.trim().isEmpty()) ? act.getString(R.string.native_image_save_failed) : em;
                     } finally {
                         try { if (out != null) out.close(); } catch (Exception ignored) { /* ignore */ }
                         try { if (in != null) in.close(); } catch (Exception ignored) { /* ignore */ }
@@ -144,15 +144,15 @@ final class NativeImageImportManager {
 
     void pickWallImagesInternal(int requestCode) {
         // v3.138: 成果墙同样走系统 Photo Picker（API 33+），旧系统回退 SAF/GET_CONTENT。
-        if (launchImagePicker(requestCode, "选择菜品成果图片")) return;
+        if (launchImagePicker(requestCode, act.getString(R.string.native_pick_dish_photo))) return;
         act.toast(act.getString(R.string.native_image_picker_unavailable));
-        act.notifyJs("onNativeWallImagePickDone", "error", "0", "1", "未找到可用的相册/文件管理器");
+        act.notifyJs("onNativeWallImagePickDone", "error", "0", "1", act.getString(R.string.native_no_gallery_or_file_manager));
     }
 
     void importWallImages(Intent data) {
         final List<Uri> uris = collectUris(data);
         if (uris.isEmpty()) {
-            act.notifyJs("onNativeWallImagePickDone", "empty", "0", "0", "未返回图片");
+            act.notifyJs("onNativeWallImagePickDone", "empty", "0", "0", act.getString(R.string.native_no_image_returned));
             return;
         }
         new Thread(new Runnable() {
@@ -181,7 +181,7 @@ final class NativeImageImportManager {
                     } catch (Throwable e) {
                         failCount++;
                         String em = e.getMessage();
-                        lastError = (em == null || em.trim().isEmpty()) ? "图片保存失败" : em;
+                        lastError = (em == null || em.trim().isEmpty()) ? act.getString(R.string.native_image_save_failed) : em;
                         Log.e("MenuApp", "成果墙图片导入失败 uri=" + uri, e);
                     }
                 }

@@ -19,7 +19,7 @@ const exists = rel => fs.existsSync(path.join(root, rel));
 const indexSrc = read('android/app/assets/index.html');
 const coreSrc = ['core-utils.js','app-core.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
 const growthSrc = read('android/app/assets/js/v3148-module.js');
-const desktopMain = ['main','ipc','backup','media','migration','download','update'].map(f=>read('desktop/'+f+'.js')).join('\n');
+const desktopMain = ['main','shell','ipc','backup','media','migration','download','update'].map(f=>read('desktop/'+f+'.js')).join('\n');
 const desktopPreload = read('desktop/preload.js');
 const ciYml = read('.github/workflows/ci.yml');
 const changelog = read('CHANGELOG.md');

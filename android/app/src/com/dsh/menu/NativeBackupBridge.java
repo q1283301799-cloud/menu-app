@@ -129,9 +129,9 @@ final class NativeBackupBridge {
                         i.setType("application/json");
                         i.putExtra(Intent.EXTRA_TITLE, host.pendingCloudBackupName);
                         host.startActivityForResult(i, MainActivity.REQ_CLOUD_BACKUP);
-                    } catch (Throwable e) { host.notifyJs("onCloudBackupError", "无法打开文件选择器"); }
+                    } catch (Throwable e) { host.notifyJs("onCloudBackupError", host.getString(R.string.native_file_picker_open_fail)); }
                 }});
-            } catch (Throwable e) { host.notifyJs("onCloudBackupError", "备份编码失败"); }
+            } catch (Throwable e) { host.notifyJs("onCloudBackupError", host.getString(R.string.native_backup_encode_failed)); }
         }
 
         public void shareBackupToCloud(final String json, final String name, final String target) {
@@ -145,8 +145,8 @@ final class NativeBackupBridge {
                     Intent send = new Intent(Intent.ACTION_SEND);
                     send.setType("application/json");
                     send.putExtra(Intent.EXTRA_STREAM, uri);
-                    send.putExtra(Intent.EXTRA_SUBJECT, name == null ? "菜单备份" : name);
-                    send.putExtra(Intent.EXTRA_TEXT, "菜单 App 完整备份");
+                    send.putExtra(Intent.EXTRA_SUBJECT, name == null ? host.getString(R.string.native_backup_share_subject) : name);
+                    send.putExtra(Intent.EXTRA_TEXT, host.getString(R.string.native_backup_file_title));
                     send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     final Intent finalSend = send;
                     host.runOnUiThread(new Runnable() { public void run() {
@@ -162,14 +162,14 @@ final class NativeBackupBridge {
                                     host.startActivity(direct);
                                     host.notifyJs("onCloudBackupShared", target);
                                     return;
-                                } catch (Throwable ignored) { }
+                                } catch (Throwable ignored) { Log.w("MenuBackup", "direct share failed: " + pkg, ignored); }
                             }
-                            Intent chooser = Intent.createChooser(finalSend, "选择网盘或应用保存备份");
+                            Intent chooser = Intent.createChooser(finalSend, host.getString(R.string.native_backup_share_chooser));
                             host.startActivity(chooser);
                             host.notifyJs("onCloudBackupShared", "chooser");
-                        } catch (Throwable e) { host.notifyJs("onCloudBackupError", "没有可用的分享应用"); }
+                        } catch (Throwable e) { host.notifyJs("onCloudBackupError", host.getString(R.string.native_no_share_app)); }
                     }});
-                } catch (Throwable e) { host.notifyJs("onCloudBackupError", "生成备份文件失败"); }
+                } catch (Throwable e) { host.notifyJs("onCloudBackupError", host.getString(R.string.native_backup_file_failed)); }
             }}).start();
         }
 
@@ -196,7 +196,7 @@ final class NativeBackupBridge {
             try {
                 if (!uri.isEmpty()) host.getContentResolver().releasePersistableUriPermission(Uri.parse(uri),
                         Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-            } catch (Throwable ignored) { }
+            } catch (Throwable ignored) { Log.w("MenuBackup", "release restore tree permission failed", ignored); }
             host.prefs.edit().remove("restore_tree_uri").remove("restore_tree_name").apply();
         }
 
@@ -216,7 +216,7 @@ final class NativeBackupBridge {
                     }
                     c.close();
                 }
-            } catch (Throwable ignored) { }
+            } catch (Throwable ignored) { Log.w("MenuBackup", "find child document failed", ignored); }
             return null;
         }
 
@@ -250,7 +250,7 @@ final class NativeBackupBridge {
                 String old = findChildDoc(tree, parentId, safeName, false);
                 if (old != null) {
                     try { android.provider.DocumentsContract.deleteDocument(host.getContentResolver(),
-                            android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, old)); } catch (Throwable ignored) { }
+                            android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, old)); } catch (Throwable ignored) { Log.w("MenuBackup", "delete existing restore doc failed", ignored); }
                 }
                 byte[] bytes = Base64.decode(base64 == null ? "" : base64, Base64.DEFAULT);
                 if (bytes.length <= 0 || bytes.length > 20 * 1024 * 1024) return false;

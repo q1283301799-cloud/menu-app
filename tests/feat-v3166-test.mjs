@@ -26,8 +26,8 @@ ok('settings-subnav 主文件 ≤600 行，搜索/脏检查/分享独立模块�
   lines('android/app/assets/js/settings-subnav.js') <= 600 && search.includes('window.MenuSettingsSearch') && guard.includes('window.MenuSettingsDirtyGuard') && share.includes('window.MenuSettingsShare') &&
   ['window.onSettingsDeepLink', 'openFromHash', 'openAppLink', 'guardLeave', 'recaptureDirty', 'showQr', 'copyLocalLink', 'window.MenuSettingsSubnav'].every(k => subnav.includes(k)));
 ok('设置四模块 + settings-registry 均登记行数预算并纳入 checkJs',
-  ["'android/app/assets/js/settings-subnav.js': 600", "'android/app/assets/js/settings-search.js': 360", "'android/app/assets/js/settings-dirty-guard.js': 280", "'android/app/assets/js/settings-share.js': 180", "'android/app/assets/js/settings-registry.js': 160"].every(x => audit.includes(x)) &&
-  ['settings-registry.js', 'settings-search.js', 'settings-dirty-guard.js', 'settings-share.js', 'settings-subnav.js'].every(x => tsconfig.includes('android/app/assets/js/' + x)));
+  ["'android/app/assets/js/settings-subnav.js': 600", "'android/app/assets/js/settings-search.js': 360", "'android/app/assets/js/settings-dirty-guard.js': 280", "'android/app/assets/js/settings-share.js': 180", "'android/app/assets/js/settings-registry.js': 100"].every(x => audit.includes(x)) &&
+  ['settings-registry.js', 'settings-registry-data.js', 'settings-search.js', 'settings-dirty-guard.js', 'settings-share.js', 'settings-subnav.js'].every(x => tsconfig.includes('android/app/assets/js/' + x)) && audit.includes("'android/app/assets/js/settings-registry-data.js': 80"));
 ok('app-core 拆出 appearance-core 并下调预算；MainActivity 拆出 NativeImageImportManager 并下调预算',
   lines('android/app/assets/js/app-core.js') <= 3000 && appearance.includes('font') && index.includes('/js/appearance-core.js?v=' + APP_VERSION) &&
   lines('android/app/src/com/dsh/menu/MainActivity.java') <= 3750 && lines('android/app/src/com/dsh/menu/NativeImageImportManager.java') <= 340 &&
@@ -64,7 +64,7 @@ ok('desktop-deep-link 行为：内容路由解析、空路径 trash、拒绝 que
 const langs = ['en', 'ja', 'ko', 'es', 'fr', 'de', 'ru'];
 const vals = read('android/app/res/values/strings.xml');
 const nativeKeys = [...vals.matchAll(/<string name="(native_[^"]+)"/g)].map(m => m[1]);
-ok('原生 strings.xml：v3.166 新增 52 条 + v3.167 新增 46 条 native_* 资源、8 套语言全部覆盖且主要页面已改用 getString',
+ok('原生 strings.xml：v3.166 新增 52 条 + v3.168 新增 46 条 native_* 资源、8 套语言全部覆盖且主要页面已改用 getString',
   nativeKeys.length >= 98 && nativeKeys.includes('native_page_crash_message') && nativeKeys.includes('native_ring_picker_fail_fmt') && nativeKeys.includes('native_folder_opened_fmt') &&
   langs.every(l => { const s = read(`android/app/res/values-${l}/strings.xml`); return nativeKeys.every(k => s.includes(`name="${k}"`)); }) &&
   ['CrashReporter.java', 'MainActivity.java', 'NativeAlarmManager.java', 'NativePdfManager.java', 'P2PService.java', 'PlayerActivity.java', 'NativeSensorManager.java'].every(f => read('android/app/src/com/dsh/menu/' + f).includes('R.string.native_')));

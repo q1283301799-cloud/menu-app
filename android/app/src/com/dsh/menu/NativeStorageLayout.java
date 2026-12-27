@@ -1,6 +1,8 @@
 package com.dsh.menu;
 
+import android.content.Context;
 import android.content.Intent;
+import android.util.Log;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Environment;
@@ -24,6 +26,7 @@ import java.util.Locale;
  * 启动时把旧版分散目录（Movies/menu-media、Documents/menu-memos 等）安全迁移进统一根目录。
  */
 final class NativeStorageLayout {
+    private final Context context;
     final File rootDir;
     final File imagesDir;
     final File videosDir;
@@ -54,10 +57,15 @@ final class NativeStorageLayout {
         File memoBase = host.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
         if (memoBase == null) memoBase = host.getFilesDir();
         File legacyMemos = new File(memoBase, "menu-memos");
-        return new NativeStorageLayout(root, legacyMedia, legacyMemos);
+        return new NativeStorageLayout(host, root, legacyMedia, legacyMemos);
     }
 
     NativeStorageLayout(File root, File legacyMedia, File legacyMemos) {
+        this(null, root, legacyMedia, legacyMemos);
+    }
+
+    NativeStorageLayout(Context context, File root, File legacyMedia, File legacyMemos) {
+        this.context = context;
         this.rootDir = root;
         this.imagesDir = sub("images");
         this.videosDir = sub("videos");
@@ -99,7 +107,9 @@ final class NativeStorageLayout {
 
     private File sub(String name) { return new File(rootDir, name); }
 
-    static void ensureDir(File d) { try { if (d != null && !d.exists()) d.mkdirs(); } catch (Throwable ignored) { } }
+    private String label(int resId) { return context == null ? "" : context.getString(resId); }
+
+    static void ensureDir(File d) { try { if (d != null && !d.exists()) d.mkdirs(); } catch (Throwable ignored) { Log.w("MenuStorageLayout", "ensureDir failed", ignored); } }
 
     void migrateLegacy(File legacyMedia, File legacyMemos) {
         migrationAttempted = true;
@@ -164,7 +174,7 @@ final class NativeStorageLayout {
             }
             File[] left = src.listFiles();
             if (left != null && left.length == 0) { try { src.delete(); } catch (Throwable ignored) { } }
-        } catch (Throwable ignored) { /* 单个旧目录迁移失败保留原处 */ }
+        } catch (Throwable ignored) { Log.w("MenuStorageLayout", "legacy directory migration failed", ignored); /* 保留原处 */ }
     }
 
     private void moveDirRecursive(File srcDir, File destDir) {
@@ -190,7 +200,7 @@ final class NativeStorageLayout {
             copyFile(src, dest);
             try { src.delete(); } catch (Throwable ignored) { }
             migratedCount++;
-        } catch (Throwable ignored) { migrateConflictCount++; /* 保留旧文件作为兜底 */ }
+        } catch (Throwable ignored) { migrateConflictCount++; Log.w("MenuStorageLayout", "legacy file migration failed: " + src, ignored); /* 保留旧文件 */ }
     }
 
     private static void copyFile(File src, File dest) throws IOException {
@@ -244,20 +254,20 @@ final class NativeStorageLayout {
 
     JSONArray appFoldersJson() {
         JSONArray arr = new JSONArray();
-        addFolder(arr, "root", "应用文件根目录", rootDir);
-        addFolder(arr, "videos", "视频", videosDir);
-        addFolder(arr, "images", "图片（菜品/日记/成果墙）", imagesDir);
-        addFolder(arr, "recipes", "菜品库导出", recipesDir);
-        addFolder(arr, "memos", "备忘录", memosDir);
-        addFolder(arr, "downloads", "下载资源", downloadsDir);
-        addFolder(arr, "p2p", "P2P 下载", p2pDir);
-        addFolder(arr, "backups", "备份", backupsDir);
-        addFolder(arr, "exports", "导出", exportsDir);
-        addFolder(arr, "fonts", "字体", fontsDir);
-        addFolder(arr, "books", "书库导出", booksDir);
-        addFolder(arr, "music", "音乐", musicDir);
-        addFolder(arr, "pdfbooks", "PDF 图片书", pdfbooksDir);
-        addFolder(arr, "trash", "文件回收站", trashDir);
+        addFolder(arr, "root", label(R.string.native_storage_root), rootDir);
+        addFolder(arr, "videos", label(R.string.native_player_video), videosDir);
+        addFolder(arr, "images", label(R.string.native_storage_images), imagesDir);
+        addFolder(arr, "recipes", label(R.string.native_storage_recipes), recipesDir);
+        addFolder(arr, "memos", label(R.string.native_storage_memos), memosDir);
+        addFolder(arr, "downloads", label(R.string.native_storage_downloads), downloadsDir);
+        addFolder(arr, "p2p", label(R.string.native_p2p_channel_title), p2pDir);
+        addFolder(arr, "backups", label(R.string.native_storage_backups), backupsDir);
+        addFolder(arr, "exports", label(R.string.native_storage_exports), exportsDir);
+        addFolder(arr, "fonts", label(R.string.native_storage_fonts), fontsDir);
+        addFolder(arr, "books", label(R.string.native_storage_books), booksDir);
+        addFolder(arr, "music", label(R.string.native_storage_music), musicDir);
+        addFolder(arr, "pdfbooks", label(R.string.native_storage_pdfbooks), pdfbooksDir);
+        addFolder(arr, "trash", label(R.string.native_storage_trash), trashDir);
         return arr;
     }
 
@@ -269,7 +279,7 @@ final class NativeStorageLayout {
             o.put("path", dir == null ? "" : dir.getAbsolutePath());
             o.put("kind", "folder");
             arr.put(o);
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { Log.w("MenuStorageLayout", "addFolder failed: " + key, ignored); }
     }
 
     /** 供设置→数据「文件保存位置」展示：每类数据对应一条实际路径。 */
@@ -278,23 +288,23 @@ final class NativeStorageLayout {
         try {
             JSONObject data = new JSONObject();
             data.put("key", "appdata");
-            data.put("label", "业务数据（菜品/日记/设置/草稿/回收站）");
+            data.put("label", label(R.string.native_storage_business_data));
             data.put("path", (webDataPath == null ? "" : webDataPath) + "（WebView localStorage / IndexedDB）");
             data.put("kind", "storage");
             arr.put(data);
             String[][] defs = new String[][]{
-                    {"videos", "视频", "videos"},
-                    {"images", "图片（菜品/日记/成果墙）", "images"},
-                    {"recipes", "菜品库", "recipes"},
-                    {"memos", "备忘录", "memos"},
-                    {"downloads", "下载资源", "downloads"},
-                    {"p2p", "P2P 下载", "p2p"},
-                    {"backups", "备份", "backups"},
-                    {"exports", "导出", "exports"},
-                    {"books", "书库", "books"},
-                    {"music", "音乐", "music"},
-                    {"fonts", "字体", "fonts"},
-                    {"pdfbooks", "PDF 图片书", "pdfbooks"}
+                    {"videos", label(R.string.native_player_video), "videos"},
+                    {"images", label(R.string.native_storage_images), "images"},
+                    {"recipes", label(R.string.native_storage_recipes_short), "recipes"},
+                    {"memos", label(R.string.native_storage_memos), "memos"},
+                    {"downloads", label(R.string.native_storage_downloads), "downloads"},
+                    {"p2p", label(R.string.native_p2p_channel_title), "p2p"},
+                    {"backups", label(R.string.native_storage_backups), "backups"},
+                    {"exports", label(R.string.native_storage_exports), "exports"},
+                    {"books", label(R.string.native_storage_books_short), "books"},
+                    {"music", label(R.string.native_storage_music), "music"},
+                    {"fonts", label(R.string.native_storage_fonts), "fonts"},
+                    {"pdfbooks", label(R.string.native_storage_pdfbooks), "pdfbooks"}
             };
             for (String[] d : defs) {
                 File dir = folderFor(d[2]);
@@ -306,10 +316,10 @@ final class NativeStorageLayout {
                 arr.put(o);
             }
             String[][] kinds = new String[][]{
-                    {"backup", "备份（自定义文件夹）"}, {"export", "导出（自定义文件夹）"}, {"video", "视频（自定义文件夹）"},
-                    {"image", "图片（自定义文件夹）"}, {"memo", "备忘录（自定义文件夹）"}, {"download", "下载（自定义文件夹）"},
-                    {"books", "书库（自定义文件夹）"}, {"music", "音乐（自定义文件夹）"}, {"font", "字体（自定义文件夹）"},
-                    {"body", "身体数据（自定义文件夹）"}
+                    {"backup", label(R.string.native_storage_custom_backup)}, {"export", label(R.string.native_storage_custom_export)}, {"video", label(R.string.native_storage_custom_video)},
+                    {"image", label(R.string.native_storage_custom_image)}, {"memo", label(R.string.native_storage_custom_memo)}, {"download", label(R.string.native_storage_custom_download)},
+                    {"books", label(R.string.native_storage_custom_books)}, {"music", label(R.string.native_storage_custom_music)}, {"font", label(R.string.native_storage_custom_font)},
+                    {"body", label(R.string.native_storage_custom_body)}
             };
             for (String[] k : kinds) {
                 String uri = prefs == null ? "" : prefs.getString("folder_" + k[0], "");
@@ -318,12 +328,12 @@ final class NativeStorageLayout {
                     JSONObject o = new JSONObject();
                     o.put("key", "custom:" + k[0]);
                     o.put("label", k[1]);
-                    o.put("path", (name == null || name.isEmpty() ? "已选择文件夹" : name) + " · " + uri);
+                    o.put("path", (name == null || name.isEmpty() ? label(R.string.native_storage_folder_selected) : name) + " · " + uri);
                     o.put("kind", "saf");
                     arr.put(o);
                 }
             }
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { Log.w("MenuStorageLayout", "locationsJson failed", ignored); }
         return arr;
     }
 
@@ -384,7 +394,7 @@ final class NativeStorageLayout {
             if (dir == null) dir = rootDir;
             ensureDir(dir);
             final String path = dir.getAbsolutePath();
-            host.copyToClipboard("保存位置", path);
+            host.copyToClipboard(host.getString(R.string.native_storage_location_title), path);
             try {
                 String ext = Environment.getExternalStorageDirectory().getAbsolutePath();
                 if (path.startsWith(ext + "/")) {

@@ -1,6 +1,7 @@
 package com.dsh.menu;
 
 import android.content.Context;
+import android.util.Log;
 import android.net.Uri;
 import android.os.Environment;
 import android.os.Handler;
@@ -215,7 +216,7 @@ public class P2PManager {
                 settings.setMaxMetadataSize(16 * 1024 * 1024);
                 params.setSettings(settings);
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable e) { Log.w("MenuP2P", "apply session settings failed", e);
         }
         session = new SessionManager();
         session.start(params);

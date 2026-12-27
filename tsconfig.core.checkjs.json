@@ -33,6 +33,7 @@
     "android/app/assets/js/music-tools.js",
     "android/app/assets/js/storage-layer.js",
     "android/app/assets/js/tools-hub.js",
+    "android/app/assets/js/settings-registry-data.js",
     "android/app/assets/js/settings-registry.js",
     "android/app/assets/js/settings-search.js",
     "android/app/assets/js/settings-dirty-guard.js",

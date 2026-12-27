@@ -35,7 +35,7 @@
         return;
       }
       const ctrl = new AbortController();
-      const t = setTimeout(()=>{ try{ ctrl.abort(); }catch(e){} reject(new Error('请求超时')); }, timeout);
+      const t = setTimeout(()=>{ try{ ctrl.abort(); }catch(e){ reportMenuError('api-center', e); } reject(new Error('请求超时')); }, timeout);
       fetch(url, { signal:ctrl.signal, cache:'no-store' })
         .then(r=>{ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
         .then(j=>{ clearTimeout(t); resolve(j); })
@@ -62,7 +62,7 @@
       appCfg.apiLogs = logs;
       saveCfg();
       if($('#apiCenterList') && $('#settingsApiPane')?.classList.contains('on')) renderApiCenter();
-    }catch(e){}
+    }catch(e){ reportMenuError('api-center', e); }
   }
   window.apiEnabled = apiEnabled;
   window.apiRecord = apiRecord;
@@ -238,7 +238,7 @@
         keys.slice(0, keys.length - OFF_CACHE_MAX).forEach(k=>{ delete obj[k]; });
       }
       localStorage.setItem(OFF_CACHE_KEY, JSON.stringify(obj));
-    }catch(e){}
+    }catch(e){ reportMenuError('api-center', e); }
   }
   let nutritionCandidates = [];
   function renderNutritionResults(){

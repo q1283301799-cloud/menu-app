@@ -94,14 +94,14 @@ final class NativeMediaActions {
             String folderUri = host.prefs.getString("folder_memo", "");
             if (!folderUri.isEmpty()) {
                 Uri savedUri = host.writeToTree(Uri.parse(folderUri), safe, bytes);
-                String location = host.prefs.getString("folder_name_memo", "所选文件夹");
+                String location = host.prefs.getString("folder_name_memo", host.getString(R.string.native_selected_folder));
                 return memoResult(true, safe, location + "/" + safe, location, savedUri.toString(), "");
             }
             File out = new File(host.memoDir, safe);
             FileOutputStream fos = new FileOutputStream(out);
             fos.write(bytes);
             fos.close();
-            return memoResult(true, safe, out.getAbsolutePath(), "App 备忘录目录", "", "");
+            return memoResult(true, safe, out.getAbsolutePath(), host.getString(R.string.native_app_memo_dir), "", "");
         } catch (Exception e) {
             return memoResult(false, "", "", "", "", e.getMessage());
         }
@@ -146,10 +146,10 @@ final class NativeMediaActions {
                 File file = new File(path).getCanonicalFile();
                 String root = host.memoDir.getCanonicalPath();
                 if (!file.getPath().equals(root) && !file.getPath().startsWith(root + File.separator)) {
-                    return memoDeleteResult(false, false, "文件路径不合法");
+                    return memoDeleteResult(false, false, host.getString(R.string.native_invalid_file_path));
                 }
                 if (!file.exists()) return memoDeleteResult(true, false, "");
-                return memoDeleteResult(file.delete(), true, file.exists() ? "删除文件失败" : "");
+                return memoDeleteResult(file.delete(), true, file.exists() ? host.getString(R.string.native_delete_file_failed) : "");
             }
             String folderUri = host.prefs.getString("folder_memo", "");
             if (!folderUri.isEmpty() && !safeName.isEmpty()) {

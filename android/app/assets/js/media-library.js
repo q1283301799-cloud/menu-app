@@ -6,7 +6,7 @@
    4. 上传图片按 1080P（横屏 1920×1080 / 竖屏 1080×1920）压缩，上传视频尝试按 720P（1280×720）压缩。 */
 (function(){
   'use strict';
-  const VERSION = '3.167';
+  const VERSION = '3.168';
   const DRAFTS_KEY = 'menu-drafts-v1';
   const IMAGE_MAX_WIDTH = 1920;
   const IMAGE_MAX_HEIGHT = 1080;
@@ -42,17 +42,17 @@
         // 异步电量由任务队列检查；这里只做同步 saveData 提示
         if(navigator.connection && navigator.connection.saveData) return 'save_data';
       }
-    }catch(_){ }
+    }catch(_){ reportMenuError('media-library', _); }
     return '';
   }
   function recordMediaMeta(url, meta){
-    try{ if(window.MenuMediaExtras && MenuMediaExtras.recordMeta) MenuMediaExtras.recordMeta(url, meta); }catch(_){ }
+    try{ if(window.MenuMediaExtras && MenuMediaExtras.recordMeta) MenuMediaExtras.recordMeta(url, meta); }catch(_){ reportMenuError('media-library', _); }
   }
   const $ = (s, r)=> (r || document).querySelector(s);
   const $$ = (s, r)=> Array.from((r || document).querySelectorAll(s));
   const esc = (v)=> (typeof escapeHtml === 'function' ? escapeHtml(v) : String(v == null ? '' : v).replace(/[&<>"']/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])));
   const toast = (...a)=> (typeof window.toast === 'function' ? window.toast(...a) : null);
-  const log = (...a)=> { try{ if(typeof window.log !== 'undefined') window.log.warn(...a); }catch(_){ } };
+  const log = (...a)=> { try{ if(typeof window.log !== 'undefined') window.log.warn(...a); }catch(_){ reportMenuError('media-library', _); } };
 
   function normalizeUrl(url){
     return String(url || '').trim().replace(/[?&]thumb=1/g, '').replace(/[?&]$/, '');
@@ -132,7 +132,7 @@
         const p = dr.payload || {};
         ['images','stepImages','photos'].forEach(k=>{ if(Array.isArray(p[k])) p[k].forEach(u=>addRef(map, u, 'draft', label)); });
         if(p.video && p.video.url) addRef(map, p.video.url, 'draft', label, 'video');
-      }catch(_){ }
+      }catch(_){ reportMenuError('media-library', _); }
     });
     // 兼容未迁移的旧菜品草稿键
     try{
@@ -142,7 +142,7 @@
         (legacy.stepImages || []).forEach(u=>addRef(map, u, 'draft', '菜品草稿（自动保存）'));
         if(legacy.video && legacy.video.url) addRef(map, legacy.video.url, 'draft', '菜品草稿（自动保存）', 'video');
       }
-    }catch(_){ }
+    }catch(_){ reportMenuError('media-library', _); }
     return map;
   }
   function isReferenced(url, stateOverride){
@@ -229,14 +229,14 @@
         if(p.video && refKey(p.video.url) === uk) p.video = null;
       });
       if(changed && typeof window.MenuDrafts !== 'undefined') window.MenuDrafts.writeRaw(arr);
-    }catch(_){ }
+    }catch(_){ reportMenuError('media-library', _); }
     return removed;
   }
   function removeMediaEverywhere(url, options){
     const u = normalizeUrl(url);
     if(!u) return { removed:0, deleted:false };
     const removed = removeFromState(state, u);
-    if(typeof window.save === 'function'){ try{ window.save('dishes'); window.save('diary'); window.save('wall'); }catch(_){ } }
+    if(typeof window.save === 'function'){ try{ window.save('dishes'); window.save('diary'); window.save('wall'); }catch(_){ reportMenuError('media-library', _); } }
     const deleted = (options && options.keepFile) ? false : deleteFile(u);
     return { removed, deleted };
   }
@@ -275,7 +275,7 @@
       if(typeof window.renderDiaryPage === 'function') window.renderDiaryPage();
       if(typeof window.MenuWall !== 'undefined' && typeof window.MenuWall.renderAchievementWall === 'function') window.MenuWall.renderAchievementWall();
       openManager();
-      try{ if(typeof renderStorageBreakdown === 'function') renderStorageBreakdown(); }catch(_){ }
+      try{ if(typeof renderStorageBreakdown === 'function') renderStorageBreakdown(); }catch(_){ reportMenuError('media-library', _); }
     });
   }
   function renderSummary(){
@@ -333,7 +333,7 @@
       if(typeof MediaRecorder === 'undefined') return '';
       const cands = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
       for(const m of cands){ if(MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m; }
-    }catch(_){ }
+    }catch(_){ reportMenuError('media-library', _); }
     return '';
   }
   function compressVideoFile(file, options){
@@ -363,11 +363,11 @@
       video.muted = true; video.playsInline = true; video.preload = 'auto'; video.src = srcUrl;
       let recorder = null, canvas = null, raf = 0, audioCtx = null;
       const cleanup = ()=>{
-        try{ if(raf) cancelAnimationFrame(raf); }catch(_){ }
-        try{ if(recorder && recorder.state !== 'inactive') recorder.stop(); }catch(_){ }
-        try{ if(audioCtx) audioCtx.close(); }catch(_){ }
-        try{ video.pause(); }catch(_){ }
-        try{ URL.revokeObjectURL(srcUrl); }catch(_){ }
+        try{ if(raf) cancelAnimationFrame(raf); }catch(_){ reportMenuError('media-library', _); }
+        try{ if(recorder && recorder.state !== 'inactive') recorder.stop(); }catch(_){ reportMenuError('media-library', _); }
+        try{ if(audioCtx) audioCtx.close(); }catch(_){ reportMenuError('media-library', _); }
+        try{ video.pause(); }catch(_){ reportMenuError('media-library', _); }
+        try{ URL.revokeObjectURL(srcUrl); }catch(_){ reportMenuError('media-library', _); }
       };
       const fail = (reason)=>{ cleanup(); fallback(reason); };
       video.onerror = ()=>fail('decode');
@@ -394,7 +394,7 @@
               if(track) stream.addTrack(track);
             }
           }
-        }catch(_){ }
+        }catch(_){ reportMenuError('media-library', _); }
         try{
           recorder = new MediaRecorder(stream, { mimeType:mime, videoBitsPerSecond: preset.bitrate });
         }catch(e){ fail('recorder'); return; }
@@ -402,14 +402,14 @@
         recorder.ondataavailable = e=>{ if(e.data && e.data.size) chunks.push(e.data); };
         recorder.onerror = ()=>fail('recorder_error');
         recorder.onstop = ()=>{
-          try{ if(raf) cancelAnimationFrame(raf); }catch(_){ }
-          try{ if(audioCtx) audioCtx.close(); }catch(_){ }
-          try{ URL.revokeObjectURL(srcUrl); }catch(_){ }
+          try{ if(raf) cancelAnimationFrame(raf); }catch(_){ reportMenuError('media-library', _); }
+          try{ if(audioCtx) audioCtx.close(); }catch(_){ reportMenuError('media-library', _); }
+          try{ URL.revokeObjectURL(srcUrl); }catch(_){ reportMenuError('media-library', _); }
           if(settled) return;
           if(!chunks.length){ fallback('empty'); return; }
           const blob = new Blob(chunks, { type:mime.split(';')[0] });
           let poster = '';
-          try{ if(canvas){ const pc = document.createElement('canvas'); const pw = 320; const ph = Math.max(1, Math.round(canvas.height * pw / Math.max(1, canvas.width))); pc.width = pw; pc.height = ph; pc.getContext('2d').drawImage(canvas, 0, 0, pw, ph); poster = pc.toDataURL('image/jpeg', 0.62); } }catch(_){ }
+          try{ if(canvas){ const pc = document.createElement('canvas'); const pw = 320; const ph = Math.max(1, Math.round(canvas.height * pw / Math.max(1, canvas.width))); pc.width = pw; pc.height = ph; pc.getContext('2d').drawImage(canvas, 0, 0, pw, ph); poster = pc.toDataURL('image/jpeg', 0.62); } }catch(_){ reportMenuError('media-library', _); }
           if(blob.size >= file.size * 0.98 && fit.scale >= 1){
             // 压缩后未变小且原视频已低于目标分辨率：保留原文件
             fallback('not_smaller'); return;
@@ -421,7 +421,7 @@
         };
         const draw = ()=>{
           if(settled || !canvas) return;
-          try{ g.drawImage(video, 0, 0, canvas.width, canvas.height); }catch(_){ }
+          try{ g.drawImage(video, 0, 0, canvas.width, canvas.height); }catch(_){ reportMenuError('media-library', _); }
           raf = requestAnimationFrame(draw);
         };
         video.play().then(()=>{

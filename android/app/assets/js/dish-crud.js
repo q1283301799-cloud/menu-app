@@ -16,7 +16,7 @@ function saveDishFilters(){
     rating: ($('#filterRating') && $('#filterRating').value) || '',
     ingredient: filterIngredient || ''
   };
-  try{ saveCfg(); }catch(_e){}
+  try{ saveCfg(); }catch(_e){ reportMenuError('dish-crud', _e); }
 }
 
 function renderFilterChips(){
@@ -55,7 +55,7 @@ function saveRecentDishSearch(kw){
     const merged = window.MenuSearch ? window.MenuSearch.mergeRecent(state.searchRecent, q, 8) : [q];
     state.searchRecent = merged;
     save('search');
-  }catch(_e){}
+  }catch(_e){ reportMenuError('dish-crud', _e); }
 }
 function renderSearchRecent(){
   const box = $('#searchRecentChips');
@@ -203,7 +203,7 @@ $('#dietChip') && ($('#dietChip').onclick = ()=>{ filterDietOnly = !filterDietOn
     if($('#filterDifficulty')) $('#filterDifficulty').value = f.difficulty || '';
     if($('#filterRating')) $('#filterRating').value = f.rating || '';
     if($('#filterIngredient')) $('#filterIngredient').value = f.ingredient || '';
-  }catch(_e){}
+  }catch(_e){ reportMenuError('dish-crud', _e); }
 })();
 $('#addBtn').onclick = ()=>openForm(null);
 $('#dishDraftsBtn') && ($('#dishDraftsBtn').onclick = ()=>{ if(window.MenuDrafts) MenuDrafts.openLibrary('dish'); });
@@ -327,7 +327,7 @@ function openDetail(id){
   $('#dEdit').onclick = ()=>openForm(id);
   $('#dDel').onclick = async ()=>{
     let usageExtra = '';
-    try{ if(window.MenuMediaExtras && MenuMediaExtras.remainingAfterDish){ const labels = MenuMediaExtras.remainingAfterDish(d); usageExtra = '；' + MenuMediaExtras.remainingText(labels); } }catch(_){ }
+    try{ if(window.MenuMediaExtras && MenuMediaExtras.remainingAfterDish){ const labels = MenuMediaExtras.remainingAfterDish(d); usageExtra = '；' + MenuMediaExtras.remainingText(labels); } }catch(_){ reportMenuError('dish-crud', _); }
     const ok = await confirmDanger('删除菜品', `确定删除「${d.name}」？菜品及其图片/视频会移入回收站，可在媒体中心恢复${usageExtra}。`, '删除');
     if(!ok) return;
     const remainingDishes = state.dishes.filter(x=>x.id!==id);
@@ -415,11 +415,11 @@ window.onNativeVideoMigrated = function(dishId, url, name, size){
   if(dishId === '__compress__'){
     const pending = nativeVideoCompress; nativeVideoCompress = null;
     setVideoImportUI(false);
-    if(!$('#vName')){ try{ if(window.AndroidBridge && AndroidBridge.deleteVideo) AndroidBridge.deleteVideo(url); }catch(_){ } return; }
+    if(!$('#vName')){ try{ if(window.AndroidBridge && AndroidBridge.deleteVideo) AndroidBridge.deleteVideo(url); }catch(_){ reportMenuError('dish-crud', _); } return; }
     tempVideo = { name: name || (pending && pending.name) || '视频', size: Number(size) || 0, url };
     renderVideoBox();
     toast('视频已压缩到 720P');
-    if(pending && pending.originalUrl && pending.originalUrl !== url){ try{ if(window.AndroidBridge && AndroidBridge.deleteVideo) AndroidBridge.deleteVideo(pending.originalUrl); }catch(_){ } }
+    if(pending && pending.originalUrl && pending.originalUrl !== url){ try{ if(window.AndroidBridge && AndroidBridge.deleteVideo) AndroidBridge.deleteVideo(pending.originalUrl); }catch(_){ reportMenuError('dish-crud', _); } }
     return;
   }
   migratingVideoIds.delete(dishId);
@@ -851,17 +851,17 @@ function safeDeleteImage(url){
 function safeDeleteVideo(url){
   if(!url) return;
   if(window.MenuMediaLibrary && typeof MenuMediaLibrary.deleteIfUnreferenced === 'function'){
-    try{ MenuMediaLibrary.deleteIfUnreferenced(url); return; }catch(_){ }
+    try{ MenuMediaLibrary.deleteIfUnreferenced(url); return; }catch(_){ reportMenuError('dish-crud', _); }
   }
   if(window.AndroidBridge && AndroidBridge.deleteVideo){
-    try{ AndroidBridge.deleteVideo(url); }catch(_){ }
+    try{ AndroidBridge.deleteVideo(url); }catch(_){ reportMenuError('dish-crud', _); }
   }
 }
 function isStepImageStillReferenced(url){
   if(!url) return false;
   if(tempImages.includes(url) || tempStepImages.includes(url)) return true;
   if(window.MenuMediaLibrary && typeof MenuMediaLibrary.isReferenced === 'function'){
-    try{ return MenuMediaLibrary.isReferenced(url); }catch(_){ }
+    try{ return MenuMediaLibrary.isReferenced(url); }catch(_){ reportMenuError('dish-crud', _); }
   }
   return (state.dishes || []).some(d=>(d.images||[]).includes(url) || (d.stepImages||[]).includes(url));
 }
@@ -1197,7 +1197,7 @@ function saveDish(){
   modalOnDismiss = null;
   closeModal();
   if(currentDishDraftId && window.MenuDrafts){
-    try{ MenuDrafts.remove(currentDishDraftId, { deleteMedia:false }); }catch(_){ }
+    try{ MenuDrafts.remove(currentDishDraftId, { deleteMedia:false }); }catch(_){ reportMenuError('dish-crud', _); }
     currentDishDraftId = null;
   }
   if(oldDish) cleanupDishMedia(oldDish, state.dishes);
@@ -1209,7 +1209,7 @@ function saveDish(){
   tempVideo = null;
   tempImages = [];
   renderFilterChips(); renderDishes(); renderMeals(); renderWeek();
-  try{ if(typeof MenuMediaLibrary !== 'undefined' && MenuMediaLibrary.renderSummary) MenuMediaLibrary.renderSummary(); }catch(_){ }
+  try{ if(typeof MenuMediaLibrary !== 'undefined' && MenuMediaLibrary.renderSummary) MenuMediaLibrary.renderSummary(); }catch(_){ reportMenuError('dish-crud', _); }
   toast(editId ? '已保存' : '已添加');
   log.info((editId?'编辑':'新增') + '菜品: ' + data.name);
 }

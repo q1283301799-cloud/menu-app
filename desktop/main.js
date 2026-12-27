@@ -1,5 +1,5 @@
-/* Menu App Desktop (Electron) main process (v3.155).
- * 仅负责应用生命周期、窗口装配与各领域模块（media / backup / migration / download / update / ipc）的组装。 */
+/* Menu App Desktop (Electron) main process (v3.168).
+ * 负责应用生命周期、窗口装配与深链入口；外壳/托盘在 shell.js，各领域模块在独立文件。 */
 'use strict';
 
 const { app, BrowserWindow, ipcMain, dialog, shell, Menu, session, screen, net, Notification, Tray, nativeImage, globalShortcut } = require('electron');
@@ -13,14 +13,13 @@ const { spawnSync } = require('child_process');
 const deepLink = require('./deep-link');
 const { attachSmoke } = require('./smoke');
 
-const APP_VERSION = '3.167';
-const VERSION_CODE = '184';
+const APP_VERSION = '3.168';
+const VERSION_CODE = '185';
 const APP_ID = 'com.dsh.menu.desktop';
 
 let localOrigin = '';
 let mainWindow = null;
 let desktopState = { folders: {}, restoreTree: '', locale: { saved: '', chosen: false, followSystem: false } };
-let tray = null;
 let isQuitting = false;
 let pendingSettingsHash = deepLink.settingsHashFromArgv(process.argv) || deepLink.contentHashFromArgv(process.argv) || '';
 
@@ -33,13 +32,20 @@ const ctx = {
   get desktopState() { return desktopState; },
   set desktopState(v) { desktopState = v; },
   get localOrigin() { return localOrigin; },
-  set localOrigin(v) { localOrigin = v; }
+  set localOrigin(v) { localOrigin = v; },
+  get isQuitting() { return isQuitting; },
+  set isQuitting(v) { isQuitting = v; },
+  tray: null
 };
 
 const { atomicWriteFileSync, createBackupModule } = require('./backup');
 ctx.atomicWriteFileSync = atomicWriteFileSync;
+ctx.reportMenuError = require('./errors').attachReporter(ctx);
 
-/* ---------- 模块装配：领域逻辑在独立模块，main 只做生命周期与窗口 ---------- */
+/* ---------- 模块装配：领域逻辑在独立模块，main 只做生命周期、窗口与深链 ---------- */
+const shellModule = require('./shell')(ctx);
+Object.assign(ctx, shellModule);
+const { shellPrefs, setupDesktopShell, unregisterGlobalShortcuts } = shellModule;
 const media = require('./media')(ctx);
 Object.assign(ctx, media);
 const customMedia = require('./custom-media')(ctx);
@@ -54,22 +60,10 @@ Object.assign(ctx, download);
 const update = require('./update')(ctx);
 Object.assign(ctx, update);
 
-function shellPrefsPath() { return path.join(ctx.userDataDir(), 'shell-prefs.json'); }
-function shellPrefs() {
-  const def = { closeToTray: true, autoStart: false };
-  try { const o = JSON.parse(fs.readFileSync(shellPrefsPath(), 'utf8')); return Object.assign(def, o && typeof o === 'object' ? o : {}); } catch (_) { return def; }
-}
-function saveShellPrefs(p) { try { atomicWriteFileSync(shellPrefsPath(), JSON.stringify(p), 'utf8'); } catch (e) { console.warn('保存桌面常驻偏好失败', e && e.message); } }
-function applyShellPrefs(p) { try { app.setLoginItemSettings({ openAtLogin: !!p.autoStart }); } catch (e) { console.warn('应用开机自启失败', e && e.message); } }
-function showMainWindow() {
-  if (!mainWindow) return;
-  if (mainWindow.isMinimized()) mainWindow.restore();
-  mainWindow.show(); mainWindow.focus();
-}
 function sendSettingsHash(hash) {
   if (!hash) return;
   if (!mainWindow) { pendingSettingsHash = hash; return; }
-  showMainWindow();
+  ctx.showMainWindow();
   const js = '(window.onAppDeepLink || window.onSettingsDeepLink) && (window.onAppDeepLink || window.onSettingsDeepLink)(' + JSON.stringify(hash) + ');';
   const run = () => {
     try {
@@ -91,32 +85,6 @@ function registerDeepLinkProtocol() {
     }
   } catch (e) { console.warn('注册 menuapp 协议失败', e && e.message); }
 }
-function setupDesktopShell() {
-  const iconPath = path.join(__dirname, 'build', 'icon.ico');
-  const prefs = shellPrefs();
-  applyShellPrefs(prefs);
-  if (fs.existsSync(iconPath) && !tray) {
-    try {
-      tray = new Tray(nativeImage.createFromPath(iconPath));
-      tray.setToolTip('菜单 MenuApp');
-      tray.setContextMenu(Menu.buildFromTemplate([
-        { label: '显示主窗口', click: () => showMainWindow() },
-        { type: 'separator' },
-        { label: '退出', click: () => { isQuitting = true; app.quit(); } }
-      ]));
-      tray.on('click', () => showMainWindow());
-      tray.on('double-click', () => showMainWindow());
-    } catch (_) { tray = null; }
-  }
-  const toggle = () => {
-    if (!mainWindow) { createWindow(); return; }
-    if (mainWindow.isVisible() && mainWindow.isFocused()) mainWindow.hide(); else showMainWindow();
-  };
-  try { globalShortcut.register('CommandOrControl+Alt+M', toggle); } catch (e) { console.warn('注册全局快捷键失败', e && e.message); }
-}
-ctx.shellPrefs = shellPrefs;
-ctx.saveShellPrefs = saveShellPrefs;
-ctx.applyShellPrefs = applyShellPrefs;
 
 const ipc = require('./ipc')(ctx);
 ctx.handleSync = ipc.handleSync;
@@ -167,7 +135,7 @@ function createWindow() {
   });
   mainWindow.on('close', (event) => {
     if (isQuitting) return;
-    if (tray && shellPrefs().closeToTray !== false) { event.preventDefault(); mainWindow.hide(); }
+    if (ctx.tray && shellPrefs().closeToTray !== false) { event.preventDefault(); mainWindow.hide(); }
   });
   mainWindow.on('closed', () => { mainWindow = null; });
 }
@@ -201,7 +169,7 @@ if (!gotLock) {
     ctx.registerIpc();
     await ctx.createLocalServer();
     createWindow();
-    setupDesktopShell();
+    setupDesktopShell(createWindow);
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
@@ -216,6 +184,6 @@ app.on('window-all-closed', () => {
 });
 app.on('before-quit', () => {
   isQuitting = true;
-  try { globalShortcut.unregisterAll(); } catch (e) { console.warn('注销快捷键失败', e && e.message); }
-  try { ctx.closeLocalServer(); } catch (_) { }
+  unregisterGlobalShortcuts();
+  try { ctx.closeLocalServer(); } catch (e) { console.warn('[menu-app][main] closeLocalServer: ' + ((e && e.message) || e)); }
 });

@@ -1,7 +1,7 @@
 {
   "name": "menu-app-desktop",
   "productName": "菜单",
-  "version": "3.167.0",
+  "version": "3.168.0",
   "description": "菜单 App Windows 桌面版（Electron），复用 Android 端 H5 界面与本地数据能力",
   "author": "q1283301799-cloud",
   "license": "MIT",
@@ -22,6 +22,8 @@
     "asar": true,
     "files": [
       "main.js",
+      "errors.js",
+      "shell.js",
       "preload.js",
       "deep-link.js",
       "smoke.js",
@@ -68,6 +70,11 @@
     "compression": "normal"
   },
   "overrides": {
-    "tar": "8.2.1"
+    "tar": "8.2.1",
+    "minimatch@9": "11.0.28",
+    "minimatch@10": "11.0.28",
+    "app-builder-lib": {
+      "semver": "7.8.6"
+    }
   }
 }

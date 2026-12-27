@@ -8,7 +8,7 @@ function wallThumbUrl(url){
    平台能力：成果墙专用选图经 PlatformBridge；旧版回退选图经 MenuMedia；照片保存经 MenuMedia。 */
 (function(){
   'use strict';
-  const VERSION = '3.167';
+  const VERSION = '3.168';
   const $ = (sel, root)=> (root || document).querySelector(sel);
   const esc = (v)=> (typeof escapeHtml === 'function' ? escapeHtml(v) : String(v == null ? '' : v).replace(/[&<>"']/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])));
   const today = ()=> (window.TimeUtil && TimeUtil.today) ? TimeUtil.today() : (typeof localDateStr === 'function' ? localDateStr() : new Date().toISOString().slice(0,10));
@@ -135,7 +135,7 @@ function wallThumbUrl(url){
       if(!ok) return;
       state.wallImages = state.wallImages.filter(w=>!w || typeof w !== 'object' || w.id !== item.id);
       save('wall');
-      if(item.url && window.MenuMediaLibrary){ try{ MenuMediaLibrary.deleteIfUnreferenced(item.url); }catch(_){ } }
+      if(item.url && window.MenuMediaLibrary){ try{ MenuMediaLibrary.deleteIfUnreferenced(item.url); }catch(_){ reportMenuError('wall-module', _); } }
       renderAchievementWall(); renderDiaryPage(); if(typeof renderImageWall === 'function') renderImageWall(); toast('已删除');
     });
   }
@@ -155,11 +155,11 @@ function wallThumbUrl(url){
       const filterSel = $('#wallFilter'); if(filterSel) filterSel.value = 'upload';
       save('wall'); renderAchievementWall(); renderDiaryPage(); if(typeof renderImageWall === 'function') renderImageWall();
       if(nativeFolders && nativeFolders.image){
-        try{ const p = archiveWallItem(item, true); if(p && typeof p.catch === 'function') p.catch(()=>{}); }catch(e){}
+        try{ const p = archiveWallItem(item, true); if(p && typeof p.catch === 'function') p.catch(()=>{}); }catch(e){ reportMenuError('wall-module', e); }
       }
       return true;
     }catch(e){
-      try{ log.warn('成果墙原生选图入库失败: ' + ((e && e.message) || e)); }catch(_){}
+      try{ log.warn('成果墙原生选图入库失败: ' + ((e && e.message) || e)); }catch(_){ reportMenuError('wall-module', _); }
       if(typeof safeDeleteImage === 'function' && url) safeDeleteImage(url);
       return false;
     }
@@ -171,7 +171,7 @@ function wallThumbUrl(url){
   window.onNativeWallImagePicked = function(name, url, size){
     if(!url){
       wallNativePickFailed++;
-      try{ log.warn('成果墙图片导入失败：原生回调地址为空'); }catch(_){}
+      try{ log.warn('成果墙图片导入失败：原生回调地址为空'); }catch(_){ reportMenuError('wall-module', _); }
       return;
     }
     if(addNativeWallItem(name, url)) wallNativePickAdded++;
@@ -185,7 +185,7 @@ function wallThumbUrl(url){
     resetWallNativePickBtn();
     if(st === 'cancel' || st === 'empty'){
       wallNativePickAdded = 0; wallNativePickFailed = 0;
-      try{ log.info('用户取消成果墙图片选择'); }catch(_){}
+      try{ log.info('用户取消成果墙图片选择'); }catch(_){ reportMenuError('wall-module', _); }
       return;
     }
     if(ok > 0){
@@ -271,7 +271,7 @@ function wallThumbUrl(url){
       try{
         if(window.PlatformBridge && PlatformBridge.hasMethod('pickFolder')) PlatformBridge.pickFolder('image');
         return;
-      }catch(e){}
+      }catch(e){ reportMenuError('wall-module', e); }
     }
     if(typeof showDirectoryPicker === 'function'){ toast('浏览器环境请在系统下载中查看保存结果'); return; }
     toast('当前环境不支持选择文件夹');
@@ -293,7 +293,7 @@ function wallThumbUrl(url){
           if(nativeFolders && nativeFolders.image && window.PlatformBridge && PlatformBridge.hasMethod('saveFileEx')) await archiveWallItem(list[i], true);
           else if(typeof saveWallImage === 'function') await saveWallImage(list[i], true);
           ok++;
-        }catch(e){}
+        }catch(e){ reportMenuError('wall-module', e); }
       }
     }finally{ if(btn){ btn.disabled = false; btn.textContent = '全部保存到文件夹'; } }
     toast('已保存 ' + ok + ' / ' + list.length + ' 张' + (nativeFolders && nativeFolders.image ? '到 ' + nativeFolders.image : ''));

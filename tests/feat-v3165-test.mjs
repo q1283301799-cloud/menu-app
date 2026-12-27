@@ -12,6 +12,8 @@ let fail = 0;
 const ok = (name, cond, detail = '') => { console.log((cond ? 'PASS ' : 'FAIL ') + name + (cond ? '' : ' :: ' + detail)); if (!cond) fail++; };
 
 const registry = read('android/app/assets/js/settings-registry.js');
+const registryData = read('android/app/assets/js/settings-registry-data.js');
+const registryAll = registryData + '\n' + registry;
 const subnav = read('android/app/assets/js/settings-subnav.js');
 const toolsHub = read('android/app/assets/js/tools-hub.js');
 const index = read('android/app/assets/index.html');
@@ -24,17 +26,17 @@ const desktopPkg = read('desktop/package.json');
 const desktopDeep = read('desktop/deep-link.js');
 
 ok('统一设置注册表包含 37 个稳定设置项，且覆盖 5 个主标签',
-  (registry.match(/\{ tab:'/g) || []).length >= 38 &&
-  ['general','appearance','data','api','about'].every(t => registry.includes("tab:'" + t + "'")) &&
-  ['language','theme','mediaHub','webdav','apiCenter','updates','storageHealth'].every(k => registry.includes("id:'" + k + "'")) &&
-  ['settings-anchor-general-0','settings-anchor-data-3','storageOverviewCard','dataMediaHubCard','migrationCard'].every(k => registry.includes(k)) &&
-  registry.includes('window.MenuSettingsRegistry'));
+  (registryAll.match(/\{ tab:'/g) || []).length >= 38 &&
+  ['general','appearance','data','api','about'].every(t => registryAll.includes("tab:'" + t + "'")) &&
+  ['language','theme','mediaHub','webdav','apiCenter','updates','storageHealth'].every(k => registryAll.includes("id:'" + k + "'")) &&
+  ['settings-anchor-general-0','settings-anchor-data-3','storageOverviewCard','dataMediaHubCard','migrationCard'].every(k => registryAll.includes(k)) &&
+  registry.includes('window.MenuSettingsRegistry') && registry.includes('MenuSettingsRegistryData'));
 ok('index.html 全部设置项带稳定 data-setting-id，包含搜索/快捷/结果/live/二维码无障碍结构',
-  (index.match(/data-setting-id="/g) || []).length === (registry.match(/\{ tab:'/g) || []).length && (index.match(/data-setting-id="/g) || []).length >= 38 &&
+  (index.match(/data-setting-id="/g) || []).length === (registryAll.match(/\{ tab:'/g) || []).length && (index.match(/data-setting-id="/g) || []).length >= 38 &&
   index.includes('id="settingsSearch"') && index.includes('id="settingsQuickRow"') && index.includes('id="settingsSearchResults"') &&
   index.includes('id="settingsSubpageLive"') && index.includes('aria-live="polite"') &&
   index.includes('data-setting-id="webdav" data-settings-dirty-guard="1"') && index.includes('data-setting-id="diet" data-settings-dirty-guard="1"') &&
-  index.indexOf('/js/settings-registry.js') > 0 && index.indexOf('/js/settings-registry.js') < index.indexOf('/js/settings-subnav.js'));
+  index.indexOf('/js/settings-registry-data.js') > 0 && index.indexOf('/js/settings-registry-data.js') < index.indexOf('/js/settings-registry.js') && index.indexOf('/js/settings-registry.js') < index.indexOf('/js/settings-subnav.js'));
 const subnavAll = subnav + '\n' + read('android/app/assets/js/settings-subnav-dom.js');
 ok('settings-subnav 提供稳定路由、旧别名解析、搜索/最近/收藏、历史栈 replace、分享/二维码、脏守卫与深链钩子',
   ['MenuSettingsRegistry','data-subnav-key','data-summary','resolveTarget','renderQuick','searchHits','openSearchHit','guardLeave','confirmDanger','recaptureDirty',

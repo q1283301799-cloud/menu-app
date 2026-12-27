@@ -360,7 +360,7 @@ function openMemoForm(id, draftPayload, draftId){
     save('memos');
     const result = saveMemoToDisk(memo);
     save('memos');
-    if(memoDraftRecordId && window.MenuDrafts){ try{ MenuDrafts.remove(memoDraftRecordId, { deleteMedia:false }); }catch(_){ } memoDraftRecordId = null; }
+    if(memoDraftRecordId && window.MenuDrafts){ try{ MenuDrafts.remove(memoDraftRecordId, { deleteMedia:false }); }catch(_){ reportMenuError('memo-module', _); } memoDraftRecordId = null; }
     modalOnDismiss = null;
     closeModal();
     renderMemos();

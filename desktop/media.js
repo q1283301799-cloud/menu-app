@@ -17,7 +17,7 @@ function downloadsDir() { return path.join(mediaRoot(), 'downloads'); }
 function stateFilePath() { return path.join(userDataDir(), 'desktop-state.json'); }
 
 function ensureDir(dir) {
-  try { fs.mkdirSync(dir, { recursive: true }); } catch (_) { }
+  try { fs.mkdirSync(dir, { recursive: true }); } catch(_){ reportMenuError('media', _); }
 }
 function loadDesktopState() {
   const applyState = (raw) => {
@@ -34,14 +34,14 @@ function loadDesktopState() {
     if (applyState(fs.readFileSync(stateFilePath(), 'utf8'))) return;
   } catch (e) { void e; }
   // v3.127: 主配置文件损坏/半写时回退到上一次成功的 .bak，避免静默重置文件夹配置
-  try { applyState(fs.readFileSync(stateFilePath() + '.bak', 'utf8')); } catch (_) { }
+  try { applyState(fs.readFileSync(stateFilePath() + '.bak', 'utf8')); } catch(_){ reportMenuError('media', _); }
 }
 function saveDesktopState() {
   try {
     ensureDir(userDataDir());
     const fp = stateFilePath();
     // v3.127: 先备份当前有效文件，再原子替换（临时文件 + fsync + rename）
-    try { if (fs.existsSync(fp)) fs.copyFileSync(fp, fp + '.bak'); } catch (_) { }
+    try { if (fs.existsSync(fp)) fs.copyFileSync(fp, fp + '.bak'); } catch(_){ reportMenuError('media', _); }
     atomicWriteFileSync(fp, JSON.stringify(ctx.desktopState, null, 2), 'utf8');
   } catch (e) { void e; }
 }
@@ -228,7 +228,7 @@ function ensureDesktopThumb(src) {
     if (!jpg || !jpg.length) return '';
     const part = dest + '.part';
     fs.writeFileSync(part, jpg);
-    try { fs.renameSync(part, dest); } catch (_) { try { fs.unlinkSync(part); } catch (_) { } return fs.existsSync(dest) ? dest : ''; }
+    try { fs.renameSync(part, dest); } catch (_) { try { fs.unlinkSync(part); } catch(_){ reportMenuError('media', _); } return fs.existsSync(dest) ? dest : ''; }
     return dest;
   } catch (_) { return ''; }
 }
@@ -308,7 +308,7 @@ function createLocalServer() {
 
 function memoryInfo() {
   let storageFree = 0;
-  try { const st = fs.statfsSync(userDataDir()); storageFree = Number(st.bavail) * Number(st.bsize); } catch (_) { }
+  try { const st = fs.statfsSync(userDataDir()); storageFree = Number(st.bavail) * Number(st.bsize); } catch(_){ reportMenuError('media', _); }
   const mem = process.memoryUsage();
   return {
     ok: true,
@@ -325,11 +325,12 @@ function videoStorageInfo() {
   const dir = mediaRoot();
   ensureDir(dir);
   let free = 0, total = 0;
-  try { const st = fs.statfsSync(dir); free = Number(st.bavail) * Number(st.bsize); total = Number(st.blocks) * Number(st.bsize); } catch (_) { }
+  try { const st = fs.statfsSync(dir); free = Number(st.bavail) * Number(st.bsize); total = Number(st.blocks) * Number(st.bsize); } catch(_){ reportMenuError('media', _); }
   return { ok: true, free, total, dir };
 }
 
 const DESKTOP_STORAGE_FOLDER_KINDS = ['backup','export','video','image','memo','download','books','music','font','body','restore'];
+  const reportMenuError = (typeof ctx.reportMenuError === 'function') ? ctx.reportMenuError : function(scope, e){ try { console.warn('[menu-app][' + scope + '] ' + ((e && e.message) || e)); } catch (_) { /* ignore */ } };
 const DESKTOP_STORAGE_EXT_GROUPS = {
   images: new Set(['.jpg','.jpeg','.png','.webp','.gif','.bmp','.avif','.svg','.heic']),
   videos: new Set(['.mp4','.mov','.mkv','.avi','.webm','.m4v','.3gp','.ts','.flv']),
@@ -371,7 +372,7 @@ function desktopPlainPathKey(p) {
 }
 function desktopPathKey(p) {
   let s = path.resolve(String(p || ''));
-  try { s = (fs.realpathSync.native || fs.realpathSync)(s); } catch (_) { }
+  try { s = (fs.realpathSync.native || fs.realpathSync)(s); } catch(_){ reportMenuError('media', _); }
   if (path.sep === '\\') s = s.toLowerCase();
   if (s.length > 1 && !/^[a-zA-Z]:\\$/.test(s)) s = s.replace(/[\\/]+$/, '');
   return s;
@@ -392,7 +393,7 @@ function desktopStorageScanPlan() {
     let st;
     try { st = fs.statSync(root); } catch (_) { return; }
     if (!st.isDirectory()) return;
-    try { root = (fs.realpathSync.native || fs.realpathSync)(root); } catch (_) { }
+    try { root = (fs.realpathSync.native || fs.realpathSync)(root); } catch(_){ reportMenuError('media', _); }
     const key = desktopPathKey(root);
     for (const a of accepted) {
       if (desktopPathInside(a.key, key)) return; // 同一目录或已被先扫描的目录包含
@@ -488,7 +489,7 @@ function storageBreakdownInfo() {
   const budget = { left: 200000, entries: 400000, truncated: false };
   const plan = desktopStorageScanPlan();
   for (const t of plan) {
-    try { scanDesktopStorageDir(t.root, buckets, budget, t.fixedKey, t.excludeKeys); } catch (_) { }
+    try { scanDesktopStorageDir(t.root, buckets, budget, t.fixedKey, t.excludeKeys); } catch(_){ reportMenuError('media', _); }
     if (budget.left <= 0 || budget.entries <= 0) break;
   }
   return desktopStorageBreakdownFromBuckets(buckets, budget, plan);
@@ -558,7 +559,7 @@ async function scanDesktopStorageDirAsync(rootDir, buckets, budget, fixedKey, ex
         if ((++ops & 255) === 0) await yieldNow();
       }
     } finally {
-      try { if (handle) await handle.close(); } catch (_) { }
+      try { if (handle) await handle.close(); } catch(_){ /* for-await 已自动关闭 Dir，忽略重复 close */ }
     }
   }
   if (isCancelled && isCancelled()) return false;
@@ -595,7 +596,7 @@ async function startDesktopStorageBreakdown(requestId) {
     if (seq === desktopStorageScanSeq) {
       const out = { ok: false, source: 'desktop', message: String((e && e.message) || e) };
       if (rid) out.requestId = rid;
-      try { ctx.notifyJs('onStorageBreakdown', [JSON.stringify(out)]); } catch (_) { }
+      try { ctx.notifyJs('onStorageBreakdown', [JSON.stringify(out)]); } catch(_){ reportMenuError('media', _); }
     }
   }
 }
@@ -603,9 +604,9 @@ function hardwareInfo() {
   const cpus = os.cpus() || [];
   const mem = process.memoryUsage();
   let storageFree = 0, storageTotal = 0;
-  try { const st = fs.statfsSync(userDataDir()); storageFree = Number(st.bavail) * Number(st.bsize); storageTotal = Number(st.blocks) * Number(st.bsize); } catch (_) { }
+  try { const st = fs.statfsSync(userDataDir()); storageFree = Number(st.bavail) * Number(st.bsize); storageTotal = Number(st.blocks) * Number(st.bsize); } catch(_){ reportMenuError('media', _); }
   let screenW = 0, screenH = 0, scale = 1;
-  try { const d = screen.getPrimaryDisplay(); screenW = d.size.width; screenH = d.size.height; scale = d.scaleFactor || 1; } catch (_) { }
+  try { const d = screen.getPrimaryDisplay(); screenW = d.size.width; screenH = d.size.height; scale = d.scaleFactor || 1; } catch(_){ reportMenuError('media', _); }
   const osName = process.platform === 'win32'
     ? 'Windows ' + (os.release().split('.')[0] === '10' ? (Number(os.release().split('.')[2] || 0) >= 22000 ? '11' : '10') : os.release())
     : (os.type() + ' ' + os.release());
@@ -714,7 +715,7 @@ function notifyJs(name, args) {
       else if (source.startsWith('/custom-media/')) { target = resolveMediaFromUrl(source) || ''; }
       else if (source) { const file = resolveMediaFromUrl(source) || path.resolve(source); target = fs.existsSync(file) ? file : ''; }
     } catch (e) { void e; }
-    if (target) { try { await shell.openExternal(target); } catch (_) { try { await shell.openPath(target); } catch (_) { } } }
+    if (target) { try { await shell.openExternal(target); } catch (_) { try { await shell.openPath(target); } catch(_){ reportMenuError('media', _); } } }
     return true;
   }
   async function handleOpenFolder(args) {
@@ -723,7 +724,7 @@ function notifyJs(name, args) {
     let dir = desktopFolderFor(kind) || mediaRoot();
     if (!desktopFolderFor(kind) && args[1] && ctx.desktopState && ctx.desktopState.folders && ctx.desktopState.folders[String(args[1])]) dir = ctx.desktopState.folders[String(args[1])];
     ensureDir(dir);
-    try { await shell.openPath(dir); } catch (_) { }
+    try { await shell.openPath(dir); } catch(_){ reportMenuError('media', _); }
     return true;
   }
 
@@ -733,7 +734,7 @@ function notifyJs(name, args) {
     browseAppFolder, renameAppEntry, moveAppEntry, deleteAppEntry, exportAppFolderZip, storageManifestInfo,
     safeName, safeRelPath, isInside, safeResolve, uniqueFile, encodeMediaRel, originMediaUrl, imageUrlFromRel,
     parseDataUrl, mimeToExt, imageRelFromUrl, resolveMediaFromUrl, mimeFor, ensureDesktopThumb, serveFile,
-    createLocalServer, closeLocalServer: () => { if (server) { try { server.close(); } catch (_) { } } },
+    createLocalServer, closeLocalServer: () => { if (server) { try { server.close(); } catch(_){ reportMenuError('media', _); } } },
     memoryInfo, videoStorageInfo, storageBreakdownInfo, startDesktopStorageBreakdown,
     hardwareInfo, localeState, notifyJs, handleOpenVideo, handleOpenFolder, deleteMediaUrl, listMediaFiles
   };

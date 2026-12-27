@@ -90,3 +90,5 @@ declare function syncWidget(...args: any[]): any;
 declare var familyKeywords: any;
 declare var safeHits: any;
 declare function makeCloudBackupJson(...args: any[]): any;
+
+declare function reportMenuError(scope: string, err: any, userMessage?: string): null;

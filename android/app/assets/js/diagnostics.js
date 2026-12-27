@@ -146,7 +146,7 @@ function collectEnvironmentSummary(){
     memoryGb: navigator.deviceMemory || 0,
     cores: navigator.hardwareConcurrency || 0
   };
-  try{ env.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; }catch(_e){}
+  try{ env.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; }catch(_e){ reportMenuError('diagnostics', _e); }
   const summary = `v${env.appVersion || '?'} · ${env.platform || 'unknown'} · ${env.language || '?'} · ${env.timezone || '?'} · ${env.viewport} · WebView ${env.webview || 'unknown'} · cores ${env.cores || '?'} · mem ${env.memoryGb || '?'}GB`;
   return { environment: env, environmentSummary: summary };
 }

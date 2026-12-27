@@ -51,7 +51,7 @@
         m[1].split('&').forEach(p=>{ const i = p.indexOf('='); if(i > 0) q[decodeURIComponent(p.slice(0,i))] = decodeURIComponent(p.slice(i+1)); });
         if(q.ip && Number(q.port) > 0 && q.token && q.token.length >= 8) return { ok:true, ip:q.ip, port:Number(q.port), token:q.token, name:q.name || '' };
       }
-    }catch(e){}
+    }catch(e){ reportMenuError('menu-lan', e); }
     return { ok:false, error:'not_pair_code' };
   }
   function lanPairErrorText(code){
@@ -157,7 +157,7 @@
     }catch(e){ toast('开启失败：' + (e.message||e)); }
   });
   $('#lanStop') && ($('#lanStop').onclick = ()=>{
-    try{ AndroidBridge && AndroidBridge.stopLanSync && AndroidBridge.stopLanSync(); }catch(e){}
+    try{ AndroidBridge && AndroidBridge.stopLanSync && AndroidBridge.stopLanSync(); }catch(e){ reportMenuError('menu-lan', e); }
     appCfg.lanHost = null; saveCfg();
     lanHideQr();
     const dl = $('#lanDiscoverList'); if(dl) dl.innerHTML = '';

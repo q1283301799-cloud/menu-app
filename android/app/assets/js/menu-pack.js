@@ -122,8 +122,8 @@
     });
     if(added.length && !opts.dryRun){
       if(typeof save === 'function') save('import');
-      try{ if(typeof renderDishes === 'function') renderDishes(); }catch(_e){}
-      try{ if(typeof window.renderAll === 'function') window.renderAll(); }catch(_e){}
+      try{ if(typeof renderDishes === 'function') renderDishes(); }catch(_e){ reportMenuError('menu-pack', _e); }
+      try{ if(typeof window.renderAll === 'function') window.renderAll(); }catch(_e){ reportMenuError('menu-pack', _e); }
     }
     return { added: added.length, skipped: skipped.length, failed: failed.length, skippedItems: skipped, failedItems: failed, packName };
   }
@@ -198,7 +198,7 @@
   function makeQrDataUrl(text, size){
     try{
       if(window.AndroidBridge && typeof AndroidBridge.generateQrDataUrl === 'function') return String(AndroidBridge.generateQrDataUrl(text, size || 340) || '');
-    }catch(_e){}
+    }catch(_e){ reportMenuError('menu-pack', _e); }
     return '';
   }
   function showQrModal(text, qrUrl){

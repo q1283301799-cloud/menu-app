@@ -128,9 +128,9 @@ final class NativeP2PManager {
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(value));
             intent.addCategory(Intent.CATEGORY_BROWSABLE);
-            host.startActivity(Intent.createChooser(intent, "选择 BT 下载器"));
+            host.startActivity(Intent.createChooser(intent, host.getString(R.string.native_choose_bt_downloader)));
         } catch (Exception e) {
-            host.copyToClipboard("磁力链接", value);
+            host.copyToClipboard(host.getString(R.string.native_magnet_link), value);
             host.toast(host.getString(R.string.native_no_bt_downloader_magnet_copied));
         }
     }
@@ -140,7 +140,7 @@ final class NativeP2PManager {
             Intent intent = new Intent(Intent.ACTION_VIEW);
             intent.setDataAndType(uri, "application/x-bittorrent");
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            host.startActivity(Intent.createChooser(intent, "选择 BT 下载器"));
+            host.startActivity(Intent.createChooser(intent, host.getString(R.string.native_choose_bt_downloader)));
         } catch (Exception e) {
             host.toast(host.getString(R.string.native_no_bt_downloader_torrent));
         }

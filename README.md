@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.167**（Android versionCode 184；Windows 桌面版 3.167.0）
+> 当前源码版本：**3.168**（Android versionCode 185；Windows 桌面版 3.168.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.167：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.168：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.167 升级：可复现发布与防篡改：release.yml 接入 Ed25519 对 SHA256SUMS.txt 分离签名（SHA256SUMS.txt.sig）并在发布前验签；APK 两个独立干净 checkout 构建逐字节比对 SHA-256（字节级可复现，新增条目固定时间戳）；客户端更新检查强制验签失败/缺少签名拒绝更新；提供 RELEASE_SIGNING_KEY 与 Android keystore Secrets 接入说明；本地备份与分享包加密：新增 backup-crypto.js（PBKDF2-SHA256 250,000 次 + AES-GCM-256），完整备份、草稿导出/分享、菜谱包导出支持可选密码加密与恢复前完整性校验；错误密码、密文篡改与短密码均拒绝；备份恢复演练与存储健康趋势：新增 data-health.js，只读采样备份→JSON 往返→校验和/条目计数/媒体 SHA-256→篡改拒绝演练；记录孤立/缺失/重复/回收站/分类占用健康分与 60 天趋势，支持导出与清空；HTTPS App Links 与深链安全：AndroidManifest 增加 autoVerify HTTPS 深链（recipe/draft/trash/settings），NativeDeepLinks、前端与桌面端同时支持 https://q1283301799-cloud.github.io/menu/... 且拒绝查询参数、fragment、userinfo、非 443 端口与越界 ID；提供 assetlinks.json 与 Pages 跳转页；测试隔离与真实启动基线：无头 runner 每个 suite 独立浏览器进程/profile/CDP 端口；CI 新增 Windows 真实打包 EXE 启动 smoke、Android 模拟器性能基线（冷启动、1200 菜品、首屏/搜索、JS heap、PSS）与报告 artifact；持续拆分与治理：app-core 拆出 timer-core.js（2464/3000），settings-subnav 拆出 settings-subnav-dom.js（446/600），MainActivity 拆出 NativeStorageBreakdown.java（3484/3750）；settings-registry.js 等新模块纳入预算/checkJs 回归，新增 feat-v3167 浏览器与契约测试；i18n 收尾：新增 v3.167 界面文案 7 语言人工覆盖、迁移原生可见权限/存储/更新提示与目录标签到 strings.xml，并补充原生审计分类；发布配套：版本 3.167（versionCode 184），APK/EXE 通过 GitHub Actions 干净重建并发布，更新 SHA256SUMS、Ed25519 签名与构建环境清单。
+> v3.168 升级：GitHub Actions 维护升级：checkout/setup-node/setup-python/upload-artifact 升至 v7、setup-java 升至 v6、download-artifact v8、setup-gradle v6.5.0、android-emulator-runner v2.9.0，并全部固定到 40 位完整 commit SHA；CI 与 release 工作流同步接入 feat-v3168 回归；桌面依赖告警清零：保留 tar 8.2.1，定向 override minimatch@9/@10 → 11.0.28 与 app-builder-lib 内 semver → 7.8.6，npm audit 0 漏洞且不破坏 glob/dir-compare 的 minimatch 3.x 兼容；桌面 main 拆出 shell.js/errors.js 并纳入打包清单；空 catch 治理与结构化上报：新增共享 reportMenuError（时间/页面/级别/作用域/堆栈，2.5s 节流）与桌面 errors.js attachReporter，关键媒体/草稿/OCR/备份/局域网/存储/下载模块由静默吞错改为结构化日志并可附带 toast；基线从 498 收紧到 213（JS 96 / Android 117 / 桌面 0）；原生 i18n 收尾第一批：strings.xml 新增 77 条环境/设置/权限/更新/备份/媒体错误文案（136→213 条，8 套语言 100% 覆盖），迁移 MainActivity 更新验签、安装包校验、文件/图片错误、NativeStorageLayout 目录与保存位置标签、NativeImageImportManager、NativeBackupBridge、NativeDownloadManager 等；原生硬编码 419→314，WebView 人工校对 917→967 条并重建 7 语言自动字典；预算文件继续拆分：settings-registry.js 129→86 行，静态数据拆入 settings-registry-data.js（51 行）并保持加载顺序；desktop/main.js 221→187 行，托盘/自启/快捷键抽到 shell.js（56 行）、结构化错误抽到 errors.js；行数预算相应下调；回归与发布：新增 feat-v3168 静态契约与无头浏览器套件，覆盖固定 SHA、override、空 catch 基线、原生资源覆盖、注册表数据拆分与结构化日志；版本 3.168（versionCode 185）。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.167；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.168；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

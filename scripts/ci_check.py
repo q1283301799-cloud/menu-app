@@ -188,14 +188,14 @@ def check_desktop():
             pkg = json.load(open(pkg_path, encoding='utf-8'))
             man = open(os.path.join(ROOT, 'android/app/AndroidManifest.xml'), encoding='utf-8').read()
             mver = re.search(r'android:versionName="([0-9.]+)"', man)
-            expected = (mver.group(1) if mver else '3.167') + '.0'
+            expected = (mver.group(1) if mver else '3.168') + '.0'
             if pkg.get('version') != expected:
                 problems.append(f'desktop version != {expected}')
             bld = pkg.get('build') or {}
             if bld.get('appId') != 'com.dsh.menu.desktop':
                 problems.append('appId mismatch')
             files = bld.get('files') or []
-            for need in ('main.js', 'preload.js', 'package.json'):
+            for need in ('main.js', 'shell.js', 'errors.js', 'preload.js', 'package.json'):
                 if need not in files:
                     problems.append('missing build file ' + need)
             er = bld.get('extraResources') or []
@@ -215,7 +215,7 @@ def check_desktop():
     if os.path.exists(preload) and 'isDesktop: true' not in open(preload, encoding='utf-8').read():
         problems.append('preload missing isDesktop')
     desktop_parts = []
-    for dname in ('main.js', 'ipc.js', 'backup.js', 'media.js', 'migration.js', 'download.js', 'update.js'):
+    for dname in ('main.js', 'shell.js', 'errors.js', 'deep-link.js', 'smoke.js', 'storage-files.js', 'custom-media.js', 'ipc.js', 'backup.js', 'media.js', 'migration.js', 'download.js', 'update.js'):
         dpath = os.path.join(base, dname)
         if os.path.exists(dpath):
             desktop_parts.append(open(dpath, encoding='utf-8').read())

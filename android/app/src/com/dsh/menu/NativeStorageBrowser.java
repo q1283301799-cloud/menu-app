@@ -1,6 +1,7 @@
 package com.dsh.menu;
 
 import android.content.ContentValues;
+import android.util.Log;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
@@ -30,7 +31,7 @@ import java.util.zip.ZipOutputStream;
 
 /** v3.163 unified storage: manifest, in-app file browser, rename/move/delete into trash, export ZIP. */
 public class NativeStorageBrowser {
-    static final String APP_VERSION = "3.167";
+    static final String APP_VERSION = "3.168";
     static final int SCHEMA_VERSION = 2;
     static final String[] CATEGORIES = new String[]{"images", "videos", "recipes", "memos", "downloads", "backups", "exports", "fonts", "books", "music", "pdfbooks", "trash"};
     static final String[] SUBFOLDERS = new String[]{"images/recipes", "images/diary", "images/wall", "images/drafts", "images/trash", "images/thumbs",
@@ -78,7 +79,7 @@ public class NativeStorageBrowser {
                 try { fos2.write(sb.toString().getBytes("UTF-8")); } finally { fos2.close(); }
                 tmp.delete();
             }
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { Log.w("MenuStorageBrowser", "writeManifest failed", ignored); }
     }
 
     static String sanitizeRel(String rel) throws IOException {
@@ -124,7 +125,7 @@ public class NativeStorageBrowser {
             String c = child.getCanonicalPath();
             if (c.equals(b)) return "";
             if (c.startsWith(b + File.separator)) return c.substring(b.length() + 1).replace(File.separatorChar, '/');
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { Log.w("MenuStorageBrowser", "relFrom canonical path failed", ignored); }
         return child.getName();
     }
 
@@ -213,7 +214,7 @@ public class NativeStorageBrowser {
             out.put("truncated", count > MAX_LIST);
             out.put("rootDir", layout.rootDir.getAbsolutePath());
         } catch (Throwable e) {
-            try { out.put("ok", false); out.put("error", e.getMessage() == null ? "browse_failed" : e.getMessage()); out.put("files", new JSONArray()); } catch (Throwable ignored) { }
+            try { out.put("ok", false); out.put("error", e.getMessage() == null ? "browse_failed" : e.getMessage()); out.put("files", new JSONArray()); } catch (Throwable ignored) { Log.w("MenuStorageBrowser", "browse error json failed", ignored); }
         }
         return out;
     }
@@ -247,7 +248,7 @@ public class NativeStorageBrowser {
             File rootCanon = layout.rootDir.getCanonicalFile();
             if (!dest.isDirectory() && inside(rootCanon, dest)) out.put("url", host.mediaUrl(relFrom(rootCanon, dest)));
         } catch (Throwable e) {
-            try { out.put("ok", false); out.put("error", e.getMessage() == null ? "rename_failed" : e.getMessage()); } catch (Throwable ignored) { }
+            try { out.put("ok", false); out.put("error", e.getMessage() == null ? "rename_failed" : e.getMessage()); } catch (Throwable ignored) { Log.w("MenuStorageBrowser", "rename error json failed", ignored); }
         }
         return out;
     }
@@ -271,7 +272,7 @@ public class NativeStorageBrowser {
             File rootCanon = layout.rootDir.getCanonicalFile();
             if (!dest.isDirectory() && inside(rootCanon, dest)) out.put("url", host.mediaUrl(relFrom(rootCanon, dest)));
         } catch (Throwable e) {
-            try { out.put("ok", false); out.put("error", e.getMessage() == null ? "move_failed" : e.getMessage()); } catch (Throwable ignored) { }
+            try { out.put("ok", false); out.put("error", e.getMessage() == null ? "move_failed" : e.getMessage()); } catch (Throwable ignored) { Log.w("MenuStorageBrowser", "move error json failed", ignored); }
         }
         return out;
     }
@@ -292,7 +293,7 @@ public class NativeStorageBrowser {
             out.put("trashPath", dest.getAbsolutePath());
             out.put("trashRel", relFrom(layout.rootDir, dest));
         } catch (Throwable e) {
-            try { out.put("ok", false); out.put("error", e.getMessage() == null ? "delete_failed" : e.getMessage()); } catch (Throwable ignored) { }
+            try { out.put("ok", false); out.put("error", e.getMessage() == null ? "delete_failed" : e.getMessage()); } catch (Throwable ignored) { Log.w("MenuStorageBrowser", "delete error json failed", ignored); }
         }
         return out;
     }
@@ -319,9 +320,9 @@ public class NativeStorageBrowser {
             out.put("files", stats[0]);
             out.put("trashRecorded", true);
         } catch (Throwable e) {
-            try { out.put("ok", false); out.put("error", e.getMessage() == null ? "export_failed" : e.getMessage()); } catch (Throwable ignored) { }
+            try { out.put("ok", false); out.put("error", e.getMessage() == null ? "export_failed" : e.getMessage()); } catch (Throwable ignored) { Log.w("MenuStorageBrowser", "export error json failed", ignored); }
         } finally {
-            if (tmp != null) { try { tmp.delete(); } catch (Throwable ignored) { } }
+            if (tmp != null) { try { tmp.delete(); } catch (Throwable ignored) { Log.w("MenuStorageBrowser", "temp export cleanup failed", ignored); } }
         }
         return out;
     }

@@ -16,12 +16,12 @@
   let lastRun = null;
 
   function ST(){ try{ return state; }catch(e){ return null; } }
-  function toastSafe(m){ try{ if(typeof toast === 'function') toast(m); }catch(e){} }
+  function toastSafe(m){ try{ if(typeof toast === 'function') toast(m); }catch(e){ reportMenuError('ocr-import', e); } }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
   function normTxt(s){ return String(s || '').replace(/[\s，。,.!！?？、：:;；"'“”‘’()（）\[\]【】]/g, '').toLowerCase(); }
   function cfg(){ try{ return (typeof appCfg !== 'undefined' && appCfg) ? appCfg : (window.appCfg || (window.appCfg = {})); }catch(e){ return window.appCfg || (window.appCfg = {}); } }
-  function saveCfgSafe(){ try{ if(typeof saveCfg === 'function') saveCfg(); }catch(e){} }
-  function saveState(){ try{ if(typeof save === 'function') save('ocr'); }catch(e){} }
+  function saveCfgSafe(){ try{ if(typeof saveCfg === 'function') saveCfg(); }catch(e){ reportMenuError('ocr-import', e); } }
+  function saveState(){ try{ if(typeof save === 'function') save('ocr'); }catch(e){ reportMenuError('ocr-import', e); } }
 
   /* ---------------- 在线 OCR 配置（默认关闭；密钥只存本机 LS，不进备份） ---------------- */
   function onlineCfg(){
@@ -36,7 +36,7 @@
   function ocrDeviceSecret(){
     if(!window.crypto || !crypto.subtle) throw new Error('当前环境不支持 WebCrypto，无法加密保存密钥');
     let sec='';
-    try{ sec = localStorage.getItem(OCR_DEVICE_SECRET_KEY) || ''; }catch(e){}
+    try{ sec = localStorage.getItem(OCR_DEVICE_SECRET_KEY) || ''; }catch(e){ reportMenuError('ocr-import', e); }
     if(!sec){
       const rnd = crypto.getRandomValues(new Uint8Array(32));
       sec = bytesToBase64(rnd);
@@ -83,7 +83,7 @@
     ocrKeyCache = v;
     return true;
   }
-  function clearSavedOcrKey(){ ocrKeyCache=''; try{ localStorage.removeItem(KEY_LS); }catch(e){} }
+  function clearSavedOcrKey(){ ocrKeyCache=''; try{ localStorage.removeItem(KEY_LS); }catch(e){ reportMenuError('ocr-import', e); } }
   async function ocrKeySaved(){ try{ const raw=localStorage.getItem(KEY_LS)||''; if(!raw) return false; if(!isEncryptedOcrKey(raw)){ await onlineKey(); } return !!localStorage.getItem(KEY_LS); }catch(e){ return false; } }
   function updateOcrKeyState(){
     const el = $('#ocrKeyState'); if(!el) return;
@@ -170,7 +170,7 @@
     try{
       if(draft) localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
       else localStorage.removeItem(DRAFT_KEY);
-    }catch(e){}
+    }catch(e){ reportMenuError('ocr-import', e); }
   }
   function loadDraftLS(){
     try{
@@ -181,7 +181,7 @@
       return d;
     }catch(e){ return null; }
   }
-  function clearDraft(){ draft = null; try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} renderDraft(); }
+  function clearDraft(){ draft = null; try{ localStorage.removeItem(DRAFT_KEY); }catch(e){ reportMenuError('ocr-import', e); } renderDraft(); }
 
   /* ---------------- 核心识别入口 ---------------- */
   async function recognizeDataUrl(dataUrl){
@@ -357,12 +357,12 @@
         toastSafe('已进入文字粘贴导入');
         return;
       }
-    }catch(e){}
+    }catch(e){ reportMenuError('ocr-import', e); }
     const ta = $('#impText');
     if(ta){
-      try{ ta.scrollIntoView({ block:'center', behavior:'smooth' }); }catch(e){}
-      try{ ta.focus(); }catch(e){}
-      try{ const card = $('#recipeImportCard'); if(card && card.scrollIntoView) card.scrollIntoView({ block:'start' }); }catch(e){}
+      try{ ta.scrollIntoView({ block:'center', behavior:'smooth' }); }catch(e){ reportMenuError('ocr-import', e); }
+      try{ ta.focus(); }catch(e){ reportMenuError('ocr-import', e); }
+      try{ const card = $('#recipeImportCard'); if(card && card.scrollIntoView) card.scrollIntoView({ block:'start' }); }catch(e){ reportMenuError('ocr-import', e); }
       toastSafe('请把菜谱文字粘贴到“菜谱导入增强”文本框，再点解析预览');
     }else{
       toastSafe('未找到文字粘贴导入入口，请在“工具”页查找“菜谱导入增强”');
@@ -440,16 +440,16 @@
     if(!Array.isArray(st.dishes)) st.dishes = [];
     st.dishes.push(d);
     saveState();
-    try{ if(typeof renderDishes === 'function') renderDishes(); }catch(e){}
-    try{ if(typeof renderFilterChips === 'function') renderFilterChips(); }catch(e){}
-    draft = null; try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
+    try{ if(typeof renderDishes === 'function') renderDishes(); }catch(e){ reportMenuError('ocr-import', e); }
+    try{ if(typeof renderFilterChips === 'function') renderFilterChips(); }catch(e){ reportMenuError('ocr-import', e); }
+    draft = null; try{ localStorage.removeItem(DRAFT_KEY); }catch(e){ reportMenuError('ocr-import', e); }
     renderDraft();
     setStatus('已保存到菜品库：' + d.name);
     toastSafe('已保存菜品：' + d.name);
     return true;
   }
 
-  function clearDraftOnly(){ draft = null; try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} renderDraft(); hideConfirm(); pendingOnlineImage=''; }
+  function clearDraftOnly(){ draft = null; try{ localStorage.removeItem(DRAFT_KEY); }catch(e){ reportMenuError('ocr-import', e); } renderDraft(); hideConfirm(); pendingOnlineImage=''; }
 
   function injectCard(){
     if($('#ocrImportCard')) return;
@@ -549,7 +549,7 @@
     document.head.appendChild(st);
   }
   function init(){
-    try{ injectStyle(); injectCard(); }catch(e){ try{ console.warn('[ocr] inject', e); }catch(_){} }
+    try{ injectStyle(); injectCard(); }catch(e){ try{ console.warn('[ocr] inject', e); }catch(_){ reportMenuError('ocr-import', _); } }
     const saved = loadDraftLS();
     if(saved){ draft = saved; renderDraft(); setStatus('已恢复未保存的识别草稿（尚未入库）。'); }
     refreshEngineTag();

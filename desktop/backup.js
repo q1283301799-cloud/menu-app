@@ -4,18 +4,20 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { spawnSync } = require('child_process');
+const { attachReporter } = require('./errors');
 
 function atomicWriteFileSync(filePath, data, encoding) {
+  const reportMenuError = (scope, e) => { try { console.warn('[menu-app][backup.atomic] ' + scope + ': ' + ((e && e.message) || e)); } catch (_) { /* ignore */ } };
   const dir = path.dirname(filePath);
-  try { fs.mkdirSync(dir, { recursive: true }); } catch (_) { }
+  try { fs.mkdirSync(dir, { recursive: true }); } catch(_){ reportMenuError('backup', _); }
   const tmp = filePath + '.atomic-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) + '.tmp';
   let fd = null;
   try {
     fd = fs.openSync(tmp, 'w');
     if (typeof data === 'string') fs.writeFileSync(fd, data, encoding || 'utf8');
     else fs.writeFileSync(fd, data);
-    try { fs.fsyncSync(fd); } catch (_) { }
-    try { fs.closeSync(fd); } catch (_) { }
+    try { fs.fsyncSync(fd); } catch(_){ reportMenuError('backup', _); }
+    try { fs.closeSync(fd); } catch(_){ reportMenuError('backup', _); }
     fd = null;
     try { fs.renameSync(tmp, filePath); }
     catch (e1) {
@@ -27,19 +29,20 @@ function atomicWriteFileSync(filePath, data, encoding) {
       try {
         fs.renameSync(tmp, filePath);
       } catch (e2) {
-        try { if (!fs.existsSync(filePath) && fs.existsSync(old)) fs.renameSync(old, filePath); } catch (_) { }
+        try { if (!fs.existsSync(filePath) && fs.existsSync(old)) fs.renameSync(old, filePath); } catch(_){ reportMenuError('backup', _); }
         throw e2;
       }
-      try { fs.unlinkSync(old); } catch (_) { }
+      try { fs.unlinkSync(old); } catch(_){ reportMenuError('backup', _); }
     }
   } catch (e) {
-    try { if (fd !== null) fs.closeSync(fd); } catch (_) { }
-    try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch (_) { }
+    try { if (fd !== null) fs.closeSync(fd); } catch(_){ reportMenuError('backup', _); }
+    try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch(_){ reportMenuError('backup', _); }
     throw e;
   }
 }
 
 function createBackupModule(ctx){
+  const reportMenuError = attachReporter(ctx);
   const { dialog, net, Buffer, atomicWriteFileSync: atomic } = ctx;
   const writeAtomic = atomic || atomicWriteFileSync;
   function saveNativePhotoDataUrl(dataUrl, prefix, callbackName) {
@@ -57,7 +60,7 @@ function createBackupModule(ctx){
       ctx.notifyJs(callbackName, [ctx.originMediaUrl('images/' + name)]);
       return true;
     } catch (e) {
-      try { ctx.notifyJs(callbackName, ['']); } catch (_) {}
+      try { ctx.notifyJs(callbackName, ['']); } catch(_){ reportMenuError('backup', _); }
       return false;
     }
   }
@@ -107,7 +110,7 @@ function createBackupModule(ctx){
     } catch (e) {
       return JSON.stringify({ ok: false, status: 0, message: e.message || String(e), data: '' });
     } finally {
-      try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch (_) { }
+      try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch(_){ reportMenuError('backup', _); }
     }
   }
   async function fetchChecked(url, allowedHosts, headers) {
@@ -141,7 +144,7 @@ function createBackupModule(ctx){
         const originalName = path.basename(src);
         const r = copyFileToVideos(src, originalName);
         const chosenFolder = ctx.desktopState.folders.video;
-        if (chosenFolder) { try { ctx.ensureDir(chosenFolder); fs.copyFileSync(src, path.join(chosenFolder, ctx.safeName(originalName, 'video.mp4'))); } catch (_) { } }
+        if (chosenFolder) { try { ctx.ensureDir(chosenFolder); fs.copyFileSync(src, path.join(chosenFolder, ctx.safeName(originalName, 'video.mp4'))); } catch(_){ reportMenuError('backup', _); } }
         ctx.notifyJs('onNativeVideoPicked', [originalName, ctx.originMediaUrl('videos/' + r.stored), r.size]);
       } catch (e) { ctx.notifyJs('onNativeVideoPicked', ['', '', 0]); }
     }

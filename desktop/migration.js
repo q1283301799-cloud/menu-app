@@ -1,6 +1,7 @@
 /* Menu App Desktop v3.155：数据迁移 ZIP（ZIP64、流式读写、自定义文件夹/媒体恢复）模块（由 main.js 装配） */
 'use strict';
 function createMigrationModule(ctx){
+  const reportMenuError = (typeof ctx.reportMenuError === 'function') ? ctx.reportMenuError : function(scope, e){ try { console.warn('[menu-app][' + scope + '] ' + ((e && e.message) || e)); } catch (_) { /* ignore */ } };
   const { APP_VERSION, VERSION_CODE, fs, path, zlib, crypto, Buffer, dialog } = ctx;
   const { ensureDir, safeName, safeRelPath, isInside, mediaRoot, memosDefaultDir, downloadsDir, userDataDir } = ctx;
 /* ===================== Data migration ZIP (desktop) ===================== */
@@ -19,7 +20,7 @@ const CRC32_TABLE = (() => {
 })();
 function crc32Update(value, buf) {
   if (typeof zlib.crc32 === 'function') {
-    try { return zlib.crc32(buf, value || 0) >>> 0; } catch (_) { }
+    try { return zlib.crc32(buf, value || 0) >>> 0; } catch(_){ reportMenuError('migration', _); }
   }
   let c = ((value || 0) ^ 0xFFFFFFFF) >>> 0;
   for (let i = 0; i < buf.length; i++) c = CRC32_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
@@ -51,7 +52,7 @@ function storageManifestForArchive() {
   try {
     const info = ctx.storageManifestInfo ? ctx.storageManifestInfo() : null;
     if (info && info.manifest && info.manifest.schemaVersion) return info.manifest;
-  } catch (_) { }
+  } catch(_){ reportMenuError('migration', _); }
   return { schemaVersion: 2, root: 'menu-app', manifest: 'manifest.json',
     categories: ['images','videos','recipes','memos','downloads','backups','exports','fonts','books','music','pdfbooks','trash'] };
 }
@@ -126,7 +127,7 @@ function buildDesktopMigrationPlan() {
     if (!root) continue;
     const info = { kind, name: path.basename(root) || kind, files: 0, bytes: 0, truncated: false, error: '' };
     let exists = false;
-    try { exists = fs.existsSync(root) && fs.statSync(root).isDirectory(); } catch (_) { }
+    try { exists = fs.existsSync(root) && fs.statSync(root).isDirectory(); } catch(_){ reportMenuError('migration', _); }
     if (!exists) { info.error = '文件夹不存在或不可读取'; folders.push(info); continue; }
     if (inCovered(root)) { info.note = '已包含在应用媒体/默认备忘录目录中'; folders.push(info); continue; }
     const list = listDiskFilesRecursive(root, {
@@ -211,7 +212,7 @@ async function writeZipFileEntry(zw, name, filePath, mtime, expectedSize) {
   return await new Promise((resolve, reject) => {
     let settled = false;
     let deflate = null;
-    const fail = e => { if (settled) return; settled = true; try { rs && rs.destroy(); } catch (_) { } try { deflate && deflate.destroy(); } catch (_) { } reject(e); };
+    const fail = e => { if (settled) return; settled = true; try { rs && rs.destroy(); } catch(_){ reportMenuError('migration', _); } try { deflate && deflate.destroy(); } catch(_){ reportMenuError('migration', _); } reject(e); };
     const rs = fs.createReadStream(filePath, { highWaterMark: 1024 * 1024 });
     const finish = () => {
       if (settled) return;
@@ -259,7 +260,7 @@ async function writeMigrationZip(zipPath, backupJson, plan, meta, backupData, ar
     const fileList = [];
     const totalBytes = plan.files.reduce((s, f) => s + (Number(f.size) || 0), 0);
     let doneBytes = 0, lastEmit = 0;
-    if (typeof onProgress === 'function') { try { onProgress(0, totalBytes, '准备写入…'); } catch (_) { } }
+    if (typeof onProgress === 'function') { try { onProgress(0, totalBytes, '准备写入…'); } catch(_){ reportMenuError('migration', _); } }
     for (const f of plan.files) {
       const info = await writeZipFileEntry(zw, f.archivePath, f.full, f.mtime, f.size);
       fileList.push({ path: f.archivePath, size: info.size, sha256: info.sha256 });
@@ -267,7 +268,7 @@ async function writeMigrationZip(zipPath, backupJson, plan, meta, backupData, ar
       const now = Date.now();
       if (typeof onProgress === 'function' && (now - lastEmit >= 400 || doneBytes === totalBytes)) {
         lastEmit = now;
-        try { onProgress(doneBytes, totalBytes, f.archivePath); } catch (_) { }
+        try { onProgress(doneBytes, totalBytes, f.archivePath); } catch(_){ reportMenuError('migration', _); }
       }
     }
     const manifest = {
@@ -320,13 +321,13 @@ async function writeMigrationZip(zipPath, backupJson, plan, meta, backupData, ar
       skipReason: plan.skippedCount ? Array.from(new Set(plan.skipped.map(s => s.reason))).slice(0, 2).join('；') : ''
     };
   } finally {
-    try { fs.closeSync(fd); } catch (_) { }
+    try { fs.closeSync(fd); } catch(_){ reportMenuError('migration', _); }
   }
 }
 function migrationExistingAncestor(p) {
   let cur = path.resolve(String(p || '.'));
   for (let i = 0; i < 40; i++) {
-    try { if (fs.existsSync(cur)) return cur; } catch (_) { }
+    try { if (fs.existsSync(cur)) return cur; } catch(_){ reportMenuError('migration', _); }
     const up = path.dirname(cur);
     if (up === cur) break;
     cur = up;
@@ -361,9 +362,9 @@ function migrationEnsureFree(targetPath, needBytes, label) {
 async function desktopMigrationExport(backupJson, metaJson) {
   try {
     let meta = {};
-    try { meta = JSON.parse(String(metaJson || '{}')); } catch (_) { }
+    try { meta = JSON.parse(String(metaJson || '{}')); } catch(_){ reportMenuError('migration', _); }
     let backupData = null;
-    try { backupData = JSON.parse(String(backupJson || '')); } catch (_) { }
+    try { backupData = JSON.parse(String(backupJson || '')); } catch(_){ reportMenuError('migration', _); }
     if (!backupData || backupData.type !== 'menu-full-backup') throw new Error('迁移备份数据格式无效');
     const d = new Date(), p = n => String(n).padStart(2, '0');
     const stamp = d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
@@ -391,7 +392,7 @@ async function desktopMigrationExport(backupJson, metaJson) {
         lastProgressAt = now;
         ctx.notifyJs('onMigrationArchiveProgress', [JSON.stringify({ phase: 'export', done: doneBytes, total: totalBytes, current: current ? ('正在写入 ' + current) : '' })]);
       });
-      try { if (fs.existsSync(dest)) fs.unlinkSync(dest); } catch (_) { }
+      try { if (fs.existsSync(dest)) fs.unlinkSync(dest); } catch(_){ reportMenuError('migration', _); }
       fs.renameSync(tmpDest, dest);
       const result = {
         ok: true, name: path.basename(dest), location: dest, size: fs.statSync(dest).size,
@@ -399,7 +400,7 @@ async function desktopMigrationExport(backupJson, metaJson) {
       };
       ctx.notifyJs('onMigrationArchiveExported', [JSON.stringify(result)]);
     } catch (e) {
-      try { if (fs.existsSync(tmpDest)) fs.unlinkSync(tmpDest); } catch (_) { }
+      try { if (fs.existsSync(tmpDest)) fs.unlinkSync(tmpDest); } catch(_){ reportMenuError('migration', _); }
       ctx.notifyJs('onMigrationArchiveExported', [JSON.stringify({ ok: false, error: e.message || String(e) })]);
     }
   } catch (e) {
@@ -492,7 +493,7 @@ function readZipCentral(zipPath) {
     }
     return { fd, entries, fileSize: stat.size, zip64 };
   } catch (e) {
-    try { fs.closeSync(fd); } catch (_) { }
+    try { fs.closeSync(fd); } catch(_){ reportMenuError('migration', _); }
     throw e;
   }
 }
@@ -549,7 +550,7 @@ async function _verifyZipEntry(zipPath, entry, onBytes) {
   return await new Promise((resolve, reject) => {
     let settled = false;
     let inflate = null;
-    const fail = e => { if (settled) return; settled = true; try { rs.destroy(); } catch (_) { } try { inflate && inflate.destroy(); } catch (_) { } reject(e); };
+    const fail = e => { if (settled) return; settled = true; try { rs.destroy(); } catch(_){ reportMenuError('migration', _); } try { inflate && inflate.destroy(); } catch(_){ reportMenuError('migration', _); } reject(e); };
     const rs = fs.createReadStream(zipPath, { start: dataStart, end: dataStart + entry.csize - 1 });
     const hash = crypto.createHash('sha256');
     let crc = 0, size = 0;
@@ -566,7 +567,7 @@ async function _verifyZipEntry(zipPath, entry, onBytes) {
     }
     src.on('data', chunk => {
       hash.update(chunk); crc = crc32Update(crc, chunk); size += chunk.length;
-      if (typeof onBytes === 'function') { try { onBytes(chunk.length); } catch (_) { } }
+      if (typeof onBytes === 'function') { try { onBytes(chunk.length); } catch(_){ reportMenuError('migration', _); } }
     });
     src.on('end', () => {
       if (settled) return;
@@ -591,9 +592,9 @@ async function _extractZipEntryToFile(zipPath, entry, destPath, onBytes) {
     let settled = false;
     const fail = e => {
       if (settled) return; settled = true;
-      try { rs.destroy(); } catch (_) { }
-      try { out.destroy(); } catch (_) { }
-      try { if (fs.existsSync(destPath)) fs.unlinkSync(destPath); } catch (_) { }
+      try { rs.destroy(); } catch(_){ reportMenuError('migration', _); }
+      try { out.destroy(); } catch(_){ reportMenuError('migration', _); }
+      try { if (fs.existsSync(destPath)) fs.unlinkSync(destPath); } catch(_){ reportMenuError('migration', _); }
       reject(e);
     };
     const rs = fs.createReadStream(zipPath, { start: dataStart, end: dataStart + entry.csize - 1 });
@@ -613,7 +614,7 @@ async function _extractZipEntryToFile(zipPath, entry, destPath, onBytes) {
     }
     src.on('data', chunk => {
       hash.update(chunk); crc = crc32Update(crc, chunk); size += chunk.length;
-      if (typeof onBytes === 'function') { try { onBytes(chunk.length); } catch (_) { } }
+      if (typeof onBytes === 'function') { try { onBytes(chunk.length); } catch(_){ reportMenuError('migration', _); } }
     });
     out.on('error', fail);
     out.on('finish', () => {
@@ -639,19 +640,19 @@ function cleanupOldMigrationSessions() {
       for (const name of fs.readdirSync(base)) {
         if (!name.startsWith('migration-import-')) continue;
         const p = path.join(base, name);
-        try { if (now - fs.statSync(p).mtimeMs > 2 * 60 * 60 * 1000) fs.rmSync(p, { recursive: true, force: true }); } catch (_) { }
+        try { if (now - fs.statSync(p).mtimeMs > 2 * 60 * 60 * 1000) fs.rmSync(p, { recursive: true, force: true }); } catch(_){ reportMenuError('migration', _); }
       }
     }
-  } catch (_) { }
+  } catch(_){ reportMenuError('migration', _); }
 }
 function desktopMigrationCancel(token) {
   const key = String(token || '');
   const sess = migrationSessions.get(key);
   if (sess) {
     migrationSessions.delete(key);
-    if (sess.dir) { try { fs.rmSync(sess.dir, { recursive: true, force: true }); } catch (_) { } }
+    if (sess.dir) { try { fs.rmSync(sess.dir, { recursive: true, force: true }); } catch(_){ reportMenuError('migration', _); } }
   } else if (key && /^[a-f0-9]{16,64}$/i.test(key)) {
-    try { fs.rmSync(path.join(userDataDir(), 'temp', 'migration-import-' + key), { recursive: true, force: true }); } catch (_) { }
+    try { fs.rmSync(path.join(userDataDir(), 'temp', 'migration-import-' + key), { recursive: true, force: true }); } catch(_){ reportMenuError('migration', _); }
   }
 }
 /* 同步分块读取：大文件条目（STORED）按 4MB 从磁盘读，内存占用恒定；
@@ -689,7 +690,7 @@ function verifyZipEntrySync(zipPath, entry, onBytes) {
   let crc = 0, size = 0;
   zipEntryStreamChunks(zipPath, entry, chunk => {
     hash.update(chunk); crc = crc32Update(crc, chunk); size += chunk.length;
-    if (typeof onBytes === 'function') { try { onBytes(chunk.length); } catch (_) { } }
+    if (typeof onBytes === 'function') { try { onBytes(chunk.length); } catch(_){ reportMenuError('migration', _); } }
   });
   if (size !== entry.usize) throw new Error('解压大小不符: ' + entry.name);
   if ((crc >>> 0) !== (entry.crc >>> 0)) throw new Error('CRC 校验失败: ' + entry.name);
@@ -705,16 +706,16 @@ function extractZipEntryToFileSync(zipPath, entry, destPath, onBytes) {
     zipEntryStreamChunks(zipPath, entry, chunk => {
       hash.update(chunk); crc = crc32Update(crc, chunk); size += chunk.length;
       fs.writeSync(outFd, chunk, 0, chunk.length);
-      if (typeof onBytes === 'function') { try { onBytes(chunk.length); } catch (_) { } }
+      if (typeof onBytes === 'function') { try { onBytes(chunk.length); } catch(_){ reportMenuError('migration', _); } }
     });
     if (size !== entry.usize) throw new Error('解压大小不符: ' + entry.name);
     if ((crc >>> 0) !== (entry.crc >>> 0)) throw new Error('CRC 校验失败: ' + entry.name);
-    try { fs.fsyncSync(outFd); } catch (_) { }
+    try { fs.fsyncSync(outFd); } catch(_){ reportMenuError('migration', _); }
     fs.closeSync(outFd); outFd = -1;
     return { size, sha256: hash.digest('hex') };
   } catch (e) {
-    if (outFd >= 0) { try { fs.closeSync(outFd); } catch (_) { } }
-    try { if (fs.existsSync(destPath)) fs.unlinkSync(destPath); } catch (_) { }
+    if (outFd >= 0) { try { fs.closeSync(outFd); } catch(_){ reportMenuError('migration', _); } }
+    try { if (fs.existsSync(destPath)) fs.unlinkSync(destPath); } catch(_){ reportMenuError('migration', _); }
     throw e;
   }
 }
@@ -730,7 +731,7 @@ async function stageDesktopMigrationArchive(zipPath) {
     const backupBuf = readZipEntryBuffer(zip, backupEntry, 256 * 1024 * 1024);
     const backupJson = backupBuf.toString('utf8');
     let backupData = null;
-    try { backupData = JSON.parse(backupJson); } catch (_) { }
+    try { backupData = JSON.parse(backupJson); } catch(_){ reportMenuError('migration', _); }
     if (!backupData || backupData.type !== 'menu-full-backup' || !Array.isArray(backupData.dishes)) throw new Error('迁移包内备份数据无效');
     if (!Array.isArray(manifest.files)) throw new Error('迁移包清单缺少文件列表');
     if (manifest.files.length > 50000) throw new Error('迁移包文件数量过多（超过 50000 个）');
@@ -773,7 +774,7 @@ async function stageDesktopMigrationArchive(zipPath) {
       lastEmit = now;
       try {
         ctx.notifyJs('onMigrationArchiveProgress', [JSON.stringify({ phase: 'verify', done: doneBytes, total: totalBytes, current: '正在校验迁移包完整性' })]);
-      } catch (_) { }
+      } catch(_){ reportMenuError('migration', _); }
     };
     emit(true);
     for (const [rel, meta] of listed) {
@@ -793,7 +794,7 @@ async function stageDesktopMigrationArchive(zipPath) {
     };
     return { token, summary, backupJson, dir: '' };
   } finally {
-    try { fs.closeSync(zip.fd); } catch (_) { }
+    try { fs.closeSync(zip.fd); } catch(_){ reportMenuError('migration', _); }
   }
 }
 async function desktopMigrationPick() {
@@ -827,7 +828,7 @@ function desktopMigrationCommit(token) {
       lastEmit = now;
       try {
         ctx.notifyJs('onMigrationArchiveProgress', [JSON.stringify({ phase: 'restore', done: doneBytes + curBytes, total: totalBytes, current: currentRel })]);
-      } catch (_) { }
+      } catch(_){ reportMenuError('migration', _); }
     }
   };
   const extractToDest = (rel, meta, dest) => {
@@ -850,15 +851,15 @@ function desktopMigrationCommit(token) {
         try {
           fs.renameSync(dest, old);
           try { fs.renameSync(tmp, dest); }
-          catch (e2) { try { if (!fs.existsSync(dest) && fs.existsSync(old)) fs.renameSync(old, dest); } catch (_) { } throw e2; }
-          try { fs.unlinkSync(old); } catch (_) { }
+          catch (e2) { try { if (!fs.existsSync(dest) && fs.existsSync(old)) fs.renameSync(old, dest); } catch(_){ reportMenuError('migration', _); } throw e2; }
+          try { fs.unlinkSync(old); } catch(_){ reportMenuError('migration', _); }
         } catch (e3) {
           if (e3 !== e1) throw e3;
           throw e1;
         }
       }
     } catch (e) {
-      try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch (_) { }
+      try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch(_){ reportMenuError('migration', _); }
       throw e;
     }
   };
@@ -917,14 +918,14 @@ function desktopMigrationCommit(token) {
         const now = Date.now();
         if (now - lastEmit >= 400) {
           lastEmit = now;
-          try { ctx.notifyJs('onMigrationArchiveProgress', [JSON.stringify({ phase: 'restore', done: doneBytes, total: totalBytes, current: rel })]); } catch (_) { }
+          try { ctx.notifyJs('onMigrationArchiveProgress', [JSON.stringify({ phase: 'restore', done: doneBytes, total: totalBytes, current: rel })]); } catch(_){ reportMenuError('migration', _); }
         }
       } catch (e) {
         curBytes = 0;
         result.errors.push(rel.slice(0, 160) + ': ' + (e.message || String(e)));
       }
     }
-    try { ctx.notifyJs('onMigrationArchiveProgress', [JSON.stringify({ phase: 'restore', done: totalBytes, total: totalBytes, current: '恢复完成' })]); } catch (_) { }
+    try { ctx.notifyJs('onMigrationArchiveProgress', [JSON.stringify({ phase: 'restore', done: totalBytes, total: totalBytes, current: '恢复完成' })]); } catch(_){ reportMenuError('migration', _); }
     if (result.errors.length && (result.restoredMedia + result.restoredMemos + result.restoredFolderFiles) === 0) {
       result.ok = false;
       result.error = '迁移文件写入全部失败：' + result.errors.slice(0, 2).join('；');

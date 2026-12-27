@@ -3,7 +3,7 @@
    视频封面与媒体信息、媒体使用地图、缺失媒体修复、审计日志。 */
 (function(){
   'use strict';
-  const VERSION = '3.167';
+  const VERSION = '3.168';
   const TRASH_KEY = 'menu-media-trash-v1';
   const AUDIT_KEY = 'menu-media-audit-v1';
   const META_KEY = 'menu-media-meta-v1';
@@ -11,7 +11,7 @@
   const $ = (s, r)=> (r || document).querySelector(s);
   const $$ = (s, r)=> Array.from((r || document).querySelectorAll(s));
   const esc = (v)=> String(v == null ? '' : v).replace(/[&<>"']/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-  const toast = (...a)=> { try{ if(typeof window.toast === 'function') window.toast(...a); }catch(_){ } };
+  const toast = (...a)=> { try{ if(typeof window.toast === 'function') window.toast(...a); }catch(_){ reportMenuError('media-extras', _); } };
   const lib = ()=> window.MenuMediaLibrary;
   const readJSON = (k, def)=>{ try{ const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? def : v; }catch(_){ return def; } };
   const writeJSON = (k, v)=>{ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(_){ return false; } };
@@ -75,7 +75,7 @@
         ['images','stepImages','photos'].forEach(f=>{ (p[f] || []).forEach((x,i)=>{ if(sameMediaRef(x, url)) out.push({ kind:'draft', owner:'draft', field:'payload.' + f, index:i, id:dr.id, label:'草稿：' + (dr.title || '未命名') }); }); });
         if(p.video && sameMediaRef(p.video.url, url)) out.push({ kind:'draft', owner:'draft', field:'payload.video', id:dr.id, label:'草稿视频：' + (dr.title || '未命名') });
       });
-    }catch(_){ }
+    }catch(_){ reportMenuError('media-extras', _); }
     return out;
   }
   function usageOf(url){ return detailedRefs(url); }
@@ -137,8 +137,8 @@
         if(p.video && sameMediaRef(p.video.url, oldU)){ p.video.url = newU; changed++; dchg = true; }
       });
       if(dchg) localStorage.setItem('menu-drafts-v1', JSON.stringify(arr));
-    }catch(_){ }
-    if(changed && typeof window.save === 'function'){ try{ window.save('dishes'); window.save('diary'); window.save('wall'); }catch(_){ } }
+    }catch(_){ reportMenuError('media-extras', _); }
+    if(changed && typeof window.save === 'function'){ try{ window.save('dishes'); window.save('diary'); window.save('wall'); }catch(_){ reportMenuError('media-extras', _); } }
     return changed;
   }
 
@@ -226,10 +226,10 @@
             if(!dr.payload[f].includes(r.url)) dr.payload[f].splice(Math.min(r.index || dr.payload[f].length, dr.payload[f].length), 0, r.url); n++;
           }
           localStorage.setItem('menu-drafts-v1', JSON.stringify(ds));
-        }catch(_){ }
+        }catch(_){ reportMenuError('media-extras', _); }
       }
     });
-    if(n && typeof window.save === 'function'){ try{ window.save('dishes'); window.save('diary'); window.save('wall'); }catch(_){ } }
+    if(n && typeof window.save === 'function'){ try{ window.save('dishes'); window.save('diary'); window.save('wall'); }catch(_){ reportMenuError('media-extras', _); } }
     return n;
   }
   function restoreTrash(id){
@@ -249,7 +249,7 @@
         const ds = JSON.parse(localStorage.getItem('menu-drafts-v1') || '[]');
         if(!ds.some(x=>x.id === rec.payload.id)) ds.unshift(clone(rec.payload));
         localStorage.setItem('menu-drafts-v1', JSON.stringify(ds.slice(0, 200)));
-      }catch(_){ }
+      }catch(_){ reportMenuError('media-extras', _); }
     }else if(rec.kind === 'media'){
       reapplyRefs((rec.refsSnapshot || []).map(r=>Object.assign({ url:rec.url }, r)));
     }
@@ -267,7 +267,7 @@
     urls.forEach(u=>{
       if(!u || !managed(u)) return;
       if(lib() && lib().isReferenced && lib().isReferenced(u)) return;
-      try{ if(lib() && lib().deleteFile && lib().deleteFile(u)) deleted++; }catch(_){ }
+      try{ if(lib() && lib().deleteFile && lib().deleteFile(u)) deleted++; }catch(_){ reportMenuError('media-extras', _); }
     });
     a.splice(idx, 1); writeTrash(a);
     if(!silent) audit('purge', '彻底删除：' + (rec.title || rec.name || rec.url) + '（文件 ' + deleted + '）');
@@ -297,7 +297,7 @@
         const raw = b.listMediaFiles(); const obj = typeof raw === 'string' ? JSON.parse(raw) : raw;
         if(obj && Array.isArray(obj.files)) return obj.files;
       }
-    }catch(_){ }
+    }catch(_){ reportMenuError('media-extras', _); }
     return null;
   }
   async function scanOrphans(filesOverride){
@@ -315,7 +315,7 @@
   async function cleanupOrphans(list){
     const arr = Array.isArray(list) ? list : [];
     let deleted = 0, bytes = 0;
-    arr.forEach(f=>{ const u = norm(f.url || f); if(!u || !managed(u)) return; if(lib().isReferenced && lib().isReferenced(u)) return; try{ if(lib().deleteFile(u)){ deleted++; bytes += Number(f.size) || 0; } }catch(_){ } });
+    arr.forEach(f=>{ const u = norm(f.url || f); if(!u || !managed(u)) return; if(lib().isReferenced && lib().isReferenced(u)) return; try{ if(lib().deleteFile(u)){ deleted++; bytes += Number(f.size) || 0; } }catch(_){ reportMenuError('media-extras', _); } });
     audit('orphan', '清理孤立媒体 ' + deleted + ' 个 / ' + fmtSize(bytes));
     return { deleted, bytes };
   }
@@ -406,7 +406,7 @@
 
   /* ---------------- 压缩任务队列与预览 ---------------- */
   const queue = { tasks:[], running:false, listeners:[] };
-  function emitQueue(){ queue.listeners.slice().forEach(fn=>{ try{ fn(queue.tasks.slice()); }catch(_){ } }); renderQueueUI(); }
+  function emitQueue(){ queue.listeners.slice().forEach(fn=>{ try{ fn(queue.tasks.slice()); }catch(_){ reportMenuError('media-extras', _); } }); renderQueueUI(); }
   function onQueue(fn){ if(typeof fn === 'function'){ queue.listeners.push(fn); return ()=>{ const i=queue.listeners.indexOf(fn); if(i>=0) queue.listeners.splice(i,1); }; } return ()=>{}; }
   async function batteryLow(){
     try{
@@ -434,7 +434,7 @@
         task.progress = 30; emitQueue();
         const res = await runner();
         task.result = res; task.progress = 100; task.status = res && res.compressed === false && res.skipped ? 'skipped' : 'done'; task.finishedAt = Date.now();
-        if(task.onDone){ try{ task.onDone(res); }catch(_){ } }
+        if(task.onDone){ try{ task.onDone(res); }catch(_){ reportMenuError('media-extras', _); } }
       }catch(e){
         task.error = String((e && e.message) || e); task.status = 'error'; task.finishedAt = Date.now();
       }
@@ -467,11 +467,11 @@
       else if(r.kind === 'diary'){ window.closeModal(); const tab = $('.seg button[data-view="diary"]'); if(tab) tab.click(); if(window.MenuDiary && MenuDiary.openDiaryEditor) MenuDiary.openDiaryEditor(r.id); }
       else if(r.kind === 'wall'){ window.closeModal(); const tab = $('.seg button[data-view="wall"]'); if(tab) tab.click(); }
       else if(r.kind === 'draft'){ window.closeModal(); if(window.MenuDrafts) MenuDrafts.openLibrary('all'); }
-    }catch(_){ }
+    }catch(_){ reportMenuError('media-extras', _); }
   }
   function customKindLabel(kind){
     const k = String(kind || '');
-    try{ if(typeof STORAGE_FOLDER_KIND_LABELS !== 'undefined' && STORAGE_FOLDER_KIND_LABELS[k]) return STORAGE_FOLDER_KIND_LABELS[k]; }catch(_){ }
+    try{ if(typeof STORAGE_FOLDER_KIND_LABELS !== 'undefined' && STORAGE_FOLDER_KIND_LABELS[k]) return STORAGE_FOLDER_KIND_LABELS[k]; }catch(_){ reportMenuError('media-extras', _); }
     return ({ backup:'备份', export:'导出', video:'视频', image:'图片', memo:'备忘录', download:'下载', books:'书籍', music:'音乐', font:'字体', body:'身体数据', restore:'恢复' })[k] || k;
   }
   function customSourceInfo(url, sourceItem){
@@ -512,17 +512,17 @@
     try{
       const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(()=>{ try{ URL.revokeObjectURL(a.href); }catch(_){ } }, 2000);
+      setTimeout(()=>{ try{ URL.revokeObjectURL(a.href); }catch(_){ reportMenuError('media-extras', _); } }, 2000);
       return true;
     }catch(_){ return false; }
   }
 
   function refreshPages(){
-    try{ if(typeof renderDishes === 'function') renderDishes(); }catch(_){ }
-    try{ if(typeof renderDiaryPage === 'function') renderDiaryPage(); }catch(_){ }
-    try{ if(window.MenuWall && MenuWall.renderAchievementWall) MenuWall.renderAchievementWall(); }catch(_){ }
-    try{ if(lib() && lib().renderSummary) lib().renderSummary(); }catch(_){ }
-    try{ renderDataHub(); }catch(_){ }
+    try{ if(typeof renderDishes === 'function') renderDishes(); }catch(_){ reportMenuError('media-extras', _); }
+    try{ if(typeof renderDiaryPage === 'function') renderDiaryPage(); }catch(_){ reportMenuError('media-extras', _); }
+    try{ if(window.MenuWall && MenuWall.renderAchievementWall) MenuWall.renderAchievementWall(); }catch(_){ reportMenuError('media-extras', _); }
+    try{ if(lib() && lib().renderSummary) lib().renderSummary(); }catch(_){ reportMenuError('media-extras', _); }
+    try{ renderDataHub(); }catch(_){ reportMenuError('media-extras', _); }
   }
   function renderQueueUI(){
     const box = $('#mediaCompressQueue'); if(!box) return;
@@ -681,13 +681,13 @@
     }
     if(kind === 'diary'){
       const ids = new Set(list); const arr = state.diary || [];
-      arr.forEach(d=>{ if(d && ids.has(String(d.id || ''))){ try{ trashDiary(d); }catch(_){ } } });
+      arr.forEach(d=>{ if(d && ids.has(String(d.id || ''))){ try{ trashDiary(d); }catch(_){ reportMenuError('media-extras', _); } } });
       state.diary = arr.filter(d=>!(d && ids.has(String(d.id || ''))));
-      try{ if(typeof save === 'function') save('diary'); }catch(_){ }
+      try{ if(typeof save === 'function') save('diary'); }catch(_){ reportMenuError('media-extras', _); }
     }else{
       moveToTrash(list);
     }
-    try{ window.closeModal(); }catch(_){ }
+    try{ window.closeModal(); }catch(_){ reportMenuError('media-extras', _); }
     renderDataHub(); toast('已删除 ' + list.length + ' 项');
     return true;
   }
@@ -881,7 +881,7 @@
       if(folder === null) return;
       let moved = 0;
       if(window.AndroidBridge && typeof AndroidBridge.moveImage === 'function'){
-        urls.forEach(url=>{ try{ const raw = AndroidBridge.moveImage(url, folder || ''); const r = raw ? JSON.parse(raw) : null; if(r && r.ok && r.url){ if(replaceAllRefs(url, r.url)) moved++; } }catch(_){ } });
+        urls.forEach(url=>{ try{ const raw = AndroidBridge.moveImage(url, folder || ''); const r = raw ? JSON.parse(raw) : null; if(r && r.ok && r.url){ if(replaceAllRefs(url, r.url)) moved++; } }catch(_){ reportMenuError('media-extras', _); } });
       }
       audit('move', '批量移动图片 ' + moved + ' 个到 ' + (folder || '根目录'));
       toast(moved ? '已移动并更新引用 ' + moved + ' 个' : '当前平台不支持或移动失败');
@@ -952,7 +952,7 @@
       const expired = cleanupExpiredTrash(true);
       if(expired) audit('expire', '启动清理过期媒体 ' + expired + ' 项');
       scanMissing().then(r=>{ if(r && r.missing && r.missing.length){ audit('missing', '启动体检发现缺失媒体 ' + r.missing.length + ' 个'); if(window.appCfg && appCfg.mediaHealthNotice !== false) toast('发现 ' + r.missing.length + ' 个媒体引用缺失，可在媒体管理→缺失修复处理'); } }).catch(()=>{});
-    }catch(_){ } }, 3500);
+    }catch(_){ reportMenuError('media-extras', _); } }, 3500);
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindUi, { once:true });
   else bindUi();

@@ -3,6 +3,8 @@
 'use strict';
 
 const { ipcRenderer, contextBridge } = require('electron');
+const { formatError } = require('./errors');
+function reportMenuError(scope, err) { try { const f = formatError(err); console.warn('[menu-app][' + scope + '] ' + f.name + ': ' + f.msg); } catch (_) { /* ignore */ } }
 
 const sync = (action, ...args) => ipcRenderer.sendSync('bridge-sync', action, args);
 const invoke = (action, ...args) => ipcRenderer.invoke('bridge-async', action, args).catch(() => null);
@@ -115,10 +117,10 @@ const bridgeApi = {
       const u = new SpeechSynthesisUtterance(String(text == null ? '' : text));
       u.lang = 'zh-CN';
       window.speechSynthesis.speak(u);
-    } catch (_) { }
+    } catch (e) { reportMenuError('preload.speak', e); }
   },
   stopSpeakText: () => {
-    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) { }
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { reportMenuError('preload.stopSpeak', e); }
   }
 };
 

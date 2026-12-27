@@ -2,7 +2,7 @@
    菜品 / 日记 / 备忘等编辑退出时可选“保存到草稿箱”；按类型打开草稿库，删除草稿时一并清理不再被引用的图片/视频和草稿内容。 */
 (function(){
   'use strict';
-  const VERSION = '3.167';
+  const VERSION = '3.168';
   const KEY = 'menu-drafts-v1';
   const MAX_DRAFTS = 200;
   const TYPE_LABEL = { dish:'菜品', diary:'日记', memo:'备忘', book:'书库', recipe:'菜谱导入' };
@@ -10,7 +10,7 @@
   const $$ = (s, r)=> Array.from((r || document).querySelectorAll(s));
   const esc = (v)=> (typeof escapeHtml === 'function' ? escapeHtml(v) : String(v == null ? '' : v).replace(/[&<>"']/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])));
   const toast = (...a)=> (typeof window.toast === 'function' ? window.toast(...a) : null);
-  const logWarn = (m)=> { try{ if(typeof log !== 'undefined' && log.warn) log.warn(m); }catch(_){ } };
+  const logWarn = (m)=> { try{ if(typeof log !== 'undefined' && log.warn) log.warn(m); }catch(_){ reportMenuError('drafts', _); } };
 
   function readAll(){
     try{
@@ -71,7 +71,7 @@
     writeRaw(next);
     if(opts.deleteMedia !== false && window.MenuMediaLibrary){
       const urls = Array.isArray(target.media) ? target.media.slice() : collectMedia(target.payload);
-      urls.forEach(u=>{ try{ window.MenuMediaLibrary.deleteIfUnreferenced(u); }catch(_){ } });
+      urls.forEach(u=>{ try{ window.MenuMediaLibrary.deleteIfUnreferenced(u); }catch(_){ reportMenuError('drafts', _); } });
     }
     return true;
   }
@@ -107,27 +107,27 @@
         </div>
       </div>`;
       document.body.appendChild(wrap);
-      const finish = (choice)=>{ try{ wrap.remove(); }catch(_){ } document.removeEventListener('keydown', onKey); resolve(choice); };
+      const finish = (choice)=>{ try{ wrap.remove(); }catch(_){ reportMenuError('drafts', _); } document.removeEventListener('keydown', onKey); resolve(choice); };
       const onKey = (e)=>{ if(e.key === 'Escape'){ e.preventDefault(); finish('cancel'); } };
       document.addEventListener('keydown', onKey);
       $$('[data-draft-choice]', wrap).forEach(b=>{ b.onclick = ()=>finish(b.dataset.draftChoice); });
       wrap.addEventListener('click', e=>{ if(e.target === wrap) finish('cancel'); });
-      const first = $('[data-draft-choice="draft"]', wrap); if(first) setTimeout(()=>{ try{ first.focus(); }catch(_){ } }, 30);
+      const first = $('[data-draft-choice="draft"]', wrap); if(first) setTimeout(()=>{ try{ first.focus(); }catch(_){ reportMenuError('drafts', _); } }, 30);
     });
   }
 
   function refreshPages(){
-    try{ if(typeof renderDishes === 'function') renderDishes(); }catch(_){ }
-    try{ if(typeof renderDiaryPage === 'function') renderDiaryPage(); }catch(_){ }
-    try{ if(typeof renderMemos === 'function') renderMemos(); }catch(_){ }
-    try{ if(typeof renderStorageBreakdown === 'function') renderStorageBreakdown(); }catch(_){ }
+    try{ if(typeof renderDishes === 'function') renderDishes(); }catch(_){ reportMenuError('drafts', _); }
+    try{ if(typeof renderDiaryPage === 'function') renderDiaryPage(); }catch(_){ reportMenuError('drafts', _); }
+    try{ if(typeof renderMemos === 'function') renderMemos(); }catch(_){ reportMenuError('drafts', _); }
+    try{ if(typeof renderStorageBreakdown === 'function') renderStorageBreakdown(); }catch(_){ reportMenuError('drafts', _); }
   }
 
   function deleteDiaryDraft(entry){
     if(!entry) return;
-    if(window.MenuMediaExtras && MenuMediaExtras.trashDiary){ try{ MenuMediaExtras.trashDiary(entry); }catch(_){ } }
+    if(window.MenuMediaExtras && MenuMediaExtras.trashDiary){ try{ MenuMediaExtras.trashDiary(entry); }catch(_){ reportMenuError('drafts', _); } }
     state.diary = (state.diary || []).filter(x=>x.id !== entry.id);
-    try{ if(typeof save === 'function') save('diary'); }catch(_){ }
+    try{ if(typeof save === 'function') save('diary'); }catch(_){ reportMenuError('drafts', _); }
     refreshPages();
   }
 
@@ -190,7 +190,7 @@
   }
   function bindLibrary(kind){
     const close = $('#draftLibClose'); if(close) close.onclick = ()=>window.closeModal();
-    const search = $('#draftSearch'); if(search){ search.oninput = ()=>{ libState.search = search.value.trim(); renderLibrary(kind); const el = $('#draftSearch'); if(el){ el.focus(); try{ el.setSelectionRange(el.value.length, el.value.length); }catch(_){ } } }; }
+    const search = $('#draftSearch'); if(search){ search.oninput = ()=>{ libState.search = search.value.trim(); renderLibrary(kind); const el = $('#draftSearch'); if(el){ el.focus(); try{ el.setSelectionRange(el.value.length, el.value.length); }catch(_){ reportMenuError('drafts', _); } } }; }
     const filt = $('#draftTypeFilter'); if(filt){ filt.value = kind === 'diary' ? 'diary' : (libState.type || kind); filt.onchange = ()=>{ libState.type = filt.value; renderLibrary(filt.value); }; }
     const batch = $('#draftBatchDel'); if(batch) batch.onclick = async()=>{
       const ids = $$('.draft-check:checked').map(x=>x.dataset.draftCheck);
@@ -230,20 +230,20 @@
   async function deleteOne(id, kind){
     if(kind === 'diary'){
       const entry = (state.diary || []).find(x=>x.id === id); if(!entry) return;
-      if(window.MenuMediaExtras && MenuMediaExtras.trashDiary){ try{ MenuMediaExtras.trashDiary(entry); }catch(_){ } }
+      if(window.MenuMediaExtras && MenuMediaExtras.trashDiary){ try{ MenuMediaExtras.trashDiary(entry); }catch(_){ reportMenuError('drafts', _); } }
       state.diary = (state.diary || []).filter(x=>x.id !== entry.id);
-      try{ if(typeof save === 'function') save('diary'); }catch(_){ }
+      try{ if(typeof save === 'function') save('diary'); }catch(_){ reportMenuError('drafts', _); }
       refreshPages();
       return;
     }
     const d = get(id); if(!d) return;
-    if(window.MenuMediaExtras && MenuMediaExtras.trashDraft){ try{ MenuMediaExtras.trashDraft(d); }catch(_){ } }
+    if(window.MenuMediaExtras && MenuMediaExtras.trashDraft){ try{ MenuMediaExtras.trashDraft(d); }catch(_){ reportMenuError('drafts', _); } }
     remove(id, { deleteMedia:false });
   }
   function togglePinned(id){
     const d = get(id); if(d){ d.pinned = !d.pinned; const arr = readAll(); const i = arr.findIndex(x=>x.id === id); if(i >= 0){ arr[i].pinned = d.pinned; writeRaw(arr); } }
     const dd = (state.diary || []).find(x=>x.id === id);
-    if(dd){ dd.pinned = !dd.pinned; try{ if(typeof save === 'function') save('diary'); }catch(_){ } }
+    if(dd){ dd.pinned = !dd.pinned; try{ if(typeof save === 'function') save('diary'); }catch(_){ reportMenuError('drafts', _); } }
   }
 
   window.MenuDrafts = {

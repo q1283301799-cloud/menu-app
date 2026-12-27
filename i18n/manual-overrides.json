@@ -7418,8 +7418,458 @@
       "fr": "Livre de recettes",
       "de": "Rezeptbuch",
       "ru": "Книга рецептов"
+    },
+    "上传失败": {
+      "en": "Upload failed",
+      "ja": "アップロードに失敗しました",
+      "ko": "업로드 실패",
+      "es": "Error al subir",
+      "fr": "Échec de l’envoi",
+      "de": "Hochladen fehlgeschlagen",
+      "ru": "Ошибка загрузки"
+    },
+    "下载中…": {
+      "en": "Downloading…",
+      "ja": "ダウンロード中…",
+      "ko": "다운로드 중…",
+      "es": "Descargando…",
+      "fr": "Téléchargement…",
+      "de": "Wird heruntergeladen…",
+      "ru": "Загрузка…"
+    },
+    "下载地址": {
+      "en": "Download URL",
+      "ja": "ダウンロード URL",
+      "ko": "다운로드 주소",
+      "es": "Dirección de descarga",
+      "fr": "URL de téléchargement",
+      "de": "Download-Adresse",
+      "ru": "Адрес загрузки"
+    },
+    "下载线程": {
+      "en": "Download threads",
+      "ja": "ダウンロードスレッド",
+      "ko": "다운로드 스레드",
+      "es": "Hilos de descarga",
+      "fr": "Threads de téléchargement",
+      "de": "Download-Threads",
+      "ru": "Потоки загрузки"
+    },
+    "云端备份": {
+      "en": "Cloud backup",
+      "ja": "クラウドバックアップ",
+      "ko": "클라우드 백업",
+      "es": "Copia en la nube",
+      "fr": "Sauvegarde cloud",
+      "de": "Cloud-Backup",
+      "ru": "Облачная резервная копия"
+    },
+    "保存图片": {
+      "en": "Save image",
+      "ja": "画像を保存",
+      "ko": "이미지 저장",
+      "es": "Guardar imagen",
+      "fr": "Enregistrer l’image",
+      "de": "Bild speichern",
+      "ru": "Сохранить изображение"
+    },
+    "保存文件": {
+      "en": "Save file",
+      "ja": "ファイルを保存",
+      "ko": "파일 저장",
+      "es": "Guardar archivo",
+      "fr": "Enregistrer le fichier",
+      "de": "Datei speichern",
+      "ru": "Сохранить файл"
+    },
+    "保存目录": {
+      "en": "Save folder",
+      "ja": "保存フォルダー",
+      "ko": "저장 폴더",
+      "es": "Carpeta de guardado",
+      "fr": "Dossier d’enregistrement",
+      "de": "Speicherordner",
+      "ru": "Папка сохранения"
+    },
+    "保存超时": {
+      "en": "Save timed out",
+      "ja": "保存がタイムアウトしました",
+      "ko": "저장 시간 초과",
+      "es": "Tiempo de guardado agotado",
+      "fr": "Délai d’enregistrement dépassé",
+      "de": "Zeitüberschreitung beim Speichern",
+      "ru": "Тайм-аут сохранения"
+    },
+    "保存配置": {
+      "en": "Save settings",
+      "ja": "設定を保存",
+      "ko": "설정 저장",
+      "es": "Guardar configuración",
+      "fr": "Enregistrer la configuration",
+      "de": "Einstellungen speichern",
+      "ru": "Сохранить настройки"
+    },
+    "保存饮品": {
+      "en": "Save drink",
+      "ja": "飲み物を保存",
+      "ko": "음료 저장",
+      "es": "Guardar bebida",
+      "fr": "Enregistrer la boisson",
+      "de": "Getränk speichern",
+      "ru": "Сохранить напиток"
+    },
+    "偏好设置": {
+      "en": "Preferences",
+      "ja": "環境設定",
+      "ko": "환경 설정",
+      "es": "Preferencias",
+      "fr": "Préférences",
+      "de": "Einstellungen",
+      "ru": "Настройки"
+    },
+    "全部保存": {
+      "en": "Save all",
+      "ja": "すべて保存",
+      "ko": "모두 저장",
+      "es": "Guardar todo",
+      "fr": "Tout enregistrer",
+      "de": "Alles speichern",
+      "ru": "Сохранить всё"
+    },
+    "分享失败": {
+      "en": "Share failed",
+      "ja": "共有に失敗しました",
+      "ko": "공유 실패",
+      "es": "Error al compartir",
+      "fr": "Échec du partage",
+      "de": "Teilen fehlgeschlagen",
+      "ru": "Ошибка отправки"
+    },
+    "分享文本": {
+      "en": "Share text",
+      "ja": "テキストを共有",
+      "ko": "텍스트 공유",
+      "es": "Compartir texto",
+      "fr": "Partager le texte",
+      "de": "Text teilen",
+      "ru": "Поделиться текстом"
+    },
+    "分享长图": {
+      "en": "Share long image",
+      "ja": "長い画像を共有",
+      "ko": "긴 이미지 공유",
+      "es": "Compartir imagen larga",
+      "fr": "Partager l’image longue",
+      "de": "Langes Bild teilen",
+      "ru": "Поделиться длинным изображением"
+    },
+    "删除书签": {
+      "en": "Delete bookmark",
+      "ja": "ブックマークを削除",
+      "ko": "북마크 삭제",
+      "es": "Eliminar marcador",
+      "fr": "Supprimer le favori",
+      "de": "Lesezeichen löschen",
+      "ru": "Удалить закладку"
+    },
+    "删除媒体": {
+      "en": "Delete media",
+      "ja": "メディアを削除",
+      "ko": "미디어 삭제",
+      "es": "Eliminar contenido multimedia",
+      "fr": "Supprimer le média",
+      "de": "Medien löschen",
+      "ru": "Удалить медиафайл"
+    },
+    "删除日记": {
+      "en": "Delete diary entry",
+      "ja": "日記を削除",
+      "ko": "일기 삭제",
+      "es": "Eliminar entrada del diario",
+      "fr": "Supprimer l’entrée du journal",
+      "de": "Tagebucheintrag löschen",
+      "ru": "Удалить запись дневника"
+    },
+    "删除菜品": {
+      "en": "Delete dish",
+      "ja": "料理を削除",
+      "ko": "요리 삭제",
+      "es": "Eliminar plato",
+      "fr": "Supprimer le plat",
+      "de": "Gericht löschen",
+      "ru": "Удалить блюдо"
+    },
+    "删除饮品": {
+      "en": "Delete drink",
+      "ja": "飲み物を削除",
+      "ko": "음료 삭제",
+      "es": "Eliminar bebida",
+      "fr": "Supprimer la boisson",
+      "de": "Getränk löschen",
+      "ru": "Удалить напиток"
+    },
+    "刷新失败": {
+      "en": "Refresh failed",
+      "ja": "更新に失敗しました",
+      "ko": "새로고침 실패",
+      "es": "Error al actualizar",
+      "fr": "Échec de l’actualisation",
+      "de": "Aktualisieren fehlgeschlagen",
+      "ru": "Ошибка обновления"
+    },
+    "取消下载": {
+      "en": "Cancel download",
+      "ja": "ダウンロードをキャンセル",
+      "ko": "다운로드 취소",
+      "es": "Cancelar descarga",
+      "fr": "Annuler le téléchargement",
+      "de": "Download abbrechen",
+      "ru": "Отменить загрузку"
+    },
+    "取消导入": {
+      "en": "Cancel import",
+      "ja": "インポートをキャンセル",
+      "ko": "가져오기 취소",
+      "es": "Cancelar importación",
+      "fr": "Annuler l’importation",
+      "de": "Import abbrechen",
+      "ru": "Отменить импорт"
+    },
+    "同步上传": {
+      "en": "Sync upload",
+      "ja": "同期アップロード",
+      "ko": "동기화 업로드",
+      "es": "Subida sincronizada",
+      "fr": "Envoi synchronisé",
+      "de": "Synchronisierter Upload",
+      "ru": "Синхронизированная загрузка"
+    },
+    "同步入库": {
+      "en": "Sync into library",
+      "ja": "ライブラリへ同期",
+      "ko": "라이브러리로 동기화",
+      "es": "Sincronizar en la biblioteca",
+      "fr": "Synchroniser dans la bibliothèque",
+      "de": "In die Bibliothek synchronisieren",
+      "ru": "Синхронизировать в библиотеку"
+    },
+    "启动失败": {
+      "en": "Startup failed",
+      "ja": "起動に失敗しました",
+      "ko": "시작 실패",
+      "es": "Error al iniciar",
+      "fr": "Échec du démarrage",
+      "de": "Start fehlgeschlagen",
+      "ru": "Ошибка запуска"
+    },
+    "图片压缩": {
+      "en": "Image compression",
+      "ja": "画像圧縮",
+      "ko": "이미지 압축",
+      "es": "Compresión de imagen",
+      "fr": "Compression d’image",
+      "de": "Bildkomprimierung",
+      "ru": "Сжатие изображения"
+    },
+    "备份写入": {
+      "en": "Write backup",
+      "ja": "バックアップを書き込み",
+      "ko": "백업 쓰기",
+      "es": "Escribir copia de seguridad",
+      "fr": "Écrire la sauvegarde",
+      "de": "Backup schreiben",
+      "ru": "Записать резервную копию"
+    },
+    "备份目录": {
+      "en": "Backup folder",
+      "ja": "バックアップフォルダー",
+      "ko": "백업 폴더",
+      "es": "Carpeta de copia",
+      "fr": "Dossier de sauvegarde",
+      "de": "Backup-Ordner",
+      "ru": "Папка резервных копий"
+    },
+    "复制失败": {
+      "en": "Copy failed",
+      "ja": "コピーに失敗しました",
+      "ko": "복사 실패",
+      "es": "Error al copiar",
+      "fr": "Échec de la copie",
+      "de": "Kopieren fehlgeschlagen",
+      "ru": "Ошибка копирования"
+    },
+    "存储失败": {
+      "en": "Storage failed",
+      "ja": "保存に失敗しました",
+      "ko": "저장 실패",
+      "es": "Error de almacenamiento",
+      "fr": "Échec du stockage",
+      "de": "Speichern fehlgeschlagen",
+      "ru": "Ошибка хранилища"
+    },
+    "定位失败": {
+      "en": "Location failed",
+      "ja": "位置情報の取得に失敗しました",
+      "ko": "위치 확인 실패",
+      "es": "Error de ubicación",
+      "fr": "Échec de la localisation",
+      "de": "Standortbestimmung fehlgeschlagen",
+      "ru": "Ошибка определения местоположения"
+    },
+    "导入书籍": {
+      "en": "Import book",
+      "ja": "書籍をインポート",
+      "ko": "책 가져오기",
+      "es": "Importar libro",
+      "fr": "Importer un livre",
+      "de": "Buch importieren",
+      "ru": "Импортировать книгу"
+    },
+    "导入音乐": {
+      "en": "Import music",
+      "ja": "音楽をインポート",
+      "ko": "음악 가져오기",
+      "es": "Importar música",
+      "fr": "Importer de la musique",
+      "de": "Musik importieren",
+      "ru": "Импортировать музыку"
+    },
+    "导出目录": {
+      "en": "Export folder",
+      "ja": "書き出しフォルダー",
+      "ko": "내보내기 폴더",
+      "es": "Carpeta de exportación",
+      "fr": "Dossier d’export",
+      "de": "Exportordner",
+      "ru": "Папка экспорта"
+    },
+    "导出菜单": {
+      "en": "Export menu",
+      "ja": "メニューを書き出し",
+      "ko": "메뉴 내보내기",
+      "es": "Exportar menú",
+      "fr": "Exporter le menu",
+      "de": "Menü exportieren",
+      "ru": "Экспортировать меню"
+    },
+    "开始下载": {
+      "en": "Start download",
+      "ja": "ダウンロードを開始",
+      "ko": "다운로드 시작",
+      "es": "Iniciar descarga",
+      "fr": "Démarrer le téléchargement",
+      "de": "Download starten",
+      "ru": "Начать загрузку"
+    },
+    "开始修复": {
+      "en": "Start repair",
+      "ja": "修復を開始",
+      "ko": "복구 시작",
+      "es": "Iniciar reparación",
+      "fr": "Démarrer la réparation",
+      "de": "Reparatur starten",
+      "ru": "Начать восстановление"
+    },
+    "开始计时": {
+      "en": "Start timer",
+      "ja": "タイマーを開始",
+      "ko": "타이머 시작",
+      "es": "Iniciar temporizador",
+      "fr": "Démarrer le minuteur",
+      "de": "Timer starten",
+      "ru": "Запустить таймер"
+    },
+    "彻底删除": {
+      "en": "Delete permanently",
+      "ja": "完全に削除",
+      "ko": "영구 삭제",
+      "es": "Eliminar permanentemente",
+      "fr": "Supprimer définitivement",
+      "de": "Endgültig löschen",
+      "ru": "Удалить навсегда"
+    },
+    "恢复备份": {
+      "en": "Restore backup",
+      "ja": "バックアップを復元",
+      "ko": "백업 복원",
+      "es": "Restaurar copia de seguridad",
+      "fr": "Restaurer la sauvegarde",
+      "de": "Backup wiederherstellen",
+      "ru": "Восстановить резервную копию"
+    },
+    "手动备份": {
+      "en": "Manual backup",
+      "ja": "手動バックアップ",
+      "ko": "수동 백업",
+      "es": "Copia manual",
+      "fr": "Sauvegarde manuelle",
+      "de": "Manuelles Backup",
+      "ru": "Ручная резервная копия"
+    },
+    "打包失败": {
+      "en": "Packaging failed",
+      "ja": "パッケージ作成に失敗しました",
+      "ko": "패키징 실패",
+      "es": "Error al empaquetar",
+      "fr": "Échec de la création du paquet",
+      "de": "Paketierung fehlgeschlagen",
+      "ru": "Ошибка упаковки"
+    },
+    "批量删除": {
+      "en": "Batch delete",
+      "ja": "一括削除",
+      "ko": "일괄 삭제",
+      "es": "Eliminación por lotes",
+      "fr": "Suppression par lot",
+      "de": "Stapelweise löschen",
+      "ru": "Пакетное удаление"
+    },
+    "搜索中…": {
+      "en": "Searching…",
+      "ja": "検索中…",
+      "ko": "검색 중…",
+      "es": "Buscando…",
+      "fr": "Recherche…",
+      "de": "Suche läuft…",
+      "ru": "Поиск…"
+    },
+    "搜索结果": {
+      "en": "Search results",
+      "ja": "検索結果",
+      "ko": "검색 결과",
+      "es": "Resultados de búsqueda",
+      "fr": "Résultats de recherche",
+      "de": "Suchergebnisse",
+      "ru": "Результаты поиска"
+    },
+    "日志导出": {
+      "en": "Export logs",
+      "ja": "ログを書き出し",
+      "ko": "로그 내보내기",
+      "es": "Exportar registros",
+      "fr": "Exporter les journaux",
+      "de": "Protokolle exportieren",
+      "ru": "Экспортировать журналы"
+    },
+    "未知错误": {
+      "en": "Unknown error",
+      "ja": "不明なエラー",
+      "ko": "알 수 없는 오류",
+      "es": "Error desconocido",
+      "fr": "Erreur inconnue",
+      "de": "Unbekannter Fehler",
+      "ru": "Неизвестная ошибка"
+    },
+    "网络失败": {
+      "en": "Network error",
+      "ja": "ネットワークエラー",
+      "ko": "네트워크 오류",
+      "es": "Error de red",
+      "fr": "Erreur réseau",
+      "de": "Netzwerkfehler",
+      "ru": "Ошибка сети"
     }
   },
-  "reviewed_at": "2026-12-26",
-  "review_note": "v3.166 人工复核补充：设置搜索快捷键/分组/相近建议、脏检查与字段校验提示、内容深链、媒体/草稿/压缩常用按钮与错误提示，7 语言齐备"
+  "reviewed_at": "2026-12-27",
+  "review_note": "v3.168：新增 50 条高频按钮、错误提示、媒体/备份/同步/搜索文案 7 语言人工校对；累计 967 条。"
 }

@@ -40,7 +40,7 @@ ok('static v3.157: i18n quality/release/repo/clean-clone gates wired into CI and
   exists('scripts/i18n_quality.py') && exists('scripts/release_audit.py') && exists('scripts/repo_size_audit.py') && exists('scripts/clean_clone_verify.ps1') &&
   exists('docs/REPO-SIZE.md') && exists('.nvmrc') && read('package.json').includes('"engines"') &&
   ciYml.includes('i18n_quality.py') && ciYml.includes('release_audit.py') && ciYml.includes('repo_size_audit.py --check') &&
-  ciYml.includes('headless-tests-log') && ciYml.includes('actions/upload-artifact@v4') &&
+  ciYml.includes('headless-tests-log') && /actions\/upload-artifact@[0-9a-f]{40}/.test(ciYml) &&
   ciYml.includes('assembleDebug lintDebug') && ciYml.includes("! -name 'chrome-*'") && exists('android/settings.gradle') && ciYml.includes('verify_apk_permissions.py') && ciYml.includes('DESKTOP_SMOKE_OK') && ciYml.includes('dependency-audit') &&
   ciYml.includes('pip-audit') && ciYml.includes('npm audit') && ciYml.includes('--audit-level=high') &&
   desktopMain.includes('--smoke-test') && desktopMain.includes('DESKTOP_SMOKE_OK') &&

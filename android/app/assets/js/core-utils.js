@@ -20,6 +20,25 @@ function shuffle(list){
 }
 const pad = n=>String(n).padStart(2,'0');
 
+/* v3.168 统一错误上报：写入结构化日志（时间/页面/级别/堆栈），可选用户可见提示；日志本身失败也不抛出。 */
+const __reportThrottle = new Map();
+function reportMenuError(scope, err, userMessage){
+  const msg = (err && err.message) ? String(err.message) : String(err || '未知错误');
+  const key = String(scope || 'app') + '|' + msg;
+  const now = Date.now();
+  if (now - (__reportThrottle.get(key) || 0) < 2500) return null;
+  __reportThrottle.set(key, now);
+  if (__reportThrottle.size > 120) { const first = __reportThrottle.keys().next().value; __reportThrottle.delete(first); }
+  const detail = { scope: String(scope || ''), name: (err && err.name) || 'Error', message: msg, stack: (err && err.stack) ? String(err.stack).slice(0, 800) : '' };
+  try {
+    if (typeof log !== 'undefined' && log && log.warn) log.warn(String(scope || 'app') + ': ' + msg, detail);
+    else if (typeof console !== 'undefined') console.warn('[MenuApp] ' + (scope || 'app') + ': ' + msg);
+  } catch (_) { /* ignore */ }
+  if (userMessage && typeof toast === 'function') { try { toast(userMessage); } catch (_) { /* ignore */ } }
+  return null;
+}
+window.reportError = reportError;
+
 /* v3.146 非核心模块按需加载：烧土豆/OCR 不再阻塞首屏解析。
    Potato 由 launchPotatoGame 内已有动态补载逻辑处理；OCR 在进入工具页或打开 OCR 卡片时加载。 */
 const LAZY_MODULE_PATHS = { ocr: '/js/ocr-import.js', potato: '/js/potato-game.js' };
@@ -32,11 +51,11 @@ function loadMenuLazyModule(key){
   if(window.__menuLazyModules[key]) return window.__menuLazyModules[key];
   window.__menuLazyModules[key] = new Promise((resolve, reject)=>{
     const sc = document.createElement('script');
-    sc.src = LAZY_MODULE_PATHS[key] + '?lazy=1&v=' + encodeURIComponent(window.APP_VERSION || '3.167');
+    sc.src = LAZY_MODULE_PATHS[key] + '?lazy=1&v=' + encodeURIComponent(window.APP_VERSION || '3.168');
     sc.async = true;
     sc.dataset.lazyModule = key;
     sc.onload = ()=>{ log.info('懒加载模块完成: ' + key); resolve(key === 'ocr' ? window.MenuOcr : true); };
-    sc.onerror = ()=>{ try{ delete window.__menuLazyModules[key]; }catch(_e){} reject(new Error('懒加载模块失败: ' + key)); };
+    sc.onerror = ()=>{ try{ delete window.__menuLazyModules[key]; }catch(_e){ reportMenuError('core-utils', _e); } reject(new Error('懒加载模块失败: ' + key)); };
     document.body.appendChild(sc);
   });
   return window.__menuLazyModules[key];

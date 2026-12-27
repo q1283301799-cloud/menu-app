@@ -211,12 +211,12 @@ final class NativeAlarmManager {
             }
         } catch (Exception ignored) {
         }
-        return "系统铃声";
+        return host.getString(R.string.native_system_ringtone);
     }
 
     String alarmName() {
         String name = host.prefs.getString("alarm_name", "");
-        return name == null || name.isEmpty() ? "系统默认闹钟" : name;
+        return name == null || name.isEmpty() ? host.getString(R.string.native_default_alarm) : name;
     }
 
     String audioExtension(String name, String mime) {

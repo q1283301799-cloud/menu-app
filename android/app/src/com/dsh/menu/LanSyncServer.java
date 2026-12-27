@@ -1,6 +1,7 @@
 package com.dsh.menu;
 
 import org.json.JSONArray;
+import android.util.Log;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -111,7 +112,7 @@ public class LanSyncServer {
                 String hn = line.substring(0, c).trim();
                 String hv = line.substring(c + 1).trim();
                 if (hn.equalsIgnoreCase("Content-Length")) {
-                    try { contentLength = Integer.parseInt(hv); } catch (Throwable ignored) { }
+                    try { contentLength = Integer.parseInt(hv); } catch (Throwable ignored) { Log.w("MenuLanSync", "bad Content-Length: " + hv, ignored); }
                 } else if (hn.equalsIgnoreCase("X-Menu-Token")) {
                     headerToken = hv;
                 }
@@ -136,7 +137,7 @@ public class LanSyncServer {
                 respond(client, 200, new JSONObject().put("ok", true).put("port", port).toString());
             } else if ("/sync".equals(route) && "GET".equals(method)) {
                 long since = 0;
-                try { since = Long.parseLong(query(path, "since")); } catch (Throwable ignored) { }
+                try { since = Long.parseLong(query(path, "since")); } catch (Throwable ignored) { Log.w("MenuLanSync", "bad since param", ignored); }
                 respond(client, 200, filterSince(hostData, since));
             } else if ("/sync".equals(route) && "POST".equals(method)) {
                 String bodyStr = new String(body, StandardCharsets.UTF_8);
@@ -157,7 +158,7 @@ public class LanSyncServer {
             } else {
                 respond(client, 404, "{\"ok\":false,\"error\":\"not found\"}");
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable e) { Log.w("MenuLanSync", "handle request failed", e);
         } finally {
             try { client.close(); } catch (Throwable ignored) { }
         }
@@ -208,7 +209,7 @@ public class LanSyncServer {
             out.write(head.getBytes(StandardCharsets.ISO_8859_1));
             out.write(body);
             out.flush();
-        } catch (Throwable ignored) { }
+        } catch (Throwable e) { Log.w("MenuLanSync", "respond failed", e); }
     }
 
     private String query(String path, String key) {
@@ -232,7 +233,7 @@ public class LanSyncServer {
                     if (addr instanceof Inet4Address && !addr.isLoopbackAddress()) return addr.getHostAddress();
                 }
             }
-        } catch (Throwable ignored) { }
+        } catch (Throwable e) { Log.w("MenuLanSync", "detect local IP failed", e); }
         return "127.0.0.1";
     }
 }

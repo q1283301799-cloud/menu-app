@@ -30,14 +30,14 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: '.nvmrc'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -64,7 +64,8 @@ jobs:
           node tests/feat-v3165-test.mjs
           node tests/feat-v3166-test.mjs
           node tests/feat-v3167-test.mjs
-      - uses: actions/upload-artifact@v4
+          node tests/feat-v3168-test.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: build-env-manifest
           path: build-env-manifest.json
@@ -75,12 +76,12 @@ jobs:
     needs: verify
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: 'temurin'
           java-version: '17'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
       - name: Install Android SDK packages
@@ -124,7 +125,7 @@ jobs:
           cp android/menu-arm64.apk release-apk/menu-arm64.apk
           cp android/menu-armv7.apk release-apk/menu-armv7.apk
           (cd release-apk && sha256sum *.apk > SHA256SUMS-apk.txt)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-apk
           path: release-apk/*
@@ -135,12 +136,12 @@ jobs:
     needs: verify
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: 'temurin'
           java-version: '17'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
       - name: Install Android SDK packages
@@ -175,7 +176,7 @@ jobs:
           cp android/menu-arm64.apk release-apk/menu-arm64.apk
           cp android/menu-armv7.apk release-apk/menu-armv7.apk
           (cd release-apk && sha256sum *.apk > SHA256SUMS-apk.txt)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-apk-repro
           path: release-apk/*
@@ -186,11 +187,11 @@ jobs:
     needs: [apk, apk-repro]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-apk
           path: first
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-apk-repro
           path: second
@@ -207,7 +208,7 @@ jobs:
             echo "result: byte-identical"
             cat first/SHA256SUMS-apk.txt
           } > repro-report.md
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: build-reproducibility-report
           path: repro-report.md
@@ -218,8 +219,8 @@ jobs:
     needs: verify
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: '.nvmrc'
       - name: Install desktop dependencies (locked)
@@ -246,7 +247,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path ..\release-desktop | Out-Null
           Copy-Item $exe.FullName (Join-Path ..\release-desktop $exe.Name)
           Get-FileHash -Algorithm SHA256 (Join-Path ..\release-desktop $exe.Name) | ForEach-Object { "$($_.Hash.ToLower())  $($exe.Name)" } | Set-Content -Encoding ASCII ..\release-desktop\SHA256SUMS-desktop.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-desktop
           path: release-desktop/*
@@ -258,22 +259,22 @@ jobs:
     runs-on: ubuntu-latest
     needs: [repro-check, desktop]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-apk
           path: release-stage
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-desktop
           path: release-stage
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: build-env-manifest
           path: release-stage
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
       - name: Stage source archive, checksums and manifest

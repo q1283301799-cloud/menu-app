@@ -426,7 +426,7 @@ $('#remoteBackupKeep') && ($('#remoteBackupKeep').onchange = ()=>{
   appCfg.remoteBackupKeep = [3,5,10].indexOf(v) >= 0 ? v : 3;
   saveCfg();
   loadWebdavUI();
-  if(typeof window.MenuCloudAdapters !== 'undefined' && MenuCloudAdapters.baidu && MenuCloudAdapters.baidu.loadUI) { try{ MenuCloudAdapters.baidu.loadUI(); }catch(_e){} }
+  if(typeof window.MenuCloudAdapters !== 'undefined' && MenuCloudAdapters.baidu && MenuCloudAdapters.baidu.loadUI) { try{ MenuCloudAdapters.baidu.loadUI(); }catch(_e){ reportMenuError('backup-domain', _e); } }
   if(webdavLastItems.length) renderWebdavRemoteList(webdavLastItems);
   toast('远端快照保留数量已设为最近 ' + appCfg.remoteBackupKeep + ' 份');
 });
@@ -921,7 +921,7 @@ async function applyFullBackup(data, opts){
     try{
       if(Array.isArray(data.drafts)) localStorage.setItem('menu-drafts-v1', JSON.stringify(data.drafts.slice(0, 200)));
       if(Array.isArray(data.mediaTrash)) localStorage.setItem('menu-media-trash-v1', JSON.stringify(data.mediaTrash.slice(0, 300)));
-    }catch(_){ }
+    }catch(_){ reportMenuError('backup-domain', _); }
     normalizeMediaStateUrls(new Set(mediaInfo.videoNames || []));
     saveCfg();
     flushSave();
@@ -930,7 +930,7 @@ async function applyFullBackup(data, opts){
         MenuMediaExtras.audit('restore', '恢复备份：草稿 ' + (Array.isArray(data.drafts) ? data.drafts.length : 0) + ' 条，回收站 ' + (Array.isArray(data.mediaTrash) ? data.mediaTrash.length : 0) + ' 项');
         setTimeout(()=>{ MenuMediaExtras.scanMissing().then(r=>{ if(r && r.missing && r.missing.length && typeof log === 'object') log.warn('恢复后发现 ' + r.missing.length + ' 个媒体缺失，可在媒体中心→缺失修复处理'); }).catch(()=>{}); }, 800);
       }
-    }catch(_){ }
+    }catch(_){ reportMenuError('backup-domain', _); }
     toast('恢复完成' + (restoredPhotos ? '，已恢复 ' + restoredPhotos + ' 个媒体' : '') + (opts.mediaAlreadyRestored ? '，已迁移 ' + (opts.restoredFiles || 0) + ' 个文件' : '') + (publicRestored ? '，公共目录 ' + publicRestored + ' 个' : '') + ((failedPhotos || publicFailed) ? '，' + (failedPhotos + publicFailed) + ' 个需处理' : '') + '，正在重新加载…');
     setTimeout(()=>location.reload(), (failedPhotos || publicFailed) ? 2800 : 700);
   }catch(e){

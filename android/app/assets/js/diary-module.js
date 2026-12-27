@@ -8,7 +8,7 @@ function diaryThumbUrl(url){
    平台能力：原生选图经 MenuMedia（PlatformBridge），照片保存经 MenuMedia 队列。 */
 (function(){
   'use strict';
-  const VERSION = '3.167';
+  const VERSION = '3.168';
   const $ = (sel, root)=> (root || document).querySelector(sel);
   const esc = (v)=> (typeof escapeHtml === 'function' ? escapeHtml(v) : String(v == null ? '' : v).replace(/[&<>"']/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])));
   const today = ()=> (window.TimeUtil && TimeUtil.today) ? TimeUtil.today() : (typeof localDateStr === 'function' ? localDateStr() : new Date().toISOString().slice(0,10));
@@ -234,15 +234,15 @@ function diaryThumbUrl(url){
     box.querySelectorAll('[data-diary-del]').forEach(b=>b.onclick=async()=>{
       const entry = state.diary.find(x=>x.id === b.dataset.diaryDel); if(!entry) return;
       let usageExtra = '';
-      try{ if(window.MenuMediaExtras && MenuMediaExtras.remainingAfterDiary){ const labels = MenuMediaExtras.remainingAfterDiary(entry); usageExtra = '；' + MenuMediaExtras.remainingText(labels); } }catch(_){ }
+      try{ if(window.MenuMediaExtras && MenuMediaExtras.remainingAfterDiary){ const labels = MenuMediaExtras.remainingAfterDiary(entry); usageExtra = '；' + MenuMediaExtras.remainingText(labels); } }catch(_){ reportMenuError('diary-module', _); }
       const ok = await confirmDanger('删除日记', '将删除《' + (entry.title || '烹饪日记') + '》，照片与文字会移入回收站，可在媒体中心恢复' + usageExtra + '。', '删除');
       if(!ok) return;
-      if(window.MenuMediaExtras && MenuMediaExtras.trashDiary){ try{ MenuMediaExtras.trashDiary(entry); }catch(_){ } }
+      if(window.MenuMediaExtras && MenuMediaExtras.trashDiary){ try{ MenuMediaExtras.trashDiary(entry); }catch(_){ reportMenuError('diary-module', _); } }
       state.diary = state.diary.filter(x=>x.id !== entry.id);
       save('diary');
       if(!(window.MenuMediaExtras && MenuMediaExtras.trashDiary)){
         const photos = Array.isArray(entry.photos) ? entry.photos.slice() : [];
-        if(window.MenuMediaLibrary) photos.forEach(u=>{ try{ MenuMediaLibrary.deleteIfUnreferenced(u); }catch(_){ } });
+        if(window.MenuMediaLibrary) photos.forEach(u=>{ try{ MenuMediaLibrary.deleteIfUnreferenced(u); }catch(_){ reportMenuError('diary-module', _); } });
       }
       renderDiaryPage(); if(window.MenuWall && typeof MenuWall.renderAchievementWall === 'function') MenuWall.renderAchievementWall();
       toast('已移入回收站');

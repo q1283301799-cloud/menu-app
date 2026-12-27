@@ -159,7 +159,7 @@ final class NativeDownloadManager {
             } else if (code == 200) {
                 probe.size = conn.getContentLengthLong();
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) { Log.w("MenuDownload", "probe failed: " + url, e);
         } finally {
             if (conn != null) { conn.disconnect(); activeDownloads.remove(conn); }
         }
@@ -168,12 +168,12 @@ final class NativeDownloadManager {
 
     void downloadFileInternal(final String url, final String name, final int threads) {
         if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) {
-            notifyDownload(false, "", "", "只支持 http/https 地址");
+            notifyDownload(false, "", "", host.getString(R.string.native_download_http_only));
             return;
         }
         downloadCancelled = false;
         lastDownloadNotify = 0;
-        try { DownloadService.start(host, name == null ? "文件" : name); } catch (Throwable ignored) { }
+        try { DownloadService.start(host, name == null ? host.getString(R.string.common_file) : name); } catch (Throwable ignored) { Log.w("MenuDownload", "start DownloadService failed", ignored); }
         final int count = Math.max(1, Math.min(8, threads));
         final String safe = host.sanitizeFileName(
                 (name == null || name.trim().isEmpty()) ? downloadNameFromUrl(url) : name,
@@ -202,11 +202,11 @@ final class NativeDownloadManager {
                     temp = null;
                     notifyDownload(true, path, safe, "");
                 } catch (Exception e) {
-                    String message = downloadCancelled ? "已取消" : (e.getMessage() == null ? "下载失败" : e.getMessage());
+                    String message = downloadCancelled ? host.getString(R.string.native_p2p_cancelled) : (e.getMessage() == null ? host.getString(R.string.native_download_failed) : e.getMessage());
                     notifyDownload(false, "", safe, message);
                 } finally {
                     if (temp != null) temp.delete();
-                    try { DownloadService.stop(host); } catch (Throwable ignored) { }
+                    try { DownloadService.stop(host); } catch (Throwable ignored) { Log.w("MenuDownload", "stop DownloadService failed", ignored); }
                 }
             }
         });
@@ -310,7 +310,7 @@ final class NativeDownloadManager {
         String folderUri = host.prefs.getString("folder_download", "");
         if (!folderUri.isEmpty()) {
             host.copyFileToTree(Uri.parse(folderUri), safe, temp);
-            return host.prefs.getString("folder_name_download", "所选文件夹") + "/" + safe;
+            return host.prefs.getString("folder_name_download", host.getString(R.string.native_selected_folder)) + "/" + safe;
         }
         File dir;
         if (host.storage != null) dir = host.storage.downloadsDir;

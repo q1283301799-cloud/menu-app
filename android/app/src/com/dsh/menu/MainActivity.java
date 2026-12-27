@@ -336,7 +336,7 @@ public class MainActivity extends Activity {
                     }
                 }
                 try {
-                    startActivityForResult(Intent.createChooser(intent, "选择文件"), REQ_FILE);
+                    startActivityForResult(Intent.createChooser(intent, getString(R.string.native_choose_file)), REQ_FILE);
                 } catch (Exception e) {
                     filePathCallback = null;
                     toast(getString(R.string.native_no_file_picker));
@@ -407,10 +407,10 @@ public class MainActivity extends Activity {
                     notifyJs("onNativeP2PFinished", name == null ? "" : name, path == null ? "" : path);
                 }
                 public void onError(String message) {
-                    notifyJs("onNativeP2PError", message == null ? "P2P 下载失败" : message);
+                    notifyJs("onNativeP2PError", message == null ? getString(R.string.native_p2p_download_failed) : message);
                 }
                 public void onCancelled() {
-                    notifyJs("onNativeP2PState", "已取消");
+                    notifyJs("onNativeP2PState", getString(R.string.native_p2p_cancelled));
                 }
             });
         }
@@ -509,7 +509,7 @@ public class MainActivity extends Activity {
                     notifyJs("onCloudBackupSaved", "");
                 }
             } catch (Throwable e) {
-                notifyJs("onCloudBackupError", e.getMessage() == null ? "写入失败" : e.getMessage());
+                notifyJs("onCloudBackupError", e.getMessage() == null ? getString(R.string.native_write_failed) : e.getMessage());
             }
             pendingCloudBackupBytes = null; pendingCloudBackupName = null;
             return;
@@ -568,7 +568,7 @@ public class MainActivity extends Activity {
                     notifyJs("onAlarmSoundPicked", name);
                 } else {
                     clearAlarmInternal();
-                    notifyJs("onAlarmSoundPicked", "系统默认闹钟");
+                    notifyJs("onAlarmSoundPicked", getString(R.string.native_default_alarm));
                 }
             }
             return;
@@ -587,7 +587,7 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) { /* ignore */ }
                 importTorrentForP2P(uri);
             } else {
-                notifyJs("onNativeP2PState", "已取消");
+                notifyJs("onNativeP2PState", getString(R.string.native_p2p_cancelled));
             }
             return;
         }
@@ -998,7 +998,7 @@ public class MainActivity extends Activity {
                         if(folderKind != null && storage != null) storage.openFolder(MainActivity.this, folderKind); else openFolder();
                     }
                 })
-                .setNeutralButton("复制路径", new DialogInterface.OnClickListener() {
+                .setNeutralButton(getString(R.string.native_copy_path), new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int which) {
                         copyToClipboard(fullPath);
                         toast(getString(R.string.native_path_copied));
@@ -1030,7 +1030,7 @@ public class MainActivity extends Activity {
         try {
             Intent i = new Intent(Intent.ACTION_GET_CONTENT);
             i.setType("*/*");
-            startActivity(Intent.createChooser(i, "在文件管理器中查看「下载」"));
+            startActivity(Intent.createChooser(i, getString(R.string.native_open_downloads_in_file_manager)));
             return;
         } catch (Exception ignored) { /* ignore */ }
         toast(getString(R.string.native_no_file_manager_download));
@@ -1523,7 +1523,7 @@ public class MainActivity extends Activity {
         public String deleteBookFile(String name) {
             try {
                 String safe = sanitizeFileName(name, ".txt");
-                if (safe.isEmpty()) return bookFileResult(false, false, "文件名为空");
+                if (safe.isEmpty()) return bookFileResult(false, false, getString(R.string.native_file_name_empty));
                 String folderUri = prefs.getString("folder_books", "");
                 boolean deleted = false;
                 if (!folderUri.isEmpty()) {
@@ -1553,7 +1553,7 @@ public class MainActivity extends Activity {
                                 DocumentsContract.buildDocumentUriUsingTree(tree, targetDoc));
                     }
                     removeTrackedBookFile(safe);
-                    return bookFileResult(true, deleted, deleted ? "" : "文件不存在或已被移动");
+                    return bookFileResult(true, deleted, deleted ? "" : getString(R.string.native_file_missing_moved));
                 }
                 File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
                 if (dir == null) dir = new File(getFilesDir(), "downloads");
@@ -1583,9 +1583,9 @@ public class MainActivity extends Activity {
                     }
                 }
                 removeTrackedBookFile(safe);
-                return bookFileResult(true, deleted, deleted ? "" : "文件不存在或已被移动");
+                return bookFileResult(true, deleted, deleted ? "" : getString(R.string.native_file_missing_moved));
             } catch (Throwable e) {
-                return bookFileResult(false, false, e.getMessage() == null ? "删除失败" : e.getMessage());
+                return bookFileResult(false, false, e.getMessage() == null ? getString(R.string.native_delete_failed) : e.getMessage());
             }
         }
 
@@ -1794,7 +1794,7 @@ public class MainActivity extends Activity {
         public String renameImage(String url, String newName) {
             try {
                 File old = mediaActions().resolveImage(url);
-                if (old == null || !old.isFile()) return mediaActions().imageResult(false, "", "", "", "图片不存在");
+                if (old == null || !old.isFile()) return mediaActions().imageResult(false, "", "", "", getString(R.string.native_image_not_found));
                 String ext = mediaActions().extensionOf(old.getName());
                 String safe = sanitizeFileName(newName, ext);
                 if (!safe.toLowerCase(Locale.US).matches(".*\\.(jpg|jpeg|png|webp|gif|bmp)$")) {
@@ -1802,9 +1802,9 @@ public class MainActivity extends Activity {
                 }
                 File target = new File(old.getParentFile(), safe);
                 if (target.exists() && !target.getCanonicalPath().equals(old.getCanonicalPath())) {
-                    return mediaActions().imageResult(false, "", "", "", "同名文件已存在");
+                    return mediaActions().imageResult(false, "", "", "", getString(R.string.native_file_name_exists));
                 }
-                if (!old.renameTo(target)) return mediaActions().imageResult(false, "", "", "", "重命名失败");
+                if (!old.renameTo(target)) return mediaActions().imageResult(false, "", "", "", getString(R.string.native_rename_failed));
                 return mediaActions().imageResult(true, mediaUrl(mediaActions().relativeToMedia(target)), target.getName(),
                         target.getAbsolutePath(), "");
             } catch (Exception e) {
@@ -1816,20 +1816,20 @@ public class MainActivity extends Activity {
         public String moveImage(String url, String folder) {
             try {
                 File old = mediaActions().resolveImage(url);
-                if (old == null || !old.isFile()) return mediaActions().imageResult(false, "", "", "", "图片不存在");
+                if (old == null || !old.isFile()) return mediaActions().imageResult(false, "", "", "", getString(R.string.native_image_not_found));
                 String safeFolder = mediaActions().sanitizeFolder(folder);
                 File dir = safeFolder.isEmpty() ? imagesDir : new File(imagesDir, safeFolder);
                 String root = imagesDir.getCanonicalPath();
                 if (!dir.getCanonicalPath().equals(root)
                         && !dir.getCanonicalPath().startsWith(root + File.separator)) {
-                    return mediaActions().imageResult(false, "", "", "", "目录不合法");
+                    return mediaActions().imageResult(false, "", "", "", getString(R.string.native_invalid_folder));
                 }
-                if (!dir.exists() && !dir.mkdirs()) return mediaActions().imageResult(false, "", "", "", "无法创建目录");
+                if (!dir.exists() && !dir.mkdirs()) return mediaActions().imageResult(false, "", "", "", getString(R.string.native_mkdir_failed));
                 File target = new File(dir, old.getName());
                 if (target.exists() && !target.getCanonicalPath().equals(old.getCanonicalPath())) {
-                    return mediaActions().imageResult(false, "", "", "", "目标目录已有同名文件");
+                    return mediaActions().imageResult(false, "", "", "", getString(R.string.native_target_file_exists));
                 }
-                if (!old.renameTo(target)) return mediaActions().imageResult(false, "", "", "", "移动失败");
+                if (!old.renameTo(target)) return mediaActions().imageResult(false, "", "", "", getString(R.string.native_move_failed));
                 return mediaActions().imageResult(true, mediaUrl(mediaActions().relativeToMedia(target)), target.getName(),
                         target.getAbsolutePath(), "");
             } catch (Exception e) {
@@ -2259,7 +2259,7 @@ public class MainActivity extends Activity {
             new Thread(new Runnable() {
                 public void run() {
                     try {
-                        java.net.HttpURLConnection c = openChecked(url, true, 8000, 8000, "MenuApp-Updater", "application/vnd.github+json", "不允许的更新地址");
+                        java.net.HttpURLConnection c = openChecked(url, true, 8000, 8000, "MenuApp-Updater", "application/vnd.github+json", getString(R.string.native_update_url_not_allowed));
                         int code = c.getResponseCode();
                         java.io.InputStream is = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
                         java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
@@ -2271,7 +2271,7 @@ public class MainActivity extends Activity {
                         final String result = code >= 200 && code < 300 ? body : "";
                         runOnUiThread(new Runnable() { public void run() { notifyJs("onNativeUpdateJson", url, code >= 200 && code < 300 ? "1" : "0", result); } });
                     } catch (final Throwable e) {
-                        runOnUiThread(new Runnable() { public void run() { notifyJs("onNativeUpdateJson", url, "0", e.getMessage() == null ? "网络失败" : e.getMessage()); } });
+                        runOnUiThread(new Runnable() { public void run() { notifyJs("onNativeUpdateJson", url, "0", e.getMessage() == null ? getString(R.string.native_network_failed) : e.getMessage()); } });
                     }
                 }
             }).start();
@@ -2291,7 +2291,7 @@ public class MainActivity extends Activity {
             new Thread(new Runnable() {
                 public void run() {
                     try {
-                        java.net.HttpURLConnection c = openChecked(url, false, 9000, 12000, "MenuApp/3.114 (Android)", "application/json", "不允许的外部服务地址");
+                        java.net.HttpURLConnection c = openChecked(url, false, 9000, 12000, "MenuApp/3.114 (Android)", "application/json", getString(R.string.native_external_url_not_allowed));
                         int code = c.getResponseCode();
                         java.io.InputStream is = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
                         java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
@@ -2301,7 +2301,7 @@ public class MainActivity extends Activity {
                         final String result = code >= 200 && code < 300 ? body : "";
                         runOnUiThread(new Runnable() { public void run() { notifyJs("onNativeExternalJson", url, code >= 200 && code < 300 ? "1" : "0", result); } });
                     } catch (final Throwable e) {
-                        runOnUiThread(new Runnable() { public void run() { notifyJs("onNativeExternalJson", url, "0", e.getMessage() == null ? "网络失败" : e.getMessage()); } });
+                        runOnUiThread(new Runnable() { public void run() { notifyJs("onNativeExternalJson", url, "0", e.getMessage() == null ? getString(R.string.native_network_failed) : e.getMessage()); } });
                     }
                 }
             }).start();
@@ -2319,7 +2319,7 @@ public class MainActivity extends Activity {
                         String expected = expectedSha == null ? "" : expectedSha.trim().toLowerCase(java.util.Locale.US);
                         if (!expected.matches("[0-9a-f]{64}")) throw new Exception("缺少有效的安装包 SHA-256，已拒绝下载安装");
                         DownloadService.start(MainActivity.this, "安装包");
-                        c = openChecked(url, true, 15000, 60000, "MenuApp-Updater", null, "不允许的下载地址");
+                        c = openChecked(url, true, 15000, 60000, "MenuApp-Updater", null, getString(R.string.native_download_url_not_allowed));
                         int code = c.getResponseCode();
                         if (code < 200 || code >= 300) throw new Exception("HTTP " + code);
                         long total = c.getContentLengthLong();
@@ -2357,7 +2357,7 @@ public class MainActivity extends Activity {
                         try { if (c != null) c.disconnect(); } catch (Throwable ignored) { /* ignore */ }
                         if (out != null) { try { out.delete(); } catch (Throwable ignored) { /* ignore */ } }
                         DownloadService.stop(MainActivity.this);
-                        runOnUiThread(new Runnable(){public void run(){notifyJs("onNativeUpdateError", e.getMessage() == null ? "下载失败" : e.getMessage());}});
+                        runOnUiThread(new Runnable(){public void run(){notifyJs("onNativeUpdateError", e.getMessage() == null ? getString(R.string.native_download_failed) : e.getMessage());}});
                     }
                 }
             }).start();
@@ -2367,20 +2367,20 @@ public class MainActivity extends Activity {
             try {
                 android.content.pm.PackageManager pm = getPackageManager();
                 android.content.pm.PackageInfo archive = pm.getPackageArchiveInfo(apk.getAbsolutePath(), android.content.pm.PackageManager.GET_SIGNATURES);
-                if (archive == null) return "安装包无法解析";
-                if (!getPackageName().equals(archive.packageName)) return "安装包包名与当前应用不一致";
+                if (archive == null) return getString(R.string.native_install_parse_failed);
+                if (!getPackageName().equals(archive.packageName)) return getString(R.string.native_install_package_mismatch);
                 android.content.pm.PackageInfo own = pm.getPackageInfo(getPackageName(), android.content.pm.PackageManager.GET_SIGNATURES);
-                if (archive.signatures == null || archive.signatures.length == 0 || own.signatures == null || own.signatures.length == 0) return "无法读取安装包签名";
+                if (archive.signatures == null || archive.signatures.length == 0 || own.signatures == null || own.signatures.length == 0) return getString(R.string.native_install_signature_unreadable);
                 java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
                 String a = hexOf(md.digest(archive.signatures[0].toByteArray()));
                 String o = hexOf(md.digest(own.signatures[0].toByteArray()));
-                if (!a.equals(o)) return "安装包签名与当前应用不一致，已拒绝安装";
+                if (!a.equals(o)) return getString(R.string.native_install_signature_mismatch);
                 long newCode = android.os.Build.VERSION.SDK_INT >= 28 ? archive.getLongVersionCode() : archive.versionCode;
                 long oldCode = android.os.Build.VERSION.SDK_INT >= 28 ? own.getLongVersionCode() : own.versionCode;
-                if (newCode <= oldCode) return "安装包版本未高于当前版本，已拒绝安装";
+                if (newCode <= oldCode) return getString(R.string.native_install_version_not_newer);
                 return null;
             } catch (Throwable e) {
-                return "安装包签名校验失败：" + (e.getMessage() == null ? "未知错误" : e.getMessage());
+                return getString(R.string.native_install_verify_failed_fmt, e.getMessage() == null ? getString(R.string.native_unknown_error) : e.getMessage());
             }
         }
 
@@ -2704,7 +2704,7 @@ public class MainActivity extends Activity {
                 public void run() {
                     String out;
                     try { out = exportMigrationArchiveInternal(backupJson, metaJson); }
-                    catch (Throwable e) { out = migrationErrorJson(false, e.getMessage() == null ? "打包失败" : e.getMessage()); }
+                    catch (Throwable e) { out = migrationErrorJson(false, e.getMessage() == null ? getString(R.string.native_package_failed) : e.getMessage()); }
                     notifyJsOnUi("onMigrationArchiveExported", out);
                 }
             }, "migration-export").start();
@@ -2722,7 +2722,7 @@ public class MainActivity extends Activity {
                         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         startActivityForResult(i, REQ_MIGRATION_IMPORT);
                     } catch (Throwable e) {
-                        notifyJs("onMigrationArchivePicked", migrationErrorJson(false, "无法打开文件选择器"), "");
+                        notifyJs("onMigrationArchivePicked", migrationErrorJson(false, getString(R.string.native_file_picker_open_fail)), "");
                     }
                 }
             });
@@ -2922,7 +2922,7 @@ public class MainActivity extends Activity {
                     .remove("alarm_name")
                     .remove("alarm_file")
                     .apply();
-            notifyJs("onAlarmSoundPicked", "系统默认闹钟");
+            notifyJs("onAlarmSoundPicked", getString(R.string.native_default_alarm));
         }
     }
 
@@ -3041,7 +3041,7 @@ public class MainActivity extends Activity {
                     if (!archive.isEmpty()) {
                         long afterFree = new StatFs(mediaDir.getAbsolutePath()).getAvailableBytes();
                         if (total > 1024L * 1024 * 1024) {
-                            notifyJsOnUi("onNativeVideoImportNotice", "视频超过 1GB，已跳过额外备份目录，避免重复占用空间");
+                            notifyJsOnUi("onNativeVideoImportNotice", getString(R.string.native_video_backup_skip_notice));
                         } else if (afterFree > total + 200L * 1024 * 1024) {
                             try {
                                 copyFileToTree(Uri.parse(archive), stored, file);
@@ -3197,7 +3197,7 @@ public class MainActivity extends Activity {
         long now = System.currentTimeMillis();
         if (now - migrationScanLastNotify >= 500) {
             migrationScanLastNotify = now;
-            sendMigrationProgress("export", 0, 0, label == null ? "正在扫描文件…" : label);
+            sendMigrationProgress("export", 0, 0, label == null ? getString(R.string.native_scanning_files) : label);
         }
     }
 

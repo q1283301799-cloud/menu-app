@@ -1,6 +1,7 @@
 package com.dsh.menu;
 
 import android.content.Context;
+import android.util.Log;
 import android.content.res.AssetManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -106,7 +107,7 @@ final class LocalServer implements Runnable {
                     @Override
                     public void run() {
                         try { handle(client); }
-                        catch (Throwable ignored) { }
+                        catch (Throwable e) { Log.w("MenuLocalServer", "handle client failed", e); }
                         finally {
                             try { client.close(); } catch (IOException ignored) { }
                         }
@@ -170,7 +171,7 @@ final class LocalServer implements Runnable {
                 serveAsset(out, assetPath, data, range);
             }
             out.flush();
-        } catch (Exception ignored) {
+        } catch (Exception e) { Log.w("MenuLocalServer", "respond failed", e);
         }
     }
 

@@ -3,14 +3,14 @@
    若页面崩溃或误关闭，下次启动提示恢复。 */
 (function(){
   'use strict';
-  const VERSION = '3.167';
+  const VERSION = '3.168';
   const AUTOSAVE_KEY = 'menu-draft-autosave-v1';
   const $ = (s, r)=> (r || document).querySelector(s);
   const esc = (v)=> String(v == null ? '' : v).replace(/[&<>"']/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-  const toast = (...a)=> { try{ if(typeof window.toast === 'function') window.toast(...a); }catch(_){ } };
+  const toast = (...a)=> { try{ if(typeof window.toast === 'function') window.toast(...a); }catch(_){ reportMenuError('draft-extras', _); } };
   const readSnap = ()=>{ try{ return JSON.parse(localStorage.getItem(AUTOSAVE_KEY) || 'null'); }catch(_){ return null; } };
-  const writeSnap = (v)=>{ try{ localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(v)); }catch(_){ } };
-  const clearSnap = ()=>{ try{ localStorage.removeItem(AUTOSAVE_KEY); }catch(_){ } };
+  const writeSnap = (v)=>{ try{ localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(v)); }catch(_){ reportMenuError('draft-extras', _); } };
+  const clearSnap = ()=>{ try{ localStorage.removeItem(AUTOSAVE_KEY); }catch(_){ reportMenuError('draft-extras', _); } };
   const clone = (x)=>{ try{ return JSON.parse(JSON.stringify(x)); }catch(_){ return x; } };
 
   function captureEditor(){
@@ -57,7 +57,7 @@
       clearSnap(); lastCapture = 0;
     }
   }
-  setInterval(()=>{ try{ tick(); }catch(_){ } }, 1500);
+  setInterval(()=>{ try{ tick(); }catch(_){ reportMenuError('draft-extras', _); } }, 1500);
 
   function flattenPayload(p){
     p = p || {}; const out = {};
@@ -115,9 +115,9 @@
   function dropDraft(draft, kind){
     if(kind === 'diary'){
       const entry = (state.diary || []).find(x=>x.id === draft.id);
-      if(entry){ if(window.MenuMediaExtras && MenuMediaExtras.trashDiary) MenuMediaExtras.trashDiary(entry); state.diary = (state.diary || []).filter(x=>x.id !== entry.id); try{ if(typeof save === 'function') save('diary'); }catch(_){ } }
+      if(entry){ if(window.MenuMediaExtras && MenuMediaExtras.trashDiary) MenuMediaExtras.trashDiary(entry); state.diary = (state.diary || []).filter(x=>x.id !== entry.id); try{ if(typeof save === 'function') save('diary'); }catch(_){ reportMenuError('draft-extras', _); } }
     }else if(window.MenuDrafts){ if(window.MenuMediaExtras && MenuMediaExtras.trashDraft) MenuMediaExtras.trashDraft(draft); MenuDrafts.remove(draft.id, { deleteMedia:false }); }
-    try{ if(typeof renderDiaryPage === 'function') renderDiaryPage(); if(typeof renderDishes === 'function') renderDishes(); if(typeof renderMemos === 'function') renderMemos(); }catch(_){ }
+    try{ if(typeof renderDiaryPage === 'function') renderDiaryPage(); if(typeof renderDishes === 'function') renderDishes(); if(typeof renderMemos === 'function') renderMemos(); }catch(_){ reportMenuError('draft-extras', _); }
   }
   function doResume(draft, kind, asNew){
     const p = clone(draft.payload || {});
@@ -149,7 +149,7 @@
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
       a.download = '草稿_' + String(draft.title || draft.type || 'draft').replace(/[\\/:*?"<>|]/g, '_').slice(0, 40) + (encrypted ? '_加密' : '') + '.json';
       document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(()=>{ try{ URL.revokeObjectURL(a.href); }catch(_){ } }, 2000);
+      setTimeout(()=>{ try{ URL.revokeObjectURL(a.href); }catch(_){ reportMenuError('draft-extras', _); } }, 2000);
       toast(encrypted ? '草稿已加密导出' : '草稿已导出为文件');
       return true;
     }catch(_){ toast('导出失败'); return false; }
@@ -164,10 +164,10 @@
     }
     try{
       if(navigator.share){ await navigator.share({ title:'分享草稿：' + (draft.title || ''), text }); toast('已打开分享'); return true; }
-    }catch(_){ }
+    }catch(_){ reportMenuError('draft-extras', _); }
     try{
       if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(text); toast('草稿内容已复制，可粘贴分享'); return true; }
-    }catch(_){ }
+    }catch(_){ reportMenuError('draft-extras', _); }
     toast('当前环境不支持系统分享，已使用导出'); return exportDraft(draft);
   }
 

@@ -798,7 +798,7 @@ function migrateAndValidate(raw){
       steps: executedSteps.map(x=>x.name), dishes: out.dishes.length
     });
   }
-  try{ window.__menuMigrationInfo = { fromVersion:v, toVersion:DATA_VERSION, executedSteps:executedSteps.map(x=>x.version + ':' + x.name), preSaved: !!(preSnap && preSnap.saved), postSaved: needsMigration } }catch(_e){}
+  try{ window.__menuMigrationInfo = { fromVersion:v, toVersion:DATA_VERSION, executedSteps:executedSteps.map(x=>x.version + ':' + x.name), preSaved: !!(preSnap && preSnap.saved), postSaved: needsMigration } }catch(_e){ reportMenuError('state-migration', _e); }
   log.info(`数据加载完成：${out.dishes.length} 道菜，${Object.keys(out.plans).length} 天菜单，${out.memos.length} 条备忘，${out.diary.length} 篇日记`);
   return out;
 }
@@ -815,7 +815,7 @@ function migrationSnapshotsExportText(){
   return JSON.stringify({ type:'menu-migration-snapshots', version:1, exportedAt:new Date().toISOString(), pre:s.pre, post:s.post, history:s.history }, null, 2);
 }
 function clearMigrationSnapshots(){
-  [MIGRATION_PRE_KEY, MIGRATION_POST_KEY, MIGRATION_HISTORY_KEY].forEach(k=>{ try{ safeLS.remove(k); }catch(_e){} });
+  [MIGRATION_PRE_KEY, MIGRATION_POST_KEY, MIGRATION_HISTORY_KEY].forEach(k=>{ try{ safeLS.remove(k); }catch(_e){ reportMenuError('state-migration', _e); } });
   renderMigrationSnapInfo();
 }
 function renderMigrationSnapInfo(){

@@ -108,3 +108,5 @@ declare var shopSumPrices: any;
 declare var uid: any;
 declare var utf8ToBase64: any;
 declare var weekStart: any;
+
+declare function reportMenuError(scope: string, err: any, userMessage?: string): null;

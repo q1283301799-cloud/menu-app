@@ -3,7 +3,7 @@
 (function(){
   'use strict';
   function todayStr(){
-    try{ if(window.TimeUtil && TimeUtil.today) return TimeUtil.today(); }catch(_){ }
+    try{ if(window.TimeUtil && TimeUtil.today) return TimeUtil.today(); }catch(_){ reportMenuError('editor-drafts', _); }
     return new Date().toISOString().slice(0,10);
   }
   let exitBusy = false;
@@ -59,7 +59,7 @@ function cleanupDishSnapshotMedia(snapshot){
   const lib = window.MenuMediaLibrary;
   urls.forEach(u=>{
     if(!u || keep.has(u)) return;
-    if(lib && typeof lib.deleteIfUnreferenced === 'function'){ try{ lib.deleteIfUnreferenced(u); }catch(_){ } }
+    if(lib && typeof lib.deleteIfUnreferenced === 'function'){ try{ lib.deleteIfUnreferenced(u); }catch(_){ reportMenuError('editor-drafts', _); } }
     else if(typeof safeDeleteImage === 'function'){ safeDeleteImage(u); }
   });
 }
@@ -87,7 +87,7 @@ async function resolveDishExit(snapshot, alreadyClosed){
     currentDishDraftId = rec && rec.id ? rec.id : currentDishDraftId;
     toast('已保存到菜品草稿箱');
   }else{
-    if(snapshot.draftId && window.MenuDrafts){ try{ MenuDrafts.remove(snapshot.draftId, { deleteMedia:false }); }catch(_){ } }
+    if(snapshot.draftId && window.MenuDrafts){ try{ MenuDrafts.remove(snapshot.draftId, { deleteMedia:false }); }catch(_){ reportMenuError('editor-drafts', _); } }
     cleanupDishSnapshotMedia(snapshot);
     toast('已放弃编辑');
   }
@@ -103,8 +103,8 @@ async function resolveDishExit(snapshot, alreadyClosed){
   currentDishDraftId = null;
   if(!alreadyClosed) closeModal();
   dishExitBusy = false;
-  try{ if(typeof renderDishes === 'function') renderDishes(); }catch(_){ }
-  try{ if(typeof MenuMediaLibrary !== 'undefined' && MenuMediaLibrary.renderSummary) MenuMediaLibrary.renderSummary(); }catch(_){ }
+  try{ if(typeof renderDishes === 'function') renderDishes(); }catch(_){ reportMenuError('editor-drafts', _); }
+  try{ if(typeof MenuMediaLibrary !== 'undefined' && MenuMediaLibrary.renderSummary) MenuMediaLibrary.renderSummary(); }catch(_){ reportMenuError('editor-drafts', _); }
 }
 function handleDishCancel(){
   resolveDishExit(collectDishDraftFull(), false);
@@ -146,7 +146,7 @@ function handleDishExitAfterClose(){
     if(!snapshot) return;
     const keep = new Set(snapshot._originalPhotos || []);
     (snapshot.photos || []).forEach(u=>{
-      if(u && !keep.has(u) && window.MenuMediaLibrary){ try{ MenuMediaLibrary.deleteIfUnreferenced(u); }catch(_){ } }
+      if(u && !keep.has(u) && window.MenuMediaLibrary){ try{ MenuMediaLibrary.deleteIfUnreferenced(u); }catch(_){ reportMenuError('editor-drafts', _); } }
     });
   }
   function saveDiaryDraftSnapshot(snapshot){
@@ -190,7 +190,7 @@ function handleDishExitAfterClose(){
     if(!alreadyClosed) closeModal();
     exitBusy = false;
     renderDiaryPage();
-    try{ if(typeof MenuMediaLibrary !== 'undefined' && MenuMediaLibrary.renderSummary) MenuMediaLibrary.renderSummary(); }catch(_){ }
+    try{ if(typeof MenuMediaLibrary !== 'undefined' && MenuMediaLibrary.renderSummary) MenuMediaLibrary.renderSummary(); }catch(_){ reportMenuError('editor-drafts', _); }
   }
   function handleDiaryCancel(){ resolveDiaryExit(collectDiaryEditorSnapshot(), false); }
   function handleDiaryExitAfterClose(){ if(!exitBusy) resolveDiaryExit(collectDiaryEditorSnapshot(), true); }
@@ -240,14 +240,14 @@ async function resolveMemoExit(snapshot, alreadyClosed){
     memoDraftRecordId = rec && rec.id ? rec.id : memoDraftRecordId;
     toast('已保存到备忘草稿箱');
   }else{
-    if(snapshot._draftId && window.MenuDrafts){ try{ MenuDrafts.remove(snapshot._draftId, { deleteMedia:false }); }catch(_){ } }
+    if(snapshot._draftId && window.MenuDrafts){ try{ MenuDrafts.remove(snapshot._draftId, { deleteMedia:false }); }catch(_){ reportMenuError('editor-drafts', _); } }
     toast('已放弃编辑');
   }
   modalOnDismiss = null;
   memoDraftRecordId = null;
   if(!alreadyClosed) closeModal();
   memoExitBusy = false;
-  try{ if(typeof renderMemos === 'function') renderMemos(); }catch(_){ }
+  try{ if(typeof renderMemos === 'function') renderMemos(); }catch(_){ reportMenuError('editor-drafts', _); }
 }
 function handleMemoCancel(){ resolveMemoExit(collectMemoDraftSnapshot(), false); }
 function handleMemoExitAfterClose(){ if(!memoExitBusy) resolveMemoExit(collectMemoDraftSnapshot(), true); }

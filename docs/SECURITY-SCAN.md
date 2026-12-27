@@ -15,7 +15,7 @@
 | WebView: 禁止 universal access from file URLs | 通过 | 发布前复核 | 通过 |
 | WebView: 混合内容禁止（NEVER） | 通过 | 发布前复核 | 通过 |
 | WebView: 安全 Browsing 已启用 | 通过 | 发布前复核 | 通过 |
-| desktop package-lock 包条目 | 285 | 信息项 | 通过 |
+| desktop package-lock 包条目 | 276 | 信息项 | 通过 |
 
 ## 阻塞项
 

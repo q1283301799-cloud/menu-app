@@ -1,6 +1,7 @@
 package com.dsh.menu;
 
 import android.app.Notification;
+import android.util.Log;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -26,11 +27,11 @@ public class DownloadService extends Service {
             i.putExtra(EXTRA_NAME, name == null ? context.getString(R.string.common_file) : name);
             if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(i);
             else context.startService(i);
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { Log.w("MenuDownloadService", "start service failed", ignored); }
     }
 
     public static void stop(Context context) {
-        try { context.stopService(new Intent(context, DownloadService.class)); } catch (Throwable ignored) { }
+        try { context.stopService(new Intent(context, DownloadService.class)); } catch (Throwable ignored) { Log.w("MenuDownloadService", "stopService failed", ignored); }
     }
 
     @Override
@@ -57,7 +58,7 @@ public class DownloadService extends Service {
         try {
             if (Build.VERSION.SDK_INT >= 34) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
             else startForeground(ID, n);
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) { Log.w("MenuDownloadService", "startForeground failed", ignored); }
         return START_NOT_STICKY;
     }
 
@@ -73,7 +74,7 @@ public class DownloadService extends Service {
 
     @Override
     public void onDestroy() {
-        try { stopForeground(true); } catch (Throwable ignored) { }
+        try { stopForeground(true); } catch (Throwable ignored) { Log.w("MenuDownloadService", "stopForeground failed", ignored); }
         super.onDestroy();
     }
 

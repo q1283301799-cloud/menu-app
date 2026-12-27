@@ -1,5 +1,14 @@
 # 更新记录
 
+## v3.168 — 2026-12-27
+
+- **GitHub Actions 升级并固定 SHA**：`actions/checkout` 升 v7、`setup-node` v7、`setup-python` v7、`upload-artifact` v7、`setup-java` v6、`download-artifact` v8、`gradle/actions/setup-gradle` v6.5.0、`android-emulator-runner` v2.9.0，全部固定 40 位 commit SHA，消除 Node 20 弃用警告；`tests/sim-device/feat-v3152-3152.mjs` 同步改为校验固定 SHA。
+- **桌面依赖 moderate 告警清零**：保留 `tar: 8.2.1`，新增定向 override `minimatch@9`/`minimatch@10` → `11.0.28` 与 `app-builder-lib.semver` → `7.8.6`；`npm audit` 0/0/0/0/0，且 `glob@7`/`dir-compare` 仍用 minimatch 3.1.5 避免破坏兼容性。
+- **空 catch 治理**：新增 `reportMenuError(scope, err, userMessage)`（结构化日志 + 2.5 秒节流 + 可选 toast）与 `desktop/errors.js`；关键媒体/草稿/OCR/备份/局域网/存储/下载模块 181 处 JS 空 catch 改为上报，桌面 73 处全部上报，Android 31 处关键路径改为 `Log.w`；空 catch 基线 498→213（JS 96 / Android 117 / 桌面 0）。
+- **i18n 收尾**：`strings.xml` 新增 77 条（136→213，默认 + 7 语言全覆盖），迁移 MainActivity 更新/安装包校验/文件与图片错误、NativeStorageLayout 目录与保存位置标签、NativeImageImportManager、NativeBackupBridge、NativeDownloadManager、NativeAlarmManager、NativeMediaActions、NativeP2PManager；原生硬编码 419→314；WebView `manual-overrides.json` 917→967 条（新增 50 条高频按钮/错误/媒体/备份/同步/搜索文案 7 语言），自动字典重建覆盖 3548/3548。
+- **预算文件拆分**：`settings-registry.js` 129→86 行（预算 160→100），静态 TABS/PAGES 拆入 `settings-registry-data.js`（51 行，预算 80）并保持在 registry 前加载；`desktop/main.js` 221→187 行（预算 260→200），托盘/开机自启/全局快捷键拆入 `desktop/shell.js`（56 行，预算 70），结构化错误上报拆入 `desktop/errors.js`（预算 45），两文件加入打包清单与 `ci_check`。
+- **回归**：新增 `tests/feat-v3168-test.mjs` 与 `tests/sim-device/feat-v3168-3168.mjs`，接入 CI 与发布工作流；版本 3.168（versionCode 185）。
+
 ## v3.167 — 2026-12-26
 
 - **发布防篡改**：`release.yml` 在发布前用 Ed25519 对 `SHA256SUMS.txt` 签名生成 `SHA256SUMS.txt.sig` 并验签，缺失 `RELEASE_SIGNING_KEY` 直接失败；客户端 `release-signature.js` 内置公钥验签（WebCrypto 优先、TweetNaCl 回退），无签名/验签失败/哈希缺失拒绝更新。

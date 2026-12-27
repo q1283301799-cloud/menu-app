@@ -160,9 +160,9 @@
       $('#schedEmptyPick').onclick = ()=>{
         closeModal();
         const card = document.getElementById('schedCard');
-        try{ if(card) card.scrollIntoView({ block:'center', behavior:'smooth' }); }catch(e){}
+        try{ if(card) card.scrollIntoView({ block:'center', behavior:'smooth' }); }catch(e){ reportMenuError('menu-modules', e); }
         const first = document.querySelector('#schedDishPick [data-sched-dish]');
-        if(first) setTimeout(()=>{ try{ first.focus(); }catch(e){} }, 260);
+        if(first) setTimeout(()=>{ try{ first.focus(); }catch(e){ reportMenuError('menu-modules', e); } }, 260);
         toast('请选择 2–8 道菜，再点「生成调度」');
       };
       return;
@@ -204,14 +204,14 @@
       const s = state.cookingSession;
       if(window.AndroidBridge && AndroidBridge.setKeepScreenOn) AndroidBridge.setKeepScreenOn(!!s && s.status === 'running');
       if(!s || s.status !== 'running' || !window.AndroidBridge || !AndroidBridge.startCookingAlarm){
-        if(window.AndroidBridge && AndroidBridge.stopCookingAlarm){ try{ AndroidBridge.stopCookingAlarm(); }catch(e){} }
+        if(window.AndroidBridge && AndroidBridge.stopCookingAlarm){ try{ AndroidBridge.stopCookingAlarm(); }catch(e){ reportMenuError('menu-modules', e); } }
         return;
       }
       AndroidBridge.startCookingAlarm(JSON.stringify({
         sessionId: s.id, startAt: s.startAt, totalSeconds: s.totalSeconds,
         tasks: (s.tasks||[]).map(t=>({dishName:t.dishName, endOffset:t.endOffset, text:t.text}))
       }));
-    }catch(e){}
+    }catch(e){ reportMenuError('menu-modules', e); }
   }
 
   function startSchedTicker(){
@@ -231,7 +231,7 @@
           d.cookCount = (Number(d.cookCount) || 0) + 1;
           d.lastCookedAt = date;
           state.cookHistory.push({ id:uidSafe(), dishId:d.id, dishName:d.name, date, at:doneAt.toISOString(), servings:2 });
-          if(window.MenuDiary && typeof MenuDiary.createDiaryDraft === 'function'){ try{ MenuDiary.createDiaryDraft(d, s.id); }catch(e){} }
+          if(window.MenuDiary && typeof MenuDiary.createDiaryDraft === 'function'){ try{ MenuDiary.createDiaryDraft(d, s.id); }catch(e){ reportMenuError('menu-modules', e); } }
         });
         if(state.cookHistory.length > 300) state.cookHistory = state.cookHistory.slice(-300);
         save('history');
@@ -356,7 +356,7 @@
       if(pass.length < 6){ syncAutoMissingPass(); return; }
       syncAutoWarned = false;
       syncUpload({ auto:true });
-    }catch(e){}
+    }catch(e){ reportMenuError('menu-modules', e); }
   }
 
   /* ---------------- LAN sync + tombstones ---------------- */
@@ -412,7 +412,7 @@
         if(!window.__syncTrackTail){
           window.__syncTrackTail = setTimeout(()=>{
             window.__syncTrackTail = 0;
-            try{ window.trackSyncChanges(); }catch(e){}
+            try{ window.trackSyncChanges(); }catch(e){ reportMenuError('menu-modules', e); }
           }, Math.max(50, 1220 - (now - window.__lastSyncTrack)));
         }
         return;
@@ -446,9 +446,9 @@
       window.__syncSnap = cur;
       if(window.AndroidBridge && appCfg.lanHost && AndroidBridge.updateLanSyncData){
         if(window.__lanHostTimer) clearTimeout(window.__lanHostTimer);
-        window.__lanHostTimer = setTimeout(()=>{ try{ AndroidBridge.updateLanSyncData(JSON.stringify(buildSyncPackage(0))); }catch(e){} }, 800);
+        window.__lanHostTimer = setTimeout(()=>{ try{ AndroidBridge.updateLanSyncData(JSON.stringify(buildSyncPackage(0))); }catch(e){ reportMenuError('menu-modules', e); } }, 800);
       }
-    }catch(e){}
+    }catch(e){ reportMenuError('menu-modules', e); }
   };
   function buildSyncPackage(since){
     ensureSyncState();
@@ -551,7 +551,7 @@
     let removed = 0, added = 0;
     mergeConflicts = [];
     const syncBase = loadSyncBase();
-    try{ if(typeof pushSnapshot === 'function') pushSnapshot('同步合并前'); }catch(_e){}
+    try{ if(typeof pushSnapshot === 'function') pushSnapshot('同步合并前'); }catch(_e){ reportMenuError('menu-modules', _e); }
     (pkg.tombstones || []).forEach(t=>{
       const list = state[t.entity];
       if(!Array.isArray(list)) return;
@@ -584,8 +584,8 @@
     }
     save('import');
     saveSyncBase();
-    try{ if(typeof renderDishes==='function') renderDishes(); if(typeof renderMemos==='function') renderMemos(); if(typeof renderBody==='function') renderBody(); }catch(e){}
-    try{ if(window.MenuDrinks && MenuDrinks.renderDrinkLibrary) MenuDrinks.renderDrinkLibrary(); }catch(e){}
+    try{ if(typeof renderDishes==='function') renderDishes(); if(typeof renderMemos==='function') renderMemos(); if(typeof renderBody==='function') renderBody(); }catch(e){ reportMenuError('menu-modules', e); }
+    try{ if(window.MenuDrinks && MenuDrinks.renderDrinkLibrary) MenuDrinks.renderDrinkLibrary(); }catch(e){ reportMenuError('menu-modules', e); }
     return { added, removed, conflicts: mergeConflicts.length };
   }
   window.__menuSync = {
@@ -643,7 +643,7 @@
     else state[entity].push(picked);
     c.resolved = true; c.resolvedAt = Date.now(); c.chosen = choice === 'remote' ? 'remote' : 'local';
     save('import');
-    try{ if(typeof renderAll === 'function') renderAll(); else { if(typeof renderDishes==='function') renderDishes(); if(typeof renderMemos==='function') renderMemos(); } }catch(_e){}
+    try{ if(typeof renderAll === 'function') renderAll(); else { if(typeof renderDishes==='function') renderDishes(); if(typeof renderMemos==='function') renderMemos(); } }catch(_e){ reportMenuError('menu-modules', _e); }
     renderSyncConflicts();
     toast('已恢复冲突副本（' + (choice === 'remote' ? '远端' : '本机') + '），并标记冲突已解决');
     log.info('恢复同步冲突副本: ' + entity + ' · ' + targetId + ' · ' + choice);
@@ -689,7 +689,7 @@
     }catch(e){ toast('导出失败：' + (e.message || e)); }
   };
   function syncInfo(){
-    try{ renderSyncConflicts(); }catch(_e){}
+    try{ renderSyncConflicts(); }catch(_e){ reportMenuError('menu-modules', _e); }
     const el = $('#syncDeviceInfo');
     if(el) el.textContent = '设备 ID：' + deviceId() + (appCfg.syncLastAt ? ' · 上次同步 ' + new Date(appCfg.syncLastAt).toLocaleString('zh-CN',{hour12:false}) : ' · 尚未同步') + (appCfg.syncAuto ? ' · 自动上传开' : '');
   }
@@ -739,13 +739,13 @@
         try{ mediaInfo = await window.__menuRestoreMediaFiles(remote.mediaFiles); }catch(e){ log.warn('恢复云端媒体失败: ' + (e.message||e)); }
       }
       if(Array.isArray(remote.booksContent)){
-        for(const b of remote.booksContent){ try{ if(b && b.id && typeof window.putBookContent === 'function') await window.putBookContent(b.id, b.content, b.name); }catch(e){} }
+        for(const b of remote.booksContent){ try{ if(b && b.id && typeof window.putBookContent === 'function') await window.putBookContent(b.id, b.content, b.name); }catch(e){ reportMenuError('menu-modules', e); } }
       }
       if(Array.isArray(remote.musicContent)){
-        for(const m of remote.musicContent){ try{ if(m && m.id && typeof window.putMusicData === 'function') await window.putMusicData(m.id, window.base64ToArrayBuffer(m.data), m.name); }catch(e){} }
+        for(const m of remote.musicContent){ try{ if(m && m.id && typeof window.putMusicData === 'function') await window.putMusicData(m.id, window.base64ToArrayBuffer(m.data), m.name); }catch(e){ reportMenuError('menu-modules', e); } }
       }
       /* v3.154：合并前先创建快照，并按远端快照时间修正时钟漂移 */
-      try{ if(typeof pushSnapshot === 'function') pushSnapshot('同步合并前'); }catch(_e){}
+      try{ if(typeof pushSnapshot === 'function') pushSnapshot('同步合并前'); }catch(_e){ reportMenuError('menu-modules', _e); }
       const remoteSentAt = Date.parse(remote.createdAt || remote.exportedAt || '') || Number(remote.syncSentAt) || 0;
       const clockSkewMs = window.MenuSyncSafety.computeClockSkew(remoteSentAt, Date.now());
       state.sync.lastClockSkewMs = clockSkewMs;
@@ -760,7 +760,7 @@
       }
       if(typeof window.__menuNormalizeMediaUrls === 'function') window.__menuNormalizeMediaUrls(new Set((mediaInfo && mediaInfo.videoNames) || []));
       save('import'); saveSyncBase(); if(typeof renderDishes==='function') renderDishes(); if(typeof renderMemos==='function') renderMemos(); if(typeof renderBody==='function') renderBody();
-      try{ if(typeof renderAll === 'function') renderAll(); }catch(e){}
+      try{ if(typeof renderAll === 'function') renderAll(); }catch(e){ reportMenuError('menu-modules', e); }
       appCfg.syncLastAt = Date.now(); saveCfg(); syncInfo();
       toast('合并完成：合并更新 ' + added + ' 条记录，冲突副本 ' + mergeConflicts.length + ' 条' + (mediaInfo ? '，恢复媒体 ' + mediaInfo.restored + ' 个' + (mediaInfo.failed ? '（失败 ' + mediaInfo.failed + '）' : '') : ''));
     }catch(e){ toast('合并同步失败：' + (e.message||e)); }
@@ -785,7 +785,7 @@
     const clearBtn = document.getElementById('restoreTreeClear');
     const chk = document.getElementById('restorePublicCopy');
     let name = '';
-    try{ if(window.AndroidBridge && AndroidBridge.getRestoreTreeName) name = AndroidBridge.getRestoreTreeName() || ''; }catch(e){}
+    try{ if(window.AndroidBridge && AndroidBridge.getRestoreTreeName) name = AndroidBridge.getRestoreTreeName() || ''; }catch(e){ reportMenuError('menu-modules', e); }
     if(info) info.textContent = name ? ('公共恢复目录：' + name + '（恢复时按分类复制媒体）') : '未选择公共目录：恢复时只写回应用内目录。';
     if(clearBtn) clearBtn.disabled = !name;
     if(chk) chk.checked = appCfg.restorePublicCopy !== false;
@@ -801,7 +801,7 @@
   };
   const restoreClear = document.getElementById('restoreTreeClear');
   if(restoreClear) restoreClear.onclick = ()=>{
-    try{ if(window.AndroidBridge && AndroidBridge.clearRestoreTree) AndroidBridge.clearRestoreTree(); }catch(e){}
+    try{ if(window.AndroidBridge && AndroidBridge.clearRestoreTree) AndroidBridge.clearRestoreTree(); }catch(e){ reportMenuError('menu-modules', e); }
     updateRestoreTreeUI(); toast('已清除公共恢复目录');
   };
   const restoreCopy = document.getElementById('restorePublicCopy');
@@ -825,7 +825,7 @@
 
   /* ---------------- boot ---------------- */
   function renderAll(){
-    ensureState(); renderSchedPicker(); renderAnalytics(); renderMemoTodos(); renderMemoTags(); renderLeftovers(); if(window.MenuDiary && MenuDiary.renderDiaryPage) MenuDiary.renderDiaryPage(); if(window.MenuWall && MenuWall.renderAchievementWall) MenuWall.renderAchievementWall(); if(window.MenuDrinks && MenuDrinks.renderDrinkLibrary) MenuDrinks.renderDrinkLibrary(); try{ if(window.MenuDrinks){ if(MenuDrinks.renderDrinkIntakeSummary) MenuDrinks.renderDrinkIntakeSummary(); if(MenuDrinks.renderPlanDrinkSuggestion) MenuDrinks.renderPlanDrinkSuggestion(); } }catch(e){ log.warn('drinks summary render: ' + (e && e.message)); } renderDataSafety(); syncInfo(); if(typeof updateBackupHistoryUI === 'function') updateBackupHistoryUI(); if(typeof window.mm3114Refresh === 'function'){ try{ window.mm3114Refresh(); }catch(e){} }
+    ensureState(); renderSchedPicker(); renderAnalytics(); renderMemoTodos(); renderMemoTags(); renderLeftovers(); if(window.MenuDiary && MenuDiary.renderDiaryPage) MenuDiary.renderDiaryPage(); if(window.MenuWall && MenuWall.renderAchievementWall) MenuWall.renderAchievementWall(); if(window.MenuDrinks && MenuDrinks.renderDrinkLibrary) MenuDrinks.renderDrinkLibrary(); try{ if(window.MenuDrinks){ if(MenuDrinks.renderDrinkIntakeSummary) MenuDrinks.renderDrinkIntakeSummary(); if(MenuDrinks.renderPlanDrinkSuggestion) MenuDrinks.renderPlanDrinkSuggestion(); } }catch(e){ log.warn('drinks summary render: ' + (e && e.message)); } renderDataSafety(); syncInfo(); if(typeof updateBackupHistoryUI === 'function') updateBackupHistoryUI(); if(typeof window.mm3114Refresh === 'function'){ try{ window.mm3114Refresh(); }catch(e){ reportMenuError('menu-modules', e); } }
   }
 
   /* ---------------- restored UI modules ---------------- */
@@ -881,7 +881,7 @@
       <b>${esc(l.dishName)}</b><span class="memo-meta">${l.portions||1} 份 · ${esc(l.expiry||'未设期限')}${expired?' · 已过期':''}${planned?' · 今晚已排':''}</span>
       <span class="sp"></span><button class="mini" data-left-tonight="${esc(l.id)}" type="button" ${planned?'disabled':''}>${planned?'已在今晚':'加入今晚'}</button><button class="mini" data-left-eat="${esc(l.id)}" type="button">吃掉一份</button><button class="mini danger" data-left-del="${esc(l.id)}" type="button">删除</button>
     </div>`; }).join('');
-    box.querySelectorAll('[data-left-eat]').forEach(b=>b.onclick=()=>{ const l=state.leftovers.find(x=>x.id===b.dataset.leftEat); if(!l)return; const used=Math.min(1, Number(l.portions)||1); l.portions=Math.max(0,(l.portions||1)-1); if(typeof window.MenuInventory!=='undefined' && window.MenuInventory && typeof window.MenuInventory.logLeftoverUse==='function'){ try{ window.MenuInventory.logLeftoverUse(l,'eat',used); }catch(e){} } if(l.portions<=0) state.leftovers=state.leftovers.filter(x=>x.id!==l.id); save('leftovers'); renderLeftovers(); });
+    box.querySelectorAll('[data-left-eat]').forEach(b=>b.onclick=()=>{ const l=state.leftovers.find(x=>x.id===b.dataset.leftEat); if(!l)return; const used=Math.min(1, Number(l.portions)||1); l.portions=Math.max(0,(l.portions||1)-1); if(typeof window.MenuInventory!=='undefined' && window.MenuInventory && typeof window.MenuInventory.logLeftoverUse==='function'){ try{ window.MenuInventory.logLeftoverUse(l,'eat',used); }catch(e){ reportMenuError('menu-modules', e); } } if(l.portions<=0) state.leftovers=state.leftovers.filter(x=>x.id!==l.id); save('leftovers'); renderLeftovers(); });
     box.querySelectorAll('[data-left-tonight]').forEach(b=>b.onclick=()=>{ const id=b.dataset.leftTonight; let r=null; if(window.MenuInventory && typeof window.MenuInventory.addLeftoverToTonight==='function'){ try{ r=window.MenuInventory.addLeftoverToTonight(id); }catch(e){ toast('加入今晚失败：'+(e.message||e)); return; } } if(r && r.ok){ toast(r.idempotent ? '这道剩菜今晚已经安排过了' : '已加入今晚菜单'); save('leftovers'); renderLeftovers(); } else if(r && r.reason==='no_dish'){ toast('这条剩菜没有关联菜品，无法加入今晚'); } });
     box.querySelectorAll('[data-left-del]').forEach(b=>b.onclick=()=>{ state.leftovers=state.leftovers.filter(x=>x.id!==b.dataset.leftDel); save('leftovers'); renderLeftovers(); });
   }
@@ -956,7 +956,7 @@
         if(dish && typeof openCookMode==='function') setTimeout(()=>openCookMode(dish.id), 250);
         else toast('还没有菜品');
       }
-    }catch(e){}
+    }catch(e){ reportMenuError('menu-modules', e); }
   };
 
 
@@ -982,7 +982,7 @@
       if(id==='memoTodoCard') renderMemoTodos();
       if(id==='leftoverCard') renderLeftovers();
       if(id==='drinkLibraryCard' && window.MenuDrinks && MenuDrinks.renderDrinkLibrary) MenuDrinks.renderDrinkLibrary();
-    }catch(e){}
+    }catch(e){ reportMenuError('menu-modules', e); }
   }
   function openToolPanel(id){
     const card=document.getElementById(id);
@@ -1006,7 +1006,7 @@
       if(h.next && h.next.parentNode===h.parent) h.parent.insertBefore(h.card,h.next);
       else h.parent.appendChild(h.card);
       h.card.style.margin='';
-    }catch(e){}
+    }catch(e){ reportMenuError('menu-modules', e); }
   }
   function closeToolPanel(){
     const overlay=document.getElementById('toolPanelOverlay');
@@ -1058,7 +1058,7 @@
         card.hidden=false;
         view.classList.add('subpanel-on');
         renderPanelFeature(id);
-        try{ view.scrollIntoView({ block:'start', behavior:'smooth' }); }catch(e){}
+        try{ view.scrollIntoView({ block:'start', behavior:'smooth' }); }catch(e){ reportMenuError('menu-modules', e); }
       };
     });
     document.querySelectorAll('.view-subnav').forEach(bar=>{
@@ -1081,12 +1081,12 @@
   window.mmOpenScheduler = openScheduler;
   window.mmRenderAnalytics = renderAnalytics;
   if(state.cookingSession && state.cookingSession.status === 'running'){ startSchedTicker(); syncCookingAlarm(); }
-  try{ window.trackSyncChanges(); }catch(e){}
+  try{ window.trackSyncChanges(); }catch(e){ reportMenuError('menu-modules', e); }
   document.querySelectorAll('[data-view="tools"]').forEach(el=>el.addEventListener('click', ()=>setTimeout(renderAll, 60)));
   document.querySelector('[data-settings-tab="data"]')?.addEventListener('click', ()=>setTimeout(syncInfo, 60));
-  try{ relocateToolCards(); }catch(e){ try{ log.error('整理功能卡片失败: '+(e.message||e)); }catch(_){} }
-  try{ initViewSubnavs(); window.__toolPanelsBound=true; }catch(e){ try{ log.error('工具二级菜单初始化失败: '+(e.message||e)); }catch(_){} }
-  try{ renderAll(); }catch(e){ try{ console.error('模块渲染失败', e); }catch(_){} try{ log.error('模块渲染失败: '+(e.message||e)); }catch(_){} }
+  try{ relocateToolCards(); }catch(e){ try{ log.error('整理功能卡片失败: '+(e.message||e)); }catch(_){ reportMenuError('menu-modules', _); } }
+  try{ initViewSubnavs(); window.__toolPanelsBound=true; }catch(e){ try{ log.error('工具二级菜单初始化失败: '+(e.message||e)); }catch(_){ reportMenuError('menu-modules', _); } }
+  try{ renderAll(); }catch(e){ try{ console.error('模块渲染失败', e); }catch(_){ reportMenuError('menu-modules', _); } try{ log.error('模块渲染失败: '+(e.message||e)); }catch(_){ reportMenuError('menu-modules', _); } }
 
-  try{ if(document.readyState !== 'loading') renderSyncConflicts(); }catch(_e){}
+  try{ if(document.readyState !== 'loading') renderSyncConflicts(); }catch(_e){ reportMenuError('menu-modules', _e); }
 })();

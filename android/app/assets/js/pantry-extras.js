@@ -84,7 +84,7 @@ async function recommendExpiringDishes(){
   if(addLacksBtn) addLacksBtn.onclick = ()=>{
     if(!lackList.length){ toast('这些菜的食材库存都够'); return; }
     if(!(window.mm3114Api && typeof window.mm3114Api.addCustomShopItem === 'function')){ toast('购物清单模块未就绪'); return; }
-    lackList.forEach(x=>{ try{ window.mm3114Api.addCustomShopItem(x.name, x.qty + x.unit); }catch(_e){} });
+    lackList.forEach(x=>{ try{ window.mm3114Api.addCustomShopItem(x.name, x.qty + x.unit); }catch(_e){ reportMenuError('pantry-extras', _e); } });
     if($('#expLackInfo')) $('#expLackInfo').textContent = '已加入 ' + lackList.length + ' 项缺料';
     toast('已把 ' + lackList.length + ' 项缺料加入购物清单');
   };

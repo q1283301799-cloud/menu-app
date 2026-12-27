@@ -1,6 +1,7 @@
 package com.dsh.menu;
 
 import android.app.Notification;
+import android.util.Log;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -162,7 +163,7 @@ public class P2PService extends Service {
         try {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (nm != null) nm.notify(NOTIFICATION_ID, buildNotification(state, percent, done, total, rate, peers, ongoing));
-        } catch (Throwable ignored) {
+        } catch (Throwable e) { Log.w("MenuP2PService", "notify progress failed", e);
         }
     }
 

@@ -1,5 +1,5 @@
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.167';
+const APP_VERSION_FALLBACK = '3.168';
 
 function getAppVersionKey(){
   let version = '';
@@ -823,7 +823,7 @@ $$('.seg button[data-view]').forEach(btn=>{
       if(!window.MenuOcr){
         ensureOcrModuleLoaded().then(mod=>{
           if(!mod) return;
-          try{ initToolsGroups(); }catch(_e){}
+          try{ initToolsGroups(); }catch(_e){ reportMenuError('app-core', _e); }
         });
       }
       /* v3.124：体重卡片含 Canvas，隐藏状态下切到工具页时立刻测量会触发整页强制回流（大 DOM 下 ~60ms）。

@@ -53,7 +53,8 @@ LINE_BUDGETS = {
     'android/app/assets/js/settings-search.js': 360,
     'android/app/assets/js/settings-dirty-guard.js': 280,
     'android/app/assets/js/settings-share.js': 180,
-    'android/app/assets/js/settings-registry.js': 160,
+    'android/app/assets/js/settings-registry.js': 100,
+    'android/app/assets/js/settings-registry-data.js': 80,
     'android/app/assets/js/storage-layer.js': 620,
     'android/app/assets/js/tools-hub.js': 560,
     'android/app/assets/js/book-module.js': 1300,
@@ -86,7 +87,9 @@ LINE_BUDGETS = {
     'android/app/assets/js/diary-module.js': 300,
     'android/app/assets/js/wall-module.js': 380,
     'android/app/assets/js/kitchen-v4.js': 1700,
-    'desktop/main.js': 260,
+    'desktop/main.js': 200,
+    'desktop/shell.js': 70,
+    'desktop/errors.js': 45,
     'desktop/ipc.js': 200,
     'desktop/backup.js': 280,
     'desktop/media.js': 790,
@@ -97,12 +100,12 @@ LINE_BUDGETS = {
     'desktop/deep-link.js': 90,
 }
 
-# 空 catch 历史基线（v3.133 审计值）。只减不增。
+# 空 catch 历史基线（v3.133 审计值，v3.168 收紧）。只减不增。
 EMPTY_CATCH_BUDGET = {
     'android/app/assets/index.html': 0,
-    'android/app/assets/js': 277,  # v3.140: 276 + 1 个兼容性空 catch
-    'android/app/src': 255,
-    'desktop': 82,
+    'android/app/assets/js': 96,   # v3.168: 关键数据/媒体/备份模块 181 处空 catch 改为结构化上报
+    'android/app/src': 117,        # v3.168: 存储/下载/局域网/备份关键路径改为 Log.w
+    'desktop': 0,                  # v3.168: 桌面模块全部改为 errors.js 结构化上报
 }
 
 FORBIDDEN_CODE_PATTERNS = [

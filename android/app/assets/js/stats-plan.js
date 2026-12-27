@@ -646,7 +646,7 @@ function renderWeek(){
         const date = el.dataset.date;
         if(isPlanLocked(date)){ e.preventDefault(); toast('该日期已锁定，不能拖动'); return; }
         weekDragDate = date;
-        try{ e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', date); }catch(_e){}
+        try{ e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', date); }catch(_e){ reportMenuError('stats-plan', _e); }
         el.classList.add('dragging');
       };
       el.ondragover = e=>{

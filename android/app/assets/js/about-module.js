@@ -3,6 +3,14 @@
 /* v3.158：工具中心子页、设置/书库覆盖层、烧土豆入口与硬件信息已拆到 tools-hub.js */
 
 const APP_CHANGELOG = [
+{ version:'3.168', date:'2026-12-27', requireReConsent:false, summary:[
+'GitHub Actions 维护升级：checkout/setup-node/setup-python/upload-artifact 升至 v7、setup-java 升至 v6、download-artifact v8、setup-gradle v6.5.0、android-emulator-runner v2.9.0，并全部固定到 40 位完整 commit SHA；CI 与 release 工作流同步接入 feat-v3168 回归',
+'桌面依赖告警清零：保留 tar 8.2.1，定向 override minimatch@9/@10 → 11.0.28 与 app-builder-lib 内 semver → 7.8.6，npm audit 0 漏洞且不破坏 glob/dir-compare 的 minimatch 3.x 兼容；桌面 main 拆出 shell.js/errors.js 并纳入打包清单',
+'空 catch 治理与结构化上报：新增共享 reportMenuError（时间/页面/级别/作用域/堆栈，2.5s 节流）与桌面 errors.js attachReporter，关键媒体/草稿/OCR/备份/局域网/存储/下载模块由静默吞错改为结构化日志并可附带 toast；基线从 498 收紧到 213（JS 96 / Android 117 / 桌面 0）',
+'原生 i18n 收尾第一批：strings.xml 新增 77 条环境/设置/权限/更新/备份/媒体错误文案（136→213 条，8 套语言 100% 覆盖），迁移 MainActivity 更新验签、安装包校验、文件/图片错误、NativeStorageLayout 目录与保存位置标签、NativeImageImportManager、NativeBackupBridge、NativeDownloadManager 等；原生硬编码 419→314，WebView 人工校对 917→967 条并重建 7 语言自动字典',
+'预算文件继续拆分：settings-registry.js 129→86 行，静态数据拆入 settings-registry-data.js（51 行）并保持加载顺序；desktop/main.js 221→187 行，托盘/自启/快捷键抽到 shell.js（56 行）、结构化错误抽到 errors.js；行数预算相应下调',
+'回归与发布：新增 feat-v3168 静态契约与无头浏览器套件，覆盖固定 SHA、override、空 catch 基线、原生资源覆盖、注册表数据拆分与结构化日志；版本 3.168（versionCode 185）'
+]},
 { version:'3.167', date:'2026-12-26', requireReConsent:false, summary:[
 '可复现发布与防篡改：release.yml 接入 Ed25519 对 SHA256SUMS.txt 分离签名（SHA256SUMS.txt.sig）并在发布前验签；APK 两个独立干净 checkout 构建逐字节比对 SHA-256（字节级可复现，新增条目固定时间戳）；客户端更新检查强制验签失败/缺少签名拒绝更新；提供 RELEASE_SIGNING_KEY 与 Android keystore Secrets 接入说明',
 '本地备份与分享包加密：新增 backup-crypto.js（PBKDF2-SHA256 250,000 次 + AES-GCM-256），完整备份、草稿导出/分享、菜谱包导出支持可选密码加密与恢复前完整性校验；错误密码、密文篡改与短密码均拒绝',

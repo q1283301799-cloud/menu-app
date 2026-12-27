@@ -192,3 +192,8 @@ v3.166 将设置搜索、脏检查与分享拆分到独立本地脚本，新增�
 ## v3.167 补充：发布验签、备份加密与演练/健康趋势
 
 v3.167 新增 `release-signature.js`（客户端内置 Ed25519 公钥验签）与 `backup-crypto.js`（PBKDF2-SHA256 250,000 次 + AES-GCM-256），备份/分享密码仅在本地内存用于加解密，不上传、不写入日志、不持久化；`data-health.js` 的恢复演练与存储健康趋势只在本机读取/统计并保存到本地设置（演练最多 20 条、趋势最多 60 条），不改动业务数据。HTTPS App Links 仅接受 `https://q1283301799-cloud.github.io/menu/...` 的本地路由 ID，拒绝 query、fragment、userinfo、非 443 端口与越界路径；未新增 Android 权限，未接入第三方统计或崩溃上报 SDK，不上传用户数据。
+
+
+## v3.168 补充：结构化错误日志与依赖治理
+
+v3.168 新增 `reportMenuError`（WebView）与 `desktop/errors.js`（桌面端）用于替代关键路径的空 catch：错误日志仅在本地控制台/应用内日志中记录作用域、错误名、消息与截断堆栈（2.5 秒同作用域节流），不包含输入内容、密码或令牌；可选 toast 仅展示通用提示文案。Android 关键路径改用 `android.util.Log.w` 本地日志。`strings.xml` 扩充原生界面文案并保持 8 套语言；桌面端仅调整构建依赖 override 版本（tar / minimatch / semver），不新增运行时权限、不上传任何数据。

@@ -1,6 +1,7 @@
 /* Menu App Desktop v3.155：IPC 注册、桥接同步/异步分发与系统提醒模块（由 main.js 装配） */
 'use strict';
 function createIpcModule(ctx){
+  const reportMenuError = (typeof ctx.reportMenuError === 'function') ? ctx.reportMenuError : function(scope, e){ try { console.warn('[menu-app][' + scope + '] ' + ((e && e.message) || e)); } catch (_) { /* ignore */ } };
   const { ipcMain, session, Notification } = ctx;
   function handleSync(action, args) {
     ctx.ensureDirs();
@@ -104,7 +105,7 @@ function createIpcModule(ctx){
             if (Notification.isSupported()) {
               new Notification({ title: r.title, body: r.body || ('菜单提醒：' + r.title), silent: false }).show();
             }
-          } catch (_) { }
+          } catch(_){ reportMenuError('ipc', _); }
           if (repeat !== 'once') {
             const step = repeat === 'weekly' ? 7 * 86400000 : 86400000;
             let next = at + step;
@@ -118,7 +119,7 @@ function createIpcModule(ctx){
         desktopReminders.set(r.id, { timer, data: r });
       };
       arm();
-    } catch (_) { }
+    } catch(_){ reportMenuError('ipc', _); }
   }
   function registerReminderIpc() {
     ipcMain.on('reminder-cancel-all', () => {
@@ -128,7 +129,7 @@ function createIpcModule(ctx){
     ipcMain.on('reminder-test', (_event, title, body) => {
       try {
         if (Notification.isSupported()) new Notification({ title: title || '菜单提醒', body: body || '通知测试' }).show();
-      } catch (_) { }
+      } catch(_){ reportMenuError('ipc', _); }
     });
   }
   function registerIpc() {
@@ -152,7 +153,7 @@ function createIpcModule(ctx){
     registerReminderIpc();
     ipcMain.on('bridge-clear-cache', async () => {
       const before = JSON.stringify(ctx.memoryInfo());
-      try { await session.defaultSession.clearCache(); } catch (_) { }
+      try { await session.defaultSession.clearCache(); } catch(_){ reportMenuError('ipc', _); }
       ctx.notifyJs('onNativeCacheCleared', [before, JSON.stringify(ctx.memoryInfo())]);
     });
   }

@@ -137,8 +137,8 @@ function openToolPage(id, opts){
   }else{
     try{ history.replaceState({ toolsTool:id }, '', '#tools/' + encodeURIComponent(id)); }catch(e){ console.warn(e); }
   }
-  try{ if(typeof window.scrollTo === 'function') window.scrollTo(0, 0); const wrap = document.querySelector('.wrap'); if(wrap) wrap.scrollTop = 0; }catch(e){}
-  try{ window.dispatchEvent(new CustomEvent('menu-tool-open', { detail:{ id } })); }catch(e){}
+  try{ if(typeof window.scrollTo === 'function') window.scrollTo(0, 0); const wrap = document.querySelector('.wrap'); if(wrap) wrap.scrollTop = 0; }catch(e){ reportMenuError('tools-hub', e); }
+  try{ window.dispatchEvent(new CustomEvent('menu-tool-open', { detail:{ id } })); }catch(e){ reportMenuError('tools-hub', e); }
   return true;
 }
 function closeToolPage(opts){
