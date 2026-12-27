@@ -2,7 +2,7 @@
    成本留空表示沿用库存单价自动计算；填写 0～999999.99 表示按整项覆盖，随菜品保存。 */
 (function(){
   'use strict';
-  const VERSION = '3.170';
+  const VERSION = '3.171';
   const MAX_COST = 999999.99;
 
   function T(zh){
@@ -13,15 +13,16 @@
     return String(v == null ? '' : v).replace(/[&<>"']/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   }
   function normalizeCost(v){
-    if(v === '' || v == null || typeof v === 'boolean') return null;
-    const n = Number(v);
+    let n = NaN;
+    if(typeof v === 'number') n = v;
+    else if(typeof v === 'string' && /^\d+(?:\.\d+)?$/.test(v.trim())) n = Number(v.trim());
     if(!Number.isFinite(n) || n < 0 || n > MAX_COST) return null;
     return Math.round(n * 100) / 100;
   }
   function parseCostText(raw){
     const s = String(raw == null ? '' : raw).trim();
     if(!s) return { ok:true, value:null };
-    if(!/^\d+(?:\.\d{1,2})?$/.test(s)) return { ok:false, value:null };
+    if(!/^\d+(?:\.\d{0,2})?$/.test(s)) return { ok:false, value:null };
     const n = Number(s);
     if(!Number.isFinite(n) || n > MAX_COST) return { ok:false, value:null };
     return { ok:true, value: Math.round(n * 100) / 100 };
@@ -31,7 +32,7 @@
     const inv = window.MenuInventory;
     if(inv && typeof inv.dishCost === 'function'){
       const sv = Math.max(1, Number((typeof document !== 'undefined' ? (document.querySelector('#fServings') || {}).value : 0)) || 2);
-      const cost = inv.dishCost({ ingredients:list, defaultServings:sv }, sv);
+      const cost = inv.dishCost({ ingredients:list, servings:sv, defaultServings:sv }, sv);
       const bits = [];
       if(cost.items.length) bits.push(T('成本合计') + ' ¥' + Number(cost.total || 0).toFixed(2));
       if(cost.missingPrice.length) bits.push(T('未定价') + '：' + cost.missingPrice.map(x=>x.name).join('、'));
@@ -70,7 +71,7 @@
         </div>
         <label class="ing-edit-cost">
           <span>${escHtml(T('成本'))} ¥</span>
-          <input type="number" inputmode="decimal" min="0" max="${MAX_COST}" step="0.01" data-ing-cost="${i}"
+          <input type="text" inputmode="decimal" autocomplete="off" data-ing-cost="${i}"
             value="${cost != null ? escHtml(cost) : ''}" placeholder="${escHtml(T('自动'))}"
             aria-label="${escHtml(T('食材成本'))} ${escHtml(item.name)}">
         </label>

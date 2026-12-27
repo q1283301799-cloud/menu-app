@@ -356,7 +356,8 @@ document.addEventListener('keydown', e=>{
   if(e.key === 'ArrowRight') readerTurn(1);
 });
 
-async function importBookForReader(file){
+async function importBookForReader(file, opts){
+  opts = opts || {};
   const MAX_BOOK_FILE_SIZE = 500 * 1024 * 1024;
   if(file.size > MAX_BOOK_FILE_SIZE) throw new Error('书籍文件超过 500MB');
   if(file.size > 200 * 1024 * 1024){
@@ -433,8 +434,7 @@ async function importBookForReader(file){
   if(window.PlatformBridge && PlatformBridge.canSaveFileEx() && file.size <= 100 * 1024 * 1024){
     try{ PlatformBridge.saveFileEx(saveName, utf8ToBase64(text), 'books'); }catch(e){ log.warn('保存书籍失败: '+(e.message||e)); }
   }
-  renderBooks();
-  toast('已加入书库（仅阅读，未导入菜品目录）');
+  if(!opts.silent){ renderBooks(); toast('已加入书库（仅阅读，未导入菜品目录）'); }
   log.info('菜谱书仅阅读导入: ' + file.name + '，未生成菜品');
 }
 
@@ -460,6 +460,12 @@ window.onNativePdfImportProgress = function(done, total){
 window.onNativePdfImportCancelled = function(){
   setPdfImportUI(false);
   toast('已取消 PDF 导入');
+};
+window.onNativePdfImportError = function(message){
+  setPdfImportUI(false);
+  const msg = String(message || '未知错误');
+  toast('PDF 导入失败：' + msg);
+  log.error('PDF 导入失败: ' + msg);
 };
 window.onNativePdfBookImported = function(json){
   setPdfImportUI(false);

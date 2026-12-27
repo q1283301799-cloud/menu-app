@@ -3,7 +3,7 @@
    若页面崩溃或误关闭，下次启动提示恢复。 */
 (function(){
   'use strict';
-  const VERSION = '3.170';
+  const VERSION = '3.171';
   const AUTOSAVE_KEY = 'menu-draft-autosave-v1';
   const $ = (s, r)=> (r || document).querySelector(s);
   const esc = (v)=> String(v == null ? '' : v).replace(/[&<>"']/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -13,6 +13,12 @@
   const clearSnap = ()=>{ try{ localStorage.removeItem(AUTOSAVE_KEY); }catch(_){ reportMenuError('draft-extras', _); } };
   const clone = (x)=>{ try{ return JSON.parse(JSON.stringify(x)); }catch(_){ return x; } };
 
+  function draftIngredients(){
+    if(typeof tempIngredients !== 'undefined' && Array.isArray(tempIngredients)){
+      return tempIngredients.map(x=>{ const o = { name:String((x && x.name) || ''), amount:String((x && x.amount) || '') }; const c = window.MenuIngredientEditor && window.MenuIngredientEditor.normalizeCost ? window.MenuIngredientEditor.normalizeCost(x && x.cost) : null; if(c != null) o.cost = c; return o; }).filter(x=>x.name);
+    }
+    return Array.from(document.querySelectorAll('#ingBox [data-rm-ing]')).map(row=>{ const host = row.parentNode; const n = host.querySelector('[data-ing-name]'), a = host.querySelector('[data-ing-amount]'), c = host.querySelector('[data-ing-cost]'); const o = { name:(n && n.textContent) || '', amount:(a && a.textContent) || '' }; const cv = c ? Number(c.value) : NaN; if(c && c.value !== '' && Number.isFinite(cv) && cv >= 0 && cv <= 999999.99) o.cost = Math.round(cv * 100) / 100; return o; }).filter(x=>x.name);
+  }
   function captureEditor(){
     const modal = $('#modal');
     if(!modal || !modal.classList.contains('show')) return null;
@@ -20,12 +26,14 @@
       const imgs = Array.from(document.querySelectorAll('#upBox img')).map(x=>x.getAttribute('src')).filter(x=>x && /^(https?:|data:|\/media\/)/.test(x));
       const stepImgs = [];
       document.querySelectorAll('#stepImgBox .step-edit-thumb').forEach(x=>stepImgs.push(x.getAttribute('src') || ''));
+      const v = (typeof tempVideo !== 'undefined' && tempVideo && tempVideo.url) ? { name:tempVideo.name || '视频', size:Number(tempVideo.size) || 0, url:tempVideo.url } : null;
+      const ov = (typeof originalVideoUrl !== 'undefined' && originalVideoUrl) ? originalVideoUrl : (v ? v.url : '');
       return { kind:'dish', at:Date.now(), payload:{
-        editId:'', name:($('#fName') || {}).value || '', cat:($('#fCat') || {}).value || '', newCat:($('#fNewCat') || {}).value || '',
+        editId:(typeof editId !== 'undefined' && editId) ? editId : '', name:($('#fName') || {}).value || '', cat:($('#fCat') || {}).value || '', newCat:($('#fNewCat') || {}).value || '',
         tags:($('#fTags') || {}).value || '', url:($('#fUrl') || {}).value || '', steps:($('#fSteps') || {}).value || '',
         servings:($('#fServings') || {}).value || 2, cookMinutes:($('#fCookMinutes') || {}).value || 0, difficulty:($('#fDifficulty') || {}).value || 'easy',
-        ingredients: Array.from(document.querySelectorAll('#ingBox [data-rm-ing]')).map(row=>{ const host = row.parentNode; const n = host.querySelector('[data-ing-name]'), a = host.querySelector('[data-ing-amount]'), c = host.querySelector('[data-ing-cost]'); const o = { name:(n && n.textContent) || '', amount:(a && a.textContent) || '' }; const cv = c ? Number(c.value) : NaN; if(c && c.value !== '' && Number.isFinite(cv) && cv >= 0 && cv <= 999999.99) o.cost = Math.round(cv * 100) / 100; return o; }).filter(x=>x.name),
-        images:imgs, stepImages:stepImgs, video:null, rating:Number(document.querySelector('#formStars .star.on:last-of-type')?.dataset?.star) || 0, favorite:!!($('#fFav') || {}).checked
+        ingredients: draftIngredients(),
+        images:imgs, stepImages:stepImgs, video:v, originalVideoUrl:ov, rating:Number(document.querySelector('#formStars .star.on:last-of-type')?.dataset?.star) || 0, favorite:!!($('#fFav') || {}).checked
       } };
     }
     if($('#diaryDate') && $('#diaryTitle')){
@@ -183,7 +191,7 @@
       <div class="actions"><button class="btn primary" id="autosaveRecover" type="button">恢复编辑</button><button class="btn danger" id="autosaveDrop" type="button">放弃版本</button></div>`);
     const recover = $('#autosaveRecover'); if(recover) recover.onclick = ()=>{
       window.closeModal(); const s = clone(snap);
-      if(s.kind === 'dish'){ if(window.MenuDish && MenuDish.openForm) MenuDish.openForm(null, s.payload); else openForm(null, s.payload); }
+      if(s.kind === 'dish'){ const dishId = s.payload.editId || null; if(window.MenuDish && MenuDish.openForm) MenuDish.openForm(dishId, s.payload); else openForm(dishId, s.payload); }
       else if(s.kind === 'diary'){ if(window.MenuDiary && MenuDiary.openDiaryEditor) MenuDiary.openDiaryEditor(null, Object.assign({}, s.payload, { _originalPhotos:[] })); }
       else if(s.kind === 'memo'){ if(window.openMemoDraft) window.openMemoDraft({ id:'', payload:s.payload, sourceId:'' }); else openMemoForm(null, s.payload); }
       writeSnap(Object.assign(s, { at:Date.now() })); toast('已恢复自动保存版本');

@@ -215,4 +215,10 @@ Fermez l’application qui utilise ce port, puis touchez « Réessayer ». En ca
     <string name="native_storage_custom_body">Données corporelles (dossier personnalisé)</string>
     <string name="native_storage_folder_selected">Dossier sélectionné</string>
     <string name="native_storage_location_title">Emplacement de stockage</string>
+    <string name="native_book_picker_fail">Impossible d\'ouvrir le sélecteur de dossier</string>
+    <string name="native_book_cache_fail">Impossible de créer le dossier de cache d\'analyse</string>
+    <string name="native_book_scan_fail">Échec de l\'analyse du dossier</string>
+    <string name="native_book_read_fail">Impossible de lire</string>
+    <string name="native_book_folder_default">Dossier de livres</string>
+    <string name="native_pdf_unknown_error">Erreur inconnue</string>
 </resources>

@@ -215,4 +215,10 @@ Close the app using that port and tap “Retry”. If it still fails, restart yo
     <string name="native_storage_custom_body">Body data (custom folder)</string>
     <string name="native_storage_folder_selected">Folder selected</string>
     <string name="native_storage_location_title">Storage location</string>
+    <string name="native_book_picker_fail">Unable to open folder picker</string>
+    <string name="native_book_cache_fail">Unable to create scan cache folder</string>
+    <string name="native_book_scan_fail">Folder scan failed</string>
+    <string name="native_book_read_fail">Unable to read</string>
+    <string name="native_book_folder_default">Books folder</string>
+    <string name="native_pdf_unknown_error">Unknown error</string>
 </resources>

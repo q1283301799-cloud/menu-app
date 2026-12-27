@@ -215,4 +215,10 @@
     <string name="native_storage_custom_body">身体数据（自定义文件夹）</string>
     <string name="native_storage_folder_selected">已选择文件夹</string>
     <string name="native_storage_location_title">保存位置</string>
+    <string name="native_book_picker_fail">无法打开文件夹选择器</string>
+    <string name="native_book_cache_fail">无法创建扫描缓存目录</string>
+    <string name="native_book_scan_fail">扫描文件夹失败</string>
+    <string name="native_book_read_fail">无法读取</string>
+    <string name="native_book_folder_default">书籍文件夹</string>
+    <string name="native_pdf_unknown_error">未知错误</string>
 </resources>

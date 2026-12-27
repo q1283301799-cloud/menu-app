@@ -1,7 +1,7 @@
 {
   "name": "menu-app-desktop",
   "productName": "菜单",
-  "version": "3.170.0",
+  "version": "3.171.0",
   "description": "菜单 App Windows 桌面版（Electron），复用 Android 端 H5 界面与本地数据能力",
   "author": "q1283301799-cloud",
   "license": "MIT",
@@ -34,6 +34,7 @@
       "migration.js",
       "download.js",
       "update.js",
+      "books.js",
       "ipc.js",
       "package.json",
       "build/icon.ico"
@@ -45,6 +46,10 @@
         "filter": [
           "**/*"
         ]
+      },
+      {
+        "from": "pdf-render.ps1",
+        "to": "pdf-render.ps1"
       }
     ],
     "directories": {

@@ -1,5 +1,14 @@
 # 更新记录
 
+## v3.171 — 2026-12-27
+
+- **份量换算一致性修复**：`kitchen-v4.js` 的 `dishCost`、`dishNutrition`、`afterCook` 统一以菜谱基准份量 `dish.servings` 为分母，`defaultServings` 仅作为目标份量回退；修正调整份量后总成本不缩放、每份营养被摊薄、库存按错误份数扣减的问题；`weekShortage` 按份数比例缩放并把克/千克/斤与毫升/升归一到 g/ml 后合并扣减库存。
+- **成本输入与草稿恢复健壮性**：成本输入改为文本 + decimal 键盘，接受 `12.` 中间态并在失焦时校验恢复；`normalizeCost`/`keepCost`/`validateDish`/`cleanCost` 拒绝布尔值、数组、十六进制与科学计数法；编辑台成本合计按表单基准份量计算；自动保存草稿优先读取编辑台规范成本，并保存 `editId` 与磁盘视频引用，崩溃恢复以编辑模式打开原菜品，避免丢失成本或另存为重复菜品。
+- **扫描文件夹添加书籍（Android + Windows）**：Android 新增 `NativeBookScanner.java`（SAF 选目录、递归 8 层、最多 200 本、单本 50MB，支持 TXT/MD/JSON/DOCX/EPUB/ODT/RTF/HTML，PDF 单独计数提示）；桌面新增 `desktop/books.js` 与 IPC/preload 方法实现同协议扫描；前端新增 `book-scan.js` 与书库页「扫描文件夹添加书籍」按钮，逐本读取、去重并复用现有导入器，汇总新增/重复/失败及跳过原因。
+- **修复 Android 无法添加 PDF 菜谱**：`MainActivity` 的 `onActivityResult` 请求码冲突导致 PDF 选择结果被恢复目录分支截胡，现分配唯一请求码（PDF 1013、云备份 1014、通知 1023、文件夹扫描 1022）；PDF 选择失败/取消补齐 `onNativePdfImportError` / `onNativePdfImportCancelled` 回调，前端关闭进度提示并提示原因。
+- **Windows 桌面端 PDF 逐页渲染导入**：新增 `desktop/pdf-render.ps1`（Windows PowerShell 5.1 + WinRT `Windows.Data.Pdf` 逐页输出 JPEG，UTF-8 BOM）并纳入 extraResources；`books.js` 负责选择、进度、取消、失败清理与完成回调。
+- **多语言、门禁与回归**：新增 59 条文案 7 语言人工校对（manual-overrides 985→1044，自动字典 3598/3598）；新增 6 条原生文案迁入 8 套 `strings.xml`，原生硬编码保持 314；新文件纳入行数预算（`book-scan.js` 170、`NativeBookScanner.java` 260、`desktop/books.js` 260）；新增 `tests/feat-v3171-test.mjs` 与 `tests/sim-device/feat-v3171-3171.mjs` 并接入 CI/Release 工作流；版本 3.171（versionCode 188）。
+
 ## v3.170 — 2026-12-27
 
 - **修复厨房成本面板重入崩溃**：`kitchen-v4.js` 的 `injectDetailExtras` 在输入单价后按 Enter 会移除当前聚焦输入框，触发 blur/change 二次进入并抛 `NotFoundError: remove ... no longer a child`；现改为安全清理全部旧 `#dKitchenExtras`（检查 `parentNode`）并加 `detailPriceApplying` 重入保护，移除期间二次回调直接忽略，异常走 `reportMenuError`，重绘后只保留一个面板。

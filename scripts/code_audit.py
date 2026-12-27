@@ -40,6 +40,7 @@ LINE_BUDGETS = {
     'android/app/src/com/dsh/menu/NativeBackupBridge.java': 1500,
     'android/app/src/com/dsh/menu/NativeAlarmManager.java': 1500,
     'android/app/src/com/dsh/menu/NativeBarcodeScanner.java': 400,
+    'android/app/src/com/dsh/menu/NativeBookScanner.java': 260,
     'android/app/assets/js/app-core.js': 3000,
     'android/app/assets/js/appearance-core.js': 360,
     'android/app/assets/js/app-deep-links.js': 130,
@@ -58,6 +59,7 @@ LINE_BUDGETS = {
     'android/app/assets/js/storage-layer.js': 620,
     'android/app/assets/js/tools-hub.js': 560,
     'android/app/assets/js/book-module.js': 1300,
+    'android/app/assets/js/book-scan.js': 170,
     'android/app/assets/js/memo-module.js': 560,
     'android/app/assets/js/body-module.js': 460,
     'android/app/assets/js/about-module.js': 800,  # v3.169: APP_CHANGELOG 每版本追加，非业务逻辑增长
@@ -100,6 +102,7 @@ LINE_BUDGETS = {
     'desktop/update.js': 80,
     'desktop/smoke.js': 60,
     'desktop/deep-link.js': 90,
+    'desktop/books.js': 260,
 }
 
 # 空 catch 历史基线（v3.133 审计值，v3.168 收紧）。只减不增。

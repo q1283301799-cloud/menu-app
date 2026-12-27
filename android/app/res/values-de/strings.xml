@@ -215,4 +215,10 @@ Schließen Sie die App, die diesen Port nutzt, und tippen Sie auf „Erneut vers
     <string name="native_storage_custom_body">Körperdaten (benutzerdefinierter Ordner)</string>
     <string name="native_storage_folder_selected">Ordner ausgewählt</string>
     <string name="native_storage_location_title">Speicherort</string>
+    <string name="native_book_picker_fail">Ordnerauswahl kann nicht geöffnet werden</string>
+    <string name="native_book_cache_fail">Scan-Cache-Ordner kann nicht erstellt werden</string>
+    <string name="native_book_scan_fail">Ordnerscan fehlgeschlagen</string>
+    <string name="native_book_read_fail">Kann nicht gelesen werden</string>
+    <string name="native_book_folder_default">Bücherordner</string>
+    <string name="native_pdf_unknown_error">Unbekannter Fehler</string>
 </resources>

@@ -3,6 +3,13 @@
 /* v3.158：工具中心子页、设置/书库覆盖层、烧土豆入口与硬件信息已拆到 tools-hub.js */
 
 const APP_CHANGELOG = [
+{ version:'3.171', date:'2026-12-27', requireReConsent:false, summary:[
+'统一份量语义：成本、营养、库存扣减与周缺料均以菜谱基准 servings 计算，defaultServings 仅作目标份量回退；缺料汇总按份数缩放并归一并合并 g/kg/斤 与 ml/L 库存',
+'成本输入与草稿健壮性：成本输入改用 decimal 文本框保留 12. 中间态，严格拒绝布尔/数组/科学计数法；自动保存草稿保留规范成本/editId/视频引用，崩溃恢复以编辑模式打开不重复建菜品',
+'新增 Android 与 Windows 书库文件夹扫描：SAF/桌面目录选择，递归最多 8 层、200 本、单本 50MB，逐本读取去重导入并汇总跳过原因；PDF 单独提示导入',
+'修复 Android PDF 菜谱无法添加：消除 Activity 请求码冲突并补齐 PDF 取消/失败回调；Windows 新增 WinRT 逐页 PDF 渲染脚本并纳入打包资源',
+'多语言与回归：manual-overrides 985→1044，自动字典 3598/3598；原生新增 6 条 strings.xml 8 语言资源；新增 feat-v3171 静态与无头浏览器回归接入 CI/发布；版本 3.171（versionCode 188）'
+]},
 { version:'3.170', date:'2026-12-27', requireReConsent:false, summary:[
 '修复厨房成本面板 Enter 重入崩溃：injectDetailExtras 安全清理旧节点并加 detailPriceApplying 保护，移除聚焦输入框触发 blur/change 二次进入时不再抛 NotFoundError，重绘只保留一个面板',
 '菜品编辑新增逐项食材成本：新增 ingredient-editor.js（预算 170 行），每个食材行可填成本或留空自动；实时显示成本合计/未定价/单位不匹配/份量不明，非法值恢复并提示，手动成本随菜品/草稿/状态校验/菜谱包保留并按份量换算',

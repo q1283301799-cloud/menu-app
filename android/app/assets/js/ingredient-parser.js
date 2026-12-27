@@ -2,7 +2,7 @@
    纯解析函数同时供菜品编辑弹窗、菜谱文字导入与通用格式导入复用。 */
 (function(){
   'use strict';
-  const VERSION = '3.170';
+  const VERSION = '3.171';
   const MAX_ITEMS = 50;
   const MAX_NAME = 50;
   const MAX_AMOUNT = 30;
@@ -227,8 +227,9 @@
     return out;
   }
   function keepCost(row, raw){
-    const c = raw && typeof raw === 'object' ? Number(raw.cost) : NaN;
-    if(raw && raw.cost !== '' && raw.cost != null && Number.isFinite(c) && c >= 0 && c <= 999999.99) row.cost = Math.round(c * 100) / 100;
+    const v = raw && typeof raw === 'object' ? raw.cost : null;
+    const c = typeof v === 'number' ? v : (typeof v === 'string' && /^\d+(?:\.\d+)?$/.test(v.trim()) ? Number(v.trim()) : NaN);
+    if(Number.isFinite(c) && c >= 0 && c <= 999999.99) row.cost = Math.round(c * 100) / 100;
     return row;
   }
   function merge(existing, incoming, limit){

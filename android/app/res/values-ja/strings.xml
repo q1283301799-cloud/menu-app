@@ -215,4 +215,10 @@
     <string name="native_storage_custom_body">身体データ（カスタムフォルダー）</string>
     <string name="native_storage_folder_selected">フォルダーを選択済み</string>
     <string name="native_storage_location_title">保存場所</string>
+    <string name="native_book_picker_fail">フォルダー選択を開けません</string>
+    <string name="native_book_cache_fail">スキャンキャッシュフォルダーを作成できません</string>
+    <string name="native_book_scan_fail">フォルダーのスキャンに失敗しました</string>
+    <string name="native_book_read_fail">読み込めません</string>
+    <string name="native_book_folder_default">書籍フォルダー</string>
+    <string name="native_pdf_unknown_error">不明なエラー</string>
 </resources>

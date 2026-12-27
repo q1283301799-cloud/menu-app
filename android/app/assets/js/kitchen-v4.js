@@ -453,11 +453,16 @@
   /* =========================================================
      5. 成本 & 营养
      ========================================================= */
+  function manualCostValue(v){
+    if(typeof v === 'number') return Number.isFinite(v) ? v : NaN;
+    if(typeof v !== 'string' || !/^\d+(?:\.\d+)?$/.test(v.trim())) return NaN;
+    return Number(v.trim());
+  }
   function ingredientCost(ing, factor){
     const name = String(ing && (ing.name || ing.ingredient) || '').trim();
     const pa = parseAmount(ing && ing.amount);
     if(!name) return { known:false, reason:'no_name' };
-    const manual = ing && ing.cost !== '' && ing.cost != null ? Number(ing.cost) : NaN;
+    const manual = manualCostValue(ing && ing.cost);
     if(Number.isFinite(manual) && manual >= 0 && manual <= 999999.99){
       const knownQty = !pa.loose && pa.qty != null;
       return { known:true, manual:true, name, cost: round2(manual * factor), need: knownQty ? round3(pa.qty * factor) : null, unit: pa.unit || '', unitPrice: round2(manual), priceUnit: '' };
@@ -471,10 +476,9 @@
     return { known:true, name, cost: round2(conv * price.price), need, unit: pa.unit, unitPrice: price.price, priceUnit: price.unit };
   }
   function dishCost(dish, servings){
-    const st = getState();
     if(!dish) return { total:0, perServing:0, complete:true, items:[], missingPrice:[], unknownAmount:[], unitMismatch:[] };
-    const base = Math.max(1, Number(dish.defaultServings) || 2);
-    const sv = Math.max(1, Number(servings) || base);
+    const base = Math.max(1, Number(dish.servings) || 2);
+    const sv = Math.max(1, Number(servings) || Number(dish.defaultServings) || base);
     const factor = sv / base;
     const out = { total:0, perServing:0, complete:true, items:[], missingPrice:[], unknownAmount:[], unitMismatch:[] };
     (Array.isArray(dish.ingredients) ? dish.ingredients : []).forEach(ing => {
@@ -494,8 +498,8 @@
     const nt = window.__menuNutritionTest;
     const out = { kcal:0, protein:0, fat:0, carbs:0, fiber:0, sodiumMg:0, matched:0, total:0, unmatched:[], uncounted:[], available:false };
     if(!dish) return out;
-    const base = Math.max(1, Number(dish.defaultServings) || 2);
-    const sv = Math.max(1, Number(servings) || base);
+    const base = Math.max(1, Number(dish.servings) || 2);
+    const sv = Math.max(1, Number(servings) || Number(dish.defaultServings) || base);
     const factor = sv / base;
     if(!nt || !Array.isArray(st.nutritionLibrary) || !st.nutritionLibrary.length) return out;
     const ings = Array.isArray(dish.ingredients) ? dish.ingredients : [];
@@ -509,7 +513,7 @@
       if(p.grams == null){ out.uncounted.push(iname + '（' + p.reason + '）'); return; }
       out.matched++;
       const p100 = lib.per100 || {};
-      ['kcal','protein','fat','carbs','fiber','sodiumMg'].forEach(k => { out[k] += (Number(p100[k]) || 0) * p.grams / 100; });
+      ['kcal','protein','fat','carbs','fiber','sodiumMg'].forEach(k => { out[k] += (Number(p100[k]) || 0) * p.grams * factor / 100; });
     });
     ['kcal','protein','fat','carbs','fiber','sodiumMg'].forEach(k => { out[k] = out[k] / sv; });
     out.available = out.matched > 0;
@@ -526,8 +530,8 @@
     const ch = (st.cookHistory || []).slice(-1)[0];
     if(!ch || ch.dishId !== dish.id) return null;
     if(ch.inventory && ch.inventory.txId) return ch.inventory;
-    const baseS = Math.max(1, Number(dish.defaultServings) || 2);
-    const sv = Math.max(1, Math.min(30, Number(servings) || baseS));
+    const baseS = Math.max(1, Number(dish.servings) || 2);
+    const sv = Math.max(1, Math.min(30, Number(servings) || Number(dish.defaultServings) || baseS));
     const factor = Math.max(0.1, Math.min(20, sv / baseS));
     const txId = 'cook_' + ch.id;
     const inv = { txId, at: nowMs(), deducted:[], shortages:[], skipped:[], manual:[], mismatched:[] };
@@ -1009,10 +1013,11 @@
      10. 菜品详情：成本 / 营养 / 过敏原 扩展面板
      ========================================================= */
   function detailExtrasHtml(dish){
-    const cost = dishCost(dish, dish.defaultServings || 2);
-    const nut = dishNutrition(dish, dish.defaultServings || 2);
+    const sv = Math.max(1, Math.min(20, Number(dish.defaultServings) || Number(dish.servings) || 2));
+    const cost = dishCost(dish, sv);
+    const nut = dishNutrition(dish, sv);
     const algs = dishAllergens(dish);
-    let costLine = cost.items.length ? `¥${fmtMoney(cost.total)}（${dish.defaultServings || 2} 人份 · 每份 ¥${fmtMoney(cost.perServing)}）` : '尚未定价';
+    let costLine = cost.items.length ? `¥${fmtMoney(cost.total)}（${sv} 人份 · 每份 ¥${fmtMoney(cost.perServing)}）` : '尚未定价';
     if(cost.missingPrice.length){
       costLine += `<div class="kk-price-missing">未定价食材（填单价即可算成本）：` + cost.missingPrice.map(m => {
         const key = escH(m.name);
@@ -1225,7 +1230,7 @@
     cooks.forEach(c => {
       const d = (st.dishes || []).find(x => x.id === c.dishId);
       if(!d) return;
-      const cc = dishCost(d, c.servings || d.defaultServings || 2);
+      const cc = dishCost(d, c.servings || d.defaultServings || d.servings || 2);
       if(cc.items.length){ estCost += cc.total; estCooks++; }
     });
     /* 浪费率：优先金额口径（浪费金额 ÷ 入库金额），无金额数据时退到次数口径 */
@@ -1385,13 +1390,18 @@
       ['breakfast','lunch','dinner'].forEach(k => {
         (p[k] || []).forEach(id => {
           const d = (st.dishes || []).find(x => x.id === id); if(!d) return;
-          const base = Math.max(1, Number(d.defaultServings) || 2);
+          const baseS = Math.max(1, Number(d.servings) || 2);
+          const targetS = Math.max(1, Number(d.defaultServings) || baseS);
+          const factor = targetS / baseS;
           (Array.isArray(d.ingredients) ? d.ingredients : []).forEach(ing => {
             const name = String(ing && ing.name || '').trim(); if(!name) return;
             const pa = parseAmount(ing.amount); if(pa.loose || pa.qty == null) return;
-            const key = normName(name) + '|' + pa.unit;
-            if(!need.has(key)) need.set(key, { name, unit: pa.unit, qty: 0, needQty: pa.qty });
-            need.get(key).qty = round3(need.get(key).qty + pa.qty);
+            const nu = normUnit(pa.unit);
+            const unit = nu && nu.dim === 'mass' ? 'g' : nu && nu.dim === 'vol' ? 'ml' : pa.unit;
+            const qty = nu && (nu.dim === 'mass' || nu.dim === 'vol') ? round3(pa.qty * nu.base) : pa.qty;
+            const key = normName(name) + '|' + unit;
+            if(!need.has(key)) need.set(key, { name, unit, qty: 0, needQty: round3(qty * factor) });
+            need.get(key).qty = round3(need.get(key).qty + qty * factor);
           });
         });
       });

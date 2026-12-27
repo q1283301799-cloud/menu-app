@@ -7,7 +7,7 @@
   const MAX_IMAGES_BYTES = 24 * 1024 * 1024;
   const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
   function S(){ return window.MenuSanitize || { safeFileName:(n,f)=>String(n||f||'file'), truncate:(s,n)=>String(s||'').slice(0,n||200), escapeHtml:s=>String(s||'') }; }
-  function cleanCost(x){ const n = Number(x && x.cost); return x && x.cost !== '' && x.cost != null && Number.isFinite(n) && n >= 0 && n <= 999999.99 ? Math.round(n * 100) / 100 : null; }
+  function cleanCost(x){ const v = x && x.cost; const n = typeof v === 'number' ? v : (typeof v === 'string' && /^\d+(?:\.\d+)?$/.test(v.trim()) ? Number(v.trim()) : NaN); return Number.isFinite(n) && n >= 0 && n <= 999999.99 ? Math.round(n * 100) / 100 : null; }
   function info(text){
     const el = document.getElementById('menuPackInfo');
     if(el) el.textContent = text;

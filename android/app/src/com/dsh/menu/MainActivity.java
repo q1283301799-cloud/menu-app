@@ -126,14 +126,14 @@ public class MainActivity extends Activity {
     private static final int REQ_TORRENT = 1007;
     private static final int REQ_LOCATION = 1008;
     private static final int REQ_AUDIO = 1009;
-    private static final int REQ_NOTIFY = 1009;
+    private static final int REQ_NOTIFY = 1023;
     private static final int REQ_MUSIC_FOLDER = 1010;
-    static final int REQ_CLOUD_BACKUP = 1011;
+    static final int REQ_CLOUD_BACKUP = 1014;
     static final int REQ_RESTORE_TREE = 1012;
     byte[] pendingCloudBackupBytes = null;
     String pendingCloudBackupName = null;
     private static final int REQ_FONT_FOLDER = 1011;
-    static final int REQ_PDF_BOOK = 1012;
+    static final int REQ_PDF_BOOK = 1013;
     private static final int REQ_MIGRATION_IMPORT = 1020;
     // v3.132: 成果墙专用原生选图请求码（1007 已被 REQ_TORRENT 占用，不能复用）
     private static final int REQ_WALL_IMAGE = 1021;
@@ -471,6 +471,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == NativeBookScanner.REQ_BOOK_FOLDER) {
+            bookScan().onResult(resultCode, data);
+            return;
+        }
         if (requestCode == REQ_MIGRATION_IMPORT) {
             if (resultCode == RESULT_OK && data != null && data.getData() != null) {
                 final Uri uri = data.getData();
@@ -611,7 +615,7 @@ public class MainActivity extends Activity {
             if (resultCode == RESULT_OK && data != null && data.getData() != null) {
                 startPdfImport(data.getData());
             } else {
-                toast(getString(R.string.native_pdf_not_selected));
+                notifyJsOnUi("onNativePdfImportCancelled", "");
             }
             return;
         }
@@ -1518,6 +1522,15 @@ public class MainActivity extends Activity {
         public void deletePdfBook(final String id) {
             pdf().deleteBook(id);
         }
+
+        @JavascriptInterface
+        public void pickBookFolder() { bookScan().pick(); }
+
+        @JavascriptInterface
+        public String readBookScanFile(final int index) { return bookScan().readBase64(index); }
+
+        @JavascriptInterface
+        public void clearBookScan() { bookScan().clear(); }
 
         @JavascriptInterface
         public String deleteBookFile(String name) {
@@ -3471,6 +3484,13 @@ public class MainActivity extends Activity {
     NativeMediaActions mediaActions() {
         if (mediaActionsManager == null) mediaActionsManager = new NativeMediaActions(this);
         return mediaActionsManager;
+    }
+
+    /* v3.171 书库文件夹扫描器 */
+    private NativeBookScanner bookScannerManager;
+    NativeBookScanner bookScan() {
+        if (bookScannerManager == null) bookScannerManager = new NativeBookScanner(this);
+        return bookScannerManager;
     }
 
     /* v3.158 拆出的字体文件夹管理器 */

@@ -8030,6 +8030,537 @@
       "fr": "Voir les détails",
       "de": "Details anzeigen",
       "ru": "Подробнее"
+    },
+    "一般": {
+      "en": "General",
+      "ja": "一般",
+      "ko": "일반",
+      "es": "General",
+      "fr": "Général",
+      "de": "Allgemein",
+      "ru": "Общее"
+    },
+    "外観": {
+      "en": "Appearance",
+      "ja": "外観",
+      "ko": "외관",
+      "es": "Apariencia",
+      "fr": "Apparence",
+      "de": "Aussehen",
+      "ru": "Внешний вид"
+    },
+    "更新": {
+      "en": "Update",
+      "ja": "更新",
+      "ko": "업데이트",
+      "es": "Actualizar",
+      "fr": "Mettre à jour",
+      "de": "Aktualisieren",
+      "ru": "Обновить"
+    },
+    "本书": {
+      "en": "This book",
+      "ja": "本書",
+      "ko": "이 책",
+      "es": "Este libro",
+      "fr": "Ce livre",
+      "de": "Dieses Buch",
+      "ru": "Эта книга"
+    },
+    "概要": {
+      "en": "Overview",
+      "ja": "概要",
+      "ko": "개요",
+      "es": "Resumen",
+      "fr": "Aperçu",
+      "de": "Übersicht",
+      "ru": "Обзор"
+    },
+    "端末": {
+      "en": "Device",
+      "ja": "端末",
+      "ko": "기기",
+      "es": "Dispositivo",
+      "fr": "Appareil",
+      "de": "Gerät",
+      "ru": "Устройство"
+    },
+    "言語": {
+      "en": "Language",
+      "ja": "言語",
+      "ko": "언어",
+      "es": "Idioma",
+      "fr": "Langue",
+      "de": "Sprache",
+      "ru": "Язык"
+    },
+    "設定": {
+      "en": "Settings",
+      "ja": "設定",
+      "ko": "설정",
+      "es": "Ajustes",
+      "fr": "Paramètres",
+      "de": "Einstellungen",
+      "ru": "Настройки"
+    },
+    "语言": {
+      "en": "Language",
+      "ja": "言語",
+      "ko": "언어",
+      "es": "Idioma",
+      "fr": "Langue",
+      "de": "Sprache",
+      "ru": "Язык"
+    },
+    "週間": {
+      "en": "Week",
+      "ja": "週間",
+      "ko": "주간",
+      "es": "Semana",
+      "fr": "Semaine",
+      "de": "Woche",
+      "ru": "Неделя"
+    },
+    "電卓": {
+      "en": "Calculator",
+      "ja": "電卓",
+      "ko": "계산기",
+      "es": "Calculadora",
+      "fr": "Calculatrice",
+      "de": "Rechner",
+      "ru": "Калькулятор"
+    },
+    "音楽": {
+      "en": "Music",
+      "ja": "音楽",
+      "ko": "음악",
+      "es": "Música",
+      "fr": "Musique",
+      "de": "Musik",
+      "ru": "Музыка"
+    },
+    "食事": {
+      "en": "Meals",
+      "ja": "食事",
+      "ko": "식사",
+      "es": "Comidas",
+      "fr": "Repas",
+      "de": "Mahlzeiten",
+      "ru": "Питание"
+    },
+    "失败=": {
+      "en": "Failed=",
+      "ja": "失敗=",
+      "ko": "실패=",
+      "es": "Error=",
+      "fr": "Échec=",
+      "de": "Fehlgeschlagen=",
+      "ru": "Ошибка="
+    },
+    "日本語": {
+      "en": "Japanese",
+      "ja": "日本語",
+      "ko": "일본어",
+      "es": "Japonés",
+      "fr": "Japonais",
+      "de": "Japanisch",
+      "ru": "Японский"
+    },
+    "目录=": {
+      "en": "Folder=",
+      "ja": "フォルダー=",
+      "ko": "폴더=",
+      "es": "Carpeta=",
+      "fr": "Dossier=",
+      "de": "Ordner=",
+      "ru": "Папка="
+    },
+    "買い物": {
+      "en": "Shopping",
+      "ja": "買い物",
+      "ko": "장보기",
+      "es": "Compras",
+      "fr": "Courses",
+      "de": "Einkaufen",
+      "ru": "Покупки"
+    },
+    "重复=": {
+      "en": "Duplicates=",
+      "ja": "重複=",
+      "ko": "중복=",
+      "es": "Duplicados=",
+      "fr": "Doublons=",
+      "de": "Duplikate=",
+      "ru": "Дубликаты="
+    },
+    "閉じる": {
+      "en": "Close",
+      "ja": "閉じる",
+      "ko": "닫기",
+      "es": "Cerrar",
+      "fr": "Fermer",
+      "de": "Schließen",
+      "ru": "Закрыть"
+    },
+    "高度計": {
+      "en": "Altimeter",
+      "ja": "高度計",
+      "ko": "고도계",
+      "es": "Altímetro",
+      "fr": "Altimètre",
+      "de": "Höhenmesser",
+      "ru": "Высотомер"
+    },
+    "：新增": {
+      "en": ": added",
+      "ja": "：追加",
+      "ko": ": 추가",
+      "es": ": añadidos",
+      "fr": ": ajoutés",
+      "de": ": hinzugefügt",
+      "ru": ": добавлено"
+    },
+    "导入失败": {
+      "en": "Import failed",
+      "ja": "インポートに失敗しました",
+      "ko": "가져오기 실패",
+      "es": "Error de importación",
+      "fr": "Échec de l'importation",
+      "de": "Import fehlgeschlagen",
+      "ru": "Ошибка импорта"
+    },
+    "开始做饭": {
+      "en": "Start cooking",
+      "ja": "料理を始める",
+      "ko": "요리 시작",
+      "es": "Empezar a cocinar",
+      "fr": "Commencer à cuisiner",
+      "de": "Kochen starten",
+      "ru": "Начать готовить"
+    },
+    "本，失败": {
+      "en": " books, failed ",
+      "ja": " 冊、失敗 ",
+      "ko": " 권, 실패 ",
+      "es": " libros, fallidos ",
+      "fr": " livres, échecs ",
+      "de": " Bücher, fehlgeschlagen ",
+      "ru": " книг, ошибок "
+    },
+    "本，重复": {
+      "en": " books, duplicates ",
+      "ja": " 冊、重複 ",
+      "ko": " 권, 중복 ",
+      "es": " libros, duplicados ",
+      "fr": " livres, doublons ",
+      "de": " Bücher, Duplikate ",
+      "ru": " книг, дубликатов "
+    },
+    "独立子页": {
+      "en": "Standalone page",
+      "ja": "独立サブページ",
+      "ko": "독립 하위 페이지",
+      "es": "Subpágina independiente",
+      "fr": "Sous-page autonome",
+      "de": "Eigenständige Unterseite",
+      "ru": "Отдельная подстраница"
+    },
+    "端末情報": {
+      "en": "Device info",
+      "ja": "端末情報",
+      "ko": "기기 정보",
+      "es": "Información del dispositivo",
+      "fr": "Infos de l'appareil",
+      "de": "Geräteinfo",
+      "ru": "Сведения об устройстве"
+    },
+    "简体中文": {
+      "en": "Simplified Chinese",
+      "ja": "簡体字中国語",
+      "ko": "중국어 간체",
+      "es": "Chino simplificado",
+      "fr": "Chinois simplifié",
+      "de": "Vereinfachtes Chinesisch",
+      "ru": "Упрощённый китайский"
+    },
+    "調理履歴": {
+      "en": "Cooking history",
+      "ja": "調理履歴",
+      "ko": "요리 기록",
+      "es": "Historial de cocina",
+      "fr": "Historique de cuisine",
+      "de": "Kochverlauf",
+      "ru": "История готовки"
+    },
+    "調理開始": {
+      "en": "Cooking started",
+      "ja": "調理開始",
+      "ko": "요리 시작",
+      "es": "Cocina iniciada",
+      "fr": "Cuisson commencée",
+      "de": "Kochen gestartet",
+      "ru": "Готовка начата"
+    },
+    "返回工具": {
+      "en": "Back to tools",
+      "ja": "ツールに戻る",
+      "ko": "도구로 돌아가기",
+      "es": "Volver a herramientas",
+      "fr": "Retour aux outils",
+      "de": "Zurück zu den Werkzeugen",
+      "ru": "Назад к инструментам"
+    },
+    "；跳过：": {
+      "en": "; skipped: ",
+      "ja": "；スキップ：",
+      "ko": "; 건너뜀: ",
+      "es": "; omitidos: ",
+      "fr": " ; ignorés : ",
+      "de": "; übersprungen: ",
+      "ru": "; пропущено: "
+    },
+    "个读取失败": {
+      "en": " read failed",
+      "ja": " 件の読み込み失敗",
+      "ko": " 개 읽기 실패",
+      "es": " error de lectura",
+      "fr": " échecs de lecture",
+      "de": " Lesefehler",
+      "ru": " ошибок чтения"
+    },
+    "在庫を追加": {
+      "en": "Add to stock",
+      "ja": "在庫を追加",
+      "ko": "재고 추가",
+      "es": "Añadir al inventario",
+      "fr": "Ajouter au stock",
+      "de": "Zum Bestand hinzufügen",
+      "ru": "Добавить в запас"
+    },
+    "，跳过重复": {
+      "en": ", duplicates skipped",
+      "ja": "、重複をスキップ",
+      "ko": ", 중복 건너뜀",
+      "es": ", duplicados omitidos",
+      "fr": ", doublons ignorés",
+      "de": ", Duplikate übersprungen",
+      "ru": ", дубликаты пропущены"
+    },
+    "已扫描文件夹": {
+      "en": "Folder scanned",
+      "ja": "フォルダーをスキャンしました",
+      "ko": "폴더 스캔 완료",
+      "es": "Carpeta escaneada",
+      "fr": "Dossier analysé",
+      "de": "Ordner gescannt",
+      "ru": "Папка просканирована"
+    },
+    "；失败明细：": {
+      "en": "; failure details: ",
+      "ja": "；失敗の詳細：",
+      "ko": "; 실패 상세: ",
+      "es": "; detalles de fallos: ",
+      "fr": " ; détails des échecs : ",
+      "de": "; Fehlerdetails: ",
+      "ru": "; подробности ошибок: "
+    },
+    "个不支持的格式": {
+      "en": " unsupported formats",
+      "ja": " 件の未対応形式",
+      "ko": " 개 지원되지 않는 형식",
+      "es": " formatos no compatibles",
+      "fr": " formats non pris en charge",
+      "de": " nicht unterstützte Formate",
+      "ru": " неподдерживаемых форматов"
+    },
+    "在庫と賞味期限": {
+      "en": "Stock and expiry",
+      "ja": "在庫と賞味期限",
+      "ko": "재고 및 유통기한",
+      "es": "Inventario y caducidad",
+      "fr": "Stock et péremption",
+      "de": "Bestand und Haltbarkeit",
+      "ru": "Запасы и сроки годности"
+    },
+    "扫描完成：新增": {
+      "en": "Scan complete: added ",
+      "ja": "スキャン完了：追加 ",
+      "ko": "스캔 완료: 추가 ",
+      "es": "Escaneo completado: añadidos ",
+      "fr": "Analyse terminée : ajoutés ",
+      "de": "Scan abgeschlossen: hinzugefügt ",
+      "ru": "Сканирование завершено: добавлено "
+    },
+    "个超过 50MB": {
+      "en": " files over 50MB",
+      "ja": " 件が50MB超",
+      "ko": " 개 50MB 초과",
+      "es": " archivos de más de 50 MB",
+      "fr": " fichiers de plus de 50 Mo",
+      "de": " Dateien über 50 MB",
+      "ru": " файлов больше 50 МБ"
+    },
+    "完全バックアップ": {
+      "en": "Full backup",
+      "ja": "完全バックアップ",
+      "ko": "전체 백업",
+      "es": "Copia completa",
+      "fr": "Sauvegarde complète",
+      "de": "Vollständige Sicherung",
+      "ru": "Полная резервная копия"
+    },
+    "已取消扫描文件夹": {
+      "en": "Folder scan cancelled",
+      "ja": "フォルダーのスキャンをキャンセルしました",
+      "ko": "폴더 스캔 취소됨",
+      "es": "Escaneo de carpeta cancelado",
+      "fr": "Analyse du dossier annulée",
+      "de": "Ordnerscan abgebrochen",
+      "ru": "Сканирование папки отменено"
+    },
+    "扫描文件夹失败：": {
+      "en": "Folder scan failed: ",
+      "ja": "フォルダーのスキャンに失敗しました：",
+      "ko": "폴더 스캔 실패: ",
+      "es": "Error al escanear la carpeta: ",
+      "fr": "Échec de l'analyse du dossier : ",
+      "de": "Ordnerscan fehlgeschlagen: ",
+      "ru": "Ошибка сканирования папки: "
+    },
+    "扫描结果解析失败": {
+      "en": "Failed to parse scan results",
+      "ja": "スキャン結果の解析に失敗しました",
+      "ko": "스캔 결과 분석 실패",
+      "es": "Error al analizar los resultados del escaneo",
+      "fr": "Échec de l'analyse des résultats",
+      "de": "Scan-Ergebnisse konnten nicht verarbeitet werden",
+      "ru": "Не удалось разобрать результаты сканирования"
+    },
+    "自動バックアップ": {
+      "en": "Auto backup",
+      "ja": "自動バックアップ",
+      "ko": "자동 백업",
+      "es": "Copia automática",
+      "fr": "Sauvegarde automatique",
+      "de": "Automatische Sicherung",
+      "ru": "Автоматическая резервная копия"
+    },
+    "读取暂存文件失败": {
+      "en": "Failed to read temporary file",
+      "ja": "一時ファイルの読み込みに失敗しました",
+      "ko": "임시 파일 읽기 실패",
+      "es": "Error al leer el archivo temporal",
+      "fr": "Échec de la lecture du fichier temporaire",
+      "de": "Temporäre Datei konnte nicht gelesen werden",
+      "ru": "Не удалось прочитать временный файл"
+    },
+    "PDF 导入失败:": {
+      "en": "PDF import failed: ",
+      "ja": "PDF のインポートに失敗: ",
+      "ko": "PDF 가져오기 실패: ",
+      "es": "Error al importar PDF: ",
+      "fr": "Échec de l'importation PDF : ",
+      "de": "PDF-Import fehlgeschlagen: ",
+      "ru": "Ошибка импорта PDF: "
+    },
+    "PDF 导入失败：": {
+      "en": "PDF import failed: ",
+      "ja": "PDF のインポートに失敗: ",
+      "ko": "PDF 가져오기 실패: ",
+      "es": "Error al importar PDF: ",
+      "fr": "Échec de l'importation PDF : ",
+      "de": "PDF-Import fehlgeschlagen: ",
+      "ru": "Ошибка импорта PDF: "
+    },
+    "书库扫描导入失败:": {
+      "en": "Library scan import failed: ",
+      "ja": "書庫スキャンのインポートに失敗: ",
+      "ko": "서재 스캔 가져오기 실패: ",
+      "es": "Error al importar el escaneo de la biblioteca: ",
+      "fr": "Échec de l'importation de l'analyse de la bibliothèque : ",
+      "de": "Import des Bibliotheksscans fehlgeschlagen: ",
+      "ru": "Ошибка импорта после сканирования библиотеки: "
+    },
+    "扫描文件夹添加书籍": {
+      "en": "Scan folder to add books",
+      "ja": "フォルダーをスキャンして書籍を追加",
+      "ko": "폴더 스캔하여 책 추가",
+      "es": "Escanear carpeta para añadir libros",
+      "fr": "Analyser un dossier pour ajouter des livres",
+      "de": "Ordner scannen, um Bücher hinzuzufügen",
+      "ru": "Сканировать папку и добавить книги"
+    },
+    "书库文件夹扫描失败:": {
+      "en": "Library folder scan failed: ",
+      "ja": "書庫フォルダーのスキャンに失敗しました: ",
+      "ko": "서재 폴더 스캔 실패: ",
+      "es": "Error al escanear la carpeta de la biblioteca: ",
+      "fr": "Échec de l'analyse du dossier de bibliothèque : ",
+      "de": "Bibliotheksordner-Scan fehlgeschlagen: ",
+      "ru": "Ошибка сканирования папки библиотеки: "
+    },
+    "个超出 200 本上限": {
+      "en": " exceeded the 200-book limit",
+      "ja": " 件が200冊上限超過",
+      "ko": " 권 200권 한도 초과",
+      "es": " superaron el límite de 200 libros",
+      "fr": " dépassent la limite de 200 livres",
+      "de": " überschritten das Limit von 200 Büchern",
+      "ru": " превысили лимит в 200 книг"
+    },
+    "书库文件夹扫描完成: 新增=": {
+      "en": "Library folder scan complete: added=",
+      "ja": "書庫フォルダーのスキャン完了: 追加=",
+      "ko": "서재 폴더 스캔 완료: 추가=",
+      "es": "Escaneo de carpeta completado: añadidos=",
+      "fr": "Analyse du dossier terminée : ajoutés=",
+      "de": "Ordnerscan abgeschlossen: hinzugefügt=",
+      "ru": "Сканирование папки завершено: добавлено="
+    },
+    "书库文件夹扫描: 无可导入文件 ·": {
+      "en": "Library folder scan: no importable files · ",
+      "ja": "書庫フォルダーのスキャン: インポート可能なファイルなし · ",
+      "ko": "서재 폴더 스캔: 가져올 수 있는 파일 없음 · ",
+      "es": "Escaneo de carpeta: no hay archivos importables · ",
+      "fr": "Analyse du dossier : aucun fichier importable · ",
+      "de": "Ordnerscan: keine importierbaren Dateien · ",
+      "ru": "Сканирование папки: нет файлов для импорта · "
+    },
+    "请选择包含书籍的文件夹，正在扫描…": {
+      "en": "Select a folder containing books, scanning…",
+      "ja": "書籍が入ったフォルダーを選択してください。スキャン中…",
+      "ko": "책이 있는 폴더를 선택하세요. 스캔 중…",
+      "es": "Selecciona una carpeta con libros; escaneando…",
+      "fr": "Sélectionnez un dossier contenant des livres ; analyse en cours…",
+      "de": "Ordner mit Büchern auswählen, Scan läuft…",
+      "ru": "Выберите папку с книгами, идёт сканирование…"
+    },
+    "个 PDF 请用「添加 PDF」单独导入": {
+      "en": " PDFs—use “Add PDF” to import them separately",
+      "ja": " 件の PDF は「PDF を追加」から個別にインポートしてください",
+      "ko": " 개 PDF는 ‘PDF 추가’로 따로 가져오세요",
+      "es": " PDF; usa «Añadir PDF» para importarlos por separado",
+      "fr": " PDF ; utilisez « Ajouter un PDF » pour les importer séparément",
+      "de": " PDFs – bitte über „PDF hinzufügen“ einzeln importieren",
+      "ru": " PDF — импортируйте их отдельно через «Добавить PDF»"
+    },
+    "当前环境不支持扫描文件夹，请使用「添加书籍」逐个选择文件": {
+      "en": "Current environment does not support folder scanning; use “Add book” to select files one by one",
+      "ja": "この環境はフォルダーのスキャンに対応していません。「書籍を追加」から1冊ずつ選択してください",
+      "ko": "현재 환경은 폴더 스캔을 지원하지 않습니다. ‘책 추가’로 파일을 하나씩 선택하세요",
+      "es": "Este entorno no admite escanear carpetas; usa «Añadir libro» para elegir archivos uno a uno",
+      "fr": "Scan de dossier indisponible ; utilisez « Ajouter un livre » pour choisir les fichiers un par un",
+      "de": "Diese Umgebung unterstützt kein Ordnerscannen; bitte über „Buch hinzufügen“ Dateien einzeln auswählen",
+      "ru": "Эта среда не поддерживает сканирование папок; используйте «Добавить книгу», чтобы выбрать файлы по одному"
+    },
+    "文件夹中未找到可导入的书籍（支持 TXT/MD/JSON/DOCX/EPUB/ODT/RTF/HTML）": {
+      "en": "No importable books found in the folder (supports TXT/MD/JSON/DOCX/EPUB/ODT/RTF/HTML)",
+      "ja": "フォルダー内にインポート可能な書籍が見つかりません（TXT/MD/JSON/DOCX/EPUB/ODT/RTF/HTML 対応）",
+      "ko": "폴더에서 가져올 수 있는 책을 찾지 못했습니다 (TXT/MD/JSON/DOCX/EPUB/ODT/RTF/HTML 지원)",
+      "es": "No se encontraron libros importables en la carpeta (compatible con TXT/MD/JSON/DOCX/EPUB/ODT/RTF/HTML)",
+      "fr": "Aucun livre importable trouvé dans le dossier (formats pris en charge : TXT/MD/JSON/DOCX/EPUB/ODT/RTF/HTML)",
+      "de": "Keine importierbaren Bücher im Ordner gefunden (unterstützt TXT/MD/JSON/DOCX/EPUB/ODT/RTF/HTML)",
+      "ru": "В папке не найдено книг для импорта (поддерживаются TXT/MD/JSON/DOCX/EPUB/ODT/RTF/HTML)"
     }
   },
   "reviewed_at": "2026-12-27",

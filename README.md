@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.170**（Android versionCode 187；Windows 桌面版 3.170.0）
+> 当前源码版本：**3.171**（Android versionCode 188；Windows 桌面版 3.171.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.170：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.171：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.170 升级：修复厨房成本面板 Enter 重入崩溃：injectDetailExtras 安全清理旧节点并加 detailPriceApplying 保护，移除聚焦输入框触发 blur/change 二次进入时不再抛 NotFoundError，重绘只保留一个面板；菜品编辑新增逐项食材成本：新增 ingredient-editor.js（预算 170 行），每个食材行可填成本或留空自动；实时显示成本合计/未定价/单位不匹配/份量不明，非法值恢复并提示，手动成本随菜品/草稿/状态校验/菜谱包保留并按份量换算；报错日志逻辑与详情增强：reportMenuError 写入 error 级日志和错误历史，记录作用域/错误名/来源 file:line:col/页面/操作/版本/重复次数/上下文/堆栈；全局 error 与 unhandledrejection 同步详细字段，修正 window.reportMenuError 暴露；报错日志 UI 与导出升级：错误历史显示作用域/来源/页面/操作/次数标签与可展开详情，普通日志同步标签；复制附带来源与堆栈，JSON 导出 schemaVersion 2 包含 summary/perf/errorHistory；多语言与回归：新增 12 条文案 7 语言人工校对（manual-overrides 973→985），自动字典 3566/3566；新增 feat-v3170 静态与无头浏览器回归并接入 CI/发布；版本 3.170（versionCode 187）。
+> v3.171 升级：统一份量语义：成本、营养、库存扣减与周缺料均以菜谱基准 servings 计算，defaultServings 仅作目标份量回退；缺料汇总按份数缩放并归一并合并 g/kg/斤 与 ml/L 库存；成本输入与草稿健壮性：成本输入改用 decimal 文本框保留 12. 中间态，严格拒绝布尔/数组/科学计数法；自动保存草稿保留规范成本/editId/视频引用，崩溃恢复以编辑模式打开不重复建菜品；新增 Android 与 Windows 书库文件夹扫描：SAF/桌面目录选择，递归最多 8 层、200 本、单本 50MB，逐本读取去重导入并汇总跳过原因；PDF 单独提示导入；修复 Android PDF 菜谱无法添加：消除 Activity 请求码冲突并补齐 PDF 取消/失败回调；Windows 新增 WinRT 逐页 PDF 渲染脚本并纳入打包资源；多语言与回归：manual-overrides 985→1044，自动字典 3598/3598；原生新增 6 条 strings.xml 8 语言资源；新增 feat-v3171 静态与无头浏览器回归接入 CI/发布；版本 3.171（versionCode 188）。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.170；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.171；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

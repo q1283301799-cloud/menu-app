@@ -215,4 +215,10 @@ Cierra la aplicación que usa ese puerto y pulsa «Reintentar». Si sigue fallan
     <string name="native_storage_custom_body">Datos corporales (carpeta personalizada)</string>
     <string name="native_storage_folder_selected">Carpeta seleccionada</string>
     <string name="native_storage_location_title">Ubicación de guardado</string>
+    <string name="native_book_picker_fail">No se puede abrir el selector de carpetas</string>
+    <string name="native_book_cache_fail">No se puede crear la carpeta de caché de escaneo</string>
+    <string name="native_book_scan_fail">Error al escanear la carpeta</string>
+    <string name="native_book_read_fail">No se puede leer</string>
+    <string name="native_book_folder_default">Carpeta de libros</string>
+    <string name="native_pdf_unknown_error">Error desconocido</string>
 </resources>

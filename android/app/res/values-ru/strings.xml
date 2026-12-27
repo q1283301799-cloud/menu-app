@@ -215,4 +215,10 @@
     <string name="native_storage_custom_body">Данные тела (пользовательская папка)</string>
     <string name="native_storage_folder_selected">Папка выбрана</string>
     <string name="native_storage_location_title">Место сохранения</string>
+    <string name="native_book_picker_fail">Не удалось открыть выбор папки</string>
+    <string name="native_book_cache_fail">Не удалось создать папку кэша сканирования</string>
+    <string name="native_book_scan_fail">Ошибка сканирования папки</string>
+    <string name="native_book_read_fail">Не удалось прочитать</string>
+    <string name="native_book_folder_default">Папка с книгами</string>
+    <string name="native_pdf_unknown_error">Неизвестная ошибка</string>
 </resources>

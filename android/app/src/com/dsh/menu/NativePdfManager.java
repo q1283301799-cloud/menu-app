@@ -28,7 +28,7 @@ class NativePdfManager {
                     intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     host.startActivityForResult(intent, MainActivity.REQ_PDF_BOOK);
                 } catch (Throwable e) {
-                    host.toast(host.getString(R.string.native_pdf_picker_fail));
+                    host.notifyJsOnUi("onNativePdfImportError", host.getString(R.string.native_pdf_picker_fail));
                 }
             }
         });
@@ -80,7 +80,7 @@ class NativePdfManager {
                 host.runOnUiThread(new Runnable() {
                     public void run() {
                         dismiss();
-                        host.toast(host.getString(R.string.native_pdf_import_fail_fmt, message));
+                        host.notifyJs("onNativePdfImportError", message == null ? host.getString(R.string.native_pdf_unknown_error) : message);
                     }
                 });
             }

@@ -13,8 +13,8 @@ const { spawnSync } = require('child_process');
 const deepLink = require('./deep-link');
 const { attachSmoke } = require('./smoke');
 
-const APP_VERSION = '3.170';
-const VERSION_CODE = '187';
+const APP_VERSION = '3.171';
+const VERSION_CODE = '188';
 const APP_ID = 'com.dsh.menu.desktop';
 
 let localOrigin = '';
@@ -59,6 +59,8 @@ const download = require('./download')(ctx);
 Object.assign(ctx, download);
 const update = require('./update')(ctx);
 Object.assign(ctx, update);
+const books = require('./books')(ctx);
+Object.assign(ctx, books);
 
 function sendSettingsHash(hash) {
   if (!hash) return;

@@ -63,6 +63,12 @@ function createIpcModule(ctx){
       case 'open-video': return await ctx.handleOpenVideo(args);
       case 'open-folder': return await ctx.handleOpenFolder(args);
       case 'pick-music-folder': return await ctx.pickNamedFolder('music', '选择音乐文件夹');
+      case 'pick-book-folder': return await ctx.pickBookFolder(args);
+      case 'read-book-scan-file': return await ctx.readBookScanFile(args && args[0]);
+      case 'clear-book-scan': return await ctx.clearBookScan();
+      case 'pick-pdf-book': return await ctx.pickPdfBook();
+      case 'cancel-pdf-book': return await ctx.cancelPdfBook();
+      case 'delete-pdf-book': return await ctx.deletePdfBook(args && args[0]);
       case 'pick-font-folder': return await ctx.pickNamedFolder('font', '选择字体文件夹');
       case 'export-migration-archive': return await ctx.desktopMigrationExport(String(args[0] || ''), String(args[1] || '{}'));
       case 'pick-migration-archive': return await ctx.desktopMigrationPick();
