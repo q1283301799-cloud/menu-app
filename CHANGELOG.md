@@ -1,5 +1,12 @@
 # 更新记录
 
+## v3.174 — 2026-12-28
+
+- **修复阅读器放大/翻页底部遮挡**：`book-reader.js` 的 `paginateReader()` 先调用 `applyReaderSettings()` 让 `.page-mode` 与页脚先占位，再读取 `#readerContent` 可用高度；`readerUsableMetrics()` 预留 `READER_PAGE_BOTTOM_SAFETY = 8px` 底部安全区，DOM 测量元素同步使用实际 `font-family`/`line-height`；覆盖保存大字打开、滚动切分页、翻页/窗口变化等场景。
+- **超长书按行分块不裁切**：删除固定字符估算（此前 28 号字会被 `Math.max(180, …)` 强制塞入 180 字导致溢出），新增 `paginateReaderByChunks()` 以实际可用行数与全角保守列宽逐页切分原始文本，`.reader-chunk` 使用 `white-space:pre-wrap` 平铺渲染；`chunkStarts` 映射目录跳页，`pageTexts` 保留原文可拼接完整校验；支持 14–28 号字不裁切。
+- **滚动翻页模式**：分页/滚动切换按钮文案改为「滚动翻页 / 分页」，切换时 toast 提示；滚动模式使用原生纵向滑动（`touch-action:pan-y`、`-webkit-overflow-scrolling:touch`、底部 30px 留白），放大字号保留 `scrollTop`，分页模式放大按比例锚定原页，切回分页 `scrollTop=0` 且页脚恢复；新增 4 条文案 7 语言人工校对（manual-overrides 1076，自动字典 3622/3622）。
+- **回归与发布**：新增 `tests/feat-v3174-test.mjs` 与 `tests/sim-device/feat-v3174-3174.mjs`（5 项：超大书 18/28 号采样不裁切、目录跳页、22 号小书不裁切、滚动模式位置保持与切回分页）并接入 `tests/run-headless-tests.mjs`、CI 与 Release；版本 3.174（versionCode 191）。
+
 ## v3.173 — 2026-12-28
 
 - **修复 PDF 阅读后退出提示“没有正文/正文缺失”**：`state-migration.js` 的 `migrateAndValidate()` 每次启动/水合重建 `books` 时只保留旧的 11 个字段，丢失 `kind/pdfId/pageCount/failedPages/pageBase/saveName/extracted/readOnly/missingContent/convertFormat/convertedAt`，导致 PDF 图片书籍重载后被当成文本书；现按 `kind === 'pdf-images'` 且 `pdfId` 合法保留 PDF 类型、规范化 `pageBase`/`pageCount`（上限 5000）/`failedPages` 并清除旧的 `missingContent`，同时保留文本 `saveName`、`convertFormat`、`convertedAt`；`books` 保留上限由 100 提升到 500（与扫描文件夹 200 本上限兼容），`capHydratedState()` 同步。

@@ -3783,7 +3783,11 @@
     "设置《": "Set \"",
     "》按": "\" as ",
     "IndexedDB 批量读取中止": "IndexedDB batch read aborted",
-    "IndexedDB 批量读取失败": "IndexedDB batch read failed"
+    "IndexedDB 批量读取失败": "IndexedDB batch read failed",
+    "滚动翻页": "Scroll pages",
+    "分页": "Paged",
+    "已切换为滚动翻页：向下滑动连续阅读": "Switched to scroll mode: swipe down to read continuously",
+    "已切换为分页阅读": "Switched to paged reading"
   },
   "es": {
     "个": "Uno..",
@@ -7569,7 +7573,11 @@
     "设置《": "Establecer \"",
     "》按": "\" como ",
     "IndexedDB 批量读取中止": "Lectura por lotes de IndexedDB cancelada",
-    "IndexedDB 批量读取失败": "Error en la lectura por lotes de IndexedDB"
+    "IndexedDB 批量读取失败": "Error en la lectura por lotes de IndexedDB",
+    "滚动翻页": "Pasar desplazando",
+    "分页": "Paginado",
+    "已切换为滚动翻页：向下滑动连续阅读": "Modo desplazamiento activado: desliza hacia abajo para leer sin interrupciones",
+    "已切换为分页阅读": "Cambiado a lectura por páginas"
   },
   "fr": {
     "个": "Une.",
@@ -11355,7 +11363,11 @@
     "设置《": "Définir \"",
     "》按": "\" en ",
     "IndexedDB 批量读取中止": "Lecture par lot IndexedDB interrompue",
-    "IndexedDB 批量读取失败": "Échec de la lecture par lot IndexedDB"
+    "IndexedDB 批量读取失败": "Échec de la lecture par lot IndexedDB",
+    "滚动翻页": "Défiler les pages",
+    "分页": "Pages",
+    "已切换为滚动翻页：向下滑动连续阅读": "Défilement activé : balayez vers le bas pour lire en continu",
+    "已切换为分页阅读": "Passé en lecture par pages"
   },
   "de": {
     "个": "Einen.",
@@ -15141,7 +15153,11 @@
     "设置《": "\"",
     "》按": "\" als ",
     "IndexedDB 批量读取中止": "IndexedDB-Batch-Lesen abgebrochen",
-    "IndexedDB 批量读取失败": "IndexedDB-Batch-Lesen fehlgeschlagen"
+    "IndexedDB 批量读取失败": "IndexedDB-Batch-Lesen fehlgeschlagen",
+    "滚动翻页": "Scrollen blättern",
+    "分页": "Seiten",
+    "已切换为滚动翻页：向下滑动连续阅读": "Scrollmodus aktiviert: Nach unten wischen, um fortlaufend zu lesen",
+    "已切换为分页阅读": "Zum seitenweisen Lesen gewechselt"
   },
   "ru": {
     "个": "Раз....",
@@ -18927,7 +18943,11 @@
     "设置《": "Задать \"",
     "》按": "\" как ",
     "IndexedDB 批量读取中止": "Пакетное чтение IndexedDB прервано",
-    "IndexedDB 批量读取失败": "Ошибка пакетного чтения IndexedDB"
+    "IndexedDB 批量读取失败": "Ошибка пакетного чтения IndexedDB",
+    "滚动翻页": "Прокрутка страниц",
+    "分页": "Страницы",
+    "已切换为滚动翻页：向下滑动连续阅读": "Включена прокрутка: свайп вниз для непрерывного чтения",
+    "已切换为分页阅读": "Включено чтение по страницам"
   },
   "ja": {
     "个": "ひとつ",
@@ -22713,7 +22733,11 @@
     "设置《": "「",
     "》按": "」を",
     "IndexedDB 批量读取中止": "IndexedDB 一括読み込みが中止されました",
-    "IndexedDB 批量读取失败": "IndexedDB 一括読み込みに失敗しました"
+    "IndexedDB 批量读取失败": "IndexedDB 一括読み込みに失敗しました",
+    "滚动翻页": "スクロールめくり",
+    "分页": "ページ",
+    "已切换为滚动翻页：向下滑动连续阅读": "スクロールめくりに切り替えました：下にスワイプして続けて読めます",
+    "已切换为分页阅读": "ページめくりに切り替えました"
   },
   "ko": {
     "个": "한 쪽",
@@ -26499,6 +26523,10 @@
     "设置《": "\"",
     "》按": "\"을(를) ",
     "IndexedDB 批量读取中止": "IndexedDB 일괄 읽기 중단됨",
-    "IndexedDB 批量读取失败": "IndexedDB 일괄 읽기 실패"
+    "IndexedDB 批量读取失败": "IndexedDB 일괄 읽기 실패",
+    "滚动翻页": "스크롤 넘기기",
+    "分页": "페이지",
+    "已切换为滚动翻页：向下滑动连续阅读": "스크롤 넘기기로 전환됨: 아래로 밀어 연속 읽기",
+    "已切换为分页阅读": "페이지 넘기기로 전환됨"
   }
 }

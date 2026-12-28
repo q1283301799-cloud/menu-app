@@ -1,10 +1,11 @@
-/* v3.173 菜谱书阅读器：按真实排版分页（不截断正文）、目录、上下/左右滑动与滚轮翻页（从 book-module.js 拆出） */
+/* v3.174 菜谱书阅读器：真实排版分页不裁切、大字体安全估算、滚动翻页/手势翻页、目录（从 book-module.js 拆出） */
 const readerState = {
   book:null, content:'', pages:[], pageTexts:[], page:0, fontSize:18, theme:'light', mode:'page', open:false,
-  chunked:false, charsPerPage:0, pdfBook:null, toc:[], tocOpen:false
+  chunked:false, chunkStarts:[], pdfBook:null, toc:[], tocOpen:false
 };
 const READER_SCROLL_LIMIT = 2 * 1024 * 1024;
 const READER_DOM_PAGINATE_LIMIT = 120000;
+const READER_PAGE_BOTTOM_SAFETY = 8;
 const READER_CHAPTER_RE = /^\s*(第[〇零一二三四五六七八九十百千万0-9两]+[章节回卷部篇集]|序言?|前言|引言|后记|尾声|附录[〇零一二三四五六七八九十0-9]*|Chapter\s+\d+)(?:[\s:：.、-].{0,32})?$/i;
 
 function readerThemeValue(){
@@ -87,16 +88,17 @@ function readerUsableMetrics(box){
   const pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0;
   const pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
   const width = Math.max(160, (box.clientWidth || window.innerWidth || 360) - pl - pr);
-  const height = Math.max(180, (box.clientHeight || window.innerHeight * 0.6 || 420) - pt - pb);
+  const height = Math.max(180, (box.clientHeight || window.innerHeight * 0.6 || 420) - pt - pb - READER_PAGE_BOTTOM_SAFETY);
   const lineHeight = parseFloat(cs.lineHeight) || (readerState.fontSize * 1.95);
   return { width:Math.min(760, width), height, lineHeight };
 }
 
 function paginateReaderByDom(content, box){
   const metrics = readerUsableMetrics(box);
+  const cs = getComputedStyle(box);
   const measure = document.createElement('div');
   measure.className = 'reader-content';
-  measure.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;pointer-events:none;overflow:visible;flex:none;padding:0;width:' + metrics.width + 'px;font-size:' + readerState.fontSize + 'px;line-height:1.95;';
+  measure.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;pointer-events:none;overflow:visible;flex:none;padding:0;width:' + metrics.width + 'px;font-size:' + readerState.fontSize + 'px;line-height:' + metrics.lineHeight + 'px;font-family:' + cs.fontFamily + ';letter-spacing:' + cs.letterSpacing + ';';
   document.body.appendChild(measure);
   const pages = [], pageTexts = [];
   let pageEl = document.createElement('div');
@@ -168,40 +170,62 @@ function paginateReaderByDom(content, box){
   return { pages, pageTexts };
 }
 
+function paginateReaderByChunks(content, metrics){
+  const cpl = Math.max(6, Math.floor(metrics.width / Math.max(1, readerState.fontSize)) - 1);
+  const lineH = Math.max(1, metrics.lineHeight);
+  const maxLines = Math.max(4, Math.floor(metrics.height / lineH));
+  const pages = [], pageTexts = [], starts = [];
+  let pos = 0;
+  while(pos < content.length){
+    let i = pos, lineUsed = 0, lines = 1;
+    while(i < content.length){
+      const ch = content[i];
+      if(ch === '\n'){
+        if(lines + 1 > maxLines) break;
+        lines++; lineUsed = 0;
+      }else{
+        if(lineUsed >= cpl){ if(++lines > maxLines) break; lineUsed = 0; }
+        lineUsed++;
+      }
+      i++;
+    }
+    if(i === pos) i++;
+    const raw = content.slice(pos, i);
+    pageTexts.push(raw); starts.push(pos);
+    const shown = raw.replace(/^\n+/, '').replace(/^\s{0,3}#{1,3}\s+/gm, '').replace(/\n+$/, '');
+    pages.push('<div class="reader-chunk">' + esc(shown) + '</div>');
+    pos = i;
+  }
+  if(!pages.length){ pageTexts.push(''); starts.push(0); pages.push('<div class="reader-chunk"></div>'); }
+  return { pages, pageTexts, starts };
+}
+
 function paginateReader(){
+  applyReaderSettings();
   const content = readerState.content;
   if(readerState.pdfBook){
-    readerState.pages = [];
-    readerState.pageTexts = [];
-    readerState.chunked = false;
+    readerState.pages = []; readerState.pageTexts = []; readerState.chunked = false; readerState.chunkStarts = [];
     const total = Math.max(1, readerState.pdfBook.pageCount || 1);
     readerState.page = Math.max(0, Math.min(total - 1, readerState.page));
     return;
   }
   const box = $('#readerContent');
   if(readerState.mode === 'scroll'){
-    readerState.pages = [content];
-    readerState.pageTexts = [content];
-    readerState.chunked = false;
+    readerState.pages = [content]; readerState.pageTexts = [content]; readerState.chunked = false; readerState.chunkStarts = [];
     readerState.page = 0;
     return;
   }
   if(content.length > READER_DOM_PAGINATE_LIMIT || !box){
     const metrics = readerUsableMetrics(box || document.documentElement);
-    const cpl = Math.max(8, Math.floor(metrics.width / Math.max(1, readerState.fontSize)) - 1);
-    const lpp = Math.max(5, Math.floor(metrics.height / metrics.lineHeight) - 1);
+    const built = paginateReaderByChunks(content, metrics);
     readerState.chunked = true;
-    readerState.charsPerPage = Math.max(180, Math.floor(cpl * lpp * 0.82));
-    readerState.pages = [];
-    readerState.pageTexts = [];
-    const totalPages = Math.max(1, Math.ceil(content.length / readerState.charsPerPage));
-    readerState.page = Math.max(0, Math.min(totalPages - 1, readerState.page));
+    readerState.pages = built.pages; readerState.pageTexts = built.pageTexts; readerState.chunkStarts = built.starts;
+    readerState.page = Math.max(0, Math.min(readerState.pages.length - 1, readerState.page));
     return;
   }
   readerState.chunked = false;
   const built = paginateReaderByDom(content, box);
-  readerState.pages = built.pages;
-  readerState.pageTexts = built.pageTexts;
+  readerState.pages = built.pages; readerState.pageTexts = built.pageTexts; readerState.chunkStarts = [];
   readerState.page = Math.max(0, Math.min(readerState.pages.length - 1, readerState.page));
 }
 
@@ -215,7 +239,7 @@ function applyReaderSettings(){
   $$('#reader [data-reader-theme]').forEach(b=>{
     b.classList.toggle('on', b.dataset.readerTheme === readerState.theme);
   });
-  $('#readerModeToggle').textContent = readerState.mode === 'page' ? '翻页' : '滚动';
+  $('#readerModeToggle').textContent = readerState.mode === 'page' ? '滚动翻页' : '分页';
   $('#readerModeToggle').classList.toggle('on', readerState.mode === 'page');
   const box = $('#readerContent');
   if(box) box.style.fontSize = readerState.fontSize + 'px';
@@ -224,15 +248,10 @@ function applyReaderSettings(){
 function readerPageCount(){
   if(readerState.pdfBook) return Math.max(1, readerState.pdfBook.pageCount || 1);
   if(readerState.mode === 'scroll') return 1;
-  return readerState.chunked
-    ? Math.max(1, Math.ceil(readerState.content.length / Math.max(1, readerState.charsPerPage)))
-    : Math.max(1, readerState.pages.length);
+  return Math.max(1, readerState.pages.length);
 }
 function readerPageText(index){
-  if(readerState.chunked){
-    const start = index * readerState.charsPerPage;
-    return readerState.content.slice(start, start + readerState.charsPerPage);
-  }
+  if(readerState.chunked) return readerState.pageTexts[index] || '';
   if(readerState.mode === 'scroll') return readerState.content;
   if(readerState.pageTexts && typeof readerState.pageTexts[index] === 'string') return readerState.pageTexts[index];
   return String(readerState.pages[index] || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|h3)>/gi, '\n').replace(/<[^>]+>/g, '').trim();
@@ -252,17 +271,19 @@ function renderReader(){
   }
   let inner;
   if(readerState.mode === 'scroll') inner = readerTextHtml(readerState.content);
-  else if(readerState.chunked) inner = readerTextHtml(readerPageText(readerState.page));
+  else if(readerState.chunked) inner = readerState.pages[readerState.page] || '<div class="reader-chunk"></div>';
   else inner = readerState.pages[readerState.page] || '<p></p>';
   box.innerHTML = '<div class="reader-content-inner">' + inner + '</div>';
   const info = $('#readerPageInfo');
   if(info){
     info.textContent = readerState.mode === 'scroll'
-      ? '滚动阅读'
+      ? '滚动翻页'
       : (readerState.page + 1) + ' / ' + readerPageCount();
   }
   if(readerState.mode === 'scroll'){
     box.scrollTop = readerState.book ? (readerState.book.lastScroll || 0) : 0;
+  }else{
+    box.scrollTop = 0;
   }
 }
 
@@ -291,7 +312,12 @@ function renderReaderToc(){
 }
 function normalizeTocText(s){ return String(s || '').replace(/\s+/g, '').toLowerCase(); }
 function readerTocPage(item){
-  if(readerState.chunked) return Math.min(readerPageCount() - 1, Math.floor((item.offset || 0) / Math.max(1, readerState.charsPerPage)));
+  if(readerState.chunked){
+    const starts = readerState.chunkStarts || [];
+    let found = 0;
+    for(let i = 0; i < starts.length && starts[i] <= (item.offset || 0); i++) found = i;
+    return Math.min(readerPageCount() - 1, found);
+  }
   const key = normalizeTocText(item.title);
   const texts = readerState.pageTexts || [];
   for(let i = 0; i < texts.length; i++){
@@ -416,11 +442,17 @@ function readerHandleSwipe(dx, dy){
 
 function setReaderFont(delta){
   if(readerState.pdfBook) return;
+  const box = $('#readerContent');
+  const oldTop = box ? box.scrollTop : 0;
+  const oldCount = readerPageCount();
+  const oldRatio = oldCount > 1 ? readerState.page / (oldCount - 1) : 0;
   readerState.fontSize = Math.max(14, Math.min(28, readerState.fontSize + delta));
   appCfg.readerFont = readerState.fontSize;
   saveCfg();
   paginateReader();
+  if(readerState.mode === 'page' && readerPageCount() > 1) readerState.page = Math.round(oldRatio * (readerPageCount() - 1));
   renderReader();
+  if(readerState.mode === 'scroll' && box) box.scrollTop = oldTop;
   if(readerState.book){ readerState.book.lastPage = readerState.page; save('books'); }
 }
 
@@ -440,12 +472,14 @@ $('#readerModeToggle').onclick = ()=>{
     toast('大文件请使用翻页模式，避免一次渲染整本书');
     return;
   }
-  readerState.mode = readerState.mode === 'page' ? 'scroll' : 'page';
+  const nextMode = readerState.mode === 'page' ? 'scroll' : 'page';
+  readerState.mode = nextMode;
   appCfg.readerMode = readerState.mode;
   saveCfg();
   readerState.page = 0;
   paginateReader();
   renderReader();
+  toast(nextMode === 'scroll' ? '已切换为滚动翻页：向下滑动连续阅读' : '已切换为分页阅读');
 };
 $$('#reader [data-reader-theme]').forEach(btn=>{
   btn.onclick = ()=>{

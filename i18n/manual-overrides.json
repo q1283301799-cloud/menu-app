@@ -8813,6 +8813,42 @@
       "fr": "Échec de la lecture par lot IndexedDB",
       "de": "IndexedDB-Batch-Lesen fehlgeschlagen",
       "ru": "Ошибка пакетного чтения IndexedDB"
+    },
+    "滚动翻页": {
+      "en": "Scroll pages",
+      "ja": "スクロールめくり",
+      "ko": "스크롤 넘기기",
+      "es": "Pasar desplazando",
+      "fr": "Défiler les pages",
+      "de": "Scrollen blättern",
+      "ru": "Прокрутка страниц"
+    },
+    "分页": {
+      "en": "Paged",
+      "ja": "ページ",
+      "ko": "페이지",
+      "es": "Paginado",
+      "fr": "Pages",
+      "de": "Seiten",
+      "ru": "Страницы"
+    },
+    "已切换为滚动翻页：向下滑动连续阅读": {
+      "en": "Switched to scroll mode: swipe down to read continuously",
+      "ja": "スクロールめくりに切り替えました：下にスワイプして続けて読めます",
+      "ko": "스크롤 넘기기로 전환됨: 아래로 밀어 연속 읽기",
+      "es": "Modo desplazamiento activado: desliza hacia abajo para leer sin interrupciones",
+      "fr": "Défilement activé : balayez vers le bas pour lire en continu",
+      "de": "Scrollmodus aktiviert: Nach unten wischen, um fortlaufend zu lesen",
+      "ru": "Включена прокрутка: свайп вниз для непрерывного чтения"
+    },
+    "已切换为分页阅读": {
+      "en": "Switched to paged reading",
+      "ja": "ページめくりに切り替えました",
+      "ko": "페이지 넘기기로 전환됨",
+      "es": "Cambiado a lectura por páginas",
+      "fr": "Passé en lecture par pages",
+      "de": "Zum seitenweisen Lesen gewechselt",
+      "ru": "Включено чтение по страницам"
     }
   },
   "reviewed_at": "2026-12-28",

@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.173**（Android versionCode 190；Windows 桌面版 3.173.0）
+> 当前源码版本：**3.174**（Android versionCode 191；Windows 桌面版 3.174.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.173：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.174：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.173 升级：修复 PDF 书籍退出后提示“没有正文/正文缺失”：状态迁移保留 kind/pdfId/pageCount/failedPages/pageBase/saveName/extracted/readOnly 等字段，书库保留上限提升到 500；阅读器修复文本显示不全：按真实排版测量分页，新增目录识别/面板/跳转，新增上下与左右滑动、滚轮和方向键翻页；阅读器拆分到 book-reader.js；每本书可单独设置存储转换格式（TXT 纯文本），转换后静默写回 books 目录并记录 convertFormat/convertedAt；TimeUtil 与 WebDAV 分别拆出 time-utils.js / backup-webdav.js；冷启动优化：IndexedDB 分层阈值 1MB 并单事务批量读取并行水合；新增 feat-v3173 静态与无头浏览器回归并接入 CI/发布；版本 3.173（versionCode 190）。
+> v3.174 升级：修复书籍放大字号/翻页后底部文字被页脚遮挡：分页前先应用阅读器设置让页脚先占位，并预留 8px 底部安全区；切换滚动/分页与放大字号后不再先测量后出现页脚；超长书（>12 万字符）改为按行预算分块并兼容 28 号大字，保留全部原文与 chunkStarts 目录映射；放大字号按比例保持分页进度，滚动模式保持当前滚动位置；新增「滚动翻页」入口（分页/滚动切换文案、切换提示、pan-y 原生下滑滚动与 30px 底部留白）；新增 4 条文案 7 语言人工校对（manual-overrides 1076，自动字典 3622/3622）；新增 feat-v3174 静态与无头浏览器回归并接入 CI/发布；版本 3.174（versionCode 191）。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.173；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.174；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

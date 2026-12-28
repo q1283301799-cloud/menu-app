@@ -3,6 +3,12 @@
 /* v3.158：工具中心子页、设置/书库覆盖层、烧土豆入口与硬件信息已拆到 tools-hub.js */
 
 const APP_CHANGELOG = [
+{ version:'3.174', date:'2026-12-28', requireReConsent:false, summary:[
+'修复书籍放大字号/翻页后底部文字被页脚遮挡：分页前先应用阅读器设置让页脚先占位，并预留 8px 底部安全区；切换滚动/分页与放大字号后不再先测量后出现页脚',
+'超长书（>12 万字符）改为按行预算分块并兼容 28 号大字，保留全部原文与 chunkStarts 目录映射；放大字号按比例保持分页进度，滚动模式保持当前滚动位置',
+'新增「滚动翻页」入口（分页/滚动切换文案、切换提示、pan-y 原生下滑滚动与 30px 底部留白）；新增 4 条文案 7 语言人工校对（manual-overrides 1076，自动字典 3622/3622）',
+'新增 feat-v3174 静态与无头浏览器回归并接入 CI/发布；版本 3.174（versionCode 191）'
+]},
 { version:'3.173', date:'2026-12-28', requireReConsent:false, summary:[
 '修复 PDF 书籍退出后提示“没有正文/正文缺失”：状态迁移保留 kind/pdfId/pageCount/failedPages/pageBase/saveName/extracted/readOnly 等字段，书库保留上限提升到 500',
 '阅读器修复文本显示不全：按真实排版测量分页，新增目录识别/面板/跳转，新增上下与左右滑动、滚轮和方向键翻页；阅读器拆分到 book-reader.js',

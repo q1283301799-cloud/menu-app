@@ -456,7 +456,9 @@ body.reader-open{overflow:hidden}
 .reader-pdf-page{display:block;max-width:100%;height:auto;border-radius:10px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.12)}
 .reader-content p{margin:0 0 1em}
 .reader-content h3{font-size:1.15em;margin:1em 0 .5em;line-height:1.5}
-.reader.page-mode .reader-content{overflow:hidden}
+.reader-chunk{white-space:pre-wrap;word-break:break-word}
+.reader.page-mode .reader-content{overflow:hidden;touch-action:none}
+.reader:not(.page-mode) .reader-content{touch-action:pan-y;-webkit-overflow-scrolling:touch;padding-bottom:30px}
 .reader-toc{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;background:var(--reader-bg);color:var(--reader-fg);padding-top:env(safe-area-inset-top)}
 .reader-toc.show{display:flex}
 .reader-toc-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 10px;border-bottom:1px solid rgba(128,128,128,.18);flex:0 0 auto;font-size:15px}
