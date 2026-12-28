@@ -22,7 +22,8 @@ ok('v3.175 版本号/versionCode 全链路同步（3.175 / 192）',
 
 const r8 = read('android/r8.pro');
 ok('v3.175 R8 keep 规则保留应用/原生桥接/行号/ZXing names 与 enum values/valueOf（避免 EnumMap 反射 NPE）',
-  r8.includes('-keepattributes SourceFile,LineNumberTable') &&
+  r8.includes('-keepattributes SourceFile,LineNumberTable,RuntimeVisibleAnnotations,AnnotationDefault,Signature,Exceptions,InnerClasses,EnclosingMethod') &&
+  r8.includes('@android.webkit.JavascriptInterface <methods>;') &&
   r8.includes('-keep class com.dsh.menu.** { *; }') && r8.includes('-keep class org.libtorrent4j.** { *; }') &&
   r8.includes('-keepnames class com.google.zxing.** { *; }') &&
   r8.includes('public static **[] values();') && r8.includes('public static ** valueOf(java.lang.String);'));

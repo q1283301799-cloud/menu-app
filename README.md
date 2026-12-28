@@ -12,7 +12,7 @@
 >
 > Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.175：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.175 升级：极限体积优化（功能与数据不变）：Android 接入 build-tools 自带 R8 收缩未使用类（保留应用/原生桥接/行号与 enum values/valueOf 修复 ZXing EnumMap），新增 scripts/pack_apk.py 用版本固化时间戳 + Zopfli 确定性重压缩 dex/so/assets 并保留 aapt2 存储策略，APK 签名关闭 minSdk 24 已不需要的 v1 仅保留 v2/v3，启动图标仅保留 xxxhdpi 与 anydpi-v26；实测 arm64 APK 约 -5.5%、armv7 约 -5.8%、universal 约 -4.8%；Windows 便携 EXE 体积优化：electron-builder 启用 compression=maximum 并新增 electronLanguages 仅打包 9 个界面支持语言（zh-CN/zh-TW/en-US/ja/ko/de/fr/es/ru），移除其余 46 个未使用 Chromium locale 资源，业务代码/原生桥接/资源零删减；实测 EXE 约 -6.0%（约 105.5MB）；构建链一致性与回归：Linux/Windows/CI 构建统一优先 R8 并可回退 d8，requirements-dev.txt 与 Release apk/apk-repro 固定安装 zopfli==0.4.3；新增 tests/feat-v3175-test.mjs 守卫打包脚本/语言清单/R8 规则/签名选项；版本 3.175（versionCode 192）。
+> v3.175 升级：极限体积优化（功能与数据不变）：Android 接入 build-tools 自带 R8 收缩未使用类（保留应用/原生桥接/行号、RuntimeVisibleAnnotations 与 @JavascriptInterface 桥接方法，enum values/valueOf 修复 ZXing EnumMap），新增 scripts/pack_apk.py 用版本固化时间戳 + Zopfli 确定性重压缩 dex/so/assets 并保留 aapt2 存储策略，APK 签名关闭 minSdk 24 已不需要的 v1 仅保留 v2/v3，启动图标仅保留 xxxhdpi 与 anydpi-v26；实测 arm64 APK 约 -5.5%、armv7 约 -5.8%、universal 约 -4.8%；Windows 便携 EXE 体积优化：electron-builder 启用 compression=maximum 并新增 electronLanguages 仅打包 9 个界面支持语言（zh-CN/zh-TW/en-US/ja/ko/de/fr/es/ru），移除其余 46 个未使用 Chromium locale 资源，业务代码/原生桥接/资源零删减；实测 EXE 约 -6.0%（约 105.5MB）；构建链一致性与回归：Linux/Windows/CI 构建统一优先 R8 并可回退 d8，requirements-dev.txt 与 Release apk/apk-repro 固定安装 zopfli==0.4.3；新增 tests/feat-v3175-test.mjs 守卫打包脚本/语言清单/R8 规则/签名选项；版本 3.175（versionCode 192）。
 >
 > 最新安装包与 SHA-256 见 GitHub Release v3.175；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
