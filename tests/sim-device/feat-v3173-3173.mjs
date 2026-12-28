@@ -110,16 +110,16 @@ const TXT = await ev(`(async()=>{
   document.querySelector('#readerTocBtn').click();
   const panelOpen = document.querySelector('#readerTocPanel').classList.contains('show');
   const items = [...document.querySelectorAll('#readerTocList [data-toc-idx]')];
-  const targetBtn = items.find(b => b.textContent.includes('第二章 清蒸鱼'));
+  const targetBtn = items.find(b => b.textContent.includes('后记'));
   const jump = { found: !!targetBtn, before: readerState.page };
   if (targetBtn) targetBtn.click();
-  const afterJump = { page: readerState.page, panelClosed: !document.querySelector('#readerTocPanel').classList.contains('show'), pageHasChapter: String((readerState.pageTexts || [])[readerState.page] || '').includes('第二章 清蒸鱼') };
+  const afterJump = { page: readerState.page, panelClosed: !document.querySelector('#readerTocPanel').classList.contains('show'), pageHasChapter: String((readerState.pageTexts || [])[readerState.page] || '').includes('后记') };
   return JSON.stringify({ contentLen: content.length, expectedLen: expected.length, pages: readerState.pages.length, pageCount, complete, clips, maxOverflow, tocTitles, panelOpen, items: items.length, jump, afterJump });
 })()`);
 const RT = TXT && TXT.__error ? { __error: TXT.__error } : JSON.parse(TXT || '{}');
 ok('v3.173 阅读文本完整显示：按真实排版分页（多页），每页 DOM 高度不超出阅读区域，所有页文字合并与原文一致不丢字',
   !RT.__error && RT.pages >= 3 && RT.pageCount === RT.pages && RT.complete === true && RT.clips === 0 && RT.maxOverflow <= 1.5, JSON.stringify(RT));
-ok('v3.173 目录：识别“前言 / 第一章 / ## 第二章 / 后记”，目录面板打开并点击“第二章 清蒸鱼”跳到对应页后自动关闭',
+ok('v3.173 目录：识别“前言 / 第一章 / ## 第二章 / 后记”，目录面板打开并点击“后记”跳到末页后自动关闭',
   !RT.__error && ['前言', '第一章 红烧肉', '第二章 清蒸鱼', '后记'].every(t => (RT.tocTitles || []).includes(t)) && RT.panelOpen === true && RT.items >= 4 && RT.jump.found === true && RT.afterJump.page > 0 && RT.afterJump.panelClosed === true && RT.afterJump.pageHasChapter === true, JSON.stringify(RT));
 
 /* 3) 上下/左右滑动翻页与滚轮翻页、PDF 目录空态 */
