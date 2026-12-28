@@ -218,3 +218,7 @@ v3.172 的书库文件夹扫描分块读取（Android `readBookScanChunk`、桌�
 
 v3.171 菜品份量/成本/营养换算与草稿恢复修复均为本地计算，不改变数据外发范围；书库「扫描文件夹添加书籍」仅在用户通过系统文件夹选择器主动授权后读取所选目录内受支持的文本/电子书文件（Android 复制到应用私有 cache/bookscan、桌面端经 IPC 读取），不上传云端、不接统计 SDK；PDF 菜谱/书籍在 Android 仍使用系统 PDF 选择器，Windows 使用系统自带 Windows.Data.Pdf 在本机渲染到应用数据目录，均不上传文件或页面图像；错误提示与书库扫描状态文案已迁入 8 套 strings.xml 与 7 语言前端字典，未新增权限。
 
+
+## v3.175 补充：APK / Windows EXE 体积优化
+
+v3.175 仅调整构建与打包策略：Android 使用 R8 收缩未引用类（保留应用/原生桥接/ZXing names 与行号）、Zopfli 确定性重压缩 dex/so/assets、关闭 minSdk 24 已不需要的 v1 签名并裁剪低密度启动图标；Windows 启用 electron-builder 最大压缩并仅打包 9 个界面支持语言（zh-CN/zh-TW/en-US/ja/ko/de/fr/es/ru）的 Chromium locale。功能、权限列表、本地 `menu-app` 数据目录结构、备份格式与网络行为均未改变；仍不收集数据、不接入统计/崩溃上报 SDK、不上传任何用户内容，不新增权限。

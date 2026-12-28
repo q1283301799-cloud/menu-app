@@ -1,3 +1,11 @@
+## v3.175 真机验收补充（未执行）
+
+> 以下为体积优化版本的安装与发布验收项：功能与数据格式不变，但打包压缩/签名/语言资源有变化，需覆盖安装与真实启动留档。
+
+- [ ] Android：用 v3.175（versionCode 192）覆盖安装 v3.174，确认应用图标正常（仅 xxxhdpi + anydpi-v26 自适应图标）、旧菜品/图片/视频/书库/设置完整，冷启动无 DEX 校验错误或 ZXing 相关崩溃。
+- [ ] Android：验证相机/相册/权限弹窗/二维码/分享/设置页/书库/厨房等高频流程正常，确认 R8 收缩未误删任何桥接或反射类（含 ZXing 条码扫描与二维码生成）。
+- [ ] Windows：运行 `MenuApp-3.175.0-portable-x64.exe` 覆盖启动并完成 `--smoke-test`，确认简体中文/繁體中文/English/日本語/한국어/Deutsch/Français/Español/Русский 界面语言可切换，其他语言回退英文，无缺失 locale 报错。
+- [ ] 发布校验：apk / apk-repro 产物 SHA-256 一致，apk v2/v3 签名验证通过且 v1 关闭（minSdk 24），`verify-apk-raw-assets.mjs` 与权限审计通过，release SHA256SUMS 与本地 Windows 构建产物字节/哈希记录归档。
 ## v3.166 真机验收补充（未执行）
 
 > 以下为 v3.166 拆分、未保存保护、原生 i18n 与内容深链新增项，需在真实 Android 与 Windows 桌面验收留档；无头/静态探针不能替代真机。
