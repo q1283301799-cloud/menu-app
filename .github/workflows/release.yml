@@ -73,6 +73,7 @@ jobs:
           node tests/feat-v3174-test.mjs
           node tests/feat-v3175-test.mjs
           node tests/feat-v3176-test.mjs
+          node tests/feat-v3177-test.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: build-env-manifest

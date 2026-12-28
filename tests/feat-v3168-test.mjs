@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// v3.176 回归：GitHub Actions 固定 SHA / 桌面 moderate 依赖归零 / 空 catch 收紧 / 原生文案迁移 / 注册表与桌面壳拆分
+// v3.177 回归：GitHub Actions 固定 SHA / 桌面 moderate 依赖归零 / 空 catch 收紧 / 原生文案迁移 / 注册表与桌面壳拆分
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { APP_VERSION, APP_VERSION_CODE, DESKTOP_VERSION } from './_version.mjs';
+import { readAutoI18nDicts } from './lib/i18n-auto.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const exists = p => fs.existsSync(path.join(root, p));
@@ -76,8 +77,8 @@ const manual = JSON.parse(read('i18n/manual-overrides.json'));
 const manualCount = Object.keys(manual.overrides || {}).length;
 ok('WebView 人工校对 917→967 条（7 语言）并已重建自动字典',
   manualCount >= 967 && ['上传失败', '下载地址', '恢复备份', '网络失败', '批量删除'].every(k => manual.overrides[k] && ['en', 'ja', 'ko', 'es', 'fr', 'de', 'ru'].every(l => manual.overrides[k][l])) &&
-  read('android/app/assets/js/i18n-auto-en.js').includes('"批量删除":"Batch delete"') &&
-  read('android/app/assets/js/i18n-auto-ja.js').includes('"网络失败":"ネットワークエラー"'), String(manualCount));
+  (readAutoI18nDicts(root).en || {})['批量删除'] === 'Batch delete' &&
+  (readAutoI18nDicts(root).ja || {})['网络失败'] === 'ネットワークエラー', String(manualCount));
 
 const registry = read('android/app/assets/js/settings-registry.js');
 const regData = read('android/app/assets/js/settings-registry-data.js');
@@ -97,8 +98,8 @@ ok('settings-registry 静态数据拆出（51/86 行）与 desktop shell/errors 
   JSON.stringify({ registry: lines('android/app/assets/js/settings-registry.js'), data: lines('android/app/assets/js/settings-registry-data.js'), main: lines('desktop/main.js'), shell: lines('desktop/shell.js') }));
 
 ok('版本同步与 CHANGELOG 当前 v' + APP_VERSION + ' (' + APP_VERSION_CODE + ') / desktop ' + DESKTOP_VERSION,
-  APP_VERSION === '3.176' && /^\d+$/.test(String(APP_VERSION_CODE)) && DESKTOP_VERSION === '3.176.0' &&
-  read('CHANGELOG.md').includes('## v3.176') && read('android/app/assets/js/about-module.js').includes("version:'3.176'"));
+  APP_VERSION === '3.177' && /^\d+$/.test(String(APP_VERSION_CODE)) && DESKTOP_VERSION === '3.177.0' &&
+  read('CHANGELOG.md').includes('## v3.177') && read('android/app/assets/js/about-module.js').includes("version:'3.177'"));
 
 console.log(JSON.stringify({ suite: 'feat-v3168-test.mjs', version: APP_VERSION, failed: fail }));
 process.exit(fail ? 1 : 0);

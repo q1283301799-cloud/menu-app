@@ -13,8 +13,8 @@ const { spawnSync } = require('child_process');
 const deepLink = require('./deep-link');
 const { attachSmoke } = require('./smoke');
 
-const APP_VERSION = '3.176';
-const VERSION_CODE = '193';
+const APP_VERSION = '3.177';
+const VERSION_CODE = '194';
 const APP_ID = 'com.dsh.menu.desktop';
 
 let localOrigin = '';

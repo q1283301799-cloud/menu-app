@@ -28,7 +28,7 @@ const pkg = exists('package.json') ? JSON.parse(read('package.json')) : {};
 const autoPath = 'android/app/assets/js/i18n-auto.js';
 const hasAuto = exists(autoPath);
 const autoSrc = hasAuto ? read(autoPath) : '';
-const splitSrc = ['en','ja','ko','es','fr','de','ru'].map(l => exists('android/app/assets/js/i18n-auto-' + l + '.js') ? read('android/app/assets/js/i18n-auto-' + l + '.js') : '').join('\n');
+const splitSrc = (exists('android/app/assets/js/i18n-auto-keys.js') ? read('android/app/assets/js/i18n-auto-keys.js') : '') + '\n' + ['en','ja','ko','es','fr','de','ru'].map(l => exists('android/app/assets/js/i18n-auto-' + l + '.js') ? read('android/app/assets/js/i18n-auto-' + l + '.js') : '').join('\n');
 ok('static: ESLint flat config + TypeScript checkJs config (含桌面) + npm qa scripts + CI gate',
   exists('eslint.config.mjs') && exists('tsconfig.checkjs.json') && exists('types/menu-globals.d.ts') &&
   pkg.scripts && pkg.scripts.lint === 'eslint .' && pkg.scripts.typecheck.includes('tsconfig.checkjs.json') && pkg.scripts.typecheck.includes('tsconfig.core.checkjs.json') && pkg.scripts.typecheck.includes('tsconfig.desktop.checkjs.json') && pkg.scripts.qa && exists('tsconfig.core.checkjs.json') && ['app-core.js','settings-theme.js','dish-crud.js','stats-plan.js', 'book-module.js'].every(x=>read('tsconfig.core.checkjs.json').includes(x)) &&
@@ -43,7 +43,7 @@ ok('static: forced growth IDB domains implemented in app-core; modules T() consu
   'IDB/i18n module markers missing');
 ok('static: i18n-auto.js generated with all 7 target languages and offline note; subset fonts remain <= 2MB',
   hasAuto && autoSrc.includes('__menuLoadAutoI18n') && autoSrc.includes('离线') && size(autoPath) < 200 * 1024 &&
-  ['en', 'ja', 'ko', 'es', 'fr', 'de', 'ru'].every(l => exists('android/app/assets/js/i18n-auto-' + l + '.js')) && splitSrc.includes('__menuMergeI18n') && splitSrc.includes('离线') &&
+  ['en', 'ja', 'ko', 'es', 'fr', 'de', 'ru'].every(l => exists('android/app/assets/js/i18n-auto-' + l + '.js')) && splitSrc.includes('__menuAutoI18nKeys') && splitSrc.includes('__menuAutoI18nValues') && splitSrc.includes('离线') &&
   exists('android/app/assets/fonts/noto-sans-sc.woff2') && exists('android/app/assets/fonts/lxgw-wen-kai.woff2') &&
   size('android/app/assets/fonts/noto-sans-sc.woff2') < 900 * 1024 && size('android/app/assets/fonts/lxgw-wen-kai.woff2') < 900 * 1024 &&
   exists('scripts/subset_fonts.py'),

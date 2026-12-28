@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { APP_VERSION, APP_VERSION_CODE, DESKTOP_VERSION } from './_version.mjs';
+import { readAutoI18nDicts } from './lib/i18n-auto.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
@@ -75,13 +76,14 @@ ok('desktop/deep-link 行为：解析 menuapp 深链、默认 general、拒绝�
   dl.settingsHashFromUrl('menuapp://settings/data/%2e%2e%2fx') === '' && dl.settingsHashFromArgv([]) === '');
 const manual = JSON.parse(read('i18n/manual-overrides.json')).overrides;
 const langs = ['en', 'ja', 'ko', 'es', 'fr', 'de', 'ru'];
+const autoDicts = readAutoI18nDicts(root);
 const newKeys = ['搜索设置项…','设置搜索结果','清除','离开','有未保存修改','已打开设置项：{name}','未找到该设置项，已返回设置主页',
   '已复制应用内链接','已复制本机链接','复制应用内链接','复制本机链接','分享','二维码','设置项二维码','在本机打开','关闭',
   '最近访问','常用设置','清除最近记录','无匹配设置项','已设置','未设置','深色','浅色','已开启','已关闭','已收藏'];
 ok('v3.166 新增设置文案全部人工覆盖 7 语言并进入 7 个自动字典',
   newKeys.every(k => manual[k] && langs.every(l => typeof manual[k][l] === 'string' && manual[k][l].trim())) &&
   Object.keys(manual).length >= 670 &&
-  langs.every(l => read('android/app/assets/js/i18n-auto-' + l + '.js').includes('已复制应用内链接') && read('android/app/assets/js/i18n-auto-' + l + '.js').includes('搜索设置项…')));
+  langs.every(l => autoDicts[l] && autoDicts[l]['已复制应用内链接'] && autoDicts[l]['搜索设置项…']));
 ok('v3.166 静态/无头回归与 CI/发布工作流阻塞接线',
   fs.existsSync(path.join(root, 'tests/sim-device/feat-settings-enhance-3165.mjs')) &&
   read('tests/run-headless-tests.mjs').includes('feat-settings-enhance-3165.mjs') &&

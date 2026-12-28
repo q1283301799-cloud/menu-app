@@ -181,9 +181,114 @@ def compress_text_assets(entries):
         })
     return entries, changed
 
+def strip_elf_symbols(data):
+    """v3.177：去掉共享库非加载段中的 .symtab/.strtab/.comment，保留 PT_LOAD、动态符号表与全部节内容语义。
+
+    Android 动态链接器只读取程序头（PT_LOAD/PT_DYNAMIC 等），不依赖 .symtab/.strtab；
+    .comment 是编译器版本字符串。删除这三段可让 arm64/armv7 libtorrent4j.so 各缩小数十 KB。
+    仅在 ELF 结构符合预期（待删段为非 ALLOC 且不在任何程序头文件范围内）时改写，否则原样返回。
+    """
+    try:
+        if len(data) < 64 or data[:4] != b'\x7fELF' or data[4] not in (1, 2):
+            return data
+        d = bytearray(data)
+        cls = d[4]
+        if cls == 2:
+            if len(d) < 64 or d[5] != 1:
+                return data
+            e_shoff, = struct.unpack_from('<Q', d, 0x28)
+            e_shentsize, = struct.unpack_from('<H', d, 0x3a)
+            e_shnum, = struct.unpack_from('<H', d, 0x3c)
+            e_shstrndx, = struct.unpack_from('<H', d, 0x3e)
+            shfmt, eh_off, eh_fmt = '<IIQQQQIIQQ', 0x28, '<Q'
+            ph_off, = struct.unpack_from('<Q', d, 0x20)
+            ph_entsize, ph_num = struct.unpack_from('<HH', d, 0x36)
+            phfmt, ph_off_i, ph_filesz_i = '<IIQQQQQQ', 2, 5
+        else:
+            if len(d) < 52 or d[5] != 1:
+                return data
+            e_shoff, = struct.unpack_from('<I', d, 0x20)
+            e_shentsize, = struct.unpack_from('<H', d, 0x2e)
+            e_shnum, = struct.unpack_from('<H', d, 0x30)
+            e_shstrndx, = struct.unpack_from('<H', d, 0x32)
+            shfmt, eh_off, eh_fmt = '<IIIIIIIIII', 0x20, '<I'
+            ph_off, = struct.unpack_from('<I', d, 0x1c)
+            ph_entsize, ph_num = struct.unpack_from('<HH', d, 0x2a)
+            phfmt, ph_off_i, ph_filesz_i = '<IIIIIIII', 1, 4
+        if not e_shoff or e_shnum < 1 or e_shstrndx >= e_shnum or e_shoff + e_shnum * e_shentsize > len(d):
+            return data
+        shs = [list(struct.unpack_from(shfmt, d, e_shoff + i * e_shentsize)) for i in range(e_shnum)]
+        st = shs[e_shstrndx]
+        if st[4] + st[5] > len(d):
+            return data
+        sd = bytes(d[st[4]:st[4] + st[5]])
+        def sec_name(off):
+            end = sd.find(b'\x00', off)
+            return sd[off:end].decode('latin1') if end >= 0 else ''
+        names = [sec_name(x[0]) for x in shs]
+        rem = {i for i, n in enumerate(names)
+               if n in ('.symtab', '.strtab', '.comment') and (shs[i][2] & 2) == 0 and shs[i][5] > 0}
+        if not rem:
+            return data
+        ranges = sorted((shs[i][4], shs[i][4] + shs[i][5], i) for i in rem)
+        for a, b, _ in ranges:
+            if a < 64 or b > e_shoff:
+                return data
+        for i in range(len(ranges) - 1):
+            if ranges[i][1] > ranges[i + 1][0]:
+                return data
+        # 若被删段落在任意程序头覆盖的文件范围内（即使非 ALLOC），保守放弃改写。
+        if ph_off and ph_num and ph_entsize:
+            for j in range(ph_num):
+                poff = ph_off + j * ph_entsize
+                if poff + 8 > len(d):
+                    return data
+                try:
+                    ph = struct.unpack_from(phfmt, d, poff)
+                except Exception:
+                    return data
+                p_off, p_filesz = ph[ph_off_i], ph[ph_filesz_i]
+                if p_filesz > 0 and any(not (b <= p_off or a >= p_off + p_filesz) for a, b, _ in ranges):
+                    return data
+        out = bytearray()
+        pos = 0
+        for a, b, _ in ranges:
+            out += d[pos:a]
+            pos = b
+        out += d[pos:e_shoff]
+        def new_off(off):
+            delta = 0
+            for a, b, _ in ranges:
+                if off >= b:
+                    delta += b - a
+                elif off >= a:
+                    raise ValueError('offset in removed range')
+            return off - delta
+        align = 8 if cls == 2 else 4
+        while len(out) % align:
+            out.append(0)
+        new_shoff = len(out)
+        for i, sh in enumerate(shs):
+            if i in rem:
+                sh[:] = [0] * len(sh)
+                continue
+            if sh[1] != 8 and sh[5] > 0 and sh[4] < e_shoff:
+                sh[4] = new_off(sh[4])
+        for sh in shs:
+            out += struct.pack(shfmt, *sh)
+        struct.pack_into(eh_fmt, out, eh_off, new_shoff)
+        if len(out) >= len(data):
+            return data
+        return bytes(out)
+    except Exception:
+        return data
+
+
 def make_added_entry(name, src):
     with open(src, 'rb') as f:
         data = f.read()
+    if name.endswith('.so'):
+        data = strip_elf_symbols(data)
     crc = binascii.crc32(data) & 0xFFFFFFFF
     raw = raw_deflate(data)
     return {

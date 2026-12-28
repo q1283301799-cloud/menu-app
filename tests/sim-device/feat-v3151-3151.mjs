@@ -27,6 +27,7 @@ const mainSrc = read('android/app/src/com/dsh/menu/MainActivity.java');
 ok('static v3.157: split i18n loader + 7 per-language files + glossary/cache + checks',
   size('android/app/assets/js/i18n-auto.js') < 200 * 1024 && loaderSrc.includes('__menuLoadAutoI18n') &&
   ['en', 'ja', 'ko', 'es', 'fr', 'de', 'ru'].every(l => exists('android/app/assets/js/i18n-auto-' + l + '.js')) &&
+  exists('android/app/assets/js/i18n-auto-keys.js') &&
   exists('i18n/glossary.json') && exists('i18n/translation-cache.json') && exists('scripts/build_i18n_auto.py') &&
   read('scripts/build_i18n_auto.py').includes("'--check'"),
   JSON.stringify({ loader: size('android/app/assets/js/i18n-auto.js') }));

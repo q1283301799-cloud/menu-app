@@ -1,4 +1,4 @@
-// v3.176 浏览器回归：购物/库存食材分类接入最长词分类器，歧义食材归类与默认保质期联动正确。
+// v3.177 浏览器回归：购物/库存食材分类接入最长词分类器，歧义食材归类与默认保质期联动正确。
 const port = Number(process.argv[2] || 9596);
 const base = process.argv[3] || 'http://127.0.0.1:18769';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -36,10 +36,10 @@ const R = await ev(`(()=>{
   return JSON.stringify({ has, mism, shelf, group: shopGroupName('seasoning'), unknown: shopCategory('神秘食材') });
 })()`);
 const D = R && R.__error ? { __error: R.__error } : JSON.parse(R || '{}');
-ok('v3.176 浏览器内分类器加载并驱动 shopCategory：歧义食材归类正确、未知食材归其他',
+ok('v3.177 浏览器内分类器加载并驱动 shopCategory：歧义食材归类正确、未知食材归其他',
   !D.__error && D.has === true && Array.isArray(D.mism) && D.mism.length === 0 && D.unknown === 'other' && D.group === '调料 / 干货',
   JSON.stringify(D));
-ok('v3.176 默认保质期随新分类联动：花椒=180 天（调料/干货）、黄油=14 天（主食/蛋奶）、小米椒=3 天（蔬菜/水果）、三文鱼=2 天（肉类/海鲜）',
+ok('v3.177 默认保质期随新分类联动：花椒=180 天（调料/干货）、黄油=14 天（主食/蛋奶）、小米椒=3 天（蔬菜/水果）、三文鱼=2 天（肉类/海鲜）',
   !D.__error && D.shelf && D.shelf.seasoning === 180 && D.shelf.staple === 14 && D.shelf.vegetable === 3 && D.shelf.meat === 2,
   JSON.stringify(D.shelf || D));
 ws.close();

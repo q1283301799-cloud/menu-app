@@ -26,7 +26,9 @@ EXTRA = (
 )
 MAX_BYTES = 700 * 1024  # v3.151 发布阻塞门禁：字体子集超过 700KB 视为回归（v3.176 约 344KB / 386KB）
 # v3.176：食材分类器只含内部词表、不直接渲染到界面，跳过其字符避免无关字形撑大字体子集；
-# 同时只保留横排常用 OpenType 特性（kern/liga/locl/ccmp/mark/mkmk），去掉竖排度量与 BASE/VORG 等未用表。
+# 同时只保留横排常用 OpenType 特性，去掉竖排度量与 BASE/VORG 等未用表。
+# v3.177：去掉 locl/liga 布局特性（locl 会把每个汉字的多地区字形变体全部带入子集，Noto 子集多出约 1200 个替代字形、
+# 体积多 154KB；去掉后 cmap 覆盖字符不变，中文/日文/韩文/拉丁文本显示完整，仅不再切换到地区变体字形与 fi/fl 连字）。
 SKIP_FILES = {'ingredient-classifier.js'}
 
 
@@ -81,7 +83,7 @@ def main():
             '--output-file=' + tmp,
             '--flavor=woff2',
             '--text-file=' + text_path,
-            '--layout-features=kern,liga,locl,ccmp,mark,mkmk',
+            '--layout-features=kern,ccmp,mark,mkmk',
             '--no-hinting',
             '--desubroutinize',
             '--drop-tables+=BASE,VORG,vhea,vmtx',

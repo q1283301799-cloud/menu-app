@@ -1,4 +1,4 @@
-// v3.176 浏览器回归：设置注册表数据拆分、reportMenuError 结构化上报、核心模块加载与设置深链无回归。
+// v3.177 浏览器回归：设置注册表数据拆分、reportMenuError 结构化上报、核心模块加载与设置深链无回归。
 const port = Number(process.argv[2] || 9580);
 const base = process.argv[3] || 'http://127.0.0.1:18766';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -51,11 +51,11 @@ const state = await ev(`(()=>{
   return JSON.stringify(out);
 })()`);
 const st = state && state.__error ? { __error: state.__error } : JSON.parse(state || '{}');
-ok('v3.176 settings registry data split loaded before registry and 38 entries resolve',
+ok('v3.177 settings registry data split loaded before registry and 38 entries resolve',
   !st.__error && st.reg === 'object' && st.regData === 'object' && st.entries === 38 && st.resolve === 'language' && st.order, JSON.stringify(st));
-ok('v3.176 reportMenuError records structured error with scope and stack metadata',
+ok('v3.177 reportMenuError records structured error with scope and stack metadata',
   !st.__error && st.helper === 'function' && st.logged === true, JSON.stringify(st));
-ok('v3.176 core media/draft/backup modules still load after structured error refactor',
+ok('v3.177 core media/draft/backup modules still load after structured error refactor',
   !st.__error && st.modules === true, JSON.stringify(st));
 
 console.log(JSON.stringify({ suite: 'feat-v3168-3168.mjs', total: results.length, passed: results.filter(r => r.pass).length, failed: results.filter(r => !r.pass) }));

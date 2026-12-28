@@ -1,5 +1,5 @@
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.176';
+const APP_VERSION_FALLBACK = '3.177';
 
 function getAppVersionKey(){
   let version = '';

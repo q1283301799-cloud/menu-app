@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { APP_VERSION, APP_VERSION_CODE, DESKTOP_VERSION } from './_version.mjs';
+import { readAutoI18nDicts } from './lib/i18n-auto.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = rel => fs.readFileSync(path.join(root, rel), 'utf8');
 const lines = rel => read(rel).split('\n').length;
@@ -64,7 +65,7 @@ ok('desktop-deep-link 行为：内容路由解析、空路径 trash、拒绝 que
 const langs = ['en', 'ja', 'ko', 'es', 'fr', 'de', 'ru'];
 const vals = read('android/app/res/values/strings.xml');
 const nativeKeys = [...vals.matchAll(/<string name="(native_[^"]+)"/g)].map(m => m[1]);
-ok('原生 strings.xml：v3.166 新增 52 条 + v3.176 新增 46 条 native_* 资源、8 套语言全部覆盖且主要页面已改用 getString',
+ok('原生 strings.xml：v3.166 新增 52 条 + v3.177 新增 46 条 native_* 资源、8 套语言全部覆盖且主要页面已改用 getString',
   nativeKeys.length >= 98 && nativeKeys.includes('native_page_crash_message') && nativeKeys.includes('native_ring_picker_fail_fmt') && nativeKeys.includes('native_folder_opened_fmt') &&
   langs.every(l => { const s = read(`android/app/res/values-${l}/strings.xml`); return nativeKeys.every(k => s.includes(`name="${k}"`)); }) &&
   ['CrashReporter.java', 'MainActivity.java', 'NativeAlarmManager.java', 'NativePdfManager.java', 'P2PService.java', 'PlayerActivity.java', 'NativeSensorManager.java'].every(f => read('android/app/src/com/dsh/menu/' + f).includes('R.string.native_')));
@@ -78,7 +79,7 @@ const newKeys = ['猜你想找', '未找到该草稿', '未找到该菜品', '�
 const reviewed = ['保存', '删除', '导入', '视频', '文件夹', '取消', '编辑', '媒体管理', '草稿', '媒体回收站', '压缩预设', '省空间', '均衡', '高画质'];
 ok('WebView 人工覆盖：>=720 条，新增设置/校验/深链与高频按钮错误文案 7 语言齐备并写入自动字典',
   Object.keys(manual).length >= 720 && [...newKeys, ...reviewed].every(k => manual[k] && langs.every(l => typeof manual[k][l] === 'string' && manual[k][l].trim())) &&
-  langs.every(l => { const s = read('android/app/assets/js/i18n-auto-' + l + '.js'); return s.includes('猜你想找') && s.includes('端口应为 1-65535 的整数') && s.includes('媒体回收站不可用') && s.includes('压缩预设'); }));
+  langs.every(l => { const d = readAutoI18nDicts(root)[l] || {}; return !!d['猜你想找'] && !!d['端口应为 1-65535 的整数'] && !!d['媒体回收站不可用'] && !!d['压缩预设']; }));
 ok('v3.166 静态/无头/javac 回归与 CI/发布工作流阻塞接线',
   fs.existsSync(path.join(root, 'tests/sim-device/feat-settings-guard-deeplink-3166.mjs')) &&
   read('tests/run-headless-tests.mjs').includes('feat-settings-guard-deeplink-3166.mjs') &&

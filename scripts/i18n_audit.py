@@ -19,6 +19,7 @@ JS_DIR = os.path.join(ROOT, 'android', 'app', 'assets', 'js')
 CORE = os.path.join(JS_DIR, 'app-core.js')
 I18N_CORE = os.path.join(JS_DIR, 'i18n-core.js')
 AUTO = os.path.join(JS_DIR, 'i18n-auto.js')
+KEYS = os.path.join(JS_DIR, 'i18n-auto-keys.js')
 LANGS = ('en', 'ja', 'ko', 'es', 'fr', 'de', 'ru')
 OUT = os.path.join(ROOT, 'docs', 'I18N-TODO.md')
 CJK = re.compile(r'[\u4e00-\u9fff]')
@@ -51,8 +52,41 @@ def strip_html(src):
 
 
 def auto_dicts():
-    """v3.151：逐语言读取 i18n-auto-<lang>.js（兼容旧单文件 i18n-auto.js）。"""
+    """v3.151：逐语言读取 i18n-auto-<lang>.js（兼容旧单文件 i18n-auto.js）。
+
+    v3.177：7 语言共享 i18n-auto-keys.js 的中文 key 数组，各语言文件只保存译文数组；
+    若共享 key 文件不存在则回退旧格式（每语言完整 key:value 对象）。
+    """
     data = {}
+    if os.path.exists(KEYS):
+        ktxt = read(KEYS)
+        km = re.search(r'__menuAutoI18nKeys\s*=\s*(\[.*\])\s*;', ktxt, flags=re.S)
+        if km:
+            try:
+                keys = json.loads(km.group(1))
+            except Exception:
+                keys = None
+            if isinstance(keys, list):
+                for lang in LANGS:
+                    path = os.path.join(JS_DIR, 'i18n-auto-%s.js' % lang)
+                    if not os.path.exists(path):
+                        continue
+                    txt = read(path)
+                    m = re.search(r'__menuAutoI18nValues\(\s*["\']([a-z]+)["\']\s*,\s*(\[.*\])\s*\)\s*;', txt, flags=re.S)
+                    if not m:
+                        continue
+                    try:
+                        vals = json.loads(m.group(2))
+                    except Exception:
+                        continue
+                    d = {}
+                    for i, k in enumerate(keys):
+                        if i < len(vals) and isinstance(vals[i], str):
+                            d[k] = vals[i]
+                    if d:
+                        data.setdefault(m.group(1), {}).update(d)
+                if data:
+                    return data
     for lang in LANGS:
         path = os.path.join(JS_DIR, 'i18n-auto-%s.js' % lang)
         if not os.path.exists(path):
@@ -228,10 +262,13 @@ def main():
         if '部分翻译' not in txt or '待翻译' not in txt:
             print('docs/I18N-TODO.md 缺少 Beta 标注'); return 1
         missing_files = []
+        shared_keys = os.path.exists(KEYS) and '__menuAutoI18nKeys' in read(KEYS)
         for lang in LANGS:
             p = os.path.join(JS_DIR, 'i18n-auto-%s.js' % lang)
-            if not os.path.exists(p) or '__menuMergeI18n' not in read(p):
+            if not os.path.exists(p) or ('__menuAutoI18nValues' not in read(p) and '__menuMergeI18n' not in read(p)):
                 missing_files.append(os.path.basename(p))
+        if not shared_keys:
+            missing_files.append('i18n-auto-keys.js')
         if not os.path.exists(AUTO) or '__menuLoadAutoI18n' not in read(AUTO):
             missing_files.append('i18n-auto.js(loader)')
         core = read(CORE)

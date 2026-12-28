@@ -1,4 +1,4 @@
-// v3.176 Android 模拟器真实 WebView 性能基线：冷启动、1200 菜品冷重载、首屏渲染、搜索首结果、内存 PSS/JS Heap。
+// v3.177 Android 模拟器真实 WebView 性能基线：冷启动、1200 菜品冷重载、首屏渲染、搜索首结果、内存 PSS/JS Heap。
 // 由 CI emulator job 在 smoke 之后运行，结果写入 --perf-out 指定的 JSON 供 artifact 长期对比。
 // 说明：这是 Android 14 x86_64 模拟器基线；低端真机矩阵仍需真机复测，不把模拟器结果冒充真机。
 import { execFileSync } from 'node:child_process';

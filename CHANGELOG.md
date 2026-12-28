@@ -1,5 +1,13 @@
 # 更新记录
 
+## v3.177 — 2026-12-29
+
+- **多语言共享中文 key 表**：`scripts/build_i18n_auto.py` 生成 `android/app/assets/js/i18n-auto-keys.js`（3,574 个共享中文 key）与 7 个纯译文数组语言文件（`__menuAutoI18nValues`，缺失译文用 `null`），`i18n-auto.js` 首屏非中文用 `document.write` 先加载 keys 再加载对应语言数组、动态切换先 `ensureKeys` 再注入语言脚本并保持 `__menuLoadAutoI18n` API 兼容；`scripts/i18n_audit.py` 支持新格式并校验 keys 标记；同一 7 语言翻译经 Brotli q11 后 517,986→319,448 字节（-198,538 B，-38.3%），全语言键覆盖与人工校对条数不变。
+- **字体子集二次裁剪**：`scripts/subset_fonts.py` 将 OpenType 布局特性收窄为 `kern,ccmp,mark,mkmk`（去掉会把各地区变体全部带入的 `locl` 与 `liga`），cmap 仍覆盖全部界面文本；`noto-sans-sc.woff2` 385,740→231,016 B（-40.1%），`lxgw-wen-kai.woff2` 344,072→342,740 B（-0.4%），合计 573,756 B，再省 156,056 B。
+- **APK 原生库剥离非加载符号节**：`scripts/pack_apk.py` 新增 `strip_elf_symbols()`，仅删除非 ALLOC 且不在任何程序头文件范围内的 `.symtab`/`.strtab`/`.comment`，保留 PT_LOAD/PT_DYNAMIC/动态符号表/ARM 属性等，异常 ELF 原样回退；`libtorrent4j.so` arm64 15,883,152→15,840,832 B、armv7 13,734,884→13,702,244 B，Zopfli 后 universal 约再省 16.9KB；不改变 `.so` 运行内容与 JNI 行为。
+- **实测与验收**：Android universal APK 13,695,720→13,327,153 B（-368,567 B，-2.69%），arm64 8,465,051→8,104,676 B（-360,375 B，-4.26%），armv7 7,699,101→7,334,630 B（-364,471 B，-4.73%）；Windows 便携 EXE 本机实测 98,970,866 B（较 v3.176 本地构建 99,179,716 B 减少 208,850 B / -0.21%，较 v3.176 发布版 99,174,769 B 减少 203,903 B）；APK v2/v3 签名、zipalign、`verify-apk-raw-assets.mjs`、权限审计与 81 个 Brotli 文本资源逐项解压比对全部通过，桌面 `win-unpacked` 与便携 EXE `--smoke-test` 均 `ok=true`（v3.177，未改业务逻辑/权限）。
+- **回归与文档**：新增 `tests/feat-v3177-test.mjs`（共享 key 表/审计/字体体积阈值/ELF 符号剥离/版本文档与 CI 接线）与 `tests/sim-device/feat-v3177-3177.mjs`（英文首屏 keys+译文顺序加载、已加载 keys 后切日语、中文首屏不加载 keys），接入 `tests/run-headless-tests.mjs`、CI 与 Release；同步更新 `tests/lib/i18n-auto.mjs` 与 v3.164–v3.176 相关 i18n 断言；更新真机验收清单/矩阵/隐私说明；版本 3.177（versionCode 194）。
+
 ## v3.176 — 2026-12-28
 
 - **优化食材分类逻辑**：新增 `android/app/assets/js/ingredient-classifier.js`（预算 180 行，纳入 checkJs/类型声明/首页加载），由旧版按组顺序 `includes` 改为“最长词优先 + 精确词表 + 后缀兜底 + 统一归一化”。修正 `花椒/胡椒/花椒粉/胡椒粉` 被归蔬菜、`黄油/奶油/奶酪` 被归肉类、`牛油` 与 `牛油果` 混淆、`番茄酱/辣椒酱/辣椒油/蚝油/鱼露` 被归蔬菜或肉类、`小米椒` 被小米截胡、`鸡油菌/羊肚菌` 被鸡/羊截胡、`紫菜/海带/腐竹/木耳/红枣/枸杞` 干货保质期过短等问题；`stats-plan.js` 的 `shopCategory`/`shopGroupName` 委托分类器，购物清单分组、库存采购默认保质期（`MenuGrowth.shelfDaysFor`）与价格历史分组同步受益。

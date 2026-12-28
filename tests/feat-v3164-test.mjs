@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { APP_VERSION, APP_VERSION_CODE, DESKTOP_VERSION } from './_version.mjs';
+import { readAutoI18nDicts } from './lib/i18n-auto.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 let fail = 0;
@@ -38,9 +39,10 @@ ok('index.html 缓存串同为当前版本，脚本顺序 app-core → tools-hub
 
 const manual = JSON.parse(read('i18n/manual-overrides.json')).overrides;
 const langs = ['en', 'ja', 'ko', 'es', 'fr', 'de', 'ru'];
+const autoDicts = readAutoI18nDicts(root);
 ok('子页新增文案已人工覆盖 7 语言，自动字典重新生成并包含新 key',
   ['复制应用内链接', '已复制应用内链接'].every(k => manual[k] && langs.every(l => typeof manual[k][l] === 'string' && manual[k][l].trim())) &&
-  langs.every(l => read('android/app/assets/js/i18n-auto-' + l + '.js').includes('复制应用内链接') && read('android/app/assets/js/i18n-auto-' + l + '.js').includes('已复制应用内链接')) &&
+  langs.every(l => autoDicts[l] && autoDicts[l]['复制应用内链接'] && autoDicts[l]['已复制应用内链接']) &&
   Object.keys(manual).length >= 640);
 
 ok('无头回归与静态回归已接线',

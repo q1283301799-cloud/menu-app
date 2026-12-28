@@ -1,7 +1,7 @@
 'use strict';
 /* v3.162 拆分自 body-module.js：版本日志/更新日志弹窗/本地属性测试；v3.158 工具中心子页、设置/书库覆盖层、烧土豆入口与硬件信息已拆到 tools-hub.js */
-
 const APP_CHANGELOG = [
+{ version:'3.177', date:'2026-12-29', requireReConsent:false, summary:['极限体积优化（功能/语言/数据不变）：多语言自动字典改为共享中文 key 表 i18n-auto-keys.js + 7 语言纯译文数组，按需 document.write/动态注入顺序加载，Brotli 后翻译资源 517,986→319,448 B（-198,538 B）；字体子集去掉 locl/liga 布局闭包但保持 cmap 覆盖，noto-sans-sc 385,740→231,016 B（-40.1%）、lxgw-wen-kai 344,072→342,740 B，合计再省 156,056 B；APK 打包新增 strip_elf_symbols 删除原生库非加载符号节（.symtab/.strtab/.comment），libtorrent4j.so 每 ABI 剥离 32–42KB；实测 APK universal 13,327,153 B（-2.69%）、arm64 8,104,676 B（-4.26%）、armv7 7,334,630 B（-4.73%），Windows 便携 EXE 本机 98,970,866 B（-0.21%）','新增 feat-v3177 静态与无头（首屏英文 keys+译文顺序加载、后续切换/中文懒加载）回归并接入 CI/Release；更新真机清单/矩阵/隐私说明；版本 3.177（versionCode 194）']},
 { version:'3.176', date:'2026-12-28', requireReConsent:false, summary:['食材分类逻辑重构：新增 ingredient-classifier.js（最长词优先+精确词表+后缀兜底），修正花椒/胡椒/番茄酱/辣椒酱/黄油/奶油/牛油/鸡蛋/小米椒/鸡油菌等歧义，购物清单/库存保质期/价格历史统一复用','APK 文本资源 Brotli 预压缩 + 字体子集再裁剪约 63KB；Windows afterPack 移除 dxcompiler.dll 与 default_app.asar（WebGL 仍 ANGLE D3D11、smoke 通过）；新增 feat-v3176 静态与无头回归并接入 CI/Release；版本 3.176（versionCode 193）']},
 { version:'3.175', date:'2026-12-28', requireReConsent:false, summary:[
 '极限体积优化（功能与数据不变）：Android 接入 build-tools 自带 R8 收缩未使用类（保留应用/原生桥接/行号、RuntimeVisibleAnnotations 与 @JavascriptInterface 桥接方法，enum values/valueOf 修复 ZXing EnumMap），新增 scripts/pack_apk.py 用版本固化时间戳 + Zopfli 确定性重压缩 dex/so/assets 并保留 aapt2 存储策略，APK 签名关闭 minSdk 24 已不需要的 v1 仅保留 v2/v3，启动图标仅保留 xxxhdpi 与 anydpi-v26；实测 arm64 APK 约 -5.5%、armv7 约 -5.8%、universal 约 -4.8%',

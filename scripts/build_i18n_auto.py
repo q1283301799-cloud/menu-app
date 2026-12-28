@@ -71,9 +71,14 @@ GLOSSARY = os.path.join(ROOT, 'i18n', 'glossary.json')
 CACHE = os.path.join(ROOT, 'i18n', 'translation-cache.json')
 MANUAL_OVERRIDES_FILE = os.path.join(ROOT, 'i18n', 'manual-overrides.json')
 LANG_FILE = lambda lang: os.path.join(JS_DIR, 'i18n-auto-%s.js' % lang)
+KEYS_FILE = os.path.join(JS_DIR, 'i18n-auto-keys.js')
+KEYS_HEAD = (
+    '/* v3.177 自动生成：7 语言共享中文 key 表（离线，由 build_i18n_auto.py 生成）。\n'
+    '   各 i18n-auto-<lang>.js 只保存对应译文数组，加载时按同一索引还原，避免每个语言重复保存 3500+ 中文 key。 */\n'
+)
 LOADER_HEAD = (
     '/* v3.151 多语言按需加载器（离线）：不再一次性加载 7 语言 1.6MB 字典。\n'
-    '   首屏仅用 document.write 同步加载当前语言 i18n-auto-<lang>.js；切换语言或进入新语言时\n'
+    '   首屏仅用 document.write 同步加载当前语言 i18n-auto-keys.js + i18n-auto-<lang>.js；切换语言或进入新语言时\n'
     '   通过 window.__menuLoadAutoI18n(lang, callback) 动态注入脚本并缓存已加载语言。\n'
     '   自动字典为本地离线翻译模型生成的机器翻译初稿，人工术语表见 i18n/glossary.json。 */\n'
 )
@@ -81,6 +86,8 @@ LOADER_JS = r'''(function(){
   var LANGS = ['en','ja','ko','es','fr','de','ru'];
   var loaded = {};
   var pending = {};
+  var keysLoading = false;
+  var keysWaiters = [];
   window.__menuAutoI18nLoaded = loaded;
   function norm(tag){
     var s = String(tag || '').toLowerCase().replace('_','-');
@@ -109,10 +116,35 @@ LOADER_JS = r'''(function(){
     }
     return lang || 'zh-CN';
   }
-  function scriptUrl(lang){
+  function scriptVersion(){
     var v = '';
     try{ v = typeof APP_VERSION !== 'undefined' ? APP_VERSION : (typeof APP_VERSION_FALLBACK !== 'undefined' ? APP_VERSION_FALLBACK : ''); }catch(e){ /* ignore */ }
-    return '/js/i18n-auto-' + lang + '.js?v=' + (v || '3.151');
+    return v || '3.151';
+  }
+  function keysUrl(){ return '/js/i18n-auto-keys.js?v=' + scriptVersion(); }
+  function scriptUrl(lang){ return '/js/i18n-auto-' + lang + '.js?v=' + scriptVersion(); }
+  window.__menuAutoI18nValues = function(lang, vals){
+    var ks = window.__menuAutoI18nKeys || [];
+    var d = {};
+    for(var i=0;i<ks.length;i++){ var v = vals && vals[i]; if(v !== null && v !== undefined) d[ks[i]] = v; }
+    if(window.__menuMergeI18n){ var o = {}; o[lang] = d; window.__menuMergeI18n(o); }
+  };
+  function ensureKeys(cb){
+    if(window.__menuAutoI18nKeys){ cb(); return; }
+    keysWaiters.push(cb);
+    if(keysLoading) return;
+    keysLoading = true;
+    var s = document.createElement('script');
+    s.src = keysUrl();
+    s.async = false;
+    s.onload = s.onerror = function(){
+      keysLoading = false;
+      if(!window.__menuAutoI18nKeys) window.__menuAutoI18nKeys = [];
+      var q = keysWaiters;
+      keysWaiters = [];
+      for(var i=0;i<q.length;i++){ try{ q[i](); }catch(e){ /* ignore */ } }
+    };
+    (document.head || document.documentElement).appendChild(s);
   }
   window.__menuLoadAutoI18n = function(lang, cb){
     var l = norm(lang);
@@ -122,26 +154,28 @@ LOADER_JS = r'''(function(){
     }
     if(pending[l]){ if(typeof cb === 'function') pending[l].push(cb); return; }
     pending[l] = (typeof cb === 'function') ? [cb] : [];
-    var s = document.createElement('script');
-    s.src = scriptUrl(l);
-    s.async = false;
-    s.onload = function(){
-      loaded[l] = true;
-      var q = pending[l] || [];
-      delete pending[l];
-      for(var i=0;i<q.length;i++){ try{ q[i](l); }catch(e){ /* ignore */ } }
-    };
-    s.onerror = function(){
-      loaded[l] = true;
-      var q = pending[l] || [];
-      delete pending[l];
-      for(var i=0;i<q.length;i++){ try{ q[i](l); }catch(e){ /* ignore */ } }
-    };
-    (document.head || document.documentElement).appendChild(s);
+    ensureKeys(function(){
+      var s = document.createElement('script');
+      s.src = scriptUrl(l);
+      s.async = false;
+      s.onload = function(){
+        loaded[l] = true;
+        var q = pending[l] || [];
+        delete pending[l];
+        for(var i=0;i<q.length;i++){ try{ q[i](l); }catch(e){ /* ignore */ } }
+      };
+      s.onerror = function(){
+        loaded[l] = true;
+        var q = pending[l] || [];
+        delete pending[l];
+        for(var i=0;i<q.length;i++){ try{ q[i](l); }catch(e){ /* ignore */ } }
+      };
+      (document.head || document.documentElement).appendChild(s);
+    });
   };
   var initial = detectInitial();
   if(initial !== 'zh-CN' && LANGS.indexOf(initial) >= 0){
-    document.write('<script src="' + scriptUrl(initial) + '"><\/script>');
+    document.write('<script src="' + keysUrl() + '"><\/script><script src="' + scriptUrl(initial) + '"><\/script>');
     loaded[initial] = true;
   }
 })();
@@ -318,7 +352,7 @@ def main():
             manual_file = json.load(open(MANUAL_OVERRIDES_FILE, encoding='utf-8')).get('overrides', {})
         except Exception as e:
             print('WARN manual overrides load failed: %s' % e)
-    files = {OUT: LOADER_HEAD + LOADER_JS}
+    d_by_lang = {}
     covers = {}
     for lang in LANGS:
         entries = cache.get(lang, {})
@@ -348,10 +382,19 @@ def main():
                     fallback = True
             if v and (v != k or lang == 'ja' or fallback):
                 d[k] = v
-        body = json.dumps({lang: d}, ensure_ascii=False, separators=(',', ':'))
-        files[LANG_FILE(lang)] = (LANG_HEAD % lang) + 'window.__menuMergeI18n && window.__menuMergeI18n(' + body + ');\n'
+        d_by_lang[lang] = d
         covered = base | set(d)
         covers[lang] = sum(1 for k in keys if k in covered)
+    # v3.177：7 语言共享一份中文 key 表，各语言文件只写译文数组（无译文写 null），避免重复存储
+    union_keys = sorted(set().union(*[set(d) for d in d_by_lang.values()]), key=lambda x: (len(x), x))
+    files = {
+        OUT: LOADER_HEAD + LOADER_JS,
+        KEYS_FILE: KEYS_HEAD + 'window.__menuAutoI18nKeys=' + json.dumps(union_keys, ensure_ascii=False, separators=(',', ':')) + ';\n',
+    }
+    for lang in LANGS:
+        vals = [d_by_lang[lang].get(k) for k in union_keys]
+        body = json.dumps(vals, ensure_ascii=False, separators=(',', ':'))
+        files[LANG_FILE(lang)] = (LANG_HEAD % lang) + 'window.__menuAutoI18nValues && window.__menuAutoI18nValues("' + lang + '",' + body + ');\n'
     missing_any = {lang: len(keys) - covers[lang] for lang in LANGS if covers[lang] < len(keys)}
     if args.check or args.check_coverage:
         bad = []
@@ -371,8 +414,8 @@ def main():
         with open(path, 'w', encoding='utf-8', newline='\n') as f:
             f.write(content)
     total = sum(os.path.getsize(p) for p in files)
-    print('written loader %s + %d per-language files (%d bytes total); covered keys per lang: %s; missing: %s' % (
-        OUT, len(LANGS), total, covers, missing_any), flush=True)
+    print('written loader %s + keys %s + %d per-language files (%d bytes total); covered keys per lang: %s; missing: %s' % (
+        OUT, KEYS_FILE, len(LANGS), total, covers, missing_any), flush=True)
     return 0
 
 

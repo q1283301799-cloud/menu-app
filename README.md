@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.176**（Android versionCode 193；Windows 桌面版 3.176.0）
+> 当前源码版本：**3.177**（Android versionCode 194；Windows 桌面版 3.177.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.176：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.177：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.176 升级：食材分类逻辑重构：新增 ingredient-classifier.js（最长词优先+精确词表+后缀兜底），修正花椒/胡椒/番茄酱/辣椒酱/黄油/奶油/牛油/鸡蛋/小米椒/鸡油菌等歧义，购物清单/库存保质期/价格历史统一复用；APK 文本资源 Brotli 预压缩 + 字体子集再裁剪约 63KB；Windows afterPack 移除 dxcompiler.dll 与 default_app.asar（WebGL 仍 ANGLE D3D11、smoke 通过）；新增 feat-v3176 静态与无头回归并接入 CI/Release；版本 3.176（versionCode 193）。
+> v3.177 升级：极限体积优化（功能/语言/数据不变）：多语言自动字典改为共享中文 key 表 i18n-auto-keys.js + 7 语言纯译文数组，按需 document.write/动态注入顺序加载，Brotli 后翻译资源 517,986→319,448 B（-198,538 B）；字体子集去掉 locl/liga 布局闭包但保持 cmap 覆盖，noto-sans-sc 385,740→231,016 B（-40.1%）、lxgw-wen-kai 344,072→342,740 B，合计再省 156,056 B；APK 打包新增 strip_elf_symbols 删除原生库非加载符号节（.symtab/.strtab/.comment），libtorrent4j.so 每 ABI 剥离 32–42KB；实测 APK universal 13,327,153 B（-2.69%）、arm64 8,104,676 B（-4.26%）、armv7 7,334,630 B（-4.73%），Windows 便携 EXE 本机 98,970,866 B（-0.21%）；新增 feat-v3177 静态与无头（首屏英文 keys+译文顺序加载、后续切换/中文懒加载）回归并接入 CI/Release；更新真机清单/矩阵/隐私说明；版本 3.177（versionCode 194）。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.176；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.177；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：
