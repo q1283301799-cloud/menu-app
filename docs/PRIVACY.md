@@ -202,6 +202,10 @@ v3.168 新增 `reportMenuError`（WebView）与 `desktop/errors.js`（桌面端�
 
 v3.170 为菜品食材增加可选的手动成本字段 `cost`（仅本地菜品/草稿/菜谱包/备份携带，不联网）；`reportMenuError` 的错误历史增加来源 `file:line:col`、页面/操作、版本、重复次数、上下文标量与最多 1600 字堆栈，仍只保存在本机 `localStorage`/导出的本地 JSON，不包含输入内容、密码或令牌；导出日志 JSON（schemaVersion 2）仅在用户主动点击下载时写入本地文件。未新增权限、网络请求或第三方统计/崩溃上报 SDK。
 
+## v3.172 补充：书库扫描分块读取与 PDF 导入优化
+
+v3.172 的书库文件夹扫描分块读取（Android `readBookScanChunk`、桌面 `read-book-scan-chunk`）、5000 条目/200 本上限、符号链接跳过与 150ms 进度回调均在本机内存中完成，不新增网络请求、权限或外发数据；Android 新增的 `saveFileQuiet` 仅静默写入应用私有 books 目录并维护 `book_files` 索引，不改变保存位置与目录结构；PDF 渲染 15 分钟超时保护仅终止本地渲染子进程并清理临时输出目录，桌面端仍使用 Windows.Data.Pdf 本地渲染；所有状态提示仍只保存在本机界面/日志。
+
 ## v3.171 补充：书库文件夹扫描与本地 PDF 渲染
 
 v3.171 菜品份量/成本/营养换算与草稿恢复修复均为本地计算，不改变数据外发范围；书库「扫描文件夹添加书籍」仅在用户通过系统文件夹选择器主动授权后读取所选目录内受支持的文本/电子书文件（Android 复制到应用私有 cache/bookscan、桌面端经 IPC 读取），不上传云端、不接统计 SDK；PDF 菜谱/书籍在 Android 仍使用系统 PDF 选择器，Windows 使用系统自带 Windows.Data.Pdf 在本机渲染到应用数据目录，均不上传文件或页面图像；错误提示与书库扫描状态文案已迁入 8 套 strings.xml 与 7 语言前端字典，未新增权限。

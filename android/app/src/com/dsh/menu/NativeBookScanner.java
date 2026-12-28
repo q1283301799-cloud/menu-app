@@ -28,12 +28,14 @@ final class NativeBookScanner {
     private static final long MAX_FILE = 50L * 1024 * 1024;
     private static final int MAX_FILES = 200;
     private static final int MAX_DEPTH = 8;
+    private static final int MAX_ENTRIES = 5000, MAX_CHUNK = 512 * 1024;
     private final MainActivity host;
     private final List<File> staged = new ArrayList<>();
-    private final List<String> names = new ArrayList<>();
     private volatile boolean scanning = false;
+    private boolean stopWalk, truncated;
+    private int entriesSeen, dirsSeen;
+    private long lastProgressAt;
     private File stageDir;
-
     NativeBookScanner(MainActivity host) { this.host = host; }
 
     void pick() {
@@ -74,6 +76,7 @@ final class NativeBookScanner {
             File dir = new File(host.getCacheDir(), "bookscan");
             if (!dir.exists() && !dir.mkdirs()) throw new IOException(host.getString(R.string.native_book_cache_fail));
             stageDir = dir;
+            stopWalk = false; truncated = false; entriesSeen = 0; dirsSeen = 0; lastProgressAt = 0;
             JSONArray files = new JSONArray();
             int[] skipped = new int[5]; // pdf, unsupported, large, errors, limit
             Set<String> seen = new HashSet<>();
@@ -85,6 +88,7 @@ final class NativeBookScanner {
             out.put("ok", true);
             out.put("folder", treeName(tree));
             out.put("files", files);
+            out.put("truncated", truncated);
             JSONObject sk = new JSONObject();
             sk.put("pdf", skipped[0]); sk.put("unsupported", skipped[1]); sk.put("large", skipped[2]);
             sk.put("errors", skipped[3]); sk.put("limit", skipped[4]);
@@ -108,9 +112,17 @@ final class NativeBookScanner {
         host.notifyJsOnUi("onNativeBookFolderScanned", json);
     }
 
+    private void notifyProgress(int found) {
+        long now = System.currentTimeMillis();
+        if (!scanning || now - lastProgressAt < 150) return;
+        lastProgressAt = now;
+        host.notifyJsOnUi("onNativeBookScanProgress", String.valueOf(found), String.valueOf(dirsSeen));
+    }
+
     private void walk(Uri tree, String parentId, int depth, JSONArray files, int[] skipped, Set<String> seen) {
-        if (parentId == null || depth > MAX_DEPTH || seen.contains(parentId)) return;
+        if (stopWalk || parentId == null || depth > MAX_DEPTH || seen.contains(parentId)) return;
         seen.add(parentId);
+        dirsSeen++;
         ContentResolver cr = host.getContentResolver();
         Cursor c = null;
         try {
@@ -123,6 +135,9 @@ final class NativeBookScanner {
             }, null, null, null);
             if (c == null) { skipped[3]++; return; }
             while (c.moveToNext()) {
+                if (stopWalk) break;
+                if (++entriesSeen > MAX_ENTRIES) { truncated = true; stopWalk = true; break; }
+                if (files.length() >= MAX_FILES) { skipped[4]++; stopWalk = true; break; }
                 String docId = c.getString(0);
                 String name = c.getString(1);
                 String mime = c.getString(2);
@@ -132,7 +147,6 @@ final class NativeBookScanner {
                     if (depth < MAX_DEPTH) walk(tree, docId, depth + 1, files, skipped, seen);
                     continue;
                 }
-                if (files.length() >= MAX_FILES) { skipped[4]++; continue; }
                 String ext = extOf(name);
                 if ("pdf".equals(ext)) { skipped[0]++; continue; }
                 if (!supported(ext)) { skipped[1]++; continue; }
@@ -147,8 +161,8 @@ final class NativeBookScanner {
                     item.put("size", copied);
                     item.put("ext", ext);
                     staged.add(target);
-                    names.add(name);
                     files.put(item);
+                    notifyProgress(files.length());
                 } catch (Throwable e) {
                     target.delete();
                     skipped[3]++;
@@ -203,21 +217,32 @@ final class NativeBookScanner {
         } catch (Throwable e) { return host.getString(R.string.native_book_folder_default); }
     }
 
-    synchronized String readBase64(int index) {
+    synchronized String readBase64(int index) { return readRange(index, 0, -1); }
+
+    synchronized String readChunk(int index, int offset, int length) {
+        if (length <= 0 || length > MAX_CHUNK) return "";
+        return readRange(index, offset, length);
+    }
+
+    private String readRange(int index, int offset, int length) {
         try {
-            if (index < 0 || index >= staged.size()) return "";
+            if (index < 0 || index >= staged.size() || offset < 0) return "";
             File f = staged.get(index);
             if (f == null || !f.isFile() || f.length() > MAX_FILE) return "";
-            byte[] data = new byte[(int) f.length()];
+            long avail = f.length() - offset;
+            if (avail <= 0) return "";
+            int want = (int) Math.min(length < 0 ? avail : Math.min((long) length, avail), MAX_FILE);
+            byte[] data = new byte[want];
             FileInputStream in = new FileInputStream(f);
             try {
+                long skip = offset;
+                while (skip > 0) { long s = in.skip(skip); if (s <= 0) return ""; skip -= s; }
                 int off = 0;
-                while (off < data.length) {
-                    int n = in.read(data, off, data.length - off);
-                    if (n <= 0) break;
+                while (off < want) {
+                    int n = in.read(data, off, want - off);
+                    if (n <= 0) return "";
                     off += n;
                 }
-                if (off != data.length) return "";
             } finally { try { in.close(); } catch (Throwable ignored) { /* ignore */ } }
             return Base64.encodeToString(data, Base64.NO_WRAP);
         } catch (Throwable e) { return ""; }
@@ -228,7 +253,6 @@ final class NativeBookScanner {
     private void cleanup() {
         for (File f : staged) { try { if (f != null) f.delete(); } catch (Throwable ignored) { /* ignore */ } }
         staged.clear();
-        names.clear();
         if (stageDir != null) {
             try { File[] left = stageDir.listFiles(); if (left != null) for (File f : left) f.delete(); } catch (Throwable ignored) { /* ignore */ }
         }

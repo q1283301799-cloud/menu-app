@@ -1,5 +1,12 @@
 # 更新记录
 
+## v3.172 — 2026-12-28
+
+- **书库文件夹扫描性能与内存优化（Android + Windows）**：Android `NativeBookScanner` 新增 512KB 分块读取 `readChunk` 与 `MainActivity.readBookScanChunk` 桥接，前端 `book-scan.js` 按块读取并逐块拼接（每块让出事件循环、校验 offset/大小），单本 50MB 不再整本 base64 复制，旧 `readBookScanFile` 保留回退；桌面 `desktop/books.js` 新增 `readBookScanChunk`（fs.promises 定位读取、512KB 上限、越界返回空串）并经 preload/ipc 接线。
+- **扫描进度、提前停止与静默入库**：Android 扫描器与桌面目录遍历统一加入 5000 条目上限、200 本上限后提前停止递归、跳过符号链接、150ms 节流进度回调 `onNativeBookScanProgress`，扫描按钮实时显示「正在扫描文件夹… N 本」；超限/条目过多给出明确提示并清理暂存。Android 新增 `saveFileQuiet` 桥接与 `PlatformBridge.saveFileQuiet` 包装，批量扫描 silent 导入不再逐本弹出“已保存”对话框，单本导入仍走 `saveFileEx`。
+- **PDF 导入防重入、取消与超时保护**：书库页 PDF 导入按钮导入中禁用并加守卫，渲染阶段显示「取消 PDF 导入」按钮调用原生取消；桌面端 PDF 渲染子进程增加 15 分钟超时保护并清理输出目录、回调明确错误；取消/错误回调统一释放按钮与进度提示。
+- **多语言、门禁与回归**：新增 7 条文案（manual-overrides 1044→1051，7 语言全覆盖，自动字典 3604/3604）；新增 `tests/feat-v3172-test.mjs` 与 `tests/sim-device/feat-v3172-3172.mjs` 并接入 CI/Release 工作流；版本 3.172（versionCode 189）。
+
 ## v3.171 — 2026-12-27
 
 - **份量换算一致性修复**：`kitchen-v4.js` 的 `dishCost`、`dishNutrition`、`afterCook` 统一以菜谱基准份量 `dish.servings` 为分母，`defaultServings` 仅作为目标份量回退；修正调整份量后总成本不缩放、每份营养被摊薄、库存按错误份数扣减的问题；`weekShortage` 按份数比例缩放并把克/千克/斤与毫升/升归一到 g/ml 后合并扣减库存。

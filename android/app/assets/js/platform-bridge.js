@@ -3,7 +3,7 @@
    而是调用本文件提供的语义接口；原生行为与回调名保持 v3.132 不变。 */
 (function(){
   'use strict';
-  const VERSION = '3.171';
+  const VERSION = '3.172';
 
   function raw(){
     try{ return (typeof window !== 'undefined' && window.AndroidBridge) ? window.AndroidBridge : null; }
@@ -65,6 +65,7 @@
     saveWallPhoto: function(dataUrl){ return invoke('saveWallPhoto', [dataUrl]); },
     saveDiaryPhoto: function(dataUrl){ return invoke('saveDiaryPhoto', [dataUrl]); },
     saveFileEx: function(name, base64, kind){ return invoke('saveFileEx', [name, base64, kind]); },
+    saveFileQuiet: function(name, base64, kind){ return invoke('saveFileQuiet', [name, base64, kind]); },
     deleteImage: function(url){ return invoke('deleteImage', [url]); },
     deleteVideo: function(url){ return invoke('deleteVideo', [url]); },
     listMediaFiles: function(){ return invoke('listMediaFiles', []); },

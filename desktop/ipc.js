@@ -65,6 +65,7 @@ function createIpcModule(ctx){
       case 'pick-music-folder': return await ctx.pickNamedFolder('music', '选择音乐文件夹');
       case 'pick-book-folder': return await ctx.pickBookFolder(args);
       case 'read-book-scan-file': return await ctx.readBookScanFile(args && args[0]);
+      case 'read-book-scan-chunk': return await ctx.readBookScanChunk(args && args[0], args && args[1], args && args[2]);
       case 'clear-book-scan': return await ctx.clearBookScan();
       case 'pick-pdf-book': return await ctx.pickPdfBook();
       case 'cancel-pdf-book': return await ctx.cancelPdfBook();

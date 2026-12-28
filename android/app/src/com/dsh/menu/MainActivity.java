@@ -1530,6 +1530,9 @@ public class MainActivity extends Activity {
         public String readBookScanFile(final int index) { return bookScan().readBase64(index); }
 
         @JavascriptInterface
+        public String readBookScanChunk(final int index, final int offset, final int length) { return bookScan().readChunk(index, offset, length); }
+
+        @JavascriptInterface
         public void clearBookScan() { bookScan().clear(); }
 
         @JavascriptInterface
@@ -1917,7 +1920,13 @@ public class MainActivity extends Activity {
          * 这样导出菜品库、自动备份都能真正写进用户选择的目录。
          */
         @JavascriptInterface
-        public void saveFileEx(final String name, final String base64, final String kind) {
+        public void saveFileEx(final String name, final String base64, final String kind) { saveFileInternal(name, base64, kind, false); }
+
+        /** v3.172 批量书库扫描静默保存：写入 books 目录但不逐个弹出“已保存”对话框。 */
+        @JavascriptInterface
+        public void saveFileQuiet(final String name, final String base64, final String kind) { saveFileInternal(name, base64, kind, true); }
+
+        private void saveFileInternal(final String name, final String base64, final String kind, final boolean quiet) {
             new Thread(new Runnable() {
                 public void run() {
                     try {
@@ -1943,7 +1952,7 @@ public class MainActivity extends Activity {
                             try { fos.write(appBytes); fos.flush(); } finally { try { fos.close(); } catch (Throwable ignored) { } }
                             final String fFolder = dir.getAbsolutePath();
                             final String fPath = outFile.getAbsolutePath();
-                            runOnUiThread(new Runnable() {
+                            if (!quiet) runOnUiThread(new Runnable() {
                                 public void run() { showSavedDialog(safe, fFolder, fPath, fKind); }
                             });
                             return;
@@ -1951,7 +1960,7 @@ public class MainActivity extends Activity {
                         byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
                         writeToTree(Uri.parse(folderUri), safe, bytes);
                         final String display = prefs.getString("folder_name_" + kind, "文件夹");
-                        runOnUiThread(new Runnable() {
+                        if (!quiet) runOnUiThread(new Runnable() {
                             public void run() {
                                 toast(getString(R.string.native_saved_to_fmt, display, safe));
                             }

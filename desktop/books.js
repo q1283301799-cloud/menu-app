@@ -9,28 +9,33 @@ function createBooksModule(ctx) {
   const MAX_FILES = 200;
   const MAX_FILE = 50 * 1024 * 1024;
   const MAX_DEPTH = 8;
+  const MAX_ENTRIES = 5000;
   let scanFiles = new Map();
   let pdfJob = null;
 
-  async function walk(dir, depth, out, skipped) {
-    if (depth > MAX_DEPTH || out.length >= MAX_FILES) return;
+  async function walk(dir, depth, out, skipped, state) {
+    if (depth > MAX_DEPTH || out.length >= MAX_FILES || state.stop) return;
+    state.dirs++;
     let entries;
     try { entries = await fs.promises.readdir(dir, { withFileTypes: true }); }
     catch (_) { skipped.errors++; return; }
     entries.sort((a, b) => a.name.localeCompare(b.name));
     for (const ent of entries) {
-      if (out.length >= MAX_FILES) { skipped.limit++; break; }
-      if (ent.name.startsWith('.')) continue;
+      if (state.stop) break;
+      if (++state.entries > MAX_ENTRIES) { skipped.truncated = true; state.stop = true; break; }
+      if (out.length >= MAX_FILES) { skipped.limit++; state.stop = true; break; }
+      if (ent.name.startsWith('.') || (ent.isSymbolicLink && ent.isSymbolicLink())) continue;
       const full = path.join(dir, ent.name);
       let st;
       try { st = await fs.promises.stat(full); } catch (_) { skipped.errors++; continue; }
-      if (st.isDirectory()) { await walk(full, depth + 1, out, skipped); continue; }
+      if (st.isDirectory()) { await walk(full, depth + 1, out, skipped, state); continue; }
       if (!st.isFile()) continue;
       const ext = path.extname(ent.name).toLowerCase();
       if (ext === '.pdf') { skipped.pdf++; continue; }
       if (!SUPPORTED.has(ext)) { skipped.unsupported++; continue; }
       if (st.size > MAX_FILE) { skipped.large++; continue; }
       out.push({ index: out.length, name: ent.name, path: full, size: st.size, ext: ext.slice(1) });
+      state.notify(out.length, state.dirs);
     }
   }
 
@@ -42,12 +47,19 @@ function createBooksModule(ctx) {
     }
     const root = res.filePaths[0];
     const out = [];
-    const skipped = { pdf: 0, unsupported: 0, large: 0, errors: 0, limit: 0 };
-    await walk(root, 0, out, skipped);
+    const skipped = { pdf: 0, unsupported: 0, large: 0, errors: 0, limit: 0, truncated: false };
+    let lastNotify = 0;
+    const state = { dirs: 0, entries: 0, stop: false, notify(found, dirs) {
+      const now = Date.now();
+      if (now - lastNotify < 150) return;
+      lastNotify = now;
+      ctx.notifyJs('onNativeBookScanProgress', [String(found), String(dirs)]);
+    } };
+    await walk(root, 0, out, skipped, state);
     scanFiles = new Map(out.map(f => [f.index, f]));
     ctx.notifyJs('onNativeBookFolderScanned', [JSON.stringify({
       ok: true, folder: path.basename(root),
-      files: out.map(f => ({ index: f.index, name: f.name, size: f.size, ext: f.ext })), skipped
+      files: out.map(f => ({ index: f.index, name: f.name, size: f.size, ext: f.ext })), skipped, truncated: skipped.truncated
     })]);
     return true;
   }
@@ -60,6 +72,23 @@ function createBooksModule(ctx) {
       if (!st.isFile() || st.size > MAX_FILE) return '';
       return (await fs.promises.readFile(f.path)).toString('base64');
     } catch (_) { return ''; }
+  }
+
+  async function readBookScanChunk(index, offset, length) {
+    const f = scanFiles.get(Number(index));
+    const pos = Number(offset), len = Number(length);
+    if (!f || !Number.isFinite(pos) || pos < 0 || !Number.isFinite(len) || len <= 0 || len > 512 * 1024) return '';
+    let fh = null;
+    try {
+      fh = await fs.promises.open(f.path, 'r');
+      const st = await fh.stat();
+      if (!st.isFile() || st.size > MAX_FILE || pos >= st.size) return '';
+      const n = Math.min(len, st.size - pos);
+      const buf = Buffer.alloc(n);
+      const res = await fh.read(buf, 0, n, pos);
+      return buf.subarray(0, res.bytesRead).toString('base64');
+    } catch (_) { return ''; }
+    finally { if (fh) { try { await fh.close(); } catch (_) { /* ignore */ } } }
   }
 
   async function clearBookScan() {
@@ -97,8 +126,13 @@ function createBooksModule(ctx) {
       ctx.notifyJs('onNativePdfImportError', ['无法启动 PDF 渲染：' + ((e && e.message) || e)]);
       return;
     }
-    const job = { child, outDir, name, id, cancelled: false, total: 0, failed: 0, lastPct: -1 };
+    const job = { child, outDir, name, id, cancelled: false, timedOut: false, total: 0, failed: 0, lastPct: -1 };
     pdfJob = job;
+    job.timer = setTimeout(() => {
+      if (pdfJob !== job || job.cancelled) return;
+      job.timedOut = true;
+      try { child.kill(); } catch (_) { /* ignore */ }
+    }, 15 * 60 * 1000);
     let outBuf = '', errBuf = '';
     child.stdout.on('data', chunk => {
       outBuf += chunk.toString('utf8');
@@ -124,16 +158,23 @@ function createBooksModule(ctx) {
     child.stderr.on('data', chunk => { errBuf = (errBuf + chunk.toString('utf8')).slice(-4000); });
     child.on('error', err => {
       if (pdfJob !== job) return;
+      clearTimeout(job.timer);
       pdfJob = null;
       removeDir(outDir);
       if (!job.cancelled) ctx.notifyJs('onNativePdfImportError', ['无法启动 PDF 渲染：' + ((err && err.message) || err)]);
     });
     child.on('close', code => {
       if (pdfJob !== job) return;
+      clearTimeout(job.timer);
       pdfJob = null;
       if (job.cancelled) {
         removeDir(outDir);
         ctx.notifyJs('onNativePdfImportCancelled', []);
+        return;
+      }
+      if (job.timedOut) {
+        removeDir(outDir);
+        ctx.notifyJs('onNativePdfImportError', ['PDF 渲染超时，请尝试拆分或压缩 PDF 后重试']);
         return;
       }
       let size = 0, pages = 0;
@@ -182,7 +223,7 @@ function createBooksModule(ctx) {
     return true;
   }
 
-  return { pickBookFolder, readBookScanFile, clearBookScan, pickPdfBook, cancelPdfBook, deletePdfBook };
+  return { pickBookFolder, readBookScanFile, readBookScanChunk, clearBookScan, pickPdfBook, cancelPdfBook, deletePdfBook };
 }
 
 module.exports = createBooksModule;

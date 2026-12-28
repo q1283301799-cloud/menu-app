@@ -431,18 +431,23 @@ async function importBookForReader(file, opts){
   state.books = state.books || [];
   state.books.push(meta);
   save('books');
-  if(window.PlatformBridge && PlatformBridge.canSaveFileEx() && file.size <= 100 * 1024 * 1024){
-    try{ PlatformBridge.saveFileEx(saveName, utf8ToBase64(text), 'books'); }catch(e){ log.warn('保存书籍失败: '+(e.message||e)); }
+  const quietSave = !!opts.silent && window.PlatformBridge && PlatformBridge.hasMethod('saveFileQuiet');
+  if(window.PlatformBridge && PlatformBridge.canSaveFileEx() && file.size <= 100 * 1024 * 1024 && (!opts.silent || quietSave)){
+    try{ if(quietSave) PlatformBridge.saveFileQuiet(saveName, utf8ToBase64(text), 'books'); else PlatformBridge.saveFileEx(saveName, utf8ToBase64(text), 'books'); }catch(e){ log.warn('保存书籍失败: '+(e.message||e)); }
   }
   if(!opts.silent){ renderBooks(); toast('已加入书库（仅阅读，未导入菜品目录）'); }
   log.info('菜谱书仅阅读导入: ' + file.name + '，未生成菜品');
 }
 
+let pdfImportBusy = false, pdfImportRendering = false;
 function setPdfImportUI(show, text){
-  const box = $('#pdfImportInfo');
+  const box = $('#pdfImportInfo'), btn = $('#bookPdfNative'), cancel = $('#pdfImportCancel');
   if(!box) return;
   box.style.display = show ? 'block' : 'none';
   if(show) box.textContent = text || '正在渲染 PDF…';
+  if(btn) btn.disabled = !!show;
+  if(cancel) cancel.style.display = show && pdfImportBusy && pdfImportRendering ? 'inline-block' : 'none';
+  if(!show){ pdfImportBusy = false; pdfImportRendering = false; }
 }
 window.onNativeMemoryPressure = function(level){
   try{
@@ -455,6 +460,7 @@ window.onNativeMemoryPressure = function(level){
   }catch(e){ /* ignore */ }
 };
 window.onNativePdfImportProgress = function(done, total){
+  pdfImportRendering = true;
   setPdfImportUI(true, '正在渲染 PDF：' + done + ' / ' + total + ' 页');
 };
 window.onNativePdfImportCancelled = function(){
@@ -495,12 +501,21 @@ window.onNativePdfBookImported = function(json){
   }
 };
 $('#bookPdfNative').onclick = ()=>{
+  if(pdfImportBusy) return;
   if(window.AndroidBridge && AndroidBridge.pickPdfBook){
+    pdfImportBusy = true;
+    pdfImportRendering = false;
     setPdfImportUI(true, '请选择 PDF 文件…');
-    try{ AndroidBridge.pickPdfBook(); }catch(e){ setPdfImportUI(false); toast('无法打开 PDF 选择器'); }
+    try{ AndroidBridge.pickPdfBook(); }catch(e){ pdfImportBusy = false; setPdfImportUI(false); toast('无法打开 PDF 选择器'); }
   }else{
     toast('当前环境不支持原生 PDF 阅读，请使用 TXT/EPUB/DOCX');
   }
+};
+$('#pdfImportCancel').onclick = ()=>{
+  try{
+    if(window.AndroidBridge && typeof AndroidBridge.cancelPdfImport === 'function') AndroidBridge.cancelPdfImport();
+    else if(window.AndroidBridge && typeof AndroidBridge.cancelPdfBook === 'function') AndroidBridge.cancelPdfBook();
+  }catch(e){ log.warn('取消 PDF 导入失败: ' + (e.message||e)); }
 };
 
 function renderBooks(){

@@ -52,6 +52,7 @@ const bridgeApi = {
   pickFontFolder: () => invoke('pick-font-folder'),
   pickBookFolder: () => invoke('pick-book-folder'),
   readBookScanFile: (index) => invoke('read-book-scan-file', index),
+  readBookScanChunk: (index, offset, length) => invoke('read-book-scan-chunk', index, offset, length),
   clearBookScan: () => invoke('clear-book-scan'),
   pickPdfBook: () => invoke('pick-pdf-book'),
   cancelPdfBook: () => invoke('cancel-pdf-book'),

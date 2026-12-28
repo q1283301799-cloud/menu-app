@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.171**（Android versionCode 188；Windows 桌面版 3.171.0）
+> 当前源码版本：**3.172**（Android versionCode 189；Windows 桌面版 3.172.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.171：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.172：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.171 升级：统一份量语义：成本、营养、库存扣减与周缺料均以菜谱基准 servings 计算，defaultServings 仅作目标份量回退；缺料汇总按份数缩放并归一并合并 g/kg/斤 与 ml/L 库存；成本输入与草稿健壮性：成本输入改用 decimal 文本框保留 12. 中间态，严格拒绝布尔/数组/科学计数法；自动保存草稿保留规范成本/editId/视频引用，崩溃恢复以编辑模式打开不重复建菜品；新增 Android 与 Windows 书库文件夹扫描：SAF/桌面目录选择，递归最多 8 层、200 本、单本 50MB，逐本读取去重导入并汇总跳过原因；PDF 单独提示导入；修复 Android PDF 菜谱无法添加：消除 Activity 请求码冲突并补齐 PDF 取消/失败回调；Windows 新增 WinRT 逐页 PDF 渲染脚本并纳入打包资源；多语言与回归：manual-overrides 985→1044，自动字典 3598/3598；原生新增 6 条 strings.xml 8 语言资源；新增 feat-v3171 静态与无头浏览器回归接入 CI/发布；版本 3.171（versionCode 188）。
+> v3.172 升级：书库文件夹扫描性能与内存优化：Android 扫描器新增 512KB 分块读取（readChunk/readBookScanChunk）与前端逐块拼接，桌面 books.js 新增分块读取 IPC/preload，单本 50MB 不再整本 base64 复制，旧整文件接口保留回退；扫描进度、提前停止与静默入库：Android/桌面统一 5000 条目与 200 本上限、跳过符号链接、150ms 节流进度回调更新按钮；Android 新增 saveFileQuiet，批量扫描静默写入 books 目录不再逐本弹“已保存”对话框，单本导入仍走 saveFileEx；PDF 导入防重入与可取消：导入按钮禁用加守卫，渲染阶段显示取消按钮；桌面 PDF 渲染子进程 15 分钟超时保护并清理输出目录；取消/错误回调释放按钮与进度提示；多语言与回归：新增 7 条文案 7 语言人工校对（manual-overrides 1044→1051），自动字典 3604/3604；新增 feat-v3172 静态与无头浏览器回归并接入 CI/发布；版本 3.172（versionCode 189）。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.171；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.172；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

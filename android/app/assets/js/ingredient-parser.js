@@ -2,7 +2,7 @@
    纯解析函数同时供菜品编辑弹窗、菜谱文字导入与通用格式导入复用。 */
 (function(){
   'use strict';
-  const VERSION = '3.171';
+  const VERSION = '3.172';
   const MAX_ITEMS = 50;
   const MAX_NAME = 50;
   const MAX_AMOUNT = 30;

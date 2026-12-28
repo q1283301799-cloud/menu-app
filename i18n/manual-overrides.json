@@ -8561,6 +8561,69 @@
       "fr": "Aucun livre importable trouvé dans le dossier (formats pris en charge : TXT/MD/JSON/DOCX/EPUB/ODT/RTF/HTML)",
       "de": "Keine importierbaren Bücher im Ordner gefunden (unterstützt TXT/MD/JSON/DOCX/EPUB/ODT/RTF/HTML)",
       "ru": "В папке не найдено книг для импорта (поддерживаются TXT/MD/JSON/DOCX/EPUB/ODT/RTF/HTML)"
+    },
+    "取消 PDF 导入": {
+      "en": "Cancel PDF import",
+      "ja": "PDF のインポートをキャンセル",
+      "ko": "PDF 가져오기 취소",
+      "es": "Cancelar importación de PDF",
+      "fr": "Annuler l'importation PDF",
+      "de": "PDF-Import abbrechen",
+      "ru": "Отменить импорт PDF"
+    },
+    "取消 PDF 导入失败:": {
+      "en": "Failed to cancel PDF import:",
+      "ja": "PDF のインポートのキャンセルに失敗しました：",
+      "ko": "PDF 가져오기 취소 실패:",
+      "es": "Error al cancelar la importación de PDF:",
+      "fr": "Échec de l'annulation de l'importation PDF :",
+      "de": "Abbruch des PDF-Imports fehlgeschlagen:",
+      "ru": "Не удалось отменить импорт PDF:"
+    },
+    "文件夹条目过多，已提前停止扫描": {
+      "en": "Too many folder entries; scanning stopped early",
+      "ja": "フォルダー内の項目が多すぎるため、スキャンを早めに停止しました",
+      "ko": "폴더 항목이 너무 많아 스캔을 조기 중지했습니다",
+      "es": "Demasiadas entradas en la carpeta; escaneo detenido antes de tiempo",
+      "fr": "Trop d'entrées dans le dossier ; analyse arrêtée plus tôt",
+      "de": "Zu viele Ordner-Einträge; Scan vorzeitig beendet",
+      "ru": "Слишком много элементов в папке; сканирование остановлено досрочно"
+    },
+    "正在扫描文件夹…": {
+      "en": "Scanning folder…",
+      "ja": "フォルダーをスキャンしています…",
+      "ko": "폴더 스캔 중…",
+      "es": "Analizando carpeta…",
+      "fr": "Analyse du dossier…",
+      "de": "Ordner wird gescannt…",
+      "ru": "Сканирование папки…"
+    },
+    "正在扫描文件夹… 已发现": {
+      "en": "Scanning folder… found",
+      "ja": "フォルダーをスキャン中… 検出",
+      "ko": "폴더 스캔 중… 발견",
+      "es": "Analizando carpeta… encontrados",
+      "fr": "Analyse du dossier… trouvés",
+      "de": "Ordner wird gescannt… gefunden",
+      "ru": "Сканирование папки… найдено"
+    },
+    "读取分块失败": {
+      "en": "Failed to read file chunk",
+      "ja": "チャンクの読み込みに失敗しました",
+      "ko": "청크를 읽지 못했습니다",
+      "es": "Error al leer el fragmento",
+      "fr": "Échec de la lecture du segment",
+      "de": "Dateisegment konnte nicht gelesen werden",
+      "ru": "Не удалось прочитать блок файла"
+    },
+    "达到 200 本上限，其余文件未继续扫描": {
+      "en": "Reached the 200-book limit; remaining files were not scanned",
+      "ja": "200 冊の上限に達したため、残りのファイルはスキャンされていません",
+      "ko": "200권 한도에 도달해 나머지 파일은 스캔하지 않았습니다",
+      "es": "Se alcanzó el límite de 200 libros; no se analizaron los archivos restantes",
+      "fr": "Limite de 200 livres atteinte ; les fichiers restants n'ont pas été analysés",
+      "de": "Limit von 200 Büchern erreicht; restliche Dateien wurden nicht gescannt",
+      "ru": "Достигнут лимит 200 книг; остальные файлы не сканировались"
     }
   },
   "reviewed_at": "2026-12-27",
