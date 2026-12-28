@@ -94,6 +94,14 @@ def main():
         if n + n2:
             plan.append((rel, t2, 'APP_VERSION/VERSION_CODE -> %s/%s' % (new_ver, new_code)))
 
+    # 3b) NativeStorageBrowser.java APP_VERSION（feat-v3165 版本一致性断言）
+    rel = 'android/app/src/com/dsh/menu/NativeStorageBrowser.java'
+    if os.path.exists(os.path.join(ROOT, rel)):
+        text = read(rel)
+        t2, n = sub_count(r'(static final String APP_VERSION\s*=\s*")[^"]+(")', lambda m: m.group(1) + new_ver + m.group(2), text)
+        if n:
+            plan.append((rel, t2, 'NativeStorageBrowser APP_VERSION -> %s' % new_ver))
+
     # 4) android/app/assets/js/*.js
     js_files = sorted(f for f in os.listdir(os.path.join(ROOT, JS_DIR)) if f.endswith('.js'))
     for f in js_files + ['../' + os.path.basename(INDEX)]:

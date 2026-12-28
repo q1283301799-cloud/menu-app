@@ -16,7 +16,9 @@ const about = read('android/app/assets/js/about-module.js');
 ok('v3.175 版本号/versionCode 全链路同步（3.175 / 192）',
   manifest.includes('android:versionName="3.175"') && manifest.includes('android:versionCode="192"') &&
   pkg.version === '3.175.0' && /const APP_VERSION\s*=\s*'3\.175'/.test(mainJs) && /const VERSION_CODE\s*=\s*'192'/.test(mainJs) &&
-  about.includes("{ version:'3.175'") && read('README.md').includes('当前源码版本：**3.175**'));
+  about.includes("{ version:'3.175'") && read('README.md').includes('当前源码版本：**3.175**') &&
+  read('android/app/src/com/dsh/menu/NativeStorageBrowser.java').includes('APP_VERSION = "3.175";') &&
+  read('scripts/bump_version.py').includes('NativeStorageBrowser.java'));
 
 const r8 = read('android/r8.pro');
 ok('v3.175 R8 keep 规则保留应用/原生桥接/行号/ZXing names 与 enum values/valueOf（避免 EnumMap 反射 NPE）',
