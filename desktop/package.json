@@ -1,7 +1,7 @@
 {
   "name": "menu-app-desktop",
   "productName": "菜单",
-  "version": "3.174.0",
+  "version": "3.175.0",
   "description": "菜单 App Windows 桌面版（Electron），复用 Android 端 H5 界面与本地数据能力",
   "author": "q1283301799-cloud",
   "license": "MIT",
@@ -72,7 +72,18 @@
       "artifactName": "MenuApp-${version}-portable-x64.${ext}",
       "requestExecutionLevel": "user"
     },
-    "compression": "normal"
+    "compression": "maximum",
+    "electronLanguages": [
+      "zh-CN",
+      "zh-TW",
+      "en-US",
+      "ja",
+      "ko",
+      "de",
+      "fr",
+      "es",
+      "ru"
+    ]
   },
   "overrides": {
     "tar": "8.2.1",

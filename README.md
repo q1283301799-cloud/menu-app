@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.174**（Android versionCode 191；Windows 桌面版 3.174.0）
+> 当前源码版本：**3.175**（Android versionCode 192；Windows 桌面版 3.175.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.174：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.175：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.174 升级：修复书籍放大字号/翻页后底部文字被页脚遮挡：分页前先应用阅读器设置让页脚先占位，并预留 8px 底部安全区；切换滚动/分页与放大字号后不再先测量后出现页脚；超长书（>12 万字符）改为按行预算分块并兼容 28 号大字，保留全部原文与 chunkStarts 目录映射；放大字号按比例保持分页进度，滚动模式保持当前滚动位置；新增「滚动翻页」入口（分页/滚动切换文案、切换提示、pan-y 原生下滑滚动与 30px 底部留白）；新增 4 条文案 7 语言人工校对（manual-overrides 1076，自动字典 3622/3622）；新增 feat-v3174 静态与无头浏览器回归并接入 CI/发布；版本 3.174（versionCode 191）。
+> v3.175 升级：极限体积优化（功能与数据不变）：Android 接入 build-tools 自带 R8 收缩未使用类（保留应用/原生桥接/行号与 enum values/valueOf 修复 ZXing EnumMap），新增 scripts/pack_apk.py 用版本固化时间戳 + Zopfli 确定性重压缩 dex/so/assets 并保留 aapt2 存储策略，APK 签名关闭 minSdk 24 已不需要的 v1 仅保留 v2/v3，启动图标仅保留 xxxhdpi 与 anydpi-v26；实测 arm64 APK 约 -5.5%、armv7 约 -5.8%、universal 约 -4.8%；Windows 便携 EXE 体积优化：electron-builder 启用 compression=maximum 并新增 electronLanguages 仅打包 9 个界面支持语言（zh-CN/zh-TW/en-US/ja/ko/de/fr/es/ru），移除其余 46 个未使用 Chromium locale 资源，业务代码/原生桥接/资源零删减；实测 EXE 约 -6.0%（约 105.5MB）；构建链一致性与回归：Linux/Windows/CI 构建统一优先 R8 并可回退 d8，requirements-dev.txt 与 Release apk/apk-repro 固定安装 zopfli==0.4.3；新增 tests/feat-v3175-test.mjs 守卫打包脚本/语言清单/R8 规则/签名选项；版本 3.175（versionCode 192）。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.174；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.175；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

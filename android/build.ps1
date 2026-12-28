@@ -106,9 +106,9 @@ $javaFiles = @(Get-ChildItem "$app\src", "$out\gen" -Recurse -Filter *.java | Fo
 & "$jdk\bin\javac.exe" -encoding UTF-8 --release 11 -nowarn -cp "$jar;$libs\libtorrent4j-2.1.0-39.jar;$libs\zxing-core-3.5.3.jar" -d "$out\classes" $javaFiles
 Check $LASTEXITCODE 'javac'
 
-Step '4/8 d8 -> classes.dex'
+Step '4/8 r8/d8 -> classes.dex'
 New-Item -ItemType Directory -Path "$out\dex" | Out-Null
-$classFiles = Get-ChildItem "$out\classes" -Recurse -Filter *.class | ForEach-Object { $_.FullName }
+$classFiles = Get-ChildItem "$out\classes" -Recurse -Filter *.class | Sort-Object FullName | ForEach-Object { $_.FullName }
 $d8args = "$out\d8args.txt"
 $d8inputs = @()
 $d8inputs += $classFiles
@@ -117,8 +117,21 @@ $zxingJar = Join-Path $libs 'zxing-core-3.5.3.jar'
 if (-not (Test-Path $zxingJar)) { throw "missing $zxingJar" }
 $d8inputs += $zxingJar
 $d8inputs | Set-Content -Path $d8args -Encoding ASCII
-& "$bt\d8.bat" --lib $jar --min-api 24 --output "$out\dex" "@$d8args"
-Check $LASTEXITCODE 'd8'
+# v3.175：优先使用 build-tools 自带的 R8 收缩未使用类（保留应用/原生桥接/行号）；不含 R8 时回退 d8。
+$r8ok = $false
+try {
+    & "$jdk\bin\java.exe" -cp "$bt\lib\d8.jar" com.android.tools.r8.R8 --version *> $null
+    $r8ok = ($LASTEXITCODE -eq 0)
+} catch { $r8ok = $false }
+if ($r8ok) {
+    & "$jdk\bin\java.exe" -Xmx2g -cp "$bt\lib\d8.jar" com.android.tools.r8.R8 `
+        --lib $jar --min-api 24 --release --no-data-resources `
+        --pg-conf "$root\r8.pro" --output "$out\dex" "@$d8args"
+    Check $LASTEXITCODE 'r8'
+} else {
+    & "$bt\d8.bat" --lib $jar --min-api 24 --output "$out\dex" "@$d8args"
+    Check $LASTEXITCODE 'd8'
+}
 if (-not (Test-Path "$out\dex\classes.dex")) { throw 'classes.dex not produced' }
 
 Step '5/9 normalize asset paths + add dex + native libs to apk'
@@ -213,7 +226,7 @@ Write-Host "签名证书：$actualSha" -ForegroundColor Green
 
 Step '8/8 apksigner'
 if (Test-Path $apk) { Remove-Item $apk -Force }
-& "$bt\apksigner.bat" sign `
+& "$bt\apksigner.bat" sign --v1-signing-enabled false `
     --ks $ks --ks-pass "pass:$storePass" --key-pass "pass:$keyPass" `
     --ks-key-alias $ksAlias `
     --out $apk "$out\aligned.apk"
@@ -236,7 +249,7 @@ function BuildAbiApk($abi, $otherAbi, $fileName) {
     }
     & "$bt\zipalign.exe" -f -P 16 4 $tmp "$out\abi-$abi-aligned.apk"
     Check $LASTEXITCODE 'zipalign abi'
-    & "$bt\apksigner.bat" sign `
+    & "$bt\apksigner.bat" sign --v1-signing-enabled false `
         --ks $ks --ks-pass "pass:$storePass" --key-pass "pass:$keyPass" `
         --ks-key-alias $ksAlias `
         --out "$root\$fileName" "$out\abi-$abi-aligned.apk"

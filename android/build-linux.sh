@@ -74,11 +74,19 @@ echo "== 2/7 aapt2 link"
 echo "== 3/7 javac"
 mapfile -t java_files < <(find "$app/src" "$out/gen" -name '*.java')
 "$jdk/bin/javac" -encoding UTF-8 --release 11 -nowarn -cp "$jar:$libs/libtorrent4j-2.1.0-39.jar:$libs/zxing-core-3.5.3.jar" -d "$out/classes" "${java_files[@]}"
-echo "== 4/7 d8"
-find "$out/classes" -name '*.class' > "$out/d8args.txt"
+echo "== 4/7 d8/r8"
+find "$out/classes" -name '*.class' | sort > "$out/d8args.txt"
 echo "$libs/libtorrent4j-2.1.0-39.jar" >> "$out/d8args.txt"
 echo "$libs/zxing-core-3.5.3.jar" >> "$out/d8args.txt"
-"$bt/d8" --lib "$jar" --min-api 24 --output "$out/dex" "@$out/d8args.txt"
+# v3.175：优先使用 build-tools 自带的 R8 收缩未使用类（保留应用/原生桥接/行号，体积更小）；
+# 若当前 build-tools 的 d8.jar 不含 R8 则自动退回 d8，保证旧环境仍可构建。
+if "$jdk/bin/java" -cp "$bt/lib/d8.jar" com.android.tools.r8.R8 --version >/dev/null 2>&1; then
+  "$jdk/bin/java" -Xmx2g -cp "$bt/lib/d8.jar" com.android.tools.r8.R8 \
+    --lib "$jar" --min-api 24 --release --no-data-resources \
+    --pg-conf "$root/r8.pro" --output "$out/dex" "@$out/d8args.txt"
+else
+  "$bt/d8" --lib "$jar" --min-api 24 --output "$out/dex" "@$out/d8args.txt"
+fi
 test -f "$out/dex/classes.dex"
 echo "== 5/7 package dex + native libs"
 for abi in arm64-v8a armeabi-v7a; do
@@ -88,21 +96,13 @@ for abi in arm64-v8a armeabi-v7a; do
   esac
   unzip -p "$nj" "lib/$abi/libtorrent4j.so" > "$out/native/$abi/libtorrent4j.so"
 done
-python3 - "$out/unsigned.apk" "$out/dex/classes.dex" "$out/native" <<'PY'
-import sys, zipfile
-apk, dex, native = sys.argv[1:4]
-# v3.167 字节级可复现：aapt2 生成的条目固定为 1980-01-01，新增 dex/so 也必须使用固定时间戳与权限
-def add_fixed(z, src, name):
-    zi = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
-    zi.compress_type = zipfile.ZIP_DEFLATED
-    zi.external_attr = 0o644 << 16
-    with open(src, 'rb') as f:
-        z.writestr(zi, f.read())
-with zipfile.ZipFile(apk, 'a', zipfile.ZIP_DEFLATED) as z:
-    add_fixed(z, dex, 'classes.dex')
-    for abi in ('arm64-v8a', 'armeabi-v7a'):
-        add_fixed(z, f'{native}/{abi}/libtorrent4j.so', f'lib/{abi}/libtorrent4j.so')
-PY
+# v3.175 字节级可复现：aapt2 生成的条目固定为 1980-01-01（date_time=(1980, 1, 1, 0, 0, 0)），新增 dex/so 也必须使用固定时间戳与权限；
+# 由 scripts/pack_apk.py 保留 aapt2 原始压缩流并对 dex/so 使用 Zopfli Deflate（无 zopfli 时退回 zlib 9）。
+python3 "$root/../scripts/pack_apk.py" "$out/unsigned.apk" "$out/unsigned-packed.apk" \
+  --dex "$out/dex/classes.dex" \
+  --arm64 "$out/native/arm64-v8a/libtorrent4j.so" \
+  --armv7 "$out/native/armeabi-v7a/libtorrent4j.so"
+mv "$out/unsigned-packed.apk" "$out/unsigned.apk"
 echo "== 6/7 zipalign"
 # build-tools 35+ 才支持 -P 16（16KB 页对齐）；旧版自动退回 -p 避免直接构建失败
 ZL_ALIGN="-f 4"
@@ -110,13 +110,13 @@ if "$bt/zipalign" 2>&1 | grep -q -- " -P "; then ZL_ALIGN="-f -P 16 4"; fi
 "$bt/zipalign" $ZL_ALIGN "$out/unsigned.apk" "$out/aligned.apk"
 echo "== 7/7 sign"
 rm -f "$root/menu.apk" "$root/menu-arm64.apk" "$root/menu-armv7.apk" "$root"/menu*.apk.idsig
-"$bt/apksigner" sign --ks "$ks" --ks-pass "pass:$store_pass" --key-pass "pass:$key_pass" --ks-key-alias "$ks_alias" --out "$root/menu.apk" "$out/aligned.apk"
+"$bt/apksigner" sign --v1-signing-enabled false --ks "$ks" --ks-pass "pass:$store_pass" --key-pass "pass:$key_pass" --ks-key-alias "$ks_alias" --out "$root/menu.apk" "$out/aligned.apk"
 for pair in "arm64-v8a:armeabi-v7a:menu-arm64.apk" "armeabi-v7a:arm64-v8a:menu-armv7.apk"; do
   IFS=: read -r abi other file <<< "$pair"
   cp "$out/unsigned.apk" "$out/abi-$abi.apk"
   (cd "$out" && zip -q -d "abi-$abi.apk" "lib/$other/libtorrent4j.so" >/dev/null 2>&1 || true)
   "$bt/zipalign" $ZL_ALIGN "$out/abi-$abi.apk" "$out/abi-$abi-aligned.apk"
-  "$bt/apksigner" sign --ks "$ks" --ks-pass "pass:$store_pass" --key-pass "pass:$key_pass" --ks-key-alias "$ks_alias" --out "$root/$file" "$out/abi-$abi-aligned.apk"
+  "$bt/apksigner" sign --v1-signing-enabled false --ks "$ks" --ks-pass "pass:$store_pass" --key-pass "pass:$key_pass" --ks-key-alias "$ks_alias" --out "$root/$file" "$out/abi-$abi-aligned.apk"
   rm -f "$root/$file.idsig"
 done
 rm -f "$root/menu.apk.idsig"
