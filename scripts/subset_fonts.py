@@ -24,7 +24,10 @@ EXTRA = (
     ''.join(chr(c) for c in range(0xA0, 0x100)) +
     '，。！？：；、“”‘’（）【】《》〈〉—…·～「」『』・￥€£¥©®™←→↑↓★☆✓✔✕✖⚠☀☁☔❄'
 )
-MAX_BYTES = 700 * 1024  # v3.151 发布阻塞门禁：字体子集超过 700KB 视为回归（当前约 369KB / 426KB）
+MAX_BYTES = 700 * 1024  # v3.151 发布阻塞门禁：字体子集超过 700KB 视为回归（v3.176 约 344KB / 386KB）
+# v3.176：食材分类器只含内部词表、不直接渲染到界面，跳过其字符避免无关字形撑大字体子集；
+# 同时只保留横排常用 OpenType 特性（kern/liga/locl/ccmp/mark/mkmk），去掉竖排度量与 BASE/VORG 等未用表。
+SKIP_FILES = {'ingredient-classifier.js'}
 
 
 def collect_chars():
@@ -32,6 +35,8 @@ def collect_chars():
     for base, _dirs, files in os.walk(ASSETS):
         for name in files:
             if not name.lower().endswith(('.html', '.js', '.css', '.json')):
+                continue
+            if name in SKIP_FILES:
                 continue
             path = os.path.join(base, name)
             try:
@@ -76,9 +81,10 @@ def main():
             '--output-file=' + tmp,
             '--flavor=woff2',
             '--text-file=' + text_path,
-            '--layout-features=*',
+            '--layout-features=kern,liga,locl,ccmp,mark,mkmk',
             '--no-hinting',
             '--desubroutinize',
+            '--drop-tables+=BASE,VORG,vhea,vmtx',
         ]
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode != 0:

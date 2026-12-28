@@ -222,3 +222,7 @@ v3.171 菜品份量/成本/营养换算与草稿恢复修复均为本地计算�
 ## v3.175 补充：APK / Windows EXE 体积优化
 
 v3.175 仅调整构建与打包策略：Android 使用 R8 收缩未引用类（保留应用/原生桥接/ZXing names 与行号）、Zopfli 确定性重压缩 dex/so/assets、关闭 minSdk 24 已不需要的 v1 签名并裁剪低密度启动图标；Windows 启用 electron-builder 最大压缩并仅打包 9 个界面支持语言（zh-CN/zh-TW/en-US/ja/ko/de/fr/es/ru）的 Chromium locale。功能、权限列表、本地 `menu-app` 数据目录结构、备份格式与网络行为均未改变；仍不收集数据、不接入统计/崩溃上报 SDK、不上传任何用户内容，不新增权限。
+
+## v3.176 补充：食材分类优化、APK Brotli 资源与 Windows 组件裁剪
+
+v3.176 的食材分类器（`ingredient-classifier.js`）完全在本机对用户输入/导入的食材名称做本地词表与后缀匹配，不联网、不新增权限、不改变本地存储结构与备份格式；购物清单分组、库存默认保质期与价格历史分组仅复用分类结果。Android APK 将 `assets/` 文本资源在打包阶段 Brotli 预压缩并由本地 `LocalServer` 以 `Content-Encoding: br` 返回（仅 127.0.0.1 本地回环），字体子集裁剪仍只包含应用自身资源字符并回退系统字体；Windows 打包阶段移除未使用的 `dxcompiler.dll`（WebGPU/WebNN 着色器编译器，本项目未使用）与仅缺省兜底的 `resources/default_app.asar`，不删除业务资源、9 个界面语言包、`d3dcompiler_47.dll`、`vk_swiftshader.dll`、`ffmpeg.dll` 或许可证文件。仍不收集数据、不接入统计/崩溃上报 SDK、不上传任何用户内容。

@@ -1,5 +1,13 @@
 # 更新记录
 
+## v3.176 — 2026-12-28
+
+- **优化食材分类逻辑**：新增 `android/app/assets/js/ingredient-classifier.js`（预算 180 行，纳入 checkJs/类型声明/首页加载），由旧版按组顺序 `includes` 改为“最长词优先 + 精确词表 + 后缀兜底 + 统一归一化”。修正 `花椒/胡椒/花椒粉/胡椒粉` 被归蔬菜、`黄油/奶油/奶酪` 被归肉类、`牛油` 与 `牛油果` 混淆、`番茄酱/辣椒酱/辣椒油/蚝油/鱼露` 被归蔬菜或肉类、`小米椒` 被小米截胡、`鸡油菌/羊肚菌` 被鸡/羊截胡、`紫菜/海带/腐竹/木耳/红枣/枸杞` 干货保质期过短等问题；`stats-plan.js` 的 `shopCategory`/`shopGroupName` 委托分类器，购物清单分组、库存采购默认保质期（`MenuGrowth.shelfDaysFor`）与价格历史分组同步受益。
+- **Android APK Brotli 文本资源预压缩**：`scripts/pack_apk.py` 对 `assets/` 下 `.html/.js/.css/.json/.txt/.svg` 逐项以 Brotli quality=11 预压缩并改为 stored（仅当小于原 ZIP 压缩大小时替换），写入 `assets/__brotli__` 标记；`LocalServer.java` 首次请求缓存标记检测结果，仅对标记存在且匹配扩展名的资源返回 `Content-Encoding: br` 与 `Vary: Accept-Encoding`，无标记（如 `ci-build.sh` 的 CI APK）或不支持的条目仍返回原内容；Release apk/apk-repro 作业同步安装 `brotli==1.2.1`。
+- **字体子集二次裁剪**：`scripts/subset_fonts.py` 跳过只含内部词表的 `ingredient-classifier.js`（避免约 166 个未显示字形撑大字体），OpenType 特性限定为横排常用的 `kern,liga,locl,ccmp,mark,mkmk` 并移除未使用的 `BASE/VORG/vhea/vmtx` 表；`noto-sans-sc.woff2` 425,732→385,740 字节，`lxgw-wen-kai.woff2` 368,772→344,072 字节，合计 -64,692 字节（-8.1%），字体渲染保持横排中英文与标点特性。
+- **Windows EXE 去除未用组件**：新增 `desktop/after-pack.js` 并配置 `build.afterPack`，Windows 打包完成后删除仅用于 WebGPU/WebNN D3D12 着色器编译的 `dxcompiler.dll`（win-unpacked 约 24.6MB）以及无 `app.asar` 时才兜底的 `resources/default_app.asar`；实测删除后 WebGL 仍为 `ANGLE (NVIDIA ... Direct3D11 vs_5_0 ps_5_0, D3D11)` 硬件渲染、`--smoke-test` 通过；9 个界面语言包、业务资源、`vk_swiftshader` 软件回退与许可证文件不删。
+- **回归与文档**：新增 `tests/feat-v3176-test.mjs`（分类器 100+ 样例/歧义修正/兜底层级/打包与字体/afterPack/版本文档断言）与 `tests/sim-device/feat-v3176-3176.mjs`（浏览器内分类与保质期联动），接入 `tests/run-headless-tests.mjs`、CI 与 Release；更新真机验收清单/矩阵/隐私说明；版本 3.176（versionCode 193）。
+
 ## v3.175 — 2026-12-28
 
 - **APK 极限体积优化（行为/资源零删减）**：Android 新增 `android/r8.pro`，`build-linux.sh`/`build.ps1`/`ci-build.sh` 优先调用 build-tools 自带 R8 收缩未使用类并保留 `SourceFile,LineNumberTable`、`RuntimeVisibleAnnotations,AnnotationDefault,Signature,Exceptions,InnerClasses,EnclosingMethod`、`com.dsh.menu.**`、`org.libtorrent4j.**`、`com.google.zxing.**` names、`@JavascriptInterface` 方法注解与 enum `values()/valueOf()`（修复 R8 下 ZXing `EnumMap` 反射 NPE），无 R8 环境回退 d8；新增 `scripts/pack_apk.py` 固定 1980-01-01 时间戳并用 Zopfli（无 zopfli 自动回退 zlib 9）确定性重压缩 dex/so/assets/stored 条目；`apksigner` 关闭 v1 签名（minSdk 24 使用 v2/v3，删除 3 个 `META-INF` 条目）；启动图标仅保留 `mipmap-xxxhdpi` 与 `mipmap-anydpi-v26`；实测 arm64 APK 9,182,597→约8.68MB（-5.50%）、armv7 8,392,071→约7.91MB（-5.77%）、universal 14,605,778→约13.91MB（-4.77%）。

@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.175**（Android versionCode 192；Windows 桌面版 3.175.0）
+> 当前源码版本：**3.176**（Android versionCode 193；Windows 桌面版 3.176.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.175：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.176：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.175 升级：极限体积优化（功能与数据不变）：Android 接入 build-tools 自带 R8 收缩未使用类（保留应用/原生桥接/行号、RuntimeVisibleAnnotations 与 @JavascriptInterface 桥接方法，enum values/valueOf 修复 ZXing EnumMap），新增 scripts/pack_apk.py 用版本固化时间戳 + Zopfli 确定性重压缩 dex/so/assets 并保留 aapt2 存储策略，APK 签名关闭 minSdk 24 已不需要的 v1 仅保留 v2/v3，启动图标仅保留 xxxhdpi 与 anydpi-v26；实测 arm64 APK 约 -5.5%、armv7 约 -5.8%、universal 约 -4.8%；Windows 便携 EXE 体积优化：electron-builder 启用 compression=maximum 并新增 electronLanguages 仅打包 9 个界面支持语言（zh-CN/zh-TW/en-US/ja/ko/de/fr/es/ru），移除其余 46 个未使用 Chromium locale 资源，业务代码/原生桥接/资源零删减；实测 EXE 约 -6.0%（约 105.5MB）；构建链一致性与回归：Linux/Windows/CI 构建统一优先 R8 并可回退 d8，requirements-dev.txt 与 Release apk/apk-repro 固定安装 zopfli==0.4.3；新增 tests/feat-v3175-test.mjs 守卫打包脚本/语言清单/R8 规则/签名选项；版本 3.175（versionCode 192）。
+> v3.176 升级：食材分类逻辑重构：新增 ingredient-classifier.js（最长词优先 + 精确词表 + 后缀兜底），修正花椒/胡椒/番茄酱/辣椒酱被归蔬菜、黄油/奶油归肉类、牛油归肉类、鸡蛋/小米椒/鸡油菌等歧义；购物清单分组、库存临期默认保质期与价格历史分组统一复用，未知食材走后缀兜底与“其他”；Android APK 进一步瘦身：assets 下 html/js/css/json/txt/svg 文本资源用 Brotli quality=11 预压缩并 stored 存储，LocalServer 检测 assets/__brotli__ 标记后返回 Content-Encoding: br（缺失 brotli 时自动回退原压缩）；字体子集跳过内部词表字符、仅保留横排常用 OpenType 特性并移除竖排/BASE 表，两个 woff2 合计约 -63KB；Windows EXE 进一步瘦身：新增 desktop/after-pack.js 在打包后移除 WebGPU 专用 dxcompiler.dll（约 24.6MB 原始）与 resources/default_app.asar；实测删除后 WebGL 仍由 ANGLE D3D11 硬件加速、renderer 不变且 --smoke-test 通过，9 个界面语言与业务资源不动；回归与文档：新增 tests/feat-v3176-test.mjs 与 tests/sim-device/feat-v3176-3176.mjs 守卫分类器/打包/字体/afterPack/文档并接入 CI/Release；版本 3.176（versionCode 193）。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.175；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.176；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

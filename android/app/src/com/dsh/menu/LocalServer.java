@@ -43,6 +43,8 @@ final class LocalServer implements Runnable {
 
     private final Context appContext;
     private final AssetManager assets;
+    /** v3.176：打包器写入 assets/__brotli__ 时，文本资源按 Brotli 预压缩存储；首次请求后缓存结果。 */
+    private int brotliAssetsState = 0;
     private final String entry;
     private final File mediaDir;
     private final String apkPath;
@@ -175,11 +177,29 @@ final class LocalServer implements Runnable {
         }
     }
 
+    private static boolean isBrotliAsset(String p) {
+        if (p == null) return false;
+        String s = p.toLowerCase(Locale.US);
+        return s.endsWith(".html") || s.endsWith(".js") || s.endsWith(".css")
+                || s.endsWith(".json") || s.endsWith(".txt") || s.endsWith(".svg");
+    }
+
+    private boolean hasBrotliAssets() {
+        if (brotliAssetsState == 0) {
+            brotliAssetsState = -1;
+            byte[] marker = readAsset("__brotli__");
+            if (marker != null && marker.length > 0) brotliAssetsState = 1;
+        }
+        return brotliAssetsState == 1;
+    }
+
     private void serveAsset(OutputStream out, String assetPath, byte[] data, String range) throws IOException {
         int total = data.length;
         int start = 0;
         int end = total - 1;
         boolean partial = false;
+        boolean brotli = isBrotliAsset(assetPath) && hasBrotliAssets();
+        String encoding = brotli ? "Content-Encoding: br\r\nVary: Accept-Encoding\r\n" : "";
         boolean dynamicAsset = assetPath.endsWith(".html") || assetPath.endsWith(".js") || assetPath.endsWith(".css");
         // v3.136: 升级 APK 后 WebView 曾复用旧 index.html，旧页面引用已被拆分掉的 menu-modules 处理器，
         // 导致成果墙上传/写日记点击无响应。入口 URL 带版本号，同时 HTML/JS/CSS 禁止落盘缓存。
@@ -211,14 +231,14 @@ final class LocalServer implements Runnable {
         }
         if (partial) {
             int length = end - start + 1;
-            out.write(("HTTP/1.1 206 Partial Content\r\nContent-Type: " + mime(assetPath) + "\r\n" +
+            out.write(("HTTP/1.1 206 Partial Content\r\nContent-Type: " + mime(assetPath) + "\r\n" + encoding +
                     "Accept-Ranges: bytes\r\n" +
                     "Content-Range: bytes " + start + "-" + end + "/" + total + "\r\n" +
                     "Content-Length: " + length + "\r\n" +
                     "Cache-Control: " + cache + "\r\n" + cacheExtra + secHeaders + "Connection: close\r\n\r\n").getBytes("UTF-8"));
             out.write(data, start, length);
         } else {
-            out.write(("HTTP/1.1 200 OK\r\nContent-Type: " + mime(assetPath) + "\r\n" +
+            out.write(("HTTP/1.1 200 OK\r\nContent-Type: " + mime(assetPath) + "\r\n" + encoding +
                     "Accept-Ranges: bytes\r\n" +
                     "Content-Length: " + total + "\r\n" +
                     "Cache-Control: " + cache + "\r\n" + cacheExtra + secHeaders + "Connection: close\r\n\r\n").getBytes("UTF-8"));

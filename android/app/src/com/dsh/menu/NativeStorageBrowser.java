@@ -31,7 +31,7 @@ import java.util.zip.ZipOutputStream;
 
 /** v3.163 unified storage: manifest, in-app file browser, rename/move/delete into trash, export ZIP. */
 public class NativeStorageBrowser {
-    static final String APP_VERSION = "3.175";
+    static final String APP_VERSION = "3.176";
     static final int SCHEMA_VERSION = 2;
     static final String[] CATEGORIES = new String[]{"images", "videos", "recipes", "memos", "downloads", "backups", "exports", "fonts", "books", "music", "pdfbooks", "trash"};
     static final String[] SUBFOLDERS = new String[]{"images/recipes", "images/diary", "images/wall", "images/drafts", "images/trash", "images/thumbs",

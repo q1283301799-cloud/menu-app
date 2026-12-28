@@ -1027,20 +1027,20 @@ function openProfileEditor(id){
 }
 $('#profileAdd').onclick = ()=>openProfileEditor(null);
 
-const SHOP_GROUPS = [
-  { key:'vegetable', name:'蔬菜 / 水果', words:['菜','葱','姜','蒜','椒','瓜','茄','豆','菇','萝卜','番茄','土豆','洋葱','芹','韭','菠菜','生菜','白菜','水果','苹果','香蕉','柠檬','橙','梨','莓','菇'] },
-  { key:'meat', name:'肉类 / 海鲜', words:['鸡肉','鸭肉','牛','羊','猪','肉','鱼','虾','蟹','贝','排骨','培根','香肠','火腿','鱿鱼'] },
-  { key:'seasoning', name:'调料 / 干货', words:['盐','糖','酱','醋','油','料酒','生抽','老抽','蚝油','胡椒','花椒','八角','桂皮','香叶','味精','鸡精','淀粉','面粉','香料','干'] },
-  { key:'staple', name:'主食 / 蛋奶', words:['米','面','馒头','面包','粉','蛋','鸡','奶','芝士','黄油','酸奶'] }
-];
+/* v3.176 食材分类统一交给 ingredient-classifier.js（最长词优先 + 精确词表 + 后缀兜底），
+   避免旧版按组顺序 includes 把花椒/胡椒归蔬菜、黄油/牛油归肉类、辣椒酱/番茄酱归蔬菜。 */
+const SHOP_GROUP_FALLBACK = { vegetable:'蔬菜 / 水果', meat:'肉类 / 海鲜', seasoning:'调料 / 干货', staple:'主食 / 蛋奶', other:'其他' };
 function shopCategory(name){
-  const n = String(name||'');
-  for(const g of SHOP_GROUPS){ if(g.words.some(w=>n.includes(w))) return g.key; }
+  if(typeof window !== 'undefined' && window.MenuIngredientClassifier && typeof window.MenuIngredientClassifier.classify === 'function'){
+    return window.MenuIngredientClassifier.classify(name);
+  }
   return 'other';
 }
 function shopGroupName(key){
-  const g = SHOP_GROUPS.find(x=>x.key===key);
-  return g ? g.name : '其他';
+  if(typeof window !== 'undefined' && window.MenuIngredientClassifier && typeof window.MenuIngredientClassifier.groupName === 'function'){
+    return window.MenuIngredientClassifier.groupName(key);
+  }
+  return SHOP_GROUP_FALLBACK[key] || '其他';
 }
 function shopPrice(name){
   const prices = (state.shop && state.shop.prices) || {};
