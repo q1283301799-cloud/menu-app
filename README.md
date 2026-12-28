@@ -12,7 +12,7 @@
 >
 > Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.176：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.176 升级：食材分类逻辑重构：新增 ingredient-classifier.js（最长词优先 + 精确词表 + 后缀兜底），修正花椒/胡椒/番茄酱/辣椒酱被归蔬菜、黄油/奶油归肉类、牛油归肉类、鸡蛋/小米椒/鸡油菌等歧义；购物清单分组、库存临期默认保质期与价格历史分组统一复用，未知食材走后缀兜底与“其他”；Android APK 进一步瘦身：assets 下 html/js/css/json/txt/svg 文本资源用 Brotli quality=11 预压缩并 stored 存储，LocalServer 检测 assets/__brotli__ 标记后返回 Content-Encoding: br（缺失 brotli 时自动回退原压缩）；字体子集跳过内部词表字符、仅保留横排常用 OpenType 特性并移除竖排/BASE 表，两个 woff2 合计约 -63KB；Windows EXE 进一步瘦身：新增 desktop/after-pack.js 在打包后移除 WebGPU 专用 dxcompiler.dll（约 24.6MB 原始）与 resources/default_app.asar；实测删除后 WebGL 仍由 ANGLE D3D11 硬件加速、renderer 不变且 --smoke-test 通过，9 个界面语言与业务资源不动；回归与文档：新增 tests/feat-v3176-test.mjs 与 tests/sim-device/feat-v3176-3176.mjs 守卫分类器/打包/字体/afterPack/文档并接入 CI/Release；版本 3.176（versionCode 193）。
+> v3.176 升级：食材分类逻辑重构：新增 ingredient-classifier.js（最长词优先+精确词表+后缀兜底），修正花椒/胡椒/番茄酱/辣椒酱/黄油/奶油/牛油/鸡蛋/小米椒/鸡油菌等歧义，购物清单/库存保质期/价格历史统一复用；APK 文本资源 Brotli 预压缩 + 字体子集再裁剪约 63KB；Windows afterPack 移除 dxcompiler.dll 与 default_app.asar（WebGL 仍 ANGLE D3D11、smoke 通过）；新增 feat-v3176 静态与无头回归并接入 CI/Release；版本 3.176（versionCode 193）。
 >
 > 最新安装包与 SHA-256 见 GitHub Release v3.176；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
