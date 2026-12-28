@@ -33,7 +33,7 @@ ok('static v3.157: security/deps/a11y/reproducible-build/packaging gates wired',
   read('android/app/src/com/dsh/menu/LocalServer.java').includes('THUMB_MAX_FILES') && read('android/app/src/com/dsh/menu/LocalServer.java').includes('pruneThumbs') &&
   read('android/app/src/com/dsh/menu/NativeDownloadManager.java').includes('DOWNLOAD_POOL') && read('android/app/src/com/dsh/menu/NativeDownloadManager.java').includes('SEGMENT_POOL') &&
   read('android/app/src/com/dsh/menu/MainActivity.java').includes('generateQrDataUrl') &&
-  read('android/app/assets/js/cloud-adapters.js').includes('clearTokenMemory') && read('android/app/assets/js/backup-domain.js').includes('clearWebdavSessionSecret') &&
+  read('android/app/assets/js/cloud-adapters.js').includes('clearTokenMemory') && read('android/app/assets/js/backup-webdav.js').includes('clearWebdavSessionSecret') &&
   read('docs/REPRODUCIBLE-BUILDS.md').includes('build-env-manifest') && /## v3\.156 追加/.test(read('docs/REAL-DEVICE-CHECKLIST.md')) &&
   read('docs/CODE-SIGNING.md').includes('没有商业代码签名证书') && !!APP_VERSION,
   JSON.stringify({ ver: APP_VERSION }));

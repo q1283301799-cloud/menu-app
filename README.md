@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.172**（Android versionCode 189；Windows 桌面版 3.172.0）
+> 当前源码版本：**3.173**（Android versionCode 190；Windows 桌面版 3.173.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.172：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.173：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.172 升级：书库文件夹扫描性能与内存优化：Android 扫描器新增 512KB 分块读取（readChunk/readBookScanChunk）与前端逐块拼接，桌面 books.js 新增分块读取 IPC/preload，单本 50MB 不再整本 base64 复制，旧整文件接口保留回退；扫描进度、提前停止与静默入库：Android/桌面统一 5000 条目与 200 本上限、跳过符号链接、150ms 节流进度回调更新按钮；Android 新增 saveFileQuiet，批量扫描静默写入 books 目录不再逐本弹“已保存”对话框，单本导入仍走 saveFileEx；PDF 导入防重入与可取消：导入按钮禁用加守卫，渲染阶段显示取消按钮；桌面 PDF 渲染子进程 15 分钟超时保护并清理输出目录；取消/错误回调释放按钮与进度提示；多语言与回归：新增 7 条文案 7 语言人工校对（manual-overrides 1044→1051），自动字典 3604/3604；新增 feat-v3172 静态与无头浏览器回归并接入 CI/发布；版本 3.172（versionCode 189）。
+> v3.173 升级：修复 PDF 书籍退出后提示“没有正文/正文缺失”：状态迁移保留 kind/pdfId/pageCount/failedPages/pageBase/saveName/extracted/readOnly 等字段，书库保留上限提升到 500；阅读器修复文本显示不全：按真实排版测量分页，新增目录识别/面板/跳转，新增上下与左右滑动、滚轮和方向键翻页；阅读器拆分到 book-reader.js；每本书可单独设置存储转换格式（TXT 纯文本），转换后静默写回 books 目录并记录 convertFormat/convertedAt；TimeUtil 与 WebDAV 分别拆出 time-utils.js / backup-webdav.js；冷启动优化：IndexedDB 分层阈值 1MB 并单事务批量读取并行水合；新增 feat-v3173 静态与无头浏览器回归并接入 CI/发布；版本 3.173（versionCode 190）。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.172；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.173；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

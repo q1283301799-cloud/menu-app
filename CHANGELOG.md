@@ -1,5 +1,12 @@
 # 更新记录
 
+## v3.173 — 2026-12-28
+
+- **修复 PDF 阅读后退出提示“没有正文/正文缺失”**：`state-migration.js` 的 `migrateAndValidate()` 每次启动/水合重建 `books` 时只保留旧的 11 个字段，丢失 `kind/pdfId/pageCount/failedPages/pageBase/saveName/extracted/readOnly/missingContent/convertFormat/convertedAt`，导致 PDF 图片书籍重载后被当成文本书；现按 `kind === 'pdf-images'` 且 `pdfId` 合法保留 PDF 类型、规范化 `pageBase`/`pageCount`（上限 5000）/`failedPages` 并清除旧的 `missingContent`，同时保留文本 `saveName`、`convertFormat`、`convertedAt`；`books` 保留上限由 100 提升到 500（与扫描文件夹 200 本上限兼容），`capHydratedState()` 同步。
+- **阅读器显示不全修复 + 目录 + 滑动翻页**：阅读器从 `book-module.js` 拆到 `book-reader.js`（505/540 行）；文本分页改为 `paginateReaderByDom()` 隐藏 `.reader-content` 按真实容器宽度/字体/行高逐块测量，超长块二分查找最大可容纳字符，保存 `pages` HTML 与 `pageTexts` 纯文本，确保每页不溢出且全文不丢字（超 12 万字符才退回保守分块）；新增 `extractBookToc()` 识别 Markdown `#/##/###` 与“第X章/节/回/卷/篇/集、序言/前言/后记/附录、Chapter N”章节行，阅读器工具栏新增「目录」按钮与目录面板，`jumpToToc()` 可跳到对应页并自动关闭；`readerHandleSwipe(dx,dy)` 支持上/下滑（|dy|>55）与左/右滑（|dx|>55）翻页，`wheel` 支持上下滚轮翻页（320ms 节流），方向键/PageUp/PageDown/空格/Escape 均可操作，PDF 图片书籍目录显示明确空态。
+- **每本书单独设置存储转换格式（TXT 纯文本）**：`book-module.js` 新增 `BOOK_CONVERT_FORMATS`、`normalizeBookConvertFormat()`、`convertBookStorageFormat()`、`promptBookConvertFormat()`；书库每本非 PDF 书新增「转换格式」按钮，按书名输入 `txt` 后将正文规范换行并写入 `books` 目录（`PlatformBridge.saveFileQuiet`/`saveFileEx`），持久化 `convertFormat:'txt'`、`convertedAt`、`contentSize` 与 `saveName`；不支持的格式与 PDF 图片书籍明确拒绝并提示；导入书籍时同步写入 `convertFormat:'txt'`。
+- **冷启动性能与模块拆分**：`storage-layer.js` 的 IndexedDB 分层阈值由 3MB 下调到 1MB，新增 `idbGetRecords()` 在单个 readonly 事务批量取回全部 domain chunk 后再并行校验水合，减少冷启动逐个往返；`TimeUtil` 从 `core-utils.js` 拆到 `time-utils.js`（55/80 行，core-utils 207/220），WebDAV 段从 `backup-domain.js` 拆到 `backup-webdav.js`（305/360 行，backup-domain 1056/1100），`types/menu-globals-core.d.ts`、`tsconfig.core.checkjs.json`、`scripts/code_audit.py`、`scripts/release_audit.py` 同步；新增 8 条文案 7 语言人工校对并重建自动字典（manual-overrides 1072，自动字典 3621/3621）；新增 `tests/feat-v3173-test.mjs` 与 `tests/sim-device/feat-v3173-3173.mjs`（10/10）并接入 CI/Release；版本 3.173（versionCode 190）。
+
 ## v3.172 — 2026-12-28
 
 - **书库文件夹扫描性能与内存优化（Android + Windows）**：Android `NativeBookScanner` 新增 512KB 分块读取 `readChunk` 与 `MainActivity.readBookScanChunk` 桥接，前端 `book-scan.js` 按块读取并逐块拼接（每块让出事件循环、校验 offset/大小），单本 50MB 不再整本 base64 复制，旧 `readBookScanFile` 保留回退；桌面 `desktop/books.js` 新增 `readBookScanChunk`（fs.promises 定位读取、512KB 上限、越界返回空串）并经 preload/ipc 接线。

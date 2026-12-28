@@ -323,7 +323,12 @@ function migrateAndValidate(raw){
       const name = sanitizeString(b.name || '', 120).trim();
       if(!id || !name || seen.has(id)) return;
       seen.add(id);
-      out.books.push({
+      const pdfId = sanitizeString(b.pdfId || '', 80).replace(/[^a-zA-Z0-9_-]/g, '');
+      const isPdfImages = b.kind === 'pdf-images' && !!pdfId;
+      const pageBase = /^\/media\/pdfbooks\/[A-Za-z0-9_-]+\/page_$/.test(String(b.pageBase || '')) ? String(b.pageBase) : (isPdfImages ? '/media/pdfbooks/' + encodeURIComponent(pdfId) + '/page_' : '');
+      const pageCount = Number.isFinite(Number(b.pageCount)) ? Math.min(5000, Math.max(0, Math.round(Number(b.pageCount)))) : 0;
+      const failedPages = Number.isFinite(Number(b.failedPages)) ? Math.min(pageCount, Math.max(0, Math.round(Number(b.failedPages)))) : 0;
+      const rec = {
         id,
         name,
         format: sanitizeString(b.format || 'txt', 12),
@@ -334,9 +339,27 @@ function migrateAndValidate(raw){
         lastPage: Number.isFinite(b.lastPage) ? Math.max(0, Math.round(b.lastPage)) : 0,
         lastScroll: Number.isFinite(b.lastScroll) ? Math.max(0, b.lastScroll) : 0,
         importedAt: sanitizeString(b.importedAt || '', 40)
-      });
+      };
+      if(b.saveName) rec.saveName = sanitizeString(b.saveName, 300);
+      if(b.convertFormat === 'txt') rec.convertFormat = 'txt';
+      if(b.convertedAt) rec.convertedAt = sanitizeString(b.convertedAt, 40);
+      if(b.extracted === true) rec.extracted = true;
+      if(b.readOnly === true) rec.readOnly = true;
+      if(b.missingContent === true) rec.missingContent = true;
+      if(isPdfImages){
+        rec.kind = 'pdf-images';
+        rec.pdfId = pdfId;
+        rec.pageCount = pageCount;
+        rec.failedPages = failedPages;
+        rec.pageBase = pageBase;
+        rec.format = 'pdf';
+        rec.extracted = true;
+        rec.readOnly = true;
+        delete rec.missingContent;
+      }
+      out.books.push(rec);
     });
-    out.books = out.books.slice(0, 100);
+    out.books = out.books.slice(0, 500);
   }
 
   if(data.diet && typeof data.diet === 'object'){

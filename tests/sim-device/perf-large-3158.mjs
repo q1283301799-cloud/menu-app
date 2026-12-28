@@ -54,7 +54,13 @@ await send('Page.reload', { ignoreCache: true });
 await sleep(2000);
 if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#termsGate').hidden`)) {
   await ev(`(()=>{ const c=document.querySelector('#termsAgree'); if(c && !c.checked) c.click(); const b=document.querySelector('#termsAccept'); if(b && !b.disabled) b.click(); return true; })()`);
-  await sleep(500);
+  // 接受守则后 location.reload()，需等重载首屏完成且保存队列清空，避免写入夹具后的跳转触发 beforeunload flushSave 覆盖夹具。
+  for (let i = 0; i < 80; i++) {
+    const idle = await ev(`(()=>{ try{ const q = window.__saveQueueStats && window.__saveQueueStats(); return document.readyState==='complete' && !!window.MenuInventory && !!window.__perf && window.__perf.interactiveAt > 0 && !!q && !q.pending; }catch(e){ return false; } })()`);
+    if (idle === true) break;
+    await sleep(150);
+  }
+  await sleep(300);
 }
 const fx = await ev(`(()=>{
   const pad = n => String(n).padStart(4,'0');
@@ -92,9 +98,10 @@ const fx = await ev(`(()=>{
   }
   const json = JSON.stringify(st);
   localStorage.setItem('menu-app-v6', json);
-  return { bytes:json.length, dishes:st.dishes.length, pantry:st.pantry.length, memos:st.memos.length, cookHistory:st.cookHistory.length, books:st.books.length };
+  const saved = JSON.parse(localStorage.getItem('menu-app-v6') || '{}');
+  return { bytes:json.length, dishes:st.dishes.length, pantry:st.pantry.length, memos:st.memos.length, cookHistory:st.cookHistory.length, books:st.books.length, storedDishes:(saved.dishes||[]).length, storedBooks:(saved.books||[]).length };
 })()`);
-ok('fixture 1200 dishes / 600 batches / 4000 memos / 20000 history / 400 books', fx && fx.dishes === 1200 && fx.memos === 4000 && fx.books === 400, JSON.stringify(fx));
+ok('fixture 1200 dishes / 600 batches / 4000 memos / 20000 history / 400 books', fx && fx.dishes === 1200 && fx.memos === 4000 && fx.books === 400 && fx.storedDishes === 1200 && fx.storedBooks === 400, JSON.stringify(fx));
 const navStart = Date.now();
 await send('Page.navigate', { url: base + '/?perflarge2=' + Date.now() });
 let perf = null;
@@ -109,7 +116,7 @@ if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#
   await sleep(300);
 }
 const loaded = await ev(`({ dishes:state.dishes.length, memos:state.memos.length, pantry:state.pantry.length, cook:state.cookHistory.length, books:state.books.length })`);
-ok('large fixture loaded after migration caps (1200 dishes / 4000 memos / 500 pantry / 100 books) and reached interactive', !!perf && loaded && loaded.dishes === 1200 && loaded.memos === 4000 && loaded.pantry === 500 && loaded.books === 100, JSON.stringify({ perf, loaded, navWall }));
+ok('large fixture loaded after migration caps (1200 dishes / 4000 memos / 500 pantry / 400 books) and reached interactive', !!perf && loaded && loaded.dishes === 1200 && loaded.memos === 4000 && loaded.pantry === 500 && loaded.books === 400, JSON.stringify({ perf, loaded, navWall }));
 const lsTime = await ev(`(()=>{ const raw=safeLS.get(KEY); const sizes=[]; for(let i=0;i<4;i++){ const t0=performance.now(); const s=migrateAndValidate(raw); sizes.push(Math.round((performance.now()-t0)*10)/10); if(!s || s.dishes.length!==1200) return { bad:true }; } return { ms:sizes, rawBytes:raw.length }; })()`);
 const renderMs = await ev(`(()=>{ const out=[]; for(let i=0;i<4;i++){ const t0=performance.now(); renderDishes(); document.querySelector('#dishGrid').offsetHeight; out.push(Math.round((performance.now()-t0)*10)/10); } return { ms:out, cards:document.querySelectorAll('#dishGrid .dish').length }; })()`);
 const searchMs = await ev(`(()=>{ const el=document.querySelector('#search'); const keys=['大','大库','大库菜','大库菜品0','番茄']; const each=[]; let first=0; for(const k of keys){ el.value=k; const t0=performance.now(); renderDishes(); document.querySelector('#dishGrid').offsetHeight; const dt=performance.now()-t0; if(!first) first=dt; each.push(Math.round(dt*10)/10); } el.value=''; renderDishes(); return { first:Math.round(first*10)/10, each, hits:state.dishes.filter(d=>String(d.name).includes('番茄')).length }; })()`);
@@ -128,7 +135,7 @@ ok('large loadState <= 350ms', lsTime && !lsTime.bad && maxOf(lsTime.ms) <= 350,
 ok('large cold start to interactive <= 1800ms (headless)', !!perf && perf.interactiveAt <= 1800, JSON.stringify(perf));
 ok('first screen dish render <= 300ms (1200 dishes)', renderMs && maxOf(renderMs.ms) <= 300, JSON.stringify(renderMs));
 ok('search first <= 300ms and each keystroke <= 300ms (1200 dishes)', searchMs && searchMs.first <= 300 && maxOf(searchMs.each) <= 300, JSON.stringify(searchMs));
-ok('book name filter <= 50ms (100 retained books)', bookSearch && bookSearch.ms <= 50 && bookSearch.hits >= 10, JSON.stringify(bookSearch));
+ok('book name filter <= 50ms (400 retained books)', bookSearch && bookSearch.ms <= 50 && bookSearch.hits >= 10, JSON.stringify(bookSearch));
 ok('large tab switch main-thread cost <= 120ms each', switchMs && Object.values(switchMs).every(v => v == null || v.block <= 120), JSON.stringify(switchMs));
 ok('JS heap after large fixture load <= 120MB', mem && mem.heapMB > 0 && mem.heapMB <= 120, JSON.stringify(mem));
 ok('no runtime exceptions', errors.length === 0, JSON.stringify(errors.slice(0, 3)));

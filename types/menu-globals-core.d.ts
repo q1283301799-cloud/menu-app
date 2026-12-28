@@ -94,3 +94,7 @@ declare var safeHits: any;
 declare function makeCloudBackupJson(...args: any[]): any;
 
 declare function reportMenuError(scope: string, err: any, userMessage?: string, context?: any): any;
+
+declare function renderReader(...args: any[]): any;
+declare function openReader(...args: any[]): any;
+declare function pdfReaderPageUrl(...args: any[]): string;

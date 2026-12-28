@@ -8624,8 +8624,197 @@
       "fr": "Limite de 200 livres atteinte ; les fichiers restants n'ont pas été analysés",
       "de": "Limit von 200 Büchern erreicht; restliche Dateien wurden nicht gescannt",
       "ru": "Достигнут лимит 200 книг; остальные файлы не сканировались"
+    },
+    "目录": {
+      "en": "Contents",
+      "ja": "目次",
+      "ko": "목차",
+      "es": "Índice",
+      "fr": "Sommaire",
+      "de": "Inhalt",
+      "ru": "Содержание"
+    },
+    "PDF 图片书籍暂无目录": {
+      "en": "No table of contents for image PDF books",
+      "ja": "画像PDF書籍には目次がありません",
+      "ko": "이미지 PDF 책에는 목차가 없습니다",
+      "es": "Los libros PDF de imágenes no tienen índice",
+      "fr": "Pas de sommaire pour les livres PDF image",
+      "de": "Kein Inhaltsverzeichnis für Bild-PDF-Bücher",
+      "ru": "Для PDF-книг с изображениями нет оглавления"
+    },
+    "未识别到目录（支持 # 标题与“第X章 / 前言 / 序言 / 后记”等章节行）": {
+      "en": "No table of contents detected (supports # headings and chapter lines like \"Chapter X / Preface / Prologue / Epilogue\")",
+      "ja": "目次を認識できません（# 見出しや「第X章 / 前言 / 序言 / 后记」などの章行に対応）",
+      "ko": "목차를 찾을 수 없습니다(# 제목과 \"제X장 / 서문 / 서언 / 후기\" 등 장 구분 지원)",
+      "es": "No se detectó índice (admite títulos # y líneas de capítulo como \"Capítulo X / Prefacio / Prólogo / Epílogo\")",
+      "fr": "Aucun sommaire détecté (prend en charge les titres # et les lignes de chapitre comme « Chapitre X / Préface / Prologue / Épilogue »)",
+      "de": "Kein Inhaltsverzeichnis erkannt (unterstützt #-Überschriften und Kapitelzeilen wie „Kapitel X / Vorwort / Prolog / Epilog“)",
+      "ru": "Оглавление не найдено (поддерживаются заголовки # и строки глав «Глава X / Предисловие / Пролог / Эпилог»)"
+    },
+    "关闭目录": {
+      "en": "Close contents",
+      "ja": "目次を閉じる",
+      "ko": "목차 닫기",
+      "es": "Cerrar índice",
+      "fr": "Fermer le sommaire",
+      "de": "Inhalt schließen",
+      "ru": "Закрыть оглавление"
+    },
+    "书籍目录": {
+      "en": "Book contents",
+      "ja": "書籍の目次",
+      "ko": "책 목차",
+      "es": "Índice del libro",
+      "fr": "Sommaire du livre",
+      "de": "Inhaltsverzeichnis",
+      "ru": "Оглавление книги"
+    },
+    "暂不支持该转换格式，当前支持：TXT 纯文本": {
+      "en": "Unsupported conversion format. Currently only TXT plain text is supported.",
+      "ja": "この変換形式には対応していません。現在は TXT テキストのみ対応しています。",
+      "ko": "지원하지 않는 변환 형식입니다. 현재는 TXT 일반 텍스트만 지원합니다.",
+      "es": "Formato de conversión no compatible. Actualmente solo se admite TXT sin formato.",
+      "fr": "Format de conversion non pris en charge. Seul TXT texte brut est pris en charge actuellement.",
+      "de": "Konvertierungsformat nicht unterstützt. Derzeit wird nur TXT-Klartext unterstützt.",
+      "ru": "Формат преобразования не поддерживается. Сейчас доступен только обычный TXT."
+    },
+    "PDF 图片书籍没有可转换文本，暂不支持": {
+      "en": "Image-only PDF books have no text to convert yet.",
+      "ja": "画像PDF書籍には変換できるテキストがありません。",
+      "ko": "이미지 PDF 책에는 변환할 텍스트가 없습니다.",
+      "es": "Los libros PDF de imágenes no tienen texto convertible.",
+      "fr": "Les livres PDF image n'ont pas de texte convertible.",
+      "de": "Bild-PDF-Bücher enthalten keinen konvertierbaren Text.",
+      "ru": "В PDF-книгах с изображениями нет текста для преобразования."
+    },
+    "》的存储转换格式（当前支持：txt）": {
+      "en": "\" storage format (currently supports: txt)",
+      "ja": "」の保存変換形式（現在対応：txt）",
+      "ko": "\"의 저장 변환 형식(현재 지원: txt)",
+      "es": "\" de formato de almacenamiento (compatible: txt)",
+      "fr": "\" de format de stockage (pris en charge : txt)",
+      "de": "\" Speicherformat (derzeit unterstützt: txt)",
+      "ru": "\" формат хранения (сейчас поддерживается: txt)"
+    },
+    "这本书没有正文，无法转换格式": {
+      "en": "This book has no text and cannot be converted.",
+      "ja": "この書籍には本文がないため変換できません。",
+      "ko": "이 책에는 본문이 없어 변환할 수 없습니다.",
+      "es": "Este libro no tiene texto y no se puede convertir.",
+      "fr": "Ce livre n'a pas de texte et ne peut pas être converti.",
+      "de": "Dieses Buch hat keinen Text und kann nicht konvertiert werden.",
+      "ru": "В этой книге нет текста, преобразование невозможно."
+    },
+    "保存转换后的书籍失败:": {
+      "en": "Failed to save converted book: ",
+      "ja": "変換後の書籍の保存に失敗: ",
+      "ko": "변환된 책 저장 실패: ",
+      "es": "Error al guardar el libro convertido: ",
+      "fr": "Échec de l'enregistrement du livre converti : ",
+      "de": "Konvertiertes Buch konnte nicht gespeichert werden: ",
+      "ru": "Не удалось сохранить преобразованную книгу: "
+    },
+    "转换书籍格式失败:": {
+      "en": "Failed to convert book format: ",
+      "ja": "書籍形式の変換に失敗: ",
+      "ko": "책 형식 변환 실패: ",
+      "es": "Error al convertir el formato del libro: ",
+      "fr": "Échec de la conversion du format du livre : ",
+      "de": "Buchformat konnte nicht konvertiert werden: ",
+      "ru": "Не удалось преобразовать формат книги: "
+    },
+    "TXT 纯文本": {
+      "en": "TXT plain text",
+      "ja": "TXT プレーンテキスト",
+      "ko": "TXT 일반 텍스트",
+      "es": "TXT texto sin formato",
+      "fr": "TXT texte brut",
+      "de": "TXT-Klartext",
+      "ru": "TXT обычный текст"
+    },
+    "· 转换格式：": {
+      "en": " · Converted: ",
+      "ja": " · 変換形式：",
+      "ko": " · 변환 형식: ",
+      "es": " · Convertido: ",
+      "fr": " · Converti : ",
+      "de": " · Konvertiert: ",
+      "ru": " · Формат: "
+    },
+    "书籍转换格式:": {
+      "en": "Book conversion format: ",
+      "ja": "書籍変換形式: ",
+      "ko": "책 변환 형식: ",
+      "es": "Formato de conversión del libro: ",
+      "fr": "Format de conversion du livre : ",
+      "de": "Buch-Konvertierungsformat: ",
+      "ru": "Формат преобразования книги: "
+    },
+    "转换格式失败：": {
+      "en": "Format conversion failed: ",
+      "ja": "形式変換に失敗：",
+      "ko": "형식 변환 실패: ",
+      "es": "Error de conversión de formato: ",
+      "fr": "Échec de la conversion de format : ",
+      "de": "Formatkonvertierung fehlgeschlagen: ",
+      "ru": "Ошибка преобразования формата: "
+    },
+    "格式存入": {
+      "en": " saved.",
+      "ja": "形式で保存しました",
+      "ko": " 형식으로 저장됨",
+      "es": " guardado.",
+      "fr": " enregistré.",
+      "de": " gespeichert.",
+      "ru": " сохранено."
+    },
+    "已将《": {
+      "en": "Saved \"",
+      "ja": "「",
+      "ko": "\"",
+      "es": "Se guardó \"",
+      "fr": "\"",
+      "de": "\"",
+      "ru": "Сохранено \""
+    },
+    "设置《": {
+      "en": "Set \"",
+      "ja": "「",
+      "ko": "\"",
+      "es": "Establecer \"",
+      "fr": "Définir \"",
+      "de": "\"",
+      "ru": "Задать \""
+    },
+    "》按": {
+      "en": "\" as ",
+      "ja": "」を",
+      "ko": "\"을(를) ",
+      "es": "\" como ",
+      "fr": "\" en ",
+      "de": "\" als ",
+      "ru": "\" как "
+    },
+    "IndexedDB 批量读取中止": {
+      "en": "IndexedDB batch read aborted",
+      "ja": "IndexedDB 一括読み込みが中止されました",
+      "ko": "IndexedDB 일괄 읽기 중단됨",
+      "es": "Lectura por lotes de IndexedDB cancelada",
+      "fr": "Lecture par lot IndexedDB interrompue",
+      "de": "IndexedDB-Batch-Lesen abgebrochen",
+      "ru": "Пакетное чтение IndexedDB прервано"
+    },
+    "IndexedDB 批量读取失败": {
+      "en": "IndexedDB batch read failed",
+      "ja": "IndexedDB 一括読み込みに失敗しました",
+      "ko": "IndexedDB 일괄 읽기 실패",
+      "es": "Error en la lectura por lotes de IndexedDB",
+      "fr": "Échec de la lecture par lot IndexedDB",
+      "de": "IndexedDB-Batch-Lesen fehlgeschlagen",
+      "ru": "Ошибка пакетного чтения IndexedDB"
     }
   },
-  "reviewed_at": "2026-12-27",
+  "reviewed_at": "2026-12-28",
   "review_note": "v3.169 新增食材文字一键识别 UI 与提示文案（7 语言人工校对）"
 }

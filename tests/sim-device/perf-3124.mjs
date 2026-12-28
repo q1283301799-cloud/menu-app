@@ -58,7 +58,14 @@ await send('Page.reload', { ignoreCache: true });
 await sleep(2000);
 if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#termsGate').hidden`)) {
   await ev(`(()=>{ const c=document.querySelector('#termsAgree'); if(c && !c.checked) c.click(); const b=document.querySelector('#termsAccept'); if(b && !b.disabled) b.click(); return true; })()`);
-  await sleep(500);
+  // 接受守则会触发 location.reload()；必须等重载后的首屏初始化完成且保存队列清空，
+  // 否则写入夹具后立即跳转会触发 beforeunload flushSave，把默认内存状态覆盖回 localStorage（偶发冷启动夹具丢失）。
+  for (let i = 0; i < 80; i++) {
+    const idle = await ev(`(()=>{ try{ const q = window.__saveQueueStats && window.__saveQueueStats(); return document.readyState==='complete' && !!window.MenuInventory && !!window.__perf && window.__perf.interactiveAt > 0 && !!q && !q.pending; }catch(e){ return false; } })()`);
+    if (idle === true) break;
+    await sleep(150);
+  }
+  await sleep(300);
 }
 
 /* ---------- 0. fixture ---------- */
@@ -107,9 +114,10 @@ const fx = await ev(`(()=>{
   }));
   const json = JSON.stringify(st);
   localStorage.setItem('menu-app-v6', json);
-  return { bytes: json.length, dishes: st.dishes.length, memos: st.memos.length, rawCookHistory: st.cookHistory.length };
+  const saved = JSON.parse(localStorage.getItem('menu-app-v6') || '{}');
+  return { bytes: json.length, dishes: st.dishes.length, memos: st.memos.length, rawCookHistory: st.cookHistory.length, storedDishes: (saved.dishes||[]).length, storedMemos: (saved.memos||[]).length };
 })()`);
-ok('fixture written to localStorage (500 dishes / 300 batches / 2000 memos / 10000 cookHistory)', fx && fx.dishes === 500 && fx.memos === 2000 && fx.rawCookHistory === 10000, JSON.stringify(fx));
+ok('fixture written to localStorage (500 dishes / 300 batches / 2000 memos / 10000 cookHistory)', fx && fx.dishes === 500 && fx.memos === 2000 && fx.rawCookHistory === 10000 && fx.storedDishes === 500 && fx.storedMemos === 2000, JSON.stringify(fx));
 
 /* ---------- 1. cold start ---------- */
 const navStart = Date.now();

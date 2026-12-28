@@ -35,7 +35,7 @@ function idbConn(){
    - 完整紧凑 JSON 达到阈值时，把 >=64KB 的大字段拆分写入 IndexedDB chunks（每域校验和+generation），
      localStorage 只保留轻量元数据与 __idbLayered 标记；完整快照同时写入 kv 作为兜底；
    - 启动时先读 localStorage 元数据，再异步水合大字段；分层数据损坏/缺失自动回退完整镜像。 */
-const IDB_LAYER_THRESHOLD = 3 * 1024 * 1024;
+const IDB_LAYER_THRESHOLD = 1 * 1024 * 1024;
 const IDB_LAYER_MIN_DOMAIN_BYTES = 64 * 1024;
 /* v3.150 增长/历史数据全面迁 IndexedDB：这些域不再按 64KB 阈值等待，只要存在就始终拆分写入 IndexedDB chunks，
    localStorage 只保留轻量元数据（__idbLayered）；是否可写仍受 IDB 可用性约束，失败自动回退完整快照不丢数据。 */
@@ -109,6 +109,22 @@ function idbGetRecord(db, storeName, key){
     }catch(e){ reject(e); }
   });
 }
+function idbGetRecords(db, storeName, keys){
+  return new Promise((resolve, reject)=>{
+    try{
+      const tx = db.transaction(storeName, 'readonly');
+      const st = tx.objectStore(storeName);
+      const out = new Array(keys.length);
+      keys.forEach((k, i)=>{
+        const rq = st.get(k);
+        rq.onsuccess = ()=>{ out[i] = rq.result; };
+      });
+      tx.oncomplete = ()=>resolve(out);
+      tx.onerror = ()=>reject(tx.error || new Error('IndexedDB 批量读取失败'));
+      tx.onabort = ()=>reject(tx.error || new Error('IndexedDB 批量读取中止'));
+    }catch(e){ reject(e); }
+  });
+}
 function buildLayeredLightJson(full, meta){
   const light = Object.assign({}, full);
   for(const d of (meta.domains || [])) delete light[d];
@@ -120,7 +136,7 @@ function capHydratedState(){
   const capLast=(key, max)=>{ if(Array.isArray(state[key]) && state[key].length > max) state[key] = state[key].slice(-max); };
   capFirst('reminders', 200);
   capFirst('memos', 50000);
-  capFirst('books', 100);
+  capFirst('books', 500);
   capFirst('music', 100);
   capLast('banquets', 100);
   capLast('expenses', 5000);
@@ -147,8 +163,10 @@ async function hydrateLayeredStateFromIdb(markerOverride){
     if(!meta || meta.version !== 1 || meta.generation !== marker.generation || !Array.isArray(meta.domains)) throw new Error('分层元数据不匹配');
     if(meta.domains.length !== marker.domains.length || meta.domains.some(d=>!marker.domains.includes(d))) throw new Error('分层域列表不一致');
     const restored = {};
-    for(const dom of meta.domains){
-      const rec = await idbGetRecord(db, IDB_CHUNK_STORE, 'domain:' + dom);
+    const records = await idbGetRecords(db, IDB_CHUNK_STORE, meta.domains.map(dom => 'domain:' + dom));
+    for(let i = 0; i < meta.domains.length; i++){
+      const dom = meta.domains[i];
+      const rec = records[i];
       if(!rec || rec.generation !== meta.generation || typeof rec.json !== 'string' || rec.checksum !== idbChecksum(rec.json)) throw new Error('分层数据校验失败: ' + dom);
       restored[dom] = JSON.parse(rec.json);
     }

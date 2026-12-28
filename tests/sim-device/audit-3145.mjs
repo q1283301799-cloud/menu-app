@@ -117,7 +117,7 @@ ok('legacy 120000-iteration PBKDF2 backup decrypts on new version; new backup us
 
 // 7. 静态契约：远端轮转保留 3 份、原生 list/delete、拆分类、崩溃日志信息、任务 BOOT_ID、无密码日志、门禁脚本与 CI
 const cloudSrc = read('android/app/assets/js/cloud-adapters.js');
-const coreSrc = ['core-utils.js','app-core.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
+const coreSrc = ['core-utils.js','app-core.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js','backup-webdav.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
 const mainSrc = read('android/app/src/com/dsh/menu/MainActivity.java');
 const webdavSrc = read('android/app/src/com/dsh/menu/WebDavClient.java');
 const baiduSrc = read('android/app/src/com/dsh/menu/BaiduNetdiskClient.java');

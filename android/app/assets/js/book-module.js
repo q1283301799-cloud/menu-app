@@ -61,300 +61,7 @@ async function bookContentKeys(){
   return dbRequest(tx.objectStore('books').getAllKeys());
 }
 
-const readerState = {
-  book:null, content:'', pages:[], page:0, fontSize:18, theme:'light', mode:'page', open:false,
-  chunked:false, charsPerPage:0, pdfBook:null
-};
-const READER_SCROLL_LIMIT = 2 * 1024 * 1024;
-
-function readerThemeValue(){
-  if(readerState.theme === 'dark') return 'dark';
-  if(readerState.theme === 'sepia') return 'sepia';
-  return 'light';
-}
-
-function readerTextHtml(text){
-  const lines = String(text || '').split('\n');
-  let html = '';
-  let para = [];
-  const flush = ()=>{
-    if(!para.length) return;
-    html += '<p>' + para.map(l=>esc(l)).join('<br>') + '</p>';
-    para = [];
-  };
-  lines.forEach(line=>{
-    const h = line.match(/^\s{0,3}#{1,3}\s+(.+)$/);
-    if(h){
-      flush();
-      html += '<h3>' + esc(h[1].replace(/\s*#+\s*$/, '')) + '</h3>';
-    }else if(!line.trim()){
-      flush();
-    }else{
-      para.push(line);
-    }
-  });
-  flush();
-  return html || '<p></p>';
-}
-
-function pdfReaderPageUrl(book, page){
-  const base = book.pageBase || ('/media/pdfbooks/' + encodeURIComponent(book.pdfId) + '/page_');
-  return base + String(page + 1).padStart(4, '0') + '.jpg';
-}
-function paginateReader(){
-  const content = readerState.content;
-  if(readerState.pdfBook){
-    readerState.pages = [];
-    readerState.chunked = false;
-    const total = Math.max(1, readerState.pdfBook.pageCount || 1);
-    readerState.page = Math.max(0, Math.min(total - 1, readerState.page));
-    return;
-  }
-  const box = $('#readerContent');
-  const height = Math.max(240, box ? box.clientHeight : 480);
-  const charsPerPage = Math.max(260, Math.floor(height / (readerState.fontSize * 1.9)) * 24);
-  if(readerState.mode === 'scroll'){
-    readerState.pages = [content];
-    readerState.chunked = false;
-    readerState.page = 0;
-    return;
-  }
-  if(content.length > READER_SCROLL_LIMIT){
-    readerState.chunked = true;
-    readerState.charsPerPage = charsPerPage;
-    readerState.pages = [];
-    readerState.page = Math.max(0, Math.min(Math.ceil(content.length / charsPerPage) - 1, readerState.page));
-    return;
-  }
-  readerState.chunked = false;
-  const paragraphs = content.split(/\n{2,}/);
-  const pages = [];
-  let current = '';
-  paragraphs.forEach(par=>{
-    const block = par.trim();
-    if(!block) return;
-    if(block.length > charsPerPage){
-      if(current){ pages.push(current); current=''; }
-      for(let i=0;i<block.length;i+=charsPerPage) pages.push(block.slice(i, i+charsPerPage));
-      return;
-    }
-    if((current + '\n\n' + block).length > charsPerPage && current){
-      pages.push(current);
-      current = block;
-    }else{
-      current = current ? current + '\n\n' + block : block;
-    }
-  });
-  if(current) pages.push(current);
-  readerState.pages = pages.length ? pages : [''];
-  readerState.page = Math.max(0, Math.min(readerState.pages.length - 1, readerState.page));
-}
-
-function applyReaderSettings(){
-  const reader = $('#reader');
-  if(!reader) return;
-  reader.classList.remove('theme-light','theme-sepia','theme-dark');
-  reader.classList.add('theme-' + readerThemeValue());
-  reader.classList.toggle('page-mode', readerState.mode === 'page');
-  $('#readerFontSize').textContent = String(readerState.fontSize);
-  $$('#reader [data-reader-theme]').forEach(b=>{
-    b.classList.toggle('on', b.dataset.readerTheme === readerState.theme);
-  });
-  $('#readerModeToggle').textContent = readerState.mode === 'page' ? '翻页' : '滚动';
-  $('#readerModeToggle').classList.toggle('on', readerState.mode === 'page');
-  const box = $('#readerContent');
-  if(box) box.style.fontSize = readerState.fontSize + 'px';
-}
-
-function readerPageCount(){
-  if(readerState.pdfBook) return Math.max(1, readerState.pdfBook.pageCount || 1);
-  return readerState.chunked
-    ? Math.ceil(readerState.content.length / Math.max(1, readerState.charsPerPage))
-    : readerState.pages.length;
-}
-function readerPageText(index){
-  if(readerState.chunked){
-    const start = index * readerState.charsPerPage;
-    return readerState.content.slice(start, start + readerState.charsPerPage);
-  }
-  return readerState.pages[index] || '';
-}
-function renderReader(){
-  applyReaderSettings();
-  const box = $('#readerContent');
-  if(!box) return;
-  if(readerState.pdfBook){
-    const url = pdfReaderPageUrl(readerState.pdfBook, readerState.page);
-    box.innerHTML = '<div class="reader-content-inner reader-pdf-wrap"><img class="reader-pdf-page" src="' + esc(url) + '" alt="PDF 第 ' + (readerState.page + 1) + ' 页"></div>';
-    const info = $('#readerPageInfo');
-    if(info) info.textContent = (readerState.page + 1) + ' / ' + readerPageCount();
-    const toggle = $('#readerModeToggle');
-    if(toggle){ toggle.textContent = 'PDF'; toggle.classList.add('on'); }
-    return;
-  }
-  const text = readerState.mode === 'scroll' ? readerState.content : readerPageText(readerState.page);
-  box.innerHTML = '<div class="reader-content-inner">' + readerTextHtml(text) + '</div>';
-  const info = $('#readerPageInfo');
-  if(info){
-    info.textContent = readerState.mode === 'scroll'
-      ? '滚动阅读'
-      : (readerState.page + 1) + ' / ' + readerPageCount();
-  }
-  if(readerState.mode === 'scroll'){
-    box.scrollTop = readerState.book ? (readerState.book.lastScroll || 0) : 0;
-  }
-}
-
-async function openReader(id){
-  const book = (state.books || []).find(b=>b.id === id);
-  if(!book){ toast('菜谱书不存在'); return; }
-  if(book.kind === 'pdf-images'){
-    readerState.book = book;
-    readerState.pdfBook = book;
-    readerState.content = '';
-    readerState.pages = [];
-    readerState.mode = 'page';
-    readerState.page = Math.max(0, Math.min((book.pageCount || 1) - 1, book.lastPage || 0));
-    readerState.fontSize = Math.max(14, Math.min(28, Number(appCfg.readerFont) || 18));
-    readerState.theme = appCfg.readerTheme || 'light';
-    readerState.open = true;
-    $('#readerTitle').textContent = book.name;
-    $('#reader').classList.add('show');
-    document.body.classList.add('reader-open');
-    requestAnimationFrame(()=>{ paginateReader(); renderReader(); });
-    return;
-  }
-  readerState.pdfBook = null;
-  try{
-    const rec = await getBookContent(id);
-    if(!rec || !rec.content){
-      toast('这本书没有正文，请重新导入');
-      return;
-    }
-    readerState.book = book;
-    readerState.content = rec.content;
-    readerState.fontSize = Math.max(14, Math.min(28, Number(appCfg.readerFont) || 18));
-    readerState.theme = appCfg.readerTheme || 'light';
-    readerState.mode = appCfg.readerMode || 'page';
-    if(readerState.content.length > READER_SCROLL_LIMIT && readerState.mode === 'scroll'){
-      readerState.mode = 'page';
-      toast('大文件已切换到翻页模式，避免一次渲染整本书');
-    }
-    readerState.page = book.lastPage || 0;
-    readerState.open = true;
-    $('#readerTitle').textContent = book.name;
-    $('#reader').classList.add('show');
-    document.body.classList.add('reader-open');
-    requestAnimationFrame(()=>{
-      paginateReader();
-      renderReader();
-    });
-  }catch(e){
-    toast('打开菜谱书失败：' + (e.message||e));
-    log.error('打开菜谱书失败: ' + (e.message||e));
-  }
-}
-
-function closeReader(){
-  if(!readerState.open) return;
-  if(readerState.book){
-    readerState.book.lastPage = readerState.page;
-    readerState.book.lastScroll = $('#readerContent')?.scrollTop || 0;
-    save('books');
-  }
-  readerState.open = false;
-  readerState.pdfBook = null;
-  $('#reader').classList.remove('show');
-  document.body.classList.remove('reader-open');
-}
-
-function readerTurn(delta){
-  if(!readerState.open) return;
-  if(readerState.mode === 'scroll'){
-    const box = $('#readerContent');
-    if(box) box.scrollBy({ top: delta * Math.max(240, box.clientHeight * 0.85), behavior:'smooth' });
-    return;
-  }
-  const next = readerState.page + delta;
-  if(next < 0 || next >= readerPageCount()) return;
-  readerState.page = next;
-  renderReader();
-  if(readerState.book){
-    readerState.book.lastPage = readerState.page;
-    save('books');
-  }
-}
-
-function setReaderFont(delta){
-  if(readerState.pdfBook) return;
-  readerState.fontSize = Math.max(14, Math.min(28, readerState.fontSize + delta));
-  appCfg.readerFont = readerState.fontSize;
-  saveCfg();
-  paginateReader();
-  renderReader();
-  if(readerState.book){ readerState.book.lastPage = readerState.page; save('books'); }
-}
-
-$('#readerBack').onclick = closeReader;
-$('#readerFontMinus').onclick = ()=>setReaderFont(-2);
-$('#readerFontPlus').onclick = ()=>setReaderFont(2);
-$('#readerPrev').onclick = ()=>readerTurn(-1);
-$('#readerNext').onclick = ()=>readerTurn(1);
-$('#readerModeToggle').onclick = ()=>{
-  if(readerState.pdfBook){ toast('PDF 固定为图片翻页'); return; }
-  if(readerState.mode === 'page' && readerState.content.length > READER_SCROLL_LIMIT){
-    toast('大文件请使用翻页模式，避免一次渲染整本书');
-    return;
-  }
-  readerState.mode = readerState.mode === 'page' ? 'scroll' : 'page';
-  appCfg.readerMode = readerState.mode;
-  saveCfg();
-  readerState.page = 0;
-  paginateReader();
-  renderReader();
-};
-$$('#reader [data-reader-theme]').forEach(btn=>{
-  btn.onclick = ()=>{
-    readerState.theme = btn.dataset.readerTheme || 'light';
-    appCfg.readerTheme = readerState.theme;
-    saveCfg();
-    applyReaderSettings();
-  };
-});
-(function initReaderGestures(){
-  const box = $('#readerContent');
-  if(!box) return;
-  let sx=0, sy=0, tracking=false;
-  box.addEventListener('touchstart', e=>{
-    if(readerState.mode !== 'page' || !e.touches || !e.touches.length) return;
-    tracking = true; sx = e.touches[0].clientX; sy = e.touches[0].clientY;
-  }, {passive:true});
-  box.addEventListener('touchend', e=>{
-    if(!tracking || readerState.mode !== 'page' || !e.changedTouches || !e.changedTouches.length) return;
-    tracking = false;
-    const dx = e.changedTouches[0].clientX - sx;
-    const dy = e.changedTouches[0].clientY - sy;
-    if(Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)) readerTurn(dx < 0 ? 1 : -1);
-  }, {passive:true});
-})();
-let readerResizeTimer = null;
-window.addEventListener('resize', ()=>{
-  if(!readerState.open) return;
-  if(readerResizeTimer) clearTimeout(readerResizeTimer);
-  readerResizeTimer = setTimeout(()=>{
-    readerResizeTimer = null;
-    requestAnimationFrame(()=>{
-      paginateReader();
-      renderReader();
-    });
-  }, 150);
-});
-document.addEventListener('keydown', e=>{
-  if(!readerState.open) return;
-  if(e.key === 'Escape') closeReader();
-  if(e.key === 'ArrowLeft') readerTurn(-1);
-  if(e.key === 'ArrowRight') readerTurn(1);
-});
+/* v3.173 阅读器已拆分到 book-reader.js（按真实排版分页/目录/上下滑动翻页） */
 
 async function importBookForReader(file, opts){
   opts = opts || {};
@@ -426,6 +133,7 @@ async function importBookForReader(file, opts){
   const meta = {
     id, name:file.name, format:ext, path:nativeFolders.books ? nativeFolders.books + '/' + saveName : '系统下载/' + saveName,
     saveName, size:file.size, contentSize:size, extracted:binary, readOnly:true, recipeCount:0,
+    convertFormat:'txt', convertedAt:new Date().toISOString(),
     lastPage:0, lastScroll:0, importedAt:new Date().toISOString()
   };
   state.books = state.books || [];
@@ -518,6 +226,52 @@ $('#pdfImportCancel').onclick = ()=>{
   }catch(e){ log.warn('取消 PDF 导入失败: ' + (e.message||e)); }
 };
 
+const BOOK_CONVERT_FORMATS = { txt:{ label:'TXT 纯文本', ext:'txt' } };
+function normalizeBookConvertFormat(v){
+  const f = String(v || '').trim().toLowerCase().replace(/^\./, '');
+  return BOOK_CONVERT_FORMATS[f] ? f : '';
+}
+async function convertBookStorageFormat(id, formatInput){
+  const book = (state.books || []).find(b=>b.id === id);
+  if(!book){ toast('菜谱书不存在'); return false; }
+  const fmt = normalizeBookConvertFormat(formatInput);
+  if(!fmt){ toast('暂不支持该转换格式，当前支持：TXT 纯文本'); return false; }
+  if(book.kind === 'pdf-images'){ toast('PDF 图片书籍没有可转换文本，暂不支持'); return false; }
+  let rec = null;
+  try{ rec = await getBookContent(id); }catch(e){ log.warn('读取书籍正文失败: ' + (e.message || e)); }
+  if(!rec || !rec.content){ toast('这本书没有正文，无法转换格式'); return false; }
+  const text = String(rec.content).replace(/\r\n?/g, '\n').replace(/\u0000/g, '');
+  const baseName = String(book.name || 'book').replace(/\.[^.]+$/, '') || 'book';
+  const saveName = book.saveName && /\.txt$/i.test(book.saveName)
+    ? book.saveName
+    : baseName.replace(/[\\/:*?"<>|]/g, '_').slice(0, 80) + '.txt';
+  book.convertFormat = fmt;
+  book.convertedAt = new Date().toISOString();
+  book.contentSize = text.length;
+  book.saveName = saveName;
+  if(!book.path) book.path = '系统下载/' + saveName;
+  try{
+    if(window.PlatformBridge && PlatformBridge.canSaveFileEx()){
+      if(PlatformBridge.hasMethod && PlatformBridge.hasMethod('saveFileQuiet')) PlatformBridge.saveFileQuiet(saveName, utf8ToBase64(text), 'books');
+      else PlatformBridge.saveFileEx(saveName, utf8ToBase64(text), 'books');
+    }
+  }catch(e){ log.warn('保存转换后的书籍失败: ' + (e.message || e)); }
+  save('books');
+  renderBooks();
+  toast('已将《' + book.name + '》按 ' + BOOK_CONVERT_FORMATS[fmt].label + ' 格式存入');
+  log.info('书籍转换格式: ' + book.name + ' -> ' + fmt);
+  return true;
+}
+async function promptBookConvertFormat(id){
+  const book = (state.books || []).find(b=>b.id === id);
+  if(!book) return false;
+  if(book.kind === 'pdf-images'){ toast('PDF 图片书籍没有可转换文本，暂不支持'); return false; }
+  const cur = book.convertFormat || 'txt';
+  const input = window.prompt('设置《' + book.name + '》的存储转换格式（当前支持：txt）', cur);
+  if(input === null) return false;
+  return convertBookStorageFormat(id, input);
+}
+
 function renderBooks(){
   const box = $('#bookList');
   if(!box) return;
@@ -530,15 +284,19 @@ function renderBooks(){
   box.innerHTML = books.map(b=>`
     <div class="book-item">
       <div class="book-item-head"><b>📖 ${esc(b.name)}</b><span class="mini">${esc((b.format||'txt').toUpperCase())}</span><span class="book-readonly">仅阅读</span>${b.missingContent?'<span class="book-readonly">正文缺失</span>':''}</div>
-      <div class="book-meta">${b.kind === 'pdf-images' ? (b.pageCount || 0) + ' 页 · ' + fmtSize(b.size || 0) : (b.contentSize || b.size ? fmtSize(b.contentSize || b.size) : '') + ' · ' + esc(b.path || '')}</div>
+      <div class="book-meta">${b.kind === 'pdf-images' ? (b.pageCount || 0) + ' 页 · ' + fmtSize(b.size || 0) : (b.contentSize || b.size ? fmtSize(b.contentSize || b.size) : '') + ' · ' + esc(b.path || '')}${b.kind === 'pdf-images' ? '' : ' · 转换格式：' + esc((b.convertFormat || 'txt').toUpperCase())}</div>
       <div class="book-actions">
         <button class="mini" data-book-open="${esc(b.id)}" type="button">阅读</button>
+        <button class="mini" data-book-format="${esc(b.id)}" type="button">转换格式</button>
         <button class="mini danger" data-book-remove="${esc(b.id)}" type="button">移除</button>
       </div>
     </div>
   `).join('');
   $$('#bookList [data-book-open]').forEach(btn=>{
     btn.onclick = ()=>openReader(btn.dataset.bookOpen);
+  });
+  $$('#bookList [data-book-format]').forEach(btn=>{
+    btn.onclick = ()=>{ promptBookConvertFormat(btn.dataset.bookFormat).catch(e=>{ toast('转换格式失败：' + (e.message || e)); log.warn('转换书籍格式失败: ' + (e.message || e)); }); };
   });
   $$('#bookList [data-book-remove]').forEach(btn=>{
     btn.onclick = async ()=>{

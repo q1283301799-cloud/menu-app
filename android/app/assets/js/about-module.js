@@ -3,6 +3,12 @@
 /* v3.158：工具中心子页、设置/书库覆盖层、烧土豆入口与硬件信息已拆到 tools-hub.js */
 
 const APP_CHANGELOG = [
+{ version:'3.173', date:'2026-12-28', requireReConsent:false, summary:[
+'修复 PDF 书籍退出后提示“没有正文/正文缺失”：状态迁移保留 kind/pdfId/pageCount/failedPages/pageBase/saveName/extracted/readOnly 等字段，书库保留上限提升到 500',
+'阅读器修复文本显示不全：按真实排版测量分页，新增目录识别/面板/跳转，新增上下与左右滑动、滚轮和方向键翻页；阅读器拆分到 book-reader.js',
+'每本书可单独设置存储转换格式（TXT 纯文本），转换后静默写回 books 目录并记录 convertFormat/convertedAt；TimeUtil 与 WebDAV 分别拆出 time-utils.js / backup-webdav.js',
+'冷启动优化：IndexedDB 分层阈值 1MB 并单事务批量读取并行水合；新增 feat-v3173 静态与无头浏览器回归并接入 CI/发布；版本 3.173（versionCode 190）'
+]},
 { version:'3.172', date:'2026-12-28', requireReConsent:false, summary:[
 '书库文件夹扫描性能与内存优化：Android 扫描器新增 512KB 分块读取（readChunk/readBookScanChunk）与前端逐块拼接，桌面 books.js 新增分块读取 IPC/preload，单本 50MB 不再整本 base64 复制，旧整文件接口保留回退',
 '扫描进度、提前停止与静默入库：Android/桌面统一 5000 条目与 200 本上限、跳过符号链接、150ms 节流进度回调更新按钮；Android 新增 saveFileQuiet，批量扫描静默写入 books 目录不再逐本弹“已保存”对话框，单本导入仍走 saveFileEx',

@@ -95,6 +95,7 @@ jobs:
           node tests/feat-v3170-test.mjs
           node tests/feat-v3171-test.mjs
           node tests/feat-v3172-test.mjs
+          node tests/feat-v3173-test.mjs
 
       - name: Desktop/Android behavior parity + dependency gate regression (v3.156)
         run: |

@@ -55,7 +55,7 @@ def main():
     diag = read('android/app/assets/js/diagnostics.js')
     crash = read('android/app/src/com/dsh/menu/CrashReporter.java')
     main_java = read('android/app/src/com/dsh/menu/MainActivity.java')
-    backup_src = read('android/app/assets/js/backup-domain.js')
+    backup_src = read('android/app/assets/js/backup-domain.js') + '\n' + read('android/app/assets/js/backup-webdav.js')
     if 'function redactDiagDeep' not in diag or 'crashLog' not in diag:
         errors.append('诊断导出缺少脱敏或崩溃日志字段')
     for marker in ('sanitize(', 'readArchive', 'last-crash-archive'):
