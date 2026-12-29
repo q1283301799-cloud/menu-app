@@ -1,13 +1,14 @@
 name: Reproducible Release
 
 # v3.162：从干净 clone 可复现构建 APK/EXE 并发布 GitHub Release。
-# 触发：推送 v* tag，或在 Actions 手动 workflow_dispatch（publish=true 时才创建/更新 Release）。
+# 触发：推送 v* tag，或推送 v* 版本分支（兼容无 tag 推送权限的环境，发布时以分支提交创建 tag），或在 Actions 手动 workflow_dispatch（publish=true 时才创建/更新 Release）。
 # 需要的仓库 Secrets：
 #   ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_PASSWORD（必需，用于正式 APK 签名）
 #   WINDOWS_PFX_BASE64 / WINDOWS_PFX_PASSWORD（可选，用于 Windows EXE 代码签名）
 on:
   push:
     tags: ['v*']
+    branches: ['v*']
   workflow_dispatch:
     inputs:
       tag:
@@ -74,6 +75,7 @@ jobs:
           node tests/feat-v3175-test.mjs
           node tests/feat-v3176-test.mjs
           node tests/feat-v3177-test.mjs
+          node tests/feat-v3178-test.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: build-env-manifest
@@ -93,8 +95,13 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: '.nvmrc'
+      - name: Install Node dependencies for APK text comment stripper (v3.178)
+        run: npm ci --no-audit --no-fund
       - name: Install zopfli for deterministic APK compression
-        run: python3 -m pip install --disable-pip-version-check zopfli==0.4.3 brotli==1.2.1
+        run: python3 -m pip install --disable-pip-version-check zopfli==0.4.3 brotli==1.2.1 Pillow==13.0.0
       - name: Install Android SDK packages
         run: |
           export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
@@ -155,8 +162,13 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: '.nvmrc'
+      - name: Install Node dependencies for APK text comment stripper (v3.178)
+        run: npm ci --no-audit --no-fund
       - name: Install zopfli for deterministic APK compression
-        run: python3 -m pip install --disable-pip-version-check zopfli==0.4.3 brotli==1.2.1
+        run: python3 -m pip install --disable-pip-version-check zopfli==0.4.3 brotli==1.2.1 Pillow==13.0.0
       - name: Install Android SDK packages
         run: |
           export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
@@ -236,6 +248,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: '.nvmrc'
+      - name: Install Node dependencies for asset comment stripper (v3.178, locked)
+        run: npm ci --no-audit --no-fund
       - name: Install desktop dependencies (locked)
         run: npm ci --prefix desktop --no-audit --no-fund
       - name: Build Windows portable EXE from clean checkout
@@ -268,7 +282,7 @@ jobs:
           retention-days: 30
 
   publish:
-    if: startsWith(github.ref, 'refs/tags/v') || inputs.publish == true
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/v') || inputs.publish == true
     runs-on: ubuntu-latest
     needs: [repro-check, desktop]
     steps:
