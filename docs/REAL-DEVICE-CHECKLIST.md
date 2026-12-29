@@ -1,3 +1,14 @@
+## v3.179 真机验收补充（未执行）
+
+> 以下为报错/诊断体系增强版本的验收项：仅增强本地错误记录、脱敏导出与原生崩溃归档，不新增权限、不联网、不接入统计/崩溃上报 SDK。
+
+- [ ] Android：用 v3.179（versionCode 196）覆盖安装 v3.178，确认旧菜品/食材/购物清单/库存/图片/视频/书库/设置完整，冷启动正常无白屏/JS 语法错误。
+- [ ] Android：在设置-数据页触发一次可控错误（如 `reportMenuError('test','demo')`），确认错误历史顶部显示分组/发生次数/最近24h/分类统计，详情可展开指纹、分类、级别、cause 链、上下文与面包屑；点击新增「导出」按钮生成本地 `错误报告_*.md`，内容含错误分组/最近错误详情/面包屑/最近日志/原生崩溃日志且 token/路径已脱敏。
+- [ ] Android：点击日志「下载」确认 JSON 为 schemaVersion 3，含 errorSummary/errorGroups/breadcrumbs/environment/crashLog；点击诊断「导出诊断」确认含 reportMarkdown 与 errorHistory。
+- [ ] Android：触发一次 WebView 渲染进程异常（或构造 CrashReporter 归档）后导出诊断，确认 `last-crash-archive.txt`/`crash-history.txt` 含 reportSchema=3、timeIso、device/android/abi/app/webview、heapMb/systemMemMb/display、exception/rootCause/cause 链与脱敏路径；再次崩溃确认历史保留最近摘要。
+- [ ] Windows：运行 `MenuApp-3.179.0-portable-x64.exe` 验证启动/设置/日志导出正常，桌面 `errors.js` 控制台错误带分类/指纹/cause 且无敏感 token 泄漏，`--smoke-test` 报告 `ok=true`。
+- [ ] 多语言：切换 English/日本語/한국어/Español/Français/Deutsch/Русский 检查新增错误报告/导出文案无占位键/无中文残留；核对 7 语言人工校对覆盖 3604/3604。
+
 ## v3.178 真机验收补充（未执行）
 
 > 以下为第四轮极限瘦身版本的验收项：功能/语言/数据/权限不变，仅构建期剥离文本注释与无损转 WebP 图标、i18n key 重排与 APK 压缩迭代提升，需覆盖安装与真实启动留档。

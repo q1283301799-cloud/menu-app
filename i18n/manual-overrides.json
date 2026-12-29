@@ -8849,6 +8849,150 @@
       "fr": "Passé en lecture par pages",
       "de": "Zum seitenweisen Lesen gewechselt",
       "ru": "Включено чтение по страницам"
+    },
+    "CSP 拦截: ": {
+      "en": "CSP blocked: ",
+      "ja": "CSP ブロック: ",
+      "ko": "CSP 차단: ",
+      "es": "Bloqueado por CSP: ",
+      "fr": "Bloqué par CSP : ",
+      "de": "CSP blockiert: ",
+      "ru": "Заблокировано CSP: "
+    },
+    "资源加载失败: ": {
+      "en": "Resource load failed: ",
+      "ja": "リソースの読み込みに失敗: ",
+      "ko": "리소스 로드 실패: ",
+      "es": "Error al cargar recurso: ",
+      "fr": "Échec du chargement de la ressource : ",
+      "de": "Ressource konnte nicht geladen werden: ",
+      "ru": "Ошибка загрузки ресурса: "
+    },
+    "错误报告导出": {
+      "en": "Error report export",
+      "ja": "エラーレポートのエクスポート",
+      "ko": "오류 보고서 내보내기",
+      "es": "Exportar informe de errores",
+      "fr": "Exporter le rapport d’erreurs",
+      "de": "Fehlerbericht exportieren",
+      "ru": "Экспорт отчёта об ошибках"
+    },
+    "## 面包屑（最近操作）": {
+      "en": "## Breadcrumbs (recent actions)",
+      "ja": "## パンくずリスト（最近の操作）",
+      "ko": "## 브레드크럼(최근 작업)",
+      "es": "## Migas de pan (acciones recientes)",
+      "fr": "## Fil d’Ariane (actions récentes)",
+      "de": "## Breadcrumbs (letzte Aktionen)",
+      "ru": "## Хлебные крошки (последние действия)"
+    },
+    "## 原生崩溃日志": {
+      "en": "## Native crash log",
+      "ja": "## ネイティブクラッシュログ",
+      "ko": "## 네이티브 충돌 로그",
+      "es": "## Registro de fallos nativos",
+      "fr": "## Journal des plantages natifs",
+      "de": "## Nativer Absturzbericht",
+      "ru": "## Журнал нативных сбоев"
+    },
+    "## 最近错误详情": {
+      "en": "## Recent error details",
+      "ja": "## 最近のエラー詳細",
+      "ko": "## 최근 오류 상세",
+      "es": "## Detalles de errores recientes",
+      "fr": "## Détails des erreurs récentes",
+      "de": "## Letzte Fehlerdetails",
+      "ru": "## Последние ошибки"
+    },
+    "## 最近日志": {
+      "en": "## Recent logs",
+      "ja": "## 最近のログ",
+      "ko": "## 최근 로그",
+      "es": "## Registros recientes",
+      "fr": "## Journaux récents",
+      "de": "## Letzte Protokolle",
+      "ru": "## Последние журналы"
+    },
+    "## 错误分组": {
+      "en": "## Error groups",
+      "ja": "## エラーグループ",
+      "ko": "## 오류 그룹",
+      "es": "## Grupos de errores",
+      "fr": "## Groupes d’erreurs",
+      "de": "## Fehlergruppen",
+      "ru": "## Группы ошибок"
+    },
+    "## 环境": {
+      "en": "## Environment",
+      "ja": "## 環境",
+      "ko": "## 환경",
+      "es": "## Entorno",
+      "fr": "## Environnement",
+      "de": "## Umgebung",
+      "ru": "## Среда"
+    },
+    "暂无错误历史。": {
+      "en": "No error history.",
+      "ja": "エラー履歴はありません。",
+      "ko": "오류 기록이 없습니다.",
+      "es": "Sin historial de errores.",
+      "fr": "Aucun historique d’erreur.",
+      "de": "Kein Fehlerverlauf.",
+      "ru": "История ошибок отсутствует."
+    },
+    "暂无错误记录。": {
+      "en": "No error records.",
+      "ja": "エラー記録はありません。",
+      "ko": "오류 기록이 없습니다.",
+      "es": "Sin registros de errores.",
+      "fr": "Aucun enregistrement d’erreur.",
+      "de": "Keine Fehleraufzeichnungen.",
+      "ru": "Записей об ошибках нет."
+    },
+    "暂无面包屑。": {
+      "en": "No breadcrumbs.",
+      "ja": "パンくずリストはありません。",
+      "ko": "브레드크럼이 없습니다.",
+      "es": "Sin migas de pan.",
+      "fr": "Aucun fil d’Ariane.",
+      "de": "Keine Breadcrumbs.",
+      "ru": "Нет хлебных крошек."
+    },
+    "暂无日志。": {
+      "en": "No logs.",
+      "ja": "ログはありません。",
+      "ko": "로그가 없습니다.",
+      "es": "Sin registros.",
+      "fr": "Aucun journal.",
+      "de": "Keine Protokolle.",
+      "ru": "Журналов нет."
+    },
+    "（无）": {
+      "en": "(none)",
+      "ja": "（なし）",
+      "ko": "(없음)",
+      "es": "(ninguno)",
+      "fr": "(aucun)",
+      "de": "(keine)",
+      "ru": "(нет)"
+    },
+    "CSP 拦截:": {
+      "en": "CSP blocked: ",
+      "ja": "CSP ブロック: ",
+      "ko": "CSP 차단: ",
+      "es": "Bloqueado por CSP: ",
+      "fr": "Bloqué par CSP : ",
+      "de": "CSP blockiert: ",
+      "ru": "Заблокировано CSP: "
+    },
+    "资源加载失败:": {
+      "en": "Resource load failed: ",
+      "ja": "リソースの読み込みに失敗: ",
+      "ko": "리소스 로드 실패: ",
+      "es": "Error al cargar recurso: ",
+      "fr": "Échec du chargement de la ressource : ",
+      "de": "Ressource konnte nicht geladen werden: ",
+      "ru": "Ошибка загрузки ресурса: "
     }
   },
   "reviewed_at": "2026-12-28",

@@ -1,4 +1,4 @@
-// v3.178 浏览器回归：菜品编辑弹窗「食材文字一键识别并添加」——解析、合并去重、补全用量、上限截断、保存落库。
+// v3.179 浏览器回归：菜品编辑弹窗「食材文字一键识别并添加」——解析、合并去重、补全用量、上限截断、保存落库。
 const port = Number(process.argv[2] || 9580);
 const base = process.argv[3] || 'http://127.0.0.1:18766';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -37,7 +37,7 @@ const boot = await ev(`(()=>{
   return JSON.stringify({ parser: typeof window.MenuIngredientParser, fn: typeof (window.MenuIngredientParser||{}).parse, pi, di, open: typeof openForm });
 })()`);
 const B = boot && boot.__error ? { __error: boot.__error } : JSON.parse(boot || '{}');
-ok('v3.178 食材解析模块先于 dish-crud 加载且解析 API 可用', !B.__error && B.parser === 'object' && B.fn === 'function' && B.pi > 0 && B.di > B.pi && B.open === 'function', JSON.stringify(B));
+ok('v3.179 食材解析模块先于 dish-crud 加载且解析 API 可用', !B.__error && B.parser === 'object' && B.fn === 'function' && B.pi > 0 && B.di > B.pi && B.open === 'function', JSON.stringify(B));
 
 // 2) 编辑弹窗粘贴文字一键识别并保存
 const mixed = await ev(`(()=>{
@@ -61,11 +61,11 @@ const expectMixed = [
   { name: '番茄', amount: '2个' }, { name: '鸡蛋', amount: '3个' }, { name: '盐', amount: '少许' },
   { name: '葱', amount: '适量' }, { name: '姜', amount: '适量' }, { name: '蒜', amount: '适量' }, { name: '牛肉', amount: '500g' }
 ];
-ok('v3.178 弹窗内粘贴多格式文字，一键识别出名称/数量并渲染、清空输入框及 toast 汇总',
+ok('v3.179 弹窗内粘贴多格式文字，一键识别出名称/数量并渲染、清空输入框及 toast 汇总',
   !M.__error && JSON.stringify(M.list) === JSON.stringify(expectMixed) &&
   ['番茄', '2个', '鸡蛋', '3个', '盐', '少许', '葱', '姜', '蒜', '牛肉', '500g'].every(t => M.boxText.includes(t)) &&
   M.afterVal === '' && M.toast.includes('新增 7 条') && M.toast.includes('跳过 0 条'), JSON.stringify(M));
-ok('v3.178 一键识别的食材随菜品保存进入 state.dishes（含数量）',
+ok('v3.179 一键识别的食材随菜品保存进入 state.dishes（含数量）',
   !M.__error && Array.isArray(M.saved) && JSON.stringify(M.saved) === JSON.stringify(expectMixed), JSON.stringify(M.saved));
 
 // 3) 已有同名食材且用量为空：补全用量，不重复追加
@@ -80,7 +80,7 @@ const upd = await ev(`(()=>{
   return JSON.stringify({ list: JSON.parse(JSON.stringify(tempIngredients)), boxText: (document.querySelector('#ingBox')||{}).innerText || '', toast: (document.querySelector('.toast')||{}).textContent || '' });
 })()`);
 const U = upd && upd.__error ? { __error: upd.__error } : JSON.parse(upd || '{}');
-ok('v3.178 同名空用量自动补全（updated=1，不产生重复行）',
+ok('v3.179 同名空用量自动补全（updated=1，不产生重复行）',
   !U.__error && JSON.stringify(U.list) === JSON.stringify([{ name: '番茄', amount: '2个' }, { name: '鸡蛋', amount: '3个' }]) &&
   U.boxText.includes('番茄') && U.boxText.includes('2个') && U.toast.includes('补全 1 条') && U.toast.includes('新增 1 条'), JSON.stringify(U));
 
@@ -95,7 +95,7 @@ const dup = await ev(`(()=>{
   return JSON.stringify({ list: JSON.parse(JSON.stringify(tempIngredients)), toast: (document.querySelector('.toast')||{}).textContent || '' });
 })()`);
 const D = dup && dup.__error ? { __error: dup.__error } : JSON.parse(dup || '{}');
-ok('v3.178 再次识别相同食材全部跳过并提示跳过数量',
+ok('v3.179 再次识别相同食材全部跳过并提示跳过数量',
   !D.__error && Array.isArray(D.list) && D.list.length === 2 && D.toast.includes('新增 0 条') && D.toast.includes('跳过 2 条'), JSON.stringify(D));
 
 // 5) 空输入 / 纯步骤文字不添加并给出提示
@@ -109,7 +109,7 @@ const invalid = await ev(`(()=>{
   return JSON.stringify({ t1, t2, n: tempIngredients.length, val: ta.value });
 })()`);
 const I = invalid && invalid.__error ? { __error: invalid.__error } : JSON.parse(invalid || '{}');
-ok('v3.178 空文字与纯步骤文字不误添加，并给出可见提示',
+ok('v3.179 空文字与纯步骤文字不误添加，并给出可见提示',
   !I.__error && I.t1.includes('请先粘贴或输入食材文字') && I.t2.includes('没有识别到食材，请检查文字格式') && I.n === 0 && I.val.length > 0, JSON.stringify(I));
 
 // 6) 超过 50 条上限：只保留前 50 条并提示超限数量
@@ -123,7 +123,7 @@ const cap = await ev(`(()=>{
   return JSON.stringify({ n: tempIngredients.length, first: tempIngredients[0], last: tempIngredients[tempIngredients.length-1], toast, rows: document.querySelectorAll('#ingBox [data-rm-ing]').length });
 })()`);
 const C = cap && cap.__error ? { __error: cap.__error } : JSON.parse(cap || '{}');
-ok('v3.178 超过 50 条时截断为 50 条，渲染 50 行并提示超限 5 条',
+ok('v3.179 超过 50 条时截断为 50 条，渲染 50 行并提示超限 5 条',
   !C.__error && C.n === 50 && C.rows === 50 && C.first && C.first.amount === '1个' && C.last && C.last.amount === '50个' && C.toast.includes('超限 5 条'), JSON.stringify(C));
 
 console.log(JSON.stringify({ suite: 'feat-v3169-3169.mjs', total: results.length, passed: results.filter(r => r.pass).length, failed: results.filter(r => !r.pass) }));

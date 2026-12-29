@@ -282,6 +282,7 @@ public class MainActivity extends Activity {
                             .putLong("renderer_crash_time", now)
                             .putInt("renderer_crash_count", count)
                             .apply();
+                    try { CrashReporter.recordRendererCrash(MainActivity.this, Build.VERSION.SDK_INT >= 26 ? detail.didCrash() : true, count); } catch (Throwable ignored) { /* ignore */ }
                     if (count <= 2) {
                         toast(getString(R.string.native_page_render_recovering));
                         view.postDelayed(new Runnable() {

@@ -1,5 +1,5 @@
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.178';
+const APP_VERSION_FALLBACK = '3.179';
 
 function getAppVersionKey(){
   let version = '';
@@ -112,6 +112,7 @@ function addLog(level, msg, extra){
   logs.push(entry);
   if(logs.length > LOG_MAX) logs = logs.slice(-LOG_MAX);
   safeLS.set(LOG_KEY, JSON.stringify(logs));
+  if(level !== 'error'){ try{ if(window.MenuErrorReport) MenuErrorReport.addBreadcrumb(level, entry.msg, entry.page, entry.action); }catch(_e){ /* ignore */ } }
   if(level === 'error'){
     errorHistory.push(entry);
     if(errorHistory.length > ERROR_HISTORY_MAX) errorHistory = errorHistory.slice(-ERROR_HISTORY_MAX);
@@ -176,48 +177,82 @@ async function withLoading(text, fn){
 /* =========================================================
    全局异常捕获
    ========================================================= */
+function reportResourceError(target){
+  try{
+    const tag = String((target && target.tagName) || 'RESOURCE').toUpperCase();
+    const url = String((target && (target.src || target.href || target.currentSrc)) || '').slice(0, 300);
+    const err = new Error('资源加载失败: ' + tag + ' ' + url);
+    err.name = 'ResourceError';
+    err.stack = 'ResourceError: ' + err.message + '\n    at <' + tag + '> (' + url + ')';
+    return reportMenuError('resource.error', err, '', { tag, url });
+  }catch(_e){ return null; }
+}
 window.addEventListener('error', e=>{
-  try{ if(e.target && e.target.tagName === 'SCRIPT'){ log.error('脚本资源加载失败: ' + e.target.src, { action:'script load' }); } }catch(err){ /* ignore */ }
+  try{
+    const tgt = /** @type {any} */ (e && e.target);
+    if(tgt && tgt !== window && tgt.tagName){
+      const tag = String(tgt.tagName).toUpperCase();
+      if(['SCRIPT','LINK','IMG','VIDEO','AUDIO','SOURCE','IFRAME'].includes(tag)){
+        try{ log.warn('资源加载失败: ' + tag + ' ' + (tgt.src || tgt.href || tgt.currentSrc || '')); }catch(_e){ /* ignore */ }
+        reportResourceError(tgt);
+        return;
+      }
+    }
+  }catch(_e){ /* ignore */ }
   // Android WebView 通过 evaluateJavascript 注入的脚本出错时，浏览器只会给
   // "Script error." 且没有 filename/error 对象，属于无来源噪声，不该污染错误日志。
   if(!e.filename && !e.error && (!e.message || e.message === 'Script error.')){
     log.debug('忽略无来源脚本错误（通常来自 WebView 注入脚本）');
     return;
   }
-  const stack = (e.error && e.error.stack) ? String(e.error.stack).slice(0, 1600) : '';
-  const src = e.filename ? String(e.filename) + ':' + (e.lineno || 0) + (e.colno ? ':' + e.colno : '') : '';
-  PERF.errors++;
-  log.error(
-    (e.message || '未知错误') + ' @ ' + (e.filename || '') + ':' + (e.lineno || ''),
-    { scope:'window.onerror', name:(e.error && e.error.name) || 'Error', message:e.message || '', stack, source:src, file:e.filename || '', line:e.lineno || 0, col:e.colno || 0, page:currentPage, action:currentAction, hash:String(location.hash || '').slice(0,120), appVersion:APP_VERSION_FALLBACK, repeat:1, at:new Date().toISOString() }
-  );
-  showCrashFallback(e.error);
+  let err = e.error;
+  if(!err || typeof err !== 'object'){
+    err = new Error(e.message || '未知错误');
+    err.name = 'Error';
+  }
+  if(!err.stack){
+    err.stack = 'Error: ' + (e.message || err.message || '') + '\n    at <window.onerror> (' + (e.filename || '') + ':' + (e.lineno || 0) + ':' + (e.colno || 0) + ')';
+  }
+  try{ reportMenuError('window.onerror', err, '', { filename:e.filename || '', lineno:e.lineno || 0, colno:e.colno || 0 }); }catch(_e){ /* ignore */ }
+  showCrashFallback(err);
 });
 window.addEventListener('unhandledrejection', e=>{
   const reason = e.reason;
   if(reason && (reason.name === 'AbortError' || /abort|timeout|network|fetch/i.test(String(reason.message || '')))){
     log.warn('网络/取消请求未捕获，已忽略: ' + (reason.message || reason.name));
+    try{ if(window.MenuErrorReport) MenuErrorReport.addBreadcrumb('warn', 'ignored rejection: ' + (reason.message || reason.name), currentPage, currentAction); }catch(_e){ /* ignore */ }
     return;
   }
-  const msg = reason && reason.message ? reason.message : String(reason);
-  const stack = reason && reason.stack ? String(reason.stack).slice(0, 1600) : '';
-  PERF.errors++;
-  log.error('Promise 未捕获: ' + msg, { scope:'unhandledrejection', name:(reason && reason.name) || 'Error', message:msg, stack, page:currentPage, action:currentAction, hash:String(location.hash || '').slice(0,120), appVersion:APP_VERSION_FALLBACK, repeat:1, at:new Date().toISOString() });
-  showCrashFallback(reason);
+  let err = reason;
+  if(!err || typeof err !== 'object') err = new Error(String(reason));
+  try{ reportMenuError('unhandledrejection', err, ''); }catch(_e){ /* ignore */ }
+  showCrashFallback(err);
+});
+window.addEventListener('securitypolicyviolation', e=>{
+  try{
+    const directive = String((e && e.violatedDirective) || (e && e.effectiveDirective) || '');
+    const blocked = String((e && e.blockedURI) || '').slice(0, 240);
+    const err = /** @type {any} */ (new Error('CSP 拦截: ' + directive + ' ' + blocked));
+    err.name = 'SecurityPolicyError';
+    err.code = directive;
+    err.stack = 'SecurityPolicyError: ' + err.message + '\n    at <csp> (' + String((e && (e.sourceFile || e.documentURI)) || '') + ':' + ((e && e.lineNumber) || 0) + ':' + ((e && e.columnNumber) || 0) + ')';
+    reportMenuError('securitypolicyviolation', err, '', { directive, blockedURI: blocked, disposition: (e && e.disposition) || '' });
+  }catch(_e){ /* ignore */ }
 });
 
 async function safeRun(label, fn){
   const prevAction = currentAction;
   currentAction = label;
   try{
+    if(window.MenuErrorReport) MenuErrorReport.addBreadcrumb('action', label, currentPage, currentAction);
     const result = await fn();
-    currentAction = prevAction;
     return { ok: true, value: result };
   }catch(e){
-    log.error(label + ' 失败: ' + (e.message || e), { stack: e.stack ? e.stack.split('\n').slice(0,5).join('\n') : '' });
+    try{ reportMenuError('safeRun', e, '', { label }); }catch(_e){ /* ignore */ }
     toast('操作失败，已记录日志');
-    currentAction = prevAction;
     return { ok: false, error: e };
+  }finally{
+    currentAction = prevAction;
   }
 }
 
@@ -801,6 +836,7 @@ $$('.seg button[data-view]').forEach(btn=>{
     $$('.view').forEach(v=>{ if(v.id !== 'v-'+btn.dataset.view && typeof window.mmResetViewSubpanel==='function') window.mmResetViewSubpanel(v.id.slice(2)); });
     if(typeof window.mmResetViewSubpanel==='function') window.mmResetViewSubpanel(btn.dataset.view);
     currentPage = btn.dataset.view;
+    try{ if(window.MenuErrorReport) MenuErrorReport.addBreadcrumb('page', currentPage, currentPage, ''); }catch(_e){ /* ignore */ }
     $$('.seg button').forEach(b=>b.classList.toggle('on', b===btn));
     $$('.view').forEach(v=>v.classList.toggle('on', v.id==='v-'+btn.dataset.view));
     if(btn.dataset.view==='rand') renderRandChips();
@@ -1998,13 +2034,27 @@ function logDetailHtml(l){
   const x = l.extra || {};
   const meta = [];
   if(x.name) meta.push(esc(x.name));
+  if(x.category) meta.push(esc(x.category + '/' + (x.severity || 'error')));
+  if(x.fingerprint) meta.push(esc(x.fingerprint));
+  if(x.code) meta.push('code=' + esc(x.code));
   if(x.appVersion) meta.push('v' + esc(x.appVersion));
   if(x.hash) meta.push(esc(x.hash));
   if(x.at) meta.push(esc(x.at));
   const head = meta.length ? `<div class="log-detail-meta">${meta.join(' · ')}</div>` : '';
   const stack = x.stack ? `<div class="log-stack">${esc(x.stack)}</div>` : '';
-  if(!head && !stack) return '';
-  return `<details class="log-details"><summary>${esc(logT('查看详情'))}</summary>${head}${stack}</details>`;
+  let causes = '';
+  if(Array.isArray(x.causes) && x.causes.length){
+    causes = `<div class="log-stack">${x.causes.map(c=>`<div>cause[${esc(c.at || '')}] ${esc(c.name || 'Error')}: ${esc(c.message || '')}${c.code ? ' (code=' + esc(c.code) + ')' : ''}</div>`).join('')}</div>`;
+  }
+  let ctxs = '';
+  const ctxPairs = Object.keys(x).filter(k=>k.indexOf('ctx_') === 0).slice(0, 12);
+  if(ctxPairs.length) ctxs = `<div class="log-detail-meta">${ctxPairs.map(k=>esc(k.slice(4)) + '=' + esc(x[k])).join(' · ')}</div>`;
+  let crumbs = '';
+  if(Array.isArray(x.breadcrumbs) && x.breadcrumbs.length){
+    crumbs = `<div class="log-stack">${x.breadcrumbs.slice(-6).map(b=>`<div>${esc(b.type || 'event')} · ${esc(new Date(b.t || Date.now()).toISOString())} · ${esc(b.page || '-')} · ${esc(b.action || '-')} · ${esc(b.detail || '')}</div>`).join('')}</div>`;
+  }
+  if(!head && !stack && !causes && !ctxs && !crumbs) return '';
+  return `<details class="log-details"><summary>${esc(logT('查看详情'))}</summary>${head}${stack}${causes}${ctxs}${crumbs}</details>`;
 }
 function renderLogs(){
   const box = $('#logBox');
@@ -2034,7 +2084,15 @@ function renderErrorHistory(){
     box.innerHTML = '暂无错误';
     return;
   }
-  box.innerHTML = errorHistory.slice().reverse().map(l=>`
+  let groupHead = '';
+  try{
+    if(window.MenuErrorReport){
+      const sum = MenuErrorReport.summarize(errorHistory);
+      const catText = Object.keys(sum.byCategory || {}).map(k=>k + ':' + sum.byCategory[k]).join(' · ') || '-';
+      groupHead = `<div class="log-group-summary">${esc(`分组 ${sum.groups} · 发生 ${sum.occurrences} 次 · 最近24h ${sum.last24h} 条 · ${catText}`)}</div>`;
+    }
+  }catch(_e){ groupHead = ''; }
+  box.innerHTML = groupHead + errorHistory.slice().reverse().map(l=>`
     <div class="log-line log-error-item">
       <span class="log-time">${esc(l.t)}</span>
       <span class="log-type error">ERROR</span>
@@ -2051,6 +2109,7 @@ $('#logClear').onclick = async ()=>{
   errorHistory = [];
   safeLS.remove(LOG_KEY);
   safeLS.remove(ERROR_LOG_KEY);
+  try{ if(window.MenuErrorReport) MenuErrorReport.clearBreadcrumbs(); }catch(_e){ /* ignore */ }
   renderLogs();
   toast('日志和错误历史已清空');
 };
@@ -2068,23 +2127,47 @@ $('#logCopy').onclick = async ()=>{
   const ok = await copyText(txt);
   toast(ok ? '日志已复制' : '复制失败');
 };
+function collectErrorReportData(logList){
+  const filtered = Array.isArray(logList) ? logList : logs.filter(l=>l.level !== 'debug' || appCfg.debugLog);
+  const errorOnly = filtered.filter(l=>l.level === 'error');
+  let envInfo = { environment:{}, environmentSummary:'' };
+  try{ if(typeof collectEnvironmentSummary === 'function') envInfo = collectEnvironmentSummary(); }catch(_e){ envInfo = { environment:{}, environmentSummary:'' }; }
+  let errorSummary = null, errorGroups = [], breadcrumbs = [];
+  try{
+    if(window.MenuErrorReport){
+      errorSummary = MenuErrorReport.summarize(errorHistory);
+      errorGroups = MenuErrorReport.groupErrors(errorHistory);
+      breadcrumbs = MenuErrorReport.getBreadcrumbs(30);
+    }
+  }catch(_e){ /* ignore */ }
+  let crashLog = '';
+  try{ if(typeof readDiagCrashLog === 'function') crashLog = readDiagCrashLog(); }catch(_e){ crashLog = ''; }
+  return {
+    schemaVersion: 3,
+    exportedAt: new Date().toISOString(),
+    appVersion: APP_VERSION_FALLBACK,
+    dataVersion: DATA_VERSION,
+    debug: appCfg.debugLog,
+    device: DEVICE_INFO,
+    environment: envInfo.environment || {},
+    environmentSummary: envInfo.environmentSummary || '',
+    summary: { logs: filtered.length, errors: errorOnly.length, errorHistory: errorHistory.length },
+    errorSummary,
+    errorGroups,
+    breadcrumbs,
+    perf: { bootMs: PERF.bootMs, longTasks: PERF.longTasks, maxLongTaskMs: PERF.maxLongTaskMs, lastFps: PERF.lastFps, errors: PERF.errors },
+    storage: { writes: (typeof saveWriteCount !== 'undefined' ? saveWriteCount : 0), fails: (typeof saveFailCount !== 'undefined' ? saveFailCount : 0), lastError: (typeof safeLS !== 'undefined' && safeLS.lastError) || '', lastBytes: (typeof saveLastBytes !== 'undefined' ? saveLastBytes : 0), lastDurationMs: (typeof saveLastDurationMs !== 'undefined' ? saveLastDurationMs : 0) },
+    stateCounts: { dishes: (typeof state !== 'undefined' && state.dishes ? state.dishes.length : 0), memos: (typeof state !== 'undefined' && state.memos ? state.memos.length : 0), logs: logs.length, books: (typeof state !== 'undefined' && state.books ? state.books.length : 0), music: (typeof state !== 'undefined' && state.music ? state.music.length : 0) },
+    crashLog,
+    errorHistory,
+    logs: filtered
+  };
+}
 $('#logDownload').onclick = async ()=>{
   const filtered = logs.filter(l=>l.level !== 'debug' || appCfg.debugLog);
-  if(!filtered.length){ toast('没有日志可导出'); return; }
+  if(!filtered.length && !errorHistory.length){ toast('没有日志可导出'); return; }
   await withLoading('导出日志...', async ()=>{
-    const errorOnly = filtered.filter(l=>l.level === 'error');
-    const json = JSON.stringify({
-      schemaVersion: 2,
-      exportedAt: new Date().toISOString(),
-      appVersion: APP_VERSION_FALLBACK,
-      dataVersion: DATA_VERSION,
-      debug: appCfg.debugLog,
-      device: DEVICE_INFO,
-      summary: { logs: filtered.length, errors: errorOnly.length, errorHistory: errorHistory.length },
-      perf: { bootMs: PERF.bootMs, longTasks: PERF.longTasks, maxLongTaskMs: PERF.maxLongTaskMs, lastFps: PERF.lastFps, errors: PERF.errors },
-      errorHistory,
-      logs: filtered
-    }, null, 2);
+    const json = JSON.stringify(collectErrorReportData(filtered), null, 2);
     const fileName = `日志_${TimeUtil.nowFull()}.json`;
     const res = await withTimeout(
       writeFileSmart(fileName, json, exportDirHandle, 'export'),
@@ -2092,6 +2175,22 @@ $('#logDownload').onclick = async ()=>{
     ).catch(e=>({ ok:false, error: e }));
     if(!res.ok){ toast('日志导出失败'); return; }
     toast('日志已导出');
+  });
+};
+const __errorReportBtn = $('#errorReportDownload');
+if(__errorReportBtn) __errorReportBtn.onclick = async ()=>{
+  if(!logs.length && !errorHistory.length){ toast('没有日志可导出'); return; }
+  await withLoading('导出日志...', async ()=>{
+    try{
+      const data = collectErrorReportData(logs.filter(l=>l.level !== 'debug' || appCfg.debugLog));
+      const safeData = (typeof redactDiagDeep === 'function') ? redactDiagDeep(data, 0) : data;
+      let md = '';
+      if(window.MenuErrorReport) md = MenuErrorReport.buildErrorReportMarkdown(safeData);
+      else md = JSON.stringify(safeData, null, 2);
+      const fileName = `错误报告_${TimeUtil.nowFull()}.md`;
+      const res = await withTimeout(writeFileSmart(fileName, md, exportDirHandle, 'export'), 30000, '错误报告导出').catch(e=>({ ok:false, error: e }));
+      toast(res.ok ? '日志已导出' : '日志导出失败');
+    }catch(e){ toast('日志导出失败'); }
   });
 };
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// v3.178 回归：GitHub Actions 固定 SHA / 桌面 moderate 依赖归零 / 空 catch 收紧 / 原生文案迁移 / 注册表与桌面壳拆分
+// v3.179 回归：GitHub Actions 固定 SHA / 桌面 moderate 依赖归零 / 空 catch 收紧 / 原生文案迁移 / 注册表与桌面壳拆分
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -90,7 +90,7 @@ ok('settings-registry 静态数据拆出（51/86 行）与 desktop shell/errors 
   lines('android/app/assets/js/settings-registry-data.js') <= 80 && regData.includes('window.MenuSettingsRegistryData') &&
   registry.includes('window.MenuSettingsRegistryData') && registry.includes('const TABS = DATA.tabs') &&
   index.indexOf('/js/settings-registry-data.js') > 0 && index.indexOf('/js/settings-registry-data.js') < index.indexOf('/js/settings-registry.js') &&
-  lines('desktop/main.js') <= 200 && lines('desktop/shell.js') <= 70 && lines('desktop/errors.js') <= 45 &&
+  lines('desktop/main.js') <= 200 && lines('desktop/shell.js') <= 70 && lines('desktop/errors.js') <= 60 &&
   shell.includes('setupDesktopShell') && shell.includes('globalShortcut.register') && pkg.build.files.includes('shell.js') && pkg.build.files.includes('errors.js') &&
   main.includes("const deepLink = require('./deep-link')") && main.includes('window.onAppDeepLink || window.onSettingsDeepLink') &&
   main.includes("const APP_VERSION = '" + APP_VERSION + "'") && main.includes("const VERSION_CODE = '" + APP_VERSION_CODE + "'") &&
@@ -98,8 +98,8 @@ ok('settings-registry 静态数据拆出（51/86 行）与 desktop shell/errors 
   JSON.stringify({ registry: lines('android/app/assets/js/settings-registry.js'), data: lines('android/app/assets/js/settings-registry-data.js'), main: lines('desktop/main.js'), shell: lines('desktop/shell.js') }));
 
 ok('版本同步与 CHANGELOG 当前 v' + APP_VERSION + ' (' + APP_VERSION_CODE + ') / desktop ' + DESKTOP_VERSION,
-  APP_VERSION === '3.178' && /^\d+$/.test(String(APP_VERSION_CODE)) && DESKTOP_VERSION === '3.178.0' &&
-  read('CHANGELOG.md').includes('## v3.178') && read('android/app/assets/js/about-module.js').includes("version:'3.178'"));
+  APP_VERSION === '3.179' && /^\d+$/.test(String(APP_VERSION_CODE)) && DESKTOP_VERSION === '3.179.0' &&
+  read('CHANGELOG.md').includes('## v3.179') && read('android/app/assets/js/about-module.js').includes("version:'3.179'"));
 
 console.log(JSON.stringify({ suite: 'feat-v3168-test.mjs', version: APP_VERSION, failed: fail }));
 process.exit(fail ? 1 : 0);

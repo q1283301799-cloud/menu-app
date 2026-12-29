@@ -162,7 +162,18 @@ async function exportDiagnostics(){
   try{
     await renderDiag();
     const envInfo = collectEnvironmentSummary();
+    const eh = (typeof errorHistory !== 'undefined' && Array.isArray(errorHistory)) ? errorHistory : [];
+    const errReport = (typeof window !== 'undefined' && window.MenuErrorReport) ? window.MenuErrorReport : null;
+    let errorSummary = null, errorGroups = [], breadcrumbs = [];
+    try{
+      if(errReport){
+        errorSummary = errReport.summarize(eh);
+        errorGroups = errReport.groupErrors(eh);
+        breadcrumbs = errReport.getBreadcrumbs(30);
+      }
+    }catch(_e){ /* ignore */ }
     const data = {
+      schemaVersion: errReport ? errReport.SCHEMA_VERSION : 3,
       appVersion: getAppVersionKey(),
       generatedAt: new Date().toISOString(),
       environment: envInfo.environment,
@@ -180,10 +191,17 @@ async function exportDiagnostics(){
         dishes: state.dishes.length, memos: state.memos.length, logs: logs.length,
         books: (state.books||[]).length, music: (state.music||[]).length
       },
+      errorSummary,
+      errorGroups,
+      breadcrumbs,
+      errorHistory: eh,
       errors: logs.filter(l=>l.level === 'error').slice(-20),
       recentLogs: logs.slice(-80)
     };
     const safeData = redactDiagDeep(data, 0);
+    if(errReport){
+      try{ safeData.reportMarkdown = errReport.buildErrorReportMarkdown(safeData); }catch(_e){ safeData.reportMarkdown = ''; }
+    }
     const res = await writeFileSmart('菜单诊断_' + TimeUtil.nowFull() + '.json', JSON.stringify(safeData, null, 2), null, 'download');
     if(!res.ok) throw new Error('导出失败');
     toast('诊断信息已导出');

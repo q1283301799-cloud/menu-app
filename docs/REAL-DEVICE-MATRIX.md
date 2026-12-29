@@ -1,4 +1,4 @@
-# 真机验收矩阵（v3.177）
+# 真机验收矩阵（v3.179）
 
 > 本文档定义真机验收的设备档位、性能阈值、功能用例和留档方式。当前仓库/CI 环境没有真实 Android 设备与真实账号，**以下真机项尚未实测，状态均为“待真机”**；不得用无头浏览器或模拟器数据代替真机结论。
 
@@ -135,6 +135,16 @@
 | 每本书转换格式 TXT 并写入 books 目录、非法格式/PDF 拒绝 | 待测 | 待测 | 持久化 convertFormat/convertedAt，不覆盖原文件 |
 | IndexedDB 1MB 分层与 500 本书库冷启动完整性 | 待测 | — | 单事务批量读取并行水合 |
 | v3.173 覆盖安装与 7 语言新增文案/异常日志 | 待测 | 待测 | versionCode 190 |
+
+## v3.179 新增验收行（待真机执行）
+
+| 场景 | Android 真机 | Windows 真机 | 备注 |
+| --- | --- | --- | --- |
+| 控制台错误/资源加载失败/CSP 违规/Promise 拒绝进入结构化错误历史（分类/指纹/cause/面包屑） | 待测 | 待测 | 错误历史分组统计与详情展开 |
+| 日志 JSON schema v3 与「导出」Markdown 错误报告脱敏导出 | 待测 | 待测 | errorSummary/errorGroups/breadcrumbs/environment/crashLog/reportMarkdown |
+| 崩溃归档 reportSchema=3（内存/显示/WebView 包/根因/cause/历史）与 WebView 渲染崩溃归档 | 待测 | — | last-crash-archive.txt + crash-history.txt |
+| 桌面 errors.js 分类/指纹/cause/脱敏/最近错误快照 | — | 待测 | 不新增权限/网络 |
+| v3.179 覆盖安装与 7 语言新增文案（3604/3604） | 待测 | 待测 | versionCode 196 / desktop 3.179.0 |
 
 ## v3.178 新增验收行（待真机执行）
 

@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.178**（Android versionCode 195；Windows 桌面版 3.178.0）
+> 当前源码版本：**3.179**（Android versionCode 196；Windows 桌面版 3.179.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.178：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.179：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.178 升级：极限体积优化（功能/语言/数据不变）：APK/EXE 打包前把 JS/CSS/HTML 注释替换为等长空白（acorn 精确识别、保留换行/列号与许可证注释；APK 文本资源 Brotli 再省约 24.4KB），构建期启动图标 PNG 无损转 WebP（22,326→9,694 B，像素一致，源 PNG 保留）；i18n 共享 key 表按英文译文分组排序再省 3,960 B，Zopfli 迭代由 3 提至 8；实测 APK universal/arm64/armv7 分别再减 45,054/40,958/40,958 B（-0.34%/-0.51%/-0.56%），Windows 便携 EXE afterPack 同步剥离 resources/assets 注释；新增 feat-v3178 静态/脚本行为回归并接入 CI/Release；Release apk/apk-repro 与 Windows desktop 任务固定安装 Node/acorn 依赖；版本 3.178（versionCode 195）。
+> v3.179 升级：报错逻辑全面升级：新增 error-report.js（错误分类/稳定指纹/cause 链/面包屑/去重分组/Markdown 错误报告），reportMenuError 输出指纹/分类/级别/原因链/面包屑；全局 error 覆盖资源加载失败、CSP 违规与 Promise 拒绝，日志导出升级 schema v3（errorSummary/errorGroups/breadcrumbs/environment/crashLog），新增「导出」Markdown 错误报告并脱敏，错误历史面板展示分组统计与详情；Android CrashReporter 升级 reportSchema=3（ISO 时间/进程与系统内存/显示/cause 链/根因/WebView 包版本/崩溃历史归档），WebView 渲染崩溃写入归档；桌面 errors.js 增加分类/指纹/cause 链/脱敏/最近错误快照；新增 feat-v3170 静态与无头浏览器回归并接入 CI/Release；版本 3.179（versionCode 196）。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.178；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.179；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

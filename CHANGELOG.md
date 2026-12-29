@@ -1,5 +1,15 @@
 # 更新记录
 
+## v3.179 — 2026-12-29
+
+- **结构化错误模型与报错文档**：新增 `android/app/assets/js/error-report.js`（预算 360 行，纳入 checkJs/类型声明/首页加载），提供错误分类（storage/backup/network/sync/media/book/import/permission/ui/crypto/runtime）、严重级别、稳定指纹 `ERR-xxxxxxxx`、cause/AggregateError 链归一化、30 条持久化面包屑、按指纹去重分组与统计；`core-utils.js` 的 `reportMenuError` 输出指纹/分类/级别/错误码/原因链/面包屑并改进堆栈来源解析（优先取 `at` 帧 URL，避免消息内 URL 误判），保留 2.5 秒节流与来源定位。
+- **全局错误覆盖更全面**：`app-core.js` 的资源加载错误改为 `resource.error`（记录标签/URL/来源定位），新增 `securitypolicyviolation`（CSP 拦截）监听，`window.onerror`/`unhandledrejection` 统一走结构化上报；`safeRun` 先记录操作面包屑并在 finally 恢复 currentAction；普通日志/页面切换也写入面包屑。
+- **错误日志 UI 与导出**：错误历史面板顶部展示「分组 / 发生次数 / 最近 24h / 分类统计」，详情可展开分类与级别、指纹、错误码、cause 链、上下文 `ctx_*` 与最近 6 条面包屑；日志 JSON 导出升级 `schemaVersion: 3`，增加 `environment/environmentSummary/errorSummary/errorGroups/breadcrumbs/crashLog/storage/stateCounts`；新增「导出」按钮生成脱敏 Markdown 错误报告（错误分组、最近错误详情、面包屑、最近日志、原生崩溃日志），`diagnostics.js` 同步加入 errorHistory/errorGroups/markdown 报告。
+- **Android 崩溃归档增强**：`CrashReporter.java` 写入 `reportSchema=3`、ISO 时间、时区/语言、进程与系统内存、显示信息、WebView 包版本、异常/根因/cause/suppressed 链与 32KB 上限；新增 `crash-history.txt` 多次崩溃摘要归档并合并到诊断导出，`sanitize` 补充 sk-/api-key/magnet/Windows 与 Android 路径脱敏；`MainActivity` 将 WebView 渲染进程崩溃写入归档（`recordRendererCrash`）。
+- **桌面端错误上报增强**：`desktop/errors.js` 增加错误分类、稳定指纹、cause 链、敏感信息脱敏与最近 50 条错误快照（`getRecentErrors`），保持节流与 toast 通知不变；行数预算由 45 调整为 60 并同步测试。
+- **本机构建实测**：Android universal APK 13,294,458 B（较 v3.178 +12,359 B / +0.09%）、arm64 8,071,981 B（+8,263 B）、armv7 7,301,935 B（+8,263 B），均已通过 v2/v3 签名、zipalign 与 `verify-apk-raw-assets.mjs` 85 个 assets 校验；体积增量来自结构化错误模块、i18n 新增 14 条 7 语言文案与错误报告 Markdown 生成逻辑，无重复打包资源。
+- **i18n 与回归**：新增 14 条错误报告/日志文案 7 语言人工校对并重建自动字典（manual-overrides 1092，自动字典 3604/3604，Brotli 合计仍低于 317KB）；`tests/feat-v3170-test.mjs` 与 `tests/sim-device/feat-v3170-3170.mjs` 增加 v3.179 静态/无头回归（模块接线、分类/指纹/cause/Markdown/CSP/原生崩溃/桌面上报）；更新真机验收清单/矩阵/隐私说明；版本 3.179（versionCode 196）。
+
 ## v3.178 — 2026-12-29
 
 - **APK/EXE 文本资源注释剥离（功能/语义/行列号不变）**：`scripts/pack_apk.py` 在 Brotli quality=11 预压缩前把 `assets/` 下 JS/CSS/HTML 注释替换为等长空白（保留 `\r/\n`，堆栈行号与列号不变、token 间距不变），保留含 copyright/license/spdx 等字样的许可证注释；JS 由 `scripts/strip_comments_lib.cjs` + `scripts/strip_js_comments.mjs` 使用 `acorn 8.19.2` 精确解析 script/module 注释区间，解析失败/Node 或 acorn 缺失/`MENU_APK_STRIP_COMMENTS=0` 时自动保持原样，不阻断构建；CSS `/* */` 与 HTML `<!-- -->` 使用保守正则等长替换；77 个 JS 资源中 76 个成功剥离并通过逐文件 token 流一致校验，APK 文本资源 Brotli 合计再省约 24.4KB（JS 23.5KB + CSS 0.8KB + HTML 0.1KB）。Windows `desktop/after-pack.js` 在便携 EXE 7z 压缩前同步处理 `resources/assets` 下 JS/CSS/HTML，缺少 acorn 时静默跳过；Release 的 apk、apk-repro、desktop 任务新增根目录 `npm ci` 以固定安装 Node 依赖。
