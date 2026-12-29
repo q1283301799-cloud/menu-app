@@ -100,6 +100,7 @@ jobs:
           node tests/feat-v3175-test.mjs
           node tests/feat-v3176-test.mjs
           node tests/feat-v3177-test.mjs
+          node tests/feat-v3178-test.mjs
 
       - name: Desktop/Android behavior parity + dependency gate regression (v3.156)
         run: |
@@ -177,6 +178,9 @@ jobs:
           echo "sdkmanager: $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - name: Install Pillow for build-time WebP icon conversion (v3.178)
+        run: python3 -m pip install --disable-pip-version-check Pillow==13.0.0
 
       - name: Build CI-only APK (ephemeral debug key, never used for release)
         run: bash android/ci-build.sh
@@ -303,6 +307,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: '.nvmrc'
+      - name: Install root Node dependencies for afterPack comment stripper (v3.178, locked)
+        run: npm ci --no-audit --no-fund
       - name: Install desktop dependencies (locked)
         run: npm ci --prefix desktop --no-audit --no-fund
       - name: Package Windows unpacked app
