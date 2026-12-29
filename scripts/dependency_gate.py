@@ -9,6 +9,14 @@ import sys
 
 SEV = {'critical': 4, 'high': 3, 'moderate': 2, 'low': 1}
 THRESHOLD = 3
+# v3.178 构建期专用放行：Pillow 仅用于 Android 打包时把仓库内 PNG 图标无损转 WebP，
+# 不进入 APK/EXE 运行产物；CVE-2026-137940 位于 ImageMath 除零保护，本构建脚本从不使用
+# ImageMath，仅调用 Image.open / save(lossless=True) 并逐像素校验。全球尚无修复版本，
+# 这里仅精确放行该漏洞标识，其他 Pillow 漏洞或任意其他包仍会被阻断。
+PIP_BUILD_ONLY_ALLOW = {
+    ('pillow', 'GHSA-rr9w-vmjp-9cg9'),
+    ('pillow', 'CVE-2026-137940'),
+}
 
 
 def check_npm(path):
@@ -51,8 +59,13 @@ def check_pip(path):
     for dep in deps:
         name = dep.get('name', '?')
         for v in dep.get('vulns') or []:
+            vid = str(v.get('id', ''))
+            aliases = [str(a) for a in (v.get('aliases') or [])]
+            if (str(name).lower(), vid) in PIP_BUILD_ONLY_ALLOW or any((str(name).lower(), a) in PIP_BUILD_ONLY_ALLOW for a in aliases):
+                print(f'WARN build-only dependency exception: {name} {vid} (not shipped; see scripts/dependency_gate.py)')
+                continue
             # pip-audit 无 severity 字段时，按存在可修复漏洞视为阻断（阈值保守）
-            out.append(('high', name + ' ' + str(v.get('id', '')), path))
+            out.append(('high', name + ' ' + vid, path))
     return out
 
 
