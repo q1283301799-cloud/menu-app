@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// v3.177 回归：GitHub Actions 固定 SHA / 桌面 moderate 依赖归零 / 空 catch 收紧 / 原生文案迁移 / 注册表与桌面壳拆分
+// v3.178 回归：GitHub Actions 固定 SHA / 桌面 moderate 依赖归零 / 空 catch 收紧 / 原生文案迁移 / 注册表与桌面壳拆分
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -98,8 +98,8 @@ ok('settings-registry 静态数据拆出（51/86 行）与 desktop shell/errors 
   JSON.stringify({ registry: lines('android/app/assets/js/settings-registry.js'), data: lines('android/app/assets/js/settings-registry-data.js'), main: lines('desktop/main.js'), shell: lines('desktop/shell.js') }));
 
 ok('版本同步与 CHANGELOG 当前 v' + APP_VERSION + ' (' + APP_VERSION_CODE + ') / desktop ' + DESKTOP_VERSION,
-  APP_VERSION === '3.177' && /^\d+$/.test(String(APP_VERSION_CODE)) && DESKTOP_VERSION === '3.177.0' &&
-  read('CHANGELOG.md').includes('## v3.177') && read('android/app/assets/js/about-module.js').includes("version:'3.177'"));
+  APP_VERSION === '3.178' && /^\d+$/.test(String(APP_VERSION_CODE)) && DESKTOP_VERSION === '3.178.0' &&
+  read('CHANGELOG.md').includes('## v3.178') && read('android/app/assets/js/about-module.js').includes("version:'3.178'"));
 
 console.log(JSON.stringify({ suite: 'feat-v3168-test.mjs', version: APP_VERSION, failed: fail }));
 process.exit(fail ? 1 : 0);

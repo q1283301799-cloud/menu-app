@@ -2,7 +2,7 @@
    解决旧逻辑按组顺序 includes 的误判（如 花椒/胡椒 归蔬菜、黄油/牛油 归肉类、辣椒酱/番茄酱 归蔬菜）。 */
 (function(){
   'use strict';
-  const VERSION = '3.177';
+  const VERSION = '3.178';
   const GROUPS = [
     { key:'vegetable', name:'蔬菜 / 水果' },
     { key:'meat', name:'肉类 / 海鲜' },

@@ -68,7 +68,9 @@ fi
 rm -rf "$out"
 mkdir -p "$out/classes" "$out/gen" "$out/dex" "$out/native/arm64-v8a" "$out/native/armeabi-v7a"
 echo "== 1/7 aapt2 compile ($ver / $code)"
-"$bt/aapt2" compile --dir "$app/res" -o "$out/res.zip"
+# v3.178 构建期资源预处理：源 PNG 保留在仓库，写入临时 res 时无损转 WebP（像素一致）
+python3 "$root/../scripts/prepare_webp_res.py" --src "$app/res" --dst "$out/res"
+"$bt/aapt2" compile --dir "$out/res" -o "$out/res.zip"
 echo "== 2/7 aapt2 link"
 "$bt/aapt2" link -o "$out/unsigned.apk" -I "$jar" --manifest "$app/AndroidManifest.xml" -A "$app/assets" --java "$out/gen" --min-sdk-version 24 --target-sdk-version 35 --version-code "$code" --version-name "$ver" "$out/res.zip"
 echo "== 3/7 javac"

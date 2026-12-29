@@ -6,13 +6,19 @@
   Deflate 条目重新用 Zopfli 压缩以进一步缩小体积，Stored 条目（字体/PNG/resources.arsc）保持未压缩。
 - v3.176：assets 下的文本资源（html/js/css/json/txt/svg）改用 Brotli quality=11 预压缩并直接 stored 存储，
   由 LocalServer 检测 assets/__brotli__ 标记后返回 Content-Encoding: br；缺失 brotli 模块时自动跳过。
-- 追加条目使用固定 1980-01-01 00:00:00 时间戳，Zopfli（默认 3 次迭代）压缩；无 zopfli 时自动退回 zlib level 9。
+- v3.178：压缩前把 JS/CSS/HTML 注释替换为等长空白（保留换行与列号，含版权/许可证字样的注释保留），
+  JS 通过 scripts/strip_js_comments.mjs + acorn 解析器精确识别注释；Node/acorn 缺失时自动跳过、不影响构建。
+- 追加条目使用固定 1980-01-01 00:00:00 时间戳，Zopfli（v3.178 默认 8 次迭代，可用 MENU_APK_ZOPFLI_ITER 覆盖）压缩；无 zopfli 时自动退回 zlib level 9。
 - 输出字节级确定性：相同输入在相同依赖版本下生成完全相同的 APK。
 """
 import argparse
 import binascii
+import json
 import os
+import re
+import shutil
 import struct
+import subprocess
 import sys
 import zlib
 import zipfile
@@ -21,6 +27,7 @@ DOS_DATE_1980 = ((1980 - 1980) << 9) | (1 << 5) | 1
 DOS_TIME_0000 = 0
 BROTLI_MARKER = 'assets/__brotli__'
 BROTLI_EXTS = ('.html', '.js', '.css', '.json', '.txt', '.svg')
+COMMENT_KEEP_RE = re.compile(r'copyright|license|licence|spdx|@license|\(c\)|mit license|apache license', re.I)
 ZIP_LOCAL = 0x04034B50
 ZIP_CENTRAL = 0x02014B50
 ZIP_EOCD = 0x06054B50
@@ -30,7 +37,7 @@ def raw_deflate(data):
     """返回原始 Deflate 流；优先 Zopfli，不可用时退回 zlib level 9。"""
     try:
         import zopfli.zlib  # type: ignore
-        iterations = int(os.environ.get('MENU_APK_ZOPFLI_ITER', '3'))
+        iterations = int(os.environ.get('MENU_APK_ZOPFLI_ITER', '8'))
         wrapped = zopfli.zlib.compress(data, numiterations=max(1, iterations))
         raw = wrapped[2:-4]
         if zlib.decompress(raw, -15) != data:
@@ -135,10 +142,79 @@ def brotli_compress(data):
     return out if out and len(out) < len(data) else None
 
 
+def strip_comments_keep_layout(text, kind):
+    """v3.178：CSS/HTML 注释替换为等长空白，保留换行/列号与许可证注释。"""
+    if kind == 'css':
+        pat = re.compile(r'/\*[\s\S]*?\*/')
+    elif kind == 'html':
+        pat = re.compile(r'<!--[\s\S]*?-->')
+    else:
+        return text
+    def repl(m):
+        seg = m.group(0)
+        if COMMENT_KEEP_RE.search(seg):
+            return seg
+        return re.sub(r'[^\r\n]', ' ', seg)
+    return pat.sub(repl, text)
+
+
+def strip_js_comments_from_entries(entries, raws):
+    """v3.178：用 acorn 批量解析 JS 注释并替换为等长空白。
+
+    raws: dict[index] -> 解压后的原始 bytes。仅在 Node + acorn 可用时生效；
+    任何异常/缺依赖都会原样保留文件，保证构建可用。可用 MENU_APK_STRIP_COMMENTS=0 关闭。
+    """
+    if os.environ.get('MENU_APK_STRIP_COMMENTS', '1') == '0':
+        return
+    helper = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'strip_js_comments.mjs')
+    node_bin = shutil.which('node')
+    if not node_bin or not os.path.exists(helper):
+        return
+    items = []
+    by_name = {}
+    for idx, e in enumerate(entries):
+        if idx not in raws or not is_brotli_asset(e['name']):
+            continue
+        low = e['name'].lower()
+        if not low.endswith('.js'):
+            continue
+        try:
+            text = raws[idx].decode('utf-8')
+        except Exception:
+            continue
+        items.append({'name': e['name'], 'text': text})
+        by_name[e['name']] = idx
+    if not items:
+        return
+    try:
+        proc = subprocess.run(
+            [node_bin, helper],
+            input=json.dumps(items, ensure_ascii=False).encode('utf-8'),
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=180, check=False)
+        if proc.returncode != 0:
+            return
+        out = json.loads(proc.stdout.decode('utf-8'))
+    except Exception:
+        return
+    if not isinstance(out, dict):
+        return
+    for name, idx in by_name.items():
+        text = out.get(name)
+        if isinstance(text, str):
+            try:
+                raws[idx] = text.encode('utf-8')
+            except Exception:
+                pass
+
+
 def compress_text_assets(entries):
-    """v3.176：将文本 assets 替换为 Brotli stored 条目（只有比原 ZIP 压缩更小时才替换），并追加标记。"""
+    """v3.176：将文本 assets 替换为 Brotli stored 条目（只有比原 ZIP 压缩更小时才替换），并追加标记。
+
+    v3.178：在 Brotli 前先做等长空白注释剥离（JS 使用 acorn，CSS/HTML 使用正则），不改变运行时语义与行列号。
+    """
     changed = 0
-    for e in entries:
+    raws = {}
+    for idx, e in enumerate(entries):
         if not is_brotli_asset(e['name']):
             continue
         raw = e['data']
@@ -147,6 +223,22 @@ def compress_text_assets(entries):
                 raw = zlib.decompress(e['data'], -15)
             except Exception:
                 continue
+        raws[idx] = raw
+    strip_js_comments_from_entries(entries, raws)
+    for idx, raw in list(raws.items()):
+        e = entries[idx]
+        low = e['name'].lower()
+        if low.endswith(('.css', '.html')):
+            try:
+                text = raw.decode('utf-8')
+                kind = 'css' if low.endswith('.css') else 'html'
+                raws[idx] = strip_comments_keep_layout(text, kind).encode('utf-8')
+            except Exception:
+                pass
+    for idx, e in enumerate(entries):
+        if idx not in raws:
+            continue
+        raw = raws[idx]
         br = brotli_compress(raw)
         if br is None or len(br) >= e['csize']:
             continue

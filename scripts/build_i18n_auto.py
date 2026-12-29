@@ -73,8 +73,8 @@ MANUAL_OVERRIDES_FILE = os.path.join(ROOT, 'i18n', 'manual-overrides.json')
 LANG_FILE = lambda lang: os.path.join(JS_DIR, 'i18n-auto-%s.js' % lang)
 KEYS_FILE = os.path.join(JS_DIR, 'i18n-auto-keys.js')
 KEYS_HEAD = (
-    '/* v3.177 自动生成：7 语言共享中文 key 表（离线，由 build_i18n_auto.py 生成）。\n'
-    '   各 i18n-auto-<lang>.js 只保存对应译文数组，加载时按同一索引还原，避免每个语言重复保存 3500+ 中文 key。 */\n'
+    '/* v3.178 自动生成：7 语言共享中文 key 表（离线，由 build_i18n_auto.py 生成）。\n'
+    '   各 i18n-auto-<lang>.js 只保存对应译文数组，加载时按同一索引还原；按英文译文分组排序以提升 Brotli 压缩率。 */\n'
 )
 LOADER_HEAD = (
     '/* v3.151 多语言按需加载器（离线）：不再一次性加载 7 语言 1.6MB 字典。\n'
@@ -385,8 +385,10 @@ def main():
         d_by_lang[lang] = d
         covered = base | set(d)
         covers[lang] = sum(1 for k in keys if k in covered)
-    # v3.177：7 语言共享一份中文 key 表，各语言文件只写译文数组（无译文写 null），避免重复存储
-    union_keys = sorted(set().union(*[set(d) for d in d_by_lang.values()]), key=lambda x: (len(x), x))
+    # v3.178：共享 key 表按英文译文分组排序：同一语义/前缀的 key 相邻，7 个语言数组与 key 表一起获得更好的 Brotli 局部性
+    # （union keys 集合不变，仅重排索引顺序；运行时按同一索引还原，译文内容完全一致）。
+    union_keys = sorted(set().union(*[set(d) for d in d_by_lang.values()]),
+                        key=lambda x: ((d_by_lang.get('en', {}).get(x) or ''), x))
     files = {
         OUT: LOADER_HEAD + LOADER_JS,
         KEYS_FILE: KEYS_HEAD + 'window.__menuAutoI18nKeys=' + json.dumps(union_keys, ensure_ascii=False, separators=(',', ':')) + ';\n',

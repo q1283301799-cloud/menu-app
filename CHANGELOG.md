@@ -1,5 +1,14 @@
 # 更新记录
 
+## v3.178 — 2026-12-29
+
+- **APK/EXE 文本资源注释剥离（功能/语义/行列号不变）**：`scripts/pack_apk.py` 在 Brotli quality=11 预压缩前把 `assets/` 下 JS/CSS/HTML 注释替换为等长空白（保留 `\r/\n`，堆栈行号与列号不变、token 间距不变），保留含 copyright/license/spdx 等字样的许可证注释；JS 由 `scripts/strip_comments_lib.cjs` + `scripts/strip_js_comments.mjs` 使用 `acorn 8.19.2` 精确解析 script/module 注释区间，解析失败/Node 或 acorn 缺失/`MENU_APK_STRIP_COMMENTS=0` 时自动保持原样，不阻断构建；CSS `/* */` 与 HTML `<!-- -->` 使用保守正则等长替换；77 个 JS 资源中 76 个成功剥离并通过逐文件 token 流一致校验，APK 文本资源 Brotli 合计再省约 24.4KB（JS 23.5KB + CSS 0.8KB + HTML 0.1KB）。Windows `desktop/after-pack.js` 在便携 EXE 7z 压缩前同步处理 `resources/assets` 下 JS/CSS/HTML，缺少 acorn 时静默跳过；Release 的 apk、apk-repro、desktop 任务新增根目录 `npm ci` 以固定安装 Node 依赖。
+- **构建期 PNG 无损转 WebP**：新增 `scripts/prepare_webp_res.py`（Pillow 13.0.0，`lossless=True, quality=100, method=6, exact=True`），`android/build-linux.sh` 与 `android/ci-build.sh` 在 aapt2 compile 前把源 `android/app/res/mipmap-xxxhdpi/ic_launcher.png`、`ic_launcher_foreground.png`（22,326 B）无损转成临时 res 目录中的 `.webp`（9,694 B，-12,632 B / -56.6%，RGBA 逐像素一致），源 PNG 保留在仓库供直接查看与 Gradle 构建；`AndroidManifest.xml` 与 `mipmap-anydpi-v26/ic_launcher.xml` 资源名和 adaptive 引用不变，低密度目录仍保持裁剪；Release apk/apk-repro 与 CI android-gate 固定安装 Pillow 13.0.0。
+- **i18n 共享 key 表分组排序**：`scripts/build_i18n_auto.py` 将 union keys 由 `(len, key)` 改为按 `(英文译文, key)` 分组排序（key 集合与 3592×7 译文内容不变，仅索引重排），8 个 i18n 文件 Brotli 合计 318,171→314,211 B（-3,960 B），其中 en -1,886 B、es -633 B、de -696 B、fr -509 B、ru -409 B。
+- **Zopfli 迭代提升**：`scripts/pack_apk.py` 默认 `MENU_APK_ZOPFLI_ITER` 由 3 提至 8（仍可由环境变量覆盖），确定性构建不变，APK 压缩再省约 4KB（含 dex/native lib 等）。
+- **实测与验收**：本机 v3.178 构建 APK universal 13,282,099 B（较 v3.177 13,327,153 B 减少 45,054 B / -0.34%）、arm64 8,063,718 B（-40,958 B / -0.51%）、armv7 7,293,672 B（-40,958 B / -0.56%）；v2/v3 签名、zipalign、`verify-apk-raw-assets.mjs`、权限审计与 81 个 Brotli 文本资源解压校验通过；剥离后 77 个 JS 逐文件 token 流一致、行数一致，CSS/HTML 行数一致。Windows 便携 EXE 由 Actions 干净构建并在打包时剥离资源注释，体积以 Release 页 `SHA256SUMS.txt` 记录为准。
+- **回归与文档**：新增 `tests/feat-v3178-test.mjs`（构建期 WebP 转换脚本与逐像素一致校验/源 PNG 保留、pack_apk 注释剥离接线与 acorn 依赖、注释剥离脚本等长布局/许可证保留/token 流行为、i18n 排序与 Brotli 阈值、Release 构建链/版本文档），接入 CI 与 Release；更新真机验收清单/矩阵/隐私说明；版本 3.178（versionCode 195）。
+
 ## v3.177 — 2026-12-29
 
 - **多语言共享中文 key 表**：`scripts/build_i18n_auto.py` 生成 `android/app/assets/js/i18n-auto-keys.js`（3,574 个共享中文 key）与 7 个纯译文数组语言文件（`__menuAutoI18nValues`，缺失译文用 `null`），`i18n-auto.js` 首屏非中文用 `document.write` 先加载 keys 再加载对应语言数组、动态切换先 `ensureKeys` 再注入语言脚本并保持 `__menuLoadAutoI18n` API 兼容；`scripts/i18n_audit.py` 支持新格式并校验 keys 标记；同一 7 语言翻译经 Brotli q11 后 517,986→319,448 字节（-198,538 B，-38.3%），全语言键覆盖与人工校对条数不变。
