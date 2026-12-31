@@ -153,7 +153,7 @@ ok('v3.181 Release apk/apk-repro/desktop 固定 npm ci 安装 acorn，feat-v3178
   ci.includes('Install root Node dependencies for afterPack comment stripper') &&
   rel.includes("branches: ['v*']") && rel.includes("startsWith(github.ref, 'refs/heads/v')") &&
   ci.includes('node tests/feat-v3178-test.mjs') && rel.includes('node tests/feat-v3178-test.mjs') &&
-  APP_VERSION === '3.181' && APP_VERSION_CODE === '196' && DESKTOP_VERSION === '3.181.0' &&
+  APP_VERSION === '3.181' && APP_VERSION_CODE === '198' && DESKTOP_VERSION === '3.181.0' &&
   read('android/app/assets/js/about-module.js').includes("version:'3.181'") &&
   read('android/app/assets/js/about-module.js').split('\n').length <= 801 &&
   read('CHANGELOG.md').includes('## v3.181') &&
