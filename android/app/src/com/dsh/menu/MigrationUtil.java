@@ -30,7 +30,7 @@ final class MigrationUtil {
     static boolean isMigrationArchiveName(String name) {
         if (name == null) return false;
         String lower = name.toLowerCase(Locale.US);
-        return lower.startsWith("菜单数据迁移_") && lower.endsWith(".zip")
+        return lower.startsWith("\u83dc\u5355\u6570\u636e\u8fc1\u79fb_") && lower.endsWith(".zip")
                 || lower.startsWith("menu-migration-") && lower.endsWith(".zip")
                 || lower.endsWith(".tmp") || lower.endsWith(".part");
     }
