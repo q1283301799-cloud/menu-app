@@ -86,25 +86,26 @@
   }
   function isSubsequence(needle, hay){
     if(!needle) return true;
-    let j = 0;
-    for(let i=0;i<hay.length && j<needle.length;i++){
-      if(hay[i] === needle[j]) j++;
-    }
+    let j = 0; for(let i=0;i<hay.length && j<needle.length;i++) if(hay[i] === needle[j]) j++;
     return j === needle.length;
   }
   function typoDistance(a, b){
-    a = String(a || ''); b = String(b || '');
-    const m = a.length, n = b.length;
+    a = String(a || ''); b = String(b || ''); const m = a.length, n = b.length;
     if(!m) return n; if(!n) return m;
     let prev = Array.from({length:n+1}, (_,i)=>i);
-    for(let i=1;i<=m;i++){
-      const cur = [i];
-      for(let j=1;j<=n;j++){
-        cur[j] = Math.min(prev[j]+1, cur[j-1]+1, prev[j-1] + (a[i-1] === b[j-1] ? 0 : 1));
-      }
-      prev = cur;
-    }
+    for(let i=1;i<=m;i++){ const cur = [i]; for(let j=1;j<=n;j++) cur[j] = Math.min(prev[j]+1, cur[j-1]+1, prev[j-1] + (a[i-1] === b[j-1] ? 0 : 1)); prev = cur; }
     return prev[n];
+  }
+  function withinDistance(a, b, maxDist){
+    const m = a.length, n = b.length, d = m - n; if(d > maxDist || -d > maxDist) return false;
+    if(maxDist === 1){
+      if(m === n){ let c = 0; for(let i=0;i<m;i++) if(a[i] !== b[i] && ++c > 1) return false; return true; }
+      let i = 0; while(i < Math.min(m, n) && a[i] === b[i]) i++;
+      return (m > n ? a.slice(i+1) : a.slice(i)) === (m > n ? b.slice(i) : b.slice(i+1));
+    }
+    let prev = new Array(n + 1); for(let j=0;j<=n;j++) prev[j] = j;
+    for(let i=1;i<=m;i++){ const cur = [i]; let min = i; for(let j=1;j<=n;j++){ const v = Math.min(prev[j]+1, cur[j-1]+1, prev[j-1] + (a[i-1] === b[j-1] ? 0 : 1)); cur[j] = v; if(v < min) min = v; } if(min > maxDist) return false; prev = cur; }
+    return prev[n] <= maxDist;
   }
   function expandTerms(query, aliases){
     const q = normalize(query);
@@ -126,7 +127,7 @@
     if(t.length < query.length) return false;
     const maxDist = query.length >= 5 ? 2 : 1;
     for(let i=0;i<=t.length-query.length;i++){
-      if(typoDistance(query, t.slice(i, i+query.length)) <= maxDist) return true;
+      if(withinDistance(query, t.slice(i, i+query.length), maxDist)) return true;
     }
     return false;
   }
@@ -141,9 +142,9 @@
     if(q.length >= 4){
       const tokens = t.split(' ').filter(Boolean);
       const maxDist = q.length >= 8 ? 2 : 1;
-      if(tokens.some(tok=>tok.length >= 2 && typoDistance(q, tok) <= maxDist)) return true;
+      if(tokens.some(tok=>tok.length >= 2 && withinDistance(q, tok, maxDist))) return true;
     }
-    if(cjkFuzzyHit(t, q) || (originalQuery && cjkFuzzyHit(t, originalQuery))) return true;
+    if(cjkFuzzyHit(t, q) || (originalQuery && originalQuery !== q && cjkFuzzyHit(t, originalQuery))) return true;
     return false;
   }
   function matchText(text, query, aliases){
