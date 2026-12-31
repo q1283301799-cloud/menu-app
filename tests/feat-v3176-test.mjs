@@ -79,9 +79,9 @@ ok('v3.181 Windows EXE 移除未用 dxcompiler.dll 与 default_app.asar：afterP
   afterPack.includes('fs.rmSync'), 'desktop afterPack');
 
 const manifest = read('android/app/AndroidManifest.xml');
-ok('v3.181 版本/文档/CI 接线：3.181/196 全链路、CHANGELOG/README/真机文档/隐私说明含当前版本、新测试接入 CI 与 Release',
-  APP_VERSION === '3.181' && APP_VERSION_CODE === '196' && DESKTOP_VERSION === '3.181.0' &&
-  manifest.includes('android:versionName="3.181"') && manifest.includes('android:versionCode="196"') &&
+ok('v3.181 版本/文档/CI 接线：3.181/198 全链路、CHANGELOG/README/真机文档/隐私说明含当前版本、新测试接入 CI 与 Release',
+  APP_VERSION === '3.181' && APP_VERSION_CODE === '198' && DESKTOP_VERSION === '3.181.0' &&
+  manifest.includes('android:versionName="3.181"') && manifest.includes('android:versionCode="198"') &&
   read('CHANGELOG.md').includes('## v' + APP_VERSION) && read('README.md').includes(APP_VERSION) &&
   read('docs/REAL-DEVICE-CHECKLIST.md').includes('v' + APP_VERSION) && read('docs/REAL-DEVICE-MATRIX.md').includes('v' + APP_VERSION) &&
   read('docs/PRIVACY.md').includes('v' + APP_VERSION) &&
