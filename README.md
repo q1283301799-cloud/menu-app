@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.181**（Android versionCode 198；Windows 桌面版 3.181.0）
+> 当前源码版本：**3.182**（Android versionCode 199；Windows 桌面版 3.182.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.181：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.182：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.181 升级：修复用量解析负数缺陷：parseAmount 不再把 -1 g 解析为正数 1 g；新增同步安全、备份加密、食材解析、单位换算、库存 FIFO 共 5 个属性测试套件（15650 条断言）与统一入口 run-property-tests.mjs；版本 3.181（versionCode 198）。
+> v3.182 升级：搜索性能优化：归一化/拼音/别名规则有界缓存，按查询词预筛选别名，中文模糊匹配改用带提前退出的有界编辑距离与快速路径，基准 653.63ms 降至约 90ms（约 7 倍）；库存 ensure 增加迁移标记跳过全量扫描，1000 批次基准 1470.21ms 降至约 288ms（约 5 倍）；食材解析合并空白归一化/缓存正则/减少重复 trim，parse 与 merge 耗时进一步下降；属性测试扩展至 6 个套件共 23,518 条断言并加入性能基线脚本；版本 3.182（versionCode 199）。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.181；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.182；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

@@ -1,4 +1,4 @@
-// v3.181 无头回归：非中文首次进入时 document.write 顺序加载 i18n-auto-keys.js + 语言数组文件，运行时正确合并 LANG_DICTS。
+// v3.182 无头回归：非中文首次进入时 document.write 顺序加载 i18n-auto-keys.js + 语言数组文件，运行时正确合并 LANG_DICTS。
 const port = Number(process.argv[2] || 9580);
 const base = process.argv[3] || 'http://127.0.0.1:18780';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
