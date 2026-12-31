@@ -3,6 +3,7 @@
   'use strict';
   const { normName, round3, round2, fmtQty, fmtMoney, parseAmount, convert, nowMs, todayStr, saveSafe, getState } = window.KitchenUnits;
   const uidK = (...a) => window.KitchenUnits.uidK(...a);
+  const pantryEnsured = new WeakMap();
   const queueExpirySync = () => { try{ if(window.KitchenRuntime && window.KitchenRuntime.queueExpirySync) return window.KitchenRuntime.queueExpirySync(); }catch(_e){ if(typeof reportMenuError === 'function') reportMenuError('kitchen-inventory-core', _e); } };
   /* =========================================================
      2. 状态与迁移
@@ -25,8 +26,11 @@
     if(!st.shop.unitPrices || typeof st.shop.unitPrices !== 'object') st.shop.unitPrices = {};
     if(!Array.isArray(st.reminders)) st.reminders = [];
     /* 旧数据迁移：只有 amount 字符串的库存条目补出 qty/unit/boughtAt */
-    st.pantry = st.pantry.filter(p => p && typeof p === 'object');
-    st.pantry.forEach(p => {
+    if(pantryEnsured.get(st.pantry) === st.pantry.length) return;
+    const validPantry = st.pantry.filter(p => p && typeof p === 'object');
+    if(validPantry.length !== st.pantry.length) st.pantry = validPantry;
+    const pantry = st.pantry;
+    pantry.forEach(p => {
       let qty = Number(p.qty);
       let unit = String(p.unit || '').trim();
       if(!isFinite(qty) || qty <= 0 || !unit){
@@ -46,6 +50,7 @@
       if(!Number(p.boughtAt)) p.boughtAt = Date.parse(p.addedAt || '') || Date.parse(p.createdAt || '') || 0;
       if(!p.source) p.source = 'manual';
     });
+    pantryEnsured.set(pantry, pantry.length);
   }
   function daysLeft(expiry){
     if(!expiry || !/^\d{4}-\d{2}-\d{2}$/.test(expiry)) return null;
@@ -120,7 +125,7 @@
       addedAt: new Date(t).toISOString(),
       syncAt: 0, syncDevice: ''
     };
-    st.pantry.push(b);
+    st.pantry.push(b); pantryEnsured.set(st.pantry, st.pantry.length);
     if(b.price > 0) setUnitPrice(name, b.price, b.priceUnit);
     let inCost = 0;
     if(b.price > 0){
@@ -238,7 +243,7 @@
       const conv = convert(b.qty, b.unit, b.priceUnit || b.unit);
       if(conv != null) cost = round2(conv * Number(b.price));
     }
-    st.pantry.splice(i, 1);
+    st.pantry.splice(i, 1); pantryEnsured.set(st.pantry, st.pantry.length);
     pushLog({ txId:'waste_' + b.id, type:'waste', name:b.name, qty:b.qty, unit:b.unit, batchId:b.id, expiry:b.expiry || '', price: cost / (b.qty || 1), refId: b.id, source:'waste', dishName: note || '' });
     const entry = st.pantryLog[st.pantryLog.length - 1];
     if(entry) entry.cost = cost;
