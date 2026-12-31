@@ -32,6 +32,8 @@
   const PREP_END_RE = /\s+(?:切块|切丁|切片|切丝|切末|切碎|切段|剁碎|拍碎|打散|去皮|洗净|备用|沥干|浸泡|解冻|室温软化)$/;
   const STEP_VERB_RE = /(?:放入|加入|倒入|翻炒|捞出|沥干|腌制|搅拌|油热|下锅|出锅|盛出|煮开|小火|中火|打散|装盘|切块|切丁|切片|切丝|切段|切末|切碎|剁碎|拍碎)/;
   const STEP_LINE_RE = /^(?:第\s*[0-9一二三四五六七八九十百]+\s*步|(?:锅里|锅中|油锅|热锅|把锅|将锅|锅内)|\d+\s*[.、)）](?!\d)\s*(?:把|将|在|加入|放入|热锅|锅里|锅中|油热))/;
+  const LEAD_QTY_RE = new RegExp('^(' + FULL_QTY + ')(?:\\s|[，,;；]|$)', 'i');
+  const UNIT_START_RE = new RegExp('^' + UNIT, 'i');
 
   function T(zh){
     try{ return (typeof window !== 'undefined' && typeof window.i18nText === 'function') ? window.i18nText(zh) : zh; }
@@ -42,7 +44,7 @@
     Object.keys(vars || {}).forEach(k => { out = out.replace(new RegExp('\\{' + k + '\\}', 'g'), String(vars[k])); });
     return out;
   }
-  function trimStr(v){ return String(v == null ? '' : v).replace(/\u00a0|\u3000/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function trimStr(v){ return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
   function truncate(v, n){ return String(v || '').trim().slice(0, n); }
   function normalizeInput(text){
     return String(text == null ? '' : text).slice(0, MAX_TEXT)
@@ -80,7 +82,7 @@
       const n = trimStr(notes[i]).replace(/[，,;；]/g, ' ').trim();
       const a = amountOnly(n);
       if(a) return a;
-      const lead = new RegExp('^(' + FULL_QTY + ')(?:\\s|$)', 'i').exec(n);
+      const lead = LEAD_QTY_RE.exec(n);
       if(lead && amountOnly(lead[1])) return amountOnly(lead[1]);
     }
     return '';
@@ -114,7 +116,7 @@
         name = left;
         amount = amountOnly(right) || amountFromNotes([right]) || amountFromNotes(pp.notes);
         if(!amount && !/[（(]/.test(right)){
-          const lead = new RegExp('^(' + FULL_QTY + ')(?:\\s*[，,;；]|\\s+)', 'i').exec(right);
+          const lead = LEAD_QTY_RE.exec(right);
           if(lead) amount = amountOnly(lead[1]);
         }
         if(name && !looksLikeStep(cleanName(cm[1]) + ' ' + right)) return { name, amount };
@@ -140,7 +142,7 @@
     }
     if(!name){
       const pd = PREFIX_DIGIT_RE.exec(s);
-      if(pd && /^[\u4e00-\u9fffA-Za-z]/.test(pd[2]) && !new RegExp('^' + UNIT, 'i').test(pd[2])){
+      if(pd && /^[\u4e00-\u9fffA-Za-z]/.test(pd[2]) && !UNIT_START_RE.test(pd[2])){
         const a = amountOnly(pd[1]);
         const n = cleanName(pd[2]);
         if(a && n && !looksLikeStep(n)){ name = n; amount = a; }
@@ -199,8 +201,9 @@
     if(!src.trim()) return [];
     const clauses = [];
     src.split(/\n+|[，,;；|｜]+/).forEach(line => {
-      if(META_LINE_RE.test(trimStr(line))) return;
-      let s = trimStr(line).replace(BULLET_RE, '').replace(PREP_END_RE, '').trim();
+      let s = trimStr(line);
+      if(!s || META_LINE_RE.test(s)) return;
+      s = s.replace(BULLET_RE, '').replace(PREP_END_RE, '').trim();
       if(!s) return;
       const h = HEAD_RE.exec(s);
       if(h){ s = s.slice(h[0].length).trim(); if(!s) return; s = s.replace(BULLET_RE, '').trim(); }
