@@ -1,30 +1,30 @@
 {
-  "generatedAt": "2026-12-31T04:14:24.425Z",
+  "generatedAt": "2026-12-31T04:40:58.836Z",
   "node": "v22.24.0",
   "results": [
     {
       "name": "ingredient.parse(1000 lines)",
       "iterations": 20,
-      "ms": 49.43,
-      "opsPerSec": 405
+      "ms": 27.58,
+      "opsPerSec": 725
     },
     {
       "name": "ingredient.merge(1000 items)",
       "iterations": 20,
-      "ms": 20.96,
-      "opsPerSec": 954
+      "ms": 16.48,
+      "opsPerSec": 1214
     },
     {
       "name": "search.score(1000 foods x 7 queries)",
       "iterations": 5,
-      "ms": 92.26,
-      "opsPerSec": 54
+      "ms": 57.52,
+      "opsPerSec": 87
     },
     {
       "name": "inventory.add(1000 batches)",
       "iterations": 1,
-      "ms": 288.24,
-      "opsPerSec": 3
+      "ms": 232.28,
+      "opsPerSec": 4
     }
   ]
 }

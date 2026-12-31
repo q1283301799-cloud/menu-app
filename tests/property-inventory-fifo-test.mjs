@@ -54,5 +54,14 @@ for (let i = 0; i < 300; i++) {
     ok('cookHistoryId deduplicates', dup.deduplicated === true && dup.ok === true);
   }
 }
+// v3.183 回归：外部替换/追加原始库存后 ensure 必须迁移新条目
+fresh();
+Inv.add({ name: '土豆', qty: 2, unit: '个' });
+sandbox.state.pantry = [{ name: '番茄', amount: '3个' }];
+ok('ensure migrates replaced pantry', Inv.list().length === 1 && Inv.list()[0].qty === 3 && Inv.list()[0].unit === '个');
+sandbox.state.pantry.push({ name: '鸡蛋', amount: '2个' });
+ok('ensure migrates appended raw entry', Inv.list().length === 2 && Inv.list()[1].qty === 2 && Inv.list()[1].unit === '个');
+sandbox.state.pantry = [{ name: '土豆', qty: 1, unit: '个' }];
+ok('ensure migrates new array same length', Inv.list().length === 1 && !!Inv.list()[0].id);
 console.log(`property-inventory-fifo: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

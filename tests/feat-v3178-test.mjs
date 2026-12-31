@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// v3.182 回归：APK/EXE 文本注释等长空白剥离、PNG 图标无损转 WebP、i18n key 分组排序、Zopfli 8 次迭代与构建链接线。
+// v3.183 回归：APK/EXE 文本注释等长空白剥离、PNG 图标无损转 WebP、i18n key 分组排序、Zopfli 8 次迭代与构建链接线。
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -40,7 +40,7 @@ const ciBuild = read('android/ci-build.sh');
 const reqDev = read('requirements-dev.txt');
 const ciNow = read('.github/workflows/ci.yml');
 const relNow = read('.github/workflows/release.yml');
-ok('v3.182 构建期 PNG 无损转 WebP（22,326→9,694 B，逐像素一致，源 PNG 保留，低密度目录仍为空）',
+ok('v3.183 构建期 PNG 无损转 WebP（22,326→9,694 B，逐像素一致，源 PNG 保留，低密度目录仍为空）',
   exists(iconPng) && exists(fgIconPng) && !exists(iconWebpSrc) && !exists(fgIconWebpSrc) &&
   size(iconPng) === 10587 && size(fgIconPng) === 11739 &&
   prepRun.status === 0 && fs.existsSync(tmpIcon) && fs.existsSync(tmpFg) && !fs.existsSync(tmpIconPng) &&
@@ -61,7 +61,7 @@ fs.rmSync(tmpRes, { recursive: true, force: true });
 const pack = read('scripts/pack_apk.py');
 const pkg = JSON.parse(read('package.json'));
 const lock = JSON.parse(read('package-lock.json'));
-ok('v3.182 APK 打包器接入 JS/CSS/HTML 注释等长空白剥离（acorn 精确解析，Node 缺失自动跳过）',
+ok('v3.183 APK 打包器接入 JS/CSS/HTML 注释等长空白剥离（acorn 精确解析，Node 缺失自动跳过）',
   pack.includes('def strip_comments_keep_layout(text, kind):') &&
   pack.includes('def strip_js_comments_from_entries(entries, raws):') &&
   pack.includes("strip_js_comments.mjs") && pack.includes('COMMENT_KEEP_RE') &&
@@ -108,7 +108,7 @@ let leftoverComments = [];
 try {
   acorn.parse(stripped, { ecmaVersion: 'latest', sourceType: 'script', onComment: (_block, text) => { leftoverComments.push(text); } });
 } catch (_e) { leftoverComments = ['<parse error>']; }
-ok('v3.182 注释剥离保持等长布局/token 流/许可证注释，stripped 结果仅保留许可证注释',
+ok('v3.183 注释剥离保持等长布局/token 流/许可证注释，stripped 结果仅保留许可证注释',
   helper.status === 0 && stripped.length === sample.length &&
   stripped.split('\n').length === sample.split('\n').length &&
   leftoverComments.length === 1 && leftoverComments[0].includes('Copyright 2026 MenuApp') &&
@@ -136,7 +136,7 @@ for (const name of ['i18n-auto-keys.js', ...langs.map(l => `i18n-auto-${l}.js`)]
   const br = zlib.brotliCompressSync(fs.readFileSync(p), { params: { [consts.BROTLI_PARAM_QUALITY]: 11, [consts.BROTLI_PARAM_MODE]: 1, [consts.BROTLI_PARAM_LGWIN]: 22 } });
   i18nBrTotal += br.length;
 }
-ok('v3.182 i18n 共享 key 表按英文译文分组排序且 8 文件 Brotli 总计 <317KB（较原顺序少约 4KB）',
+ok('v3.183 i18n 共享 key 表按英文译文分组排序且 8 文件 Brotli 总计 <317KB（较原顺序少约 4KB）',
   read('scripts/build_i18n_auto.py').includes("key=lambda x: ((d_by_lang.get('en', {}).get(x) or ''), x)") &&
   sortedOk && i18nBrTotal > 250000 && i18nBrTotal < 317000 &&
   dicts && dicts.en && dicts.en['批量删除'] === 'Batch delete',
@@ -146,21 +146,21 @@ ok('v3.182 i18n 共享 key 表按英文译文分组排序且 8 文件 Brotli 总
 const ci = read('.github/workflows/ci.yml');
 const rel = read('.github/workflows/release.yml');
 const afterPack = read('desktop/after-pack.js');
-ok('v3.182 Release apk/apk-repro/desktop 固定 npm ci 安装 acorn，feat-v3178 接入 CI/Release，版本文档同步',
+ok('v3.183 Release apk/apk-repro/desktop 固定 npm ci 安装 acorn，feat-v3178 接入 CI/Release，版本文档同步',
   (rel.match(/npm ci --no-audit --no-fund/g) || []).length >= 4 &&
   (rel.match(/node-version-file: '\.nvmrc'/g) || []).length >= 4 &&
   afterPack.includes('stripAssetComments') && afterPack.includes("electronPlatformName !== 'win32'") &&
   ci.includes('Install root Node dependencies for afterPack comment stripper') &&
   rel.includes("branches: ['v*']") && rel.includes("startsWith(github.ref, 'refs/heads/v')") &&
   ci.includes('node tests/feat-v3178-test.mjs') && rel.includes('node tests/feat-v3178-test.mjs') &&
-  APP_VERSION === '3.182' && APP_VERSION_CODE === '199' && DESKTOP_VERSION === '3.182.0' &&
-  read('android/app/assets/js/about-module.js').includes("version:'3.182'") &&
+  APP_VERSION === '3.183' && APP_VERSION_CODE === '200' && DESKTOP_VERSION === '3.183.0' &&
+  read('android/app/assets/js/about-module.js').includes("version:'3.183'") &&
   read('android/app/assets/js/about-module.js').split('\n').length <= 801 &&
-  read('CHANGELOG.md').includes('## v3.182') &&
-  read('README.md').includes('3.182') &&
-  read('docs/REAL-DEVICE-CHECKLIST.md').includes('v3.182') &&
-  read('docs/REAL-DEVICE-MATRIX.md').includes('v3.182') &&
-  read('docs/PRIVACY.md').includes('v3.182'), 'release chain');
+  read('CHANGELOG.md').includes('## v3.183') &&
+  read('README.md').includes('3.183') &&
+  read('docs/REAL-DEVICE-CHECKLIST.md').includes('v3.183') &&
+  read('docs/REAL-DEVICE-MATRIX.md').includes('v3.183') &&
+  read('docs/PRIVACY.md').includes('v3.183'), 'release chain');
 
 if (fail) { console.error(`FAIL feat-v3178 (${fail} failures)`); process.exit(1); }
 console.log('PASS feat-v3178 all checks');

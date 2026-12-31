@@ -107,9 +107,11 @@
     for(let i=1;i<=m;i++){ const cur = [i]; let min = i; for(let j=1;j<=n;j++){ const v = Math.min(prev[j]+1, cur[j-1]+1, prev[j-1] + (a[i-1] === b[j-1] ? 0 : 1)); cur[j] = v; if(v < min) min = v; } if(min > maxDist) return false; prev = cur; }
     return prev[n] <= maxDist;
   }
+  const termCache = new Map();
   function expandTerms(query, aliases){
-    const q = normalize(query);
-    if(!q) return [];
+    const q = normalize(query); if(!q) return [];
+    const cached = !aliases || !Object.keys(aliases).length;
+    if(cached && termCache.has(q)) return termCache.get(q).slice();
     const set = new Set([q]);
     const merged = Object.assign({}, DEFAULT_ALIASES, aliases || {});
     Object.keys(merged).forEach(k=>{
@@ -119,16 +121,16 @@
     if(fp && fp !== q) set.add(fp);
     const ini = initials(q);
     if(ini && ini !== q) set.add(ini);
-    return Array.from(set).slice(0, 16);
+    const out = Array.from(set).slice(0, 16);
+    if(cached){ if(termCache.size >= 2000) termCache.clear(); termCache.set(q, out); }
+    return out;
   }
   function cjkFuzzyHit(text, query){
     if(!/^[\u4e00-\u9fa5]{2,}$/.test(query) || query.length > 8) return false;
     const t = normalize(text).replace(/ /g, '');
     if(t.length < query.length) return false;
-    const maxDist = query.length >= 5 ? 2 : 1;
-    for(let i=0;i<=t.length-query.length;i++){
-      if(withinDistance(query, t.slice(i, i+query.length), maxDist)) return true;
-    }
+    const maxDist = query.length >= 5 ? 2 : 1, qlen = query.length;
+    for(let i=0;i<=t.length-qlen;i++) if(withinDistance(query, t.slice(i, i+qlen), maxDist)) return true;
     return false;
   }
   function matchOne(text, term, originalQuery){
@@ -154,10 +156,8 @@
     return terms.some(term=>matchOne(text, term, q));
   }
   function scoreDetailed(text, query, aliases){
-    const q = normalize(query);
-    if(!q) return { score: 0, reason: 'empty' };
-    const t = normalize(text);
-    if(!t) return { score: 0, reason: 'none' };
+    const q = normalize(query); if(!q) return { score: 0, reason: 'empty' };
+    const t = normalize(text); if(!t) return { score: 0, reason: 'none' };
     if(t === q) return { score: 130, reason: 'exact' };
     if(t.startsWith(q)) return { score: 120, reason: 'prefix' };
     if(t.includes(q)) return { score: 110, reason: 'contains' };

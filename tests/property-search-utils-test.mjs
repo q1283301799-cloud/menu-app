@@ -38,5 +38,8 @@ for (let i = 0; i < 500; i++) {
   ok('full pinyin for 番茄', S.fullPinyin('番茄') === 'fanqie');
   ok('alias query matches 番茄', S.matchText('番茄', '西红柿') === true);
 }
+const termsA = S.expandTerms('番茄炒蛋'), termsB = S.expandTerms('番茄炒蛋');
+ok('expandTerms cached result independent', termsA !== termsB && termsA.join('|') === termsB.join('|'));
+ok('expandTerms custom alias intact', S.expandTerms('番茄', { 番茄:['西红柿'] }).includes('西红柿'));
 console.log(`property-search-utils: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -7,7 +7,7 @@ let backupCfg = { auto:false, prefix:'菜品库备份', keep:5, includeMenu:true
 try {
   const raw = safeLS.get(BACKUP_KEY);
   if(raw) backupCfg = Object.assign(backupCfg, safeParseJSON(raw, {}));
-}catch(e){ /* ignore */ }
+}catch(e){ reportMenuError('backup-domain', e); }
 const BackupTools = window.MenuBackupTools || {
   remoteKeep: ()=>3,
   autoBackupPolicy: (c)=>({ enabled:!!c.auto, intervalMin:c.autoIntervalMin||30, target:c.autoTarget==='webdav'?'webdav':'local', due:false }),
@@ -78,7 +78,7 @@ function updateBackupInfo(){
     if(!Array.isArray(hist) || !hist.length){ $('#backupInfo').textContent = '尚未备份'; return; }
     const last = hist[hist.length-1];
     $('#backupInfo').textContent = `已备份 ${hist.length} 个版本 · 最近：${last.time} · ${last.count} 道菜`;
-  }catch(e){ /* ignore */ }
+  }catch(e){ reportMenuError('backup-domain', e); }
 }
 $('#autoBackupToggle').onchange = ()=>{
   backupCfg.auto = $('#autoBackupToggle').checked;
@@ -460,7 +460,7 @@ $('#fullBackup').onclick = async ()=>{
         const hist = Array.isArray(appCfg.backupHistory) ? appCfg.backupHistory.slice(-9) : [];
         hist.push({ at:Date.now(), fileName, size:json.length, version:String(data.manifest && data.manifest.backupVersion || ''), media:ps.included, mediaSkipped:ps.skipped, books:data.booksContent.length, music:data.musicContent.length, encrypted:wantEncrypt });
         appCfg.backupHistory = hist.slice(-10); saveCfg(); updateBackupHistoryUI();
-      }catch(e){ /* ignore */ }
+      }catch(e){ reportMenuError('backup-domain', e); }
       toast(wantEncrypt ? '加密完整备份已导出' : '完整备份已导出');
       log.info('完整备份完成: ' + fileName + (wantEncrypt ? ' (AES-GCM)' : ''));
     });
@@ -624,7 +624,7 @@ async function applyFullBackup(data, opts){
     try{
       if(window.MenuMediaExtras && MenuMediaExtras.scanMissing){
         MenuMediaExtras.audit('restore', '恢复备份：草稿 ' + (Array.isArray(data.drafts) ? data.drafts.length : 0) + ' 条，回收站 ' + (Array.isArray(data.mediaTrash) ? data.mediaTrash.length : 0) + ' 项');
-        setTimeout(()=>{ MenuMediaExtras.scanMissing().then(r=>{ if(r && r.missing && r.missing.length && typeof log === 'object') log.warn('恢复后发现 ' + r.missing.length + ' 个媒体缺失，可在媒体中心→缺失修复处理'); }).catch(()=>{}); }, 800);
+        setTimeout(()=>{ MenuMediaExtras.scanMissing().then(r=>{ if(r && r.missing && r.missing.length && typeof log === 'object') log.warn('恢复后发现 ' + r.missing.length + ' 个媒体缺失，可在媒体中心→缺失修复处理'); }).catch(_e=>{ reportMenuError('backup-domain', _e); }); }, 800);
       }
     }catch(_){ reportMenuError('backup-domain', _); }
     toast('恢复完成' + (restoredPhotos ? '，已恢复 ' + restoredPhotos + ' 个媒体' : '') + (opts.mediaAlreadyRestored ? '，已迁移 ' + (opts.restoredFiles || 0) + ' 个文件' : '') + (publicRestored ? '，公共目录 ' + publicRestored + ' 个' : '') + ((failedPhotos || publicFailed) ? '，' + (failedPhotos + publicFailed) + ' 个需处理' : '') + '，正在重新加载…');
