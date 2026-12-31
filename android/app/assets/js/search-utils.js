@@ -37,38 +37,52 @@
     '鸡肉':'jirou','排骨':'paigu','豆腐':'doufu','蘑菇':'mogu','米饭':'mifan','炒饭':'chaofan','面条':'miantiao','包子':'baozi','饺子':'jiaozi'
   };
   const ALIAS_WEIGHT = 95, FULL_PINYIN_WEIGHT = 88, INITIAL_WEIGHT = 80, SUBSEQ_WEIGHT = 55, TYPO_WEIGHT = 45;
+  const normCache = new Map(), initCache = new Map(), fullCache = new Map();
+  function memo(cache, key, fn){
+    if(cache.has(key)) return cache.get(key);
+    const val = fn(); if(cache.size >= 2000) cache.clear(); cache.set(key, val);
+    return val;
+  }
   function normalize(text){
-    return String(text == null ? '' : text).toLowerCase()
+    const raw = String(text == null ? '' : text);
+    return memo(normCache, raw, () => raw.toLowerCase()
       .replace(/[\s\u3000]+/g, ' ')
       .replace(/[，,。.;；:：!！?？、"“”'‘’()（）\[\]【】]/g, ' ')
-      .trim();
+      .trim());
   }
   function initials(text){
     const s = normalize(text);
-    let out = '';
-    for(let i=0;i<s.length;i++){
-      const ch = s[i];
-      if(/[a-z0-9]/.test(ch)){ out += ch; continue; }
-      const two = s.slice(i, i+2);
-      if(two.length === 2 && PINYIN_INITIAL[two]){ out += PINYIN_INITIAL[two]; i++; continue; }
-      if(PINYIN_INITIAL[ch]) out += PINYIN_INITIAL[ch];
-    }
-    return out;
+    return memo(initCache, s, () => { let out = '';
+      for(let i=0;i<s.length;i++){
+        const ch = s[i];
+        if(/[a-z0-9]/.test(ch)){ out += ch; continue; }
+        const two = s.slice(i, i+2);
+        if(two.length === 2 && PINYIN_INITIAL[two]){ out += PINYIN_INITIAL[two]; i++; continue; }
+        if(PINYIN_INITIAL[ch]) out += PINYIN_INITIAL[ch];
+      }
+      return out;
+    });
   }
   function fullPinyin(text){
     const s = normalize(text);
-    let out = '';
-    for(let i=0;i<s.length;i++){
-      const ch = s[i];
-      if(/[a-z0-9]/.test(ch)){ out += ch; continue; }
-      const tri = s.slice(i, i+3);
-      if(tri.length >= 2 && PINYIN_FULL[tri]){ out += PINYIN_FULL[tri]; i += 2; continue; }
-      const two = s.slice(i, i+2);
-      if(two.length === 2 && PINYIN_FULL[two]){ out += PINYIN_FULL[two]; i++; continue; }
-      if(PINYIN_FULL[ch]) out += PINYIN_FULL[ch];
-      else if(PINYIN_INITIAL[ch]) out += PINYIN_INITIAL[ch];
-    }
-    return out;
+    return memo(fullCache, s, () => { let out = '';
+      for(let i=0;i<s.length;i++){
+        const ch = s[i];
+        if(/[a-z0-9]/.test(ch)){ out += ch; continue; }
+        const tri = s.slice(i, i+3);
+        if(tri.length >= 2 && PINYIN_FULL[tri]){ out += PINYIN_FULL[tri]; i += 2; continue; }
+        const two = s.slice(i, i+2);
+        if(two.length === 2 && PINYIN_FULL[two]){ out += PINYIN_FULL[two]; i++; continue; }
+        if(PINYIN_FULL[ch]) out += PINYIN_FULL[ch];
+        else if(PINYIN_INITIAL[ch]) out += PINYIN_INITIAL[ch];
+      }
+      return out;
+    });
+  }
+  const DEFAULT_ALIAS_PAIRS = Object.keys(DEFAULT_ALIASES).map(k => [k, (DEFAULT_ALIASES[k] || []).map(a => normalize(a))]);
+  const aliasRuleCache = new Map();
+  function aliasRulesForQuery(q){
+    return memo(aliasRuleCache, q, () => DEFAULT_ALIAS_PAIRS.filter(pair => q.includes(pair[0]) || pair[1].includes(q)));
   }
   function isSubsequence(needle, hay){
     if(!needle) return true;
@@ -147,15 +161,26 @@
     if(t.startsWith(q)) return { score: 120, reason: 'prefix' };
     if(t.includes(q)) return { score: 110, reason: 'contains' };
     /* 别名权重：手动/默认别名命中低于直接匹配，高于拼音与容错 */
-    const merged = Object.assign({}, DEFAULT_ALIASES, aliases || {});
-    for(const k of Object.keys(merged)){
-      if(q.includes(k)){
-        for(const a of (merged[k] || [])){
-          const av = normalize(a);
-          if(av && (t === av || t.includes(av))) return { score: ALIAS_WEIGHT, reason: 'alias' };
+    const hasCustomAliases = aliases && typeof aliases === 'object' && Object.keys(aliases).length > 0;
+    if(!hasCustomAliases){
+      for(const pair of aliasRulesForQuery(q)){
+        const k = pair[0], avs = pair[1];
+        if(q.includes(k)){
+          for(const av of avs){ if(av && (t === av || t.includes(av))) return { score: ALIAS_WEIGHT, reason: 'alias' }; }
         }
+        if(t.includes(k) && avs.some(av => av === q)) return { score: ALIAS_WEIGHT, reason: 'alias' };
       }
-      if(t.includes(k) && merged[k] && merged[k].some(a=>normalize(a) === q)) return { score: ALIAS_WEIGHT, reason: 'alias' };
+    }else{
+      const merged = Object.assign({}, DEFAULT_ALIASES, aliases || {});
+      for(const k of Object.keys(merged)){
+        if(q.includes(k)){
+          for(const a of (merged[k] || [])){
+            const av = normalize(a);
+            if(av && (t === av || t.includes(av))) return { score: ALIAS_WEIGHT, reason: 'alias' };
+          }
+        }
+        if(t.includes(k) && merged[k] && merged[k].some(a=>normalize(a) === q)) return { score: ALIAS_WEIGHT, reason: 'alias' };
+      }
     }
     const fp = fullPinyin(t);
     if(/^[a-z0-9]+$/.test(q) && fp.includes(q)) return { score: t.startsWith(q) ? 100 : FULL_PINYIN_WEIGHT, reason: 'pinyin-full' };
