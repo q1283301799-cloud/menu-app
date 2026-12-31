@@ -10,7 +10,7 @@ let fail = 0;
 const ok = (name, cond, detail='') => { console.log((cond ? 'PASS ' : 'FAIL ') + name + (cond ? '' : ' :: ' + detail)); if (!cond) fail++; };
 
 const LANGS = ['en','ja','ko','es','fr','de','ru'];
-// v3.179：7 语言共享 i18n-auto-keys.js 中文 key 数组，语言文件只含译文数组
+// v3.181：7 语言共享 i18n-auto-keys.js 中文 key 数组，语言文件只含译文数组
 const keysText = js('i18n-auto-keys.js');
 const keysMatch = keysText.match(/__menuAutoI18nKeys\s*=\s*(\[[\s\S]*\])\s*;/);
 const autoKeys = keysMatch ? JSON.parse(keysMatch[1]) : [];
@@ -85,7 +85,7 @@ appended.onload();
 ok('加载完成回调触发', called === 'en' && lc.window.__menuAutoI18nLoaded.en === true);
 
 // 缺失 key 回退原文：直接执行 app-core 中的 i18nText
-const core = fs.readFileSync(path.join(root, 'android/app/assets/js/app-core.js'), 'utf8');
+const core = fs.readFileSync(path.join(root, 'android/app/assets/js/core-ui.js'), 'utf8');
 const m = core.match(/function i18nText\(text\)\{[\s\S]*?\n\}/);
 let missingOut = '', hitOut = '';
 if (m) {

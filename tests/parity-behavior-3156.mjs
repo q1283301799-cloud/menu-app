@@ -35,5 +35,5 @@ ok('失败行 CSV 报告与重复策略一致', ra.report === rd.report && ra.re
 const preload = fs.readFileSync(path.join(root, 'desktop/preload.js'), 'utf8');
 const index = fs.readFileSync(path.join(root, 'android/app/assets/index.html'), 'utf8');
 ok('桌面端备份/日记/成果墙桥接存在', ['saveBackupToDocument','saveDiaryPhoto','saveWallPhoto'].every(n => preload.includes(n + ':')));
-ok('Android 端共享模块与原生桥一致加载', ['backup-domain.js','wall-module.js','diary-module.js','recipe-import.js','search-utils.js','sanitize-utils.js','book-module.js'].every(f => index.includes('/js/' + f)));
+ok('Android 端共享模块与原生桥一致加载', ['backup-domain.js','file-migration.js','wall-module.js','diary-module.js','recipe-import.js','search-utils.js','sanitize-utils.js','book-library.js','book-text-extract.js','book-module.js'].every(f => index.includes('/js/' + f)));
 process.exit(fail ? 1 : 0);

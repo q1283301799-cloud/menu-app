@@ -171,7 +171,9 @@
   }
   function mergeRecent(list, query, max){
     const q = String(query || '').trim();
-    const arr = Array.isArray(list) ? list.filter(Boolean) : [];
+    const raw = Array.isArray(list) ? list.filter(Boolean) : [];
+    const arr = [], seen = new Set();
+    raw.forEach(x => { const k = String(x); if(!seen.has(k)){ seen.add(k); arr.push(x); } });
     if(!q) return arr.slice(0, Math.max(1, Number(max) || 8));
     return [q].concat(arr.filter(x=>x !== q)).slice(0, Math.max(1, Number(max) || 8));
   }

@@ -1,5 +1,15 @@
 # 更新记录
 
+## v3.181 — 2026-12-31
+
+- **修复用量解析负数缺陷**：`kitchen-units.js` 的 `parseAmount()` 此前会把 `-1 g` 解析为 `1 g`，现拒绝负号开头的输入并返回散装/无效结果，避免负库存与错误扣减。
+- **属性测试体系**：新增 5 个属性测试套件（同步安全/备份加密/食材解析/单位换算/库存 FIFO），覆盖时钟偏移边界、加解密往返与篡改拒绝、解析上限与去重、单位换算往返、FIFO 过期跳过与撤销幂等，共 15,650 条断言全部通过；新增 `tests/run-property-tests.mjs` 统一入口。
+
+## v3.180 — 2026-12-30
+
+- **模块化深度拆分**：`app-core.js` 拆为 10 个核心模块，`MainActivity` 拆出更新与语言辅助类，`stats-plan.js`、`dish-crud.js`、`backup-domain.js`、`book-module.js`、`menu-modules.js`、`potato-game.js`、`kitchen-v4.js`、`LocalServer.java`、`PlayerActivity.java`、`NativeMigrationManager.java` 均按职责拆分为独立模块，并同步更新预算、checkJs 与回归测试聚合读取。
+- **运行与回归校验**：完成 typecheck、静态门禁与无头回归修复，保持 `ci_check.py`、`code_audit.py --check`、`check_static_gates.py` 与原生 i18n 审计通过。
+
 ## v3.179 — 2026-12-29
 
 - **结构化错误模型与报错文档**：新增 `android/app/assets/js/error-report.js`（预算 360 行，纳入 checkJs/类型声明/首页加载），提供错误分类（storage/backup/network/sync/media/book/import/permission/ui/crypto/runtime）、严重级别、稳定指纹 `ERR-xxxxxxxx`、cause/AggregateError 链归一化、30 条持久化面包屑、按指纹去重分组与统计；`core-utils.js` 的 `reportMenuError` 输出指纹/分类/级别/错误码/原因链/面包屑并改进堆栈来源解析（优先取 `at` 帧 URL，避免消息内 URL 误判），保留 2.5 秒节流与来源定位。

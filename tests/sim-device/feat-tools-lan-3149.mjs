@@ -16,7 +16,7 @@ const exists = rel => fs.existsSync(path.join(root, rel));
 
 /* ---------------- 静态结构检查 ---------------- */
 const indexSrc = read('android/app/assets/index.html');
-const coreSrc = ['core-utils.js','storage-layer.js','app-core.js','tools-hub.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
+const coreSrc = ['core-utils.js','storage-layer.js','app-core.js','tools-hub.js', 'settings-theme.js', 'dish-list.js','dish-form.js','dish-crud.js', 'stats-random.js','stats-plan-week.js','stats-plan.js', 'book-library.js','book-text-extract.js','book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js','file-migration.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
 const modulesSrc = read('android/app/assets/js/menu-modules.js');
 const lanSrc = read('android/app/assets/js/menu-lan.js');
 const cssSrc = read('android/app/assets/css/app.css');

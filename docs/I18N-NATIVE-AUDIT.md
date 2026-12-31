@@ -4,7 +4,7 @@
 
 ## 1. 资源字符串覆盖
 
-- 默认资源 `res/values/strings.xml`：213 条
+- 默认资源 `res/values/strings.xml`：219 条
 - 已补充语言目录：values-en, values-de, values-es, values-fr, values-ja, values-ko, values-ru
 - 覆盖结果：全部语言 100% 覆盖
 
@@ -17,7 +17,7 @@
 |---|---|
 | NativeMigrationManager.java | 90 |
 | MigrationZip.java | 44 |
-| MainActivity.java | 36 |
+| MainActivity.java | 30 |
 | BaiduNetdiskClient.java | 26 |
 | NativeImageImportManager.java | 22 |
 | WebDavClient.java | 21 |
@@ -27,6 +27,7 @@
 | FileTreeUtils.java | 7 |
 | NativeBackupBridge.java | 6 |
 | NativeDownloadManager.java | 6 |
+| NativeUpdateManager.java | 6 |
 | NativeFontManager.java | 3 |
 | NativeP2PManager.java | 3 |
 | P2PService.java | 3 |
@@ -34,7 +35,6 @@
 | NativeStorageLayout.java | 2 |
 | LocalServer.java | 1 |
 | NativeAlarmManager.java | 1 |
-| NativeBarcodeScanner.java | 1 |
 
 ## 3. 通知 / 弹窗 / 小组件 / Toast 优先校对清单
 

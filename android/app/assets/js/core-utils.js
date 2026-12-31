@@ -80,25 +80,26 @@ function reportMenuError(scope, err, userMessage, context){
   return detail;
 }
 window.reportMenuError = reportMenuError;
-
-/* v3.146 非核心模块按需加载：烧土豆/OCR 不再阻塞首屏解析。
-   Potato 由 launchPotatoGame 内已有动态补载逻辑处理；OCR 在进入工具页或打开 OCR 卡片时加载。 */
-const LAZY_MODULE_PATHS = { ocr: '/js/ocr-import.js', potato: '/js/potato-game.js' };
+/* v3.146 非核心模块按需加载：烧土豆/OCR 不再阻塞首屏解析；OCR 在进入工具页或打开 OCR 卡片时加载。 */
+const LAZY_MODULE_PATHS = { ocr: ['/js/ocr-import.js'], potato: ['/js/potato-corpse-model.js', '/js/potato-game.js'] };
 window.__menuLazyModules = window.__menuLazyModules || {};
 function loadMenuLazyModule(key){
   key = String(key || '');
   if(!LAZY_MODULE_PATHS[key]) return Promise.reject(new Error('未知懒加载模块: ' + key));
+  const lazyPaths = Array.isArray(LAZY_MODULE_PATHS[key]) ? LAZY_MODULE_PATHS[key] : [LAZY_MODULE_PATHS[key]];
   if(key === 'ocr' && window.MenuOcr) return Promise.resolve(window.MenuOcr);
   if(key === 'potato' && typeof window.openPotatoGame === 'function') return Promise.resolve(true);
   if(window.__menuLazyModules[key]) return window.__menuLazyModules[key];
   window.__menuLazyModules[key] = new Promise((resolve, reject)=>{
-    const sc = document.createElement('script');
-    sc.src = LAZY_MODULE_PATHS[key] + '?lazy=1&v=' + encodeURIComponent(window.APP_VERSION || '3.179');
-    sc.async = true;
-    sc.dataset.lazyModule = key;
-    sc.onload = ()=>{ log.info('懒加载模块完成: ' + key); resolve(key === 'ocr' ? window.MenuOcr : true); };
-    sc.onerror = ()=>{ try{ delete window.__menuLazyModules[key]; }catch(_e){ reportMenuError('core-utils', _e); } reject(new Error('懒加载模块失败: ' + key)); };
-    document.body.appendChild(sc);
+    let idx = 0;
+    const loadNext = ()=>{
+      if(idx >= lazyPaths.length){ log.info('懒加载模块完成: ' + key); resolve(key === 'ocr' ? window.MenuOcr : true); return; }
+      const sc = document.createElement('script');
+      sc.src = lazyPaths[idx++] + '?lazy=1&v=' + encodeURIComponent(window.APP_VERSION || '3.181'); sc.async = true; sc.dataset.lazyModule = key;
+      sc.onload = loadNext; sc.onerror = ()=>{ try{ delete window.__menuLazyModules[key]; }catch(_e){ reportMenuError('core-utils', _e); } reject(new Error('懒加载模块失败: ' + key)); };
+      document.body.appendChild(sc);
+    };
+    loadNext();
   });
   return window.__menuLazyModules[key];
 }
@@ -109,7 +110,6 @@ function ensureOcrModuleLoaded(){
 }
 
 /* v3.173 时间工具库 TimeUtil 已拆分到 time-utils.js */
-
 /* =========================================================
    防抖 / 节流
    ========================================================= */

@@ -121,22 +121,6 @@ final class NativeMigrationManager {
 
     NativeMigrationManager(MainActivity host) { this.host = host; }
 
-    String migrationErrorJson(boolean cancelled, String error) {
-        try {
-            JSONObject o = new JSONObject();
-            o.put("ok", false);
-            if (cancelled) o.put("cancelled", true);
-            else o.put("error", error == null ? "" : error);
-            return o.toString();
-        } catch (Throwable e) { return "{\"ok\":false,\"error\":\"json\"}"; }
-    }
-
-    String isoNowUtc() {
-        SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
-        f.setTimeZone(TimeZone.getTimeZone("UTC"));
-        return f.format(new Date());
-    }
-
     void notifyMigrationScanProgress(String label) {
         long now = System.currentTimeMillis();
         if (now - migrationScanLastNotify >= 500) {
@@ -156,14 +140,6 @@ final class NativeMigrationManager {
         } catch (Throwable ignored) { }
     }
 
-    boolean isMigrationArchiveName(String name) {
-        if (name == null) return false;
-        String lower = name.toLowerCase(Locale.US);
-        return lower.startsWith("菜单数据迁移_") && lower.endsWith(".zip")
-                || lower.startsWith("menu-migration-") && lower.endsWith(".zip")
-                || lower.endsWith(".tmp") || lower.endsWith(".part");
-    }
-
     Uri migrationFolderUri(String kind) {
         if ("restore".equals(kind)) {
             String u = host.prefs.getString("restore_tree_uri", "");
@@ -180,17 +156,6 @@ final class NativeMigrationManager {
         }
         String n = host.prefs.getString("folder_name_" + kind, "");
         return n.isEmpty() ? kind : n;
-    }
-
-    boolean isSafeMigrationRel(String rel) {
-        if (rel == null || rel.isEmpty() || rel.length() > 4096) return false;
-        if (rel.indexOf('\\') >= 0) return false;
-        String[] parts = rel.split("/");
-        if (parts.length == 0 || parts.length > 9) return false;
-        for (String part : parts) {
-            if (part.isEmpty() || part.equals(".") || part.equals("..") || part.indexOf('\0') >= 0) return false;
-        }
-        return true;
     }
 
     void addMigrationSkipped(JSONArray skippedArr, int[] skippedCount, String path, String reason) throws Exception {
@@ -243,7 +208,7 @@ final class NativeMigrationManager {
                 String rel = relPrefix.isEmpty() ? safeSeg : relPrefix + "/" + safeSeg;
                 if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
                     collectTreeFilesForMigration(tree, docId, rel, depth + 1, out, skippedArr, skippedCount, seen);
-                } else if (!isMigrationArchiveName(name)) {
+                } else if (!MigrationUtil.isMigrationArchiveName(name)) {
                     MigrationTreeFile item = new MigrationTreeFile();
                     item.docId = docId;
                     item.rel = rel;
@@ -287,7 +252,7 @@ final class NativeMigrationManager {
     }
 
     OutputStream openTreeFileStream(Uri tree, String rel) throws Exception {
-        if (!isSafeMigrationRel(rel)) throw new IOException("路径不合法");
+        if (!MigrationUtil.isSafeMigrationRel(rel)) throw new IOException("路径不合法");
         String[] parts = rel.split("/");
         String parentId = DocumentsContract.getTreeDocumentId(tree);
         for (int i = 0; i < parts.length - 1; i++) {
@@ -424,7 +389,7 @@ final class NativeMigrationManager {
             List<File> mediaList = new ArrayList<File>();
             collectDiskFilesForMigration(host.mediaDir, 0, mediaList);
             for (File f : mediaList) {
-                if (isMigrationArchiveName(f.getName())) continue;
+                if (MigrationUtil.isMigrationArchiveName(f.getName())) continue;
                 String fullPath = f.getCanonicalPath();
                 String rootPath = host.mediaDir.getCanonicalPath();
                 if (!fullPath.startsWith(rootPath + File.separator)) continue;
@@ -452,7 +417,7 @@ final class NativeMigrationManager {
             List<File> memoList = new ArrayList<File>();
             collectDiskFilesForMigration(host.memoDir, 0, memoList);
             for (File f : memoList) {
-                if (isMigrationArchiveName(f.getName())) continue;
+                if (MigrationUtil.isMigrationArchiveName(f.getName())) continue;
                 String fullPath = f.getCanonicalPath();
                 String rootPath = host.memoDir.getCanonicalPath();
                 if (!fullPath.startsWith(rootPath + File.separator)) continue;
@@ -612,7 +577,7 @@ final class NativeMigrationManager {
             manifest.put("appVersion", appVer);
             manifest.put("versionCode", String.valueOf(code));
             manifest.put("platform", "android");
-            manifest.put("exportedAt", isoNowUtc());
+            manifest.put("exportedAt", MigrationUtil.isoNowUtc());
             manifest.put("archiveName", fileName);
             manifest.put("backupFile", "backup.json");
             JSONObject bobj = new JSONObject();
@@ -812,15 +777,15 @@ final class NativeMigrationManager {
                 String p = fo.optString("path", "").replace('\\', '/');
                 boolean valid = false;
                 if (p.startsWith("files/media/")) {
-                    valid = isSafeMigrationRel(p.substring(12));
+                    valid = MigrationUtil.isSafeMigrationRel(p.substring(12));
                 } else if (p.startsWith("files/memos/")) {
-                    valid = isSafeMigrationRel(p.substring(12));
+                    valid = MigrationUtil.isSafeMigrationRel(p.substring(12));
                 } else if (p.startsWith("files/folders/")) {
                     String rest = p.substring(14);
                     int slash = rest.indexOf('/');
                     if (slash > 0) {
                         String kind = rest.substring(0, slash);
-                        valid = kinds.contains(kind) && isSafeMigrationRel(rest.substring(slash + 1));
+                        valid = kinds.contains(kind) && MigrationUtil.isSafeMigrationRel(rest.substring(slash + 1));
                     }
                 }
                 if (!valid) throw new IOException("迁移包包含不安全或未知路径");
@@ -900,7 +865,7 @@ final class NativeMigrationManager {
             try { if (sess.dupPfd != null) sess.dupPfd.close(); } catch (Throwable ignored) { }
             if (pfd != null) try { pfd.close(); } catch (Throwable ignored) { }
             if (sess.tempFile != null) { try { sess.tempFile.delete(); } catch (Throwable ignored) { } }
-            host.notifyJsOnUi("onMigrationArchivePicked", migrationErrorJson(false, e.getMessage() == null ? "读取迁移包失败" : e.getMessage()), "");
+            host.notifyJsOnUi("onMigrationArchivePicked", MigrationUtil.migrationErrorJson(false, e.getMessage() == null ? "读取迁移包失败" : e.getMessage()), "");
         }
     }
 
@@ -971,7 +936,7 @@ final class NativeMigrationManager {
         MigrationSession sess = null;
         synchronized (migrationSessions) { sess = migrationSessions.remove(token); }
         if (sess == null) {
-            return migrationErrorJson(false, "迁移暂存已失效，请重新选择迁移包");
+            return MigrationUtil.migrationErrorJson(false, "迁移暂存已失效，请重新选择迁移包");
         }
         int restoredMedia = 0, restoredMemos = 0, restoredFolderFiles = 0;
         JSONObject restoredFolders = new JSONObject();
@@ -1003,14 +968,14 @@ final class NativeMigrationManager {
                     if (ei == null) throw new IOException("缺少文件条目");
                     if (rel.startsWith("files/media/")) {
                         String sub = rel.substring("files/media/".length());
-                        if (!isSafeMigrationRel(sub)) throw new IOException("路径不合法");
+                        if (!MigrationUtil.isSafeMigrationRel(sub)) throw new IOException("路径不合法");
                         File dest = new File(host.mediaDir, sub.replace('/', File.separatorChar));
                         if (!dest.getCanonicalPath().startsWith(host.mediaDir.getCanonicalPath() + File.separator)) throw new IOException("目标路径越界");
                         restoreEntryToFile(sess, ei, expected, expectedSha, dest, prog);
                         restoredMedia++;
                     } else if (rel.startsWith("files/memos/")) {
                         String sub = rel.substring("files/memos/".length());
-                        if (!isSafeMigrationRel(sub)) throw new IOException("路径不合法");
+                        if (!MigrationUtil.isSafeMigrationRel(sub)) throw new IOException("路径不合法");
                         File dest = new File(host.memoDir, sub.replace('/', File.separatorChar));
                         if (!dest.getCanonicalPath().startsWith(host.memoDir.getCanonicalPath() + File.separator)) throw new IOException("目标路径越界");
                         restoreEntryToFile(sess, ei, expected, expectedSha, dest, prog);
@@ -1021,7 +986,7 @@ final class NativeMigrationManager {
                         if (slash <= 0) throw new IOException("文件夹路径不合法");
                         String kind = rest.substring(0, slash);
                         String sub = rest.substring(slash + 1);
-                        if (!isSafeMigrationRel(sub)) throw new IOException("文件夹路径不合法");
+                        if (!MigrationUtil.isSafeMigrationRel(sub)) throw new IOException("文件夹路径不合法");
                         boolean ok = false;
                         Uri tree = migrationFolderUri(kind);
                         if (tree != null) {
@@ -1075,7 +1040,7 @@ final class NativeMigrationManager {
             res.put("errors", errors);
             return res.toString();
         } catch (Throwable e) {
-            return migrationErrorJson(false, "结果生成失败");
+            return MigrationUtil.migrationErrorJson(false, "结果生成失败");
         }
     }
 

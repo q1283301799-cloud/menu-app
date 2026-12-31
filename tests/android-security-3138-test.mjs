@@ -22,7 +22,7 @@ ok('desktop notifyJs executes in main world', /executeJavaScript/.test(dmain) &&
 ok('desktop version ' + DESKTOP_VERSION, JSON.parse(read('desktop/package.json')).version === DESKTOP_VERSION && DESKTOP_VERSION === APP_VERSION + '.0');
 
 const idx = read('android/app/assets/index.html');
-const core = ['core-utils.js','storage-layer.js','app-core.js','timer-core.js','tools-hub.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js','memo-module.js','body-module.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
+const core = ['core-utils.js','storage-layer.js','core-runtime.js','core-ui.js','core-state.js','appearance-apply.js','app-core.js','cooking-mode.js','core-directory.js','dish-library-config.js','menu-export-import.js','core-update.js','log-panel.js','timer-core.js','tools-hub.js', 'settings-theme.js', 'dish-list.js','dish-form.js','dish-crud.js', 'stats-random.js','stats-plan-week.js','stats-plan.js', 'book-library.js','book-text-extract.js','book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js','file-migration.js','memo-module.js','body-module.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
 const idxAll = idx + '\n' + core;
 ok('index CSP meta present', /http-equiv="Content-Security-Policy"/.test(idx) && /script-src 'self' 'unsafe-inline'/.test(idx));
 ok('CSS extracted to css/app.css', fs.existsSync(path.join(R, 'android/app/assets/css/app.css')) && new RegExp('href="/css/app\\.css\\?v=' + APP_VERSION.replace(/\\./g, '\\.') + '"').test(idx) && !/<style>\n@font-face/.test(idx));
@@ -30,7 +30,7 @@ ok('IndexedDB shadow save + recover', /scheduleIdbShadowSave\(json\)/.test(core)
 ok('frontend thumb + share text + native timers', /thumb=1/.test(read('android/app/assets/js/wall-module.js')) && /onSharedText/.test(idxAll) && /startSimpleTimers/.test(idxAll) && /menu-active-timers/.test(idxAll));
 ok('desktop update download + SHA verify UI', /downloadDesktopUpdate/.test(idxAll) && /onNativeDesktopUpdateReady/.test(idxAll) && /download-desktop-update/.test(dmain));
 
-const local = read('android/app/src/com/dsh/menu/LocalServer.java');
+const local = (read('android/app/src/com/dsh/menu/LocalServer.java') + read('android/app/src/com/dsh/menu/ThumbCache.java'));
 ok('LocalServer CSP + nosniff + thumb cache', /Content-Security-Policy/.test(local) && /X-Content-Type-Options: nosniff/.test(local) && /ensureThumb/.test(local) && /\.thumbs/.test(local));
 const ma = read('android/app/src/com/dsh/menu/MainActivity.java') + '\n' + read('android/app/src/com/dsh/menu/NativeImageImportManager.java');
 ok('no silent file:// fallback on port failure', !/web\.loadUrl\("file:\/\/\/android_asset\/index\.html"\)/.test(ma) && /固定端口 18765 被占用/.test(read('android/app/res/values/strings.xml')) && /setPositiveButton\(getString\(R\.string\.native_retry\)/.test(ma));

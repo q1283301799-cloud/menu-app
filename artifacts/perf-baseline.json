@@ -1,0 +1,30 @@
+{
+  "generatedAt": "2026-12-31T03:12:43.576Z",
+  "node": "v22.24.0",
+  "results": [
+    {
+      "name": "ingredient.parse(1000 lines)",
+      "iterations": 20,
+      "ms": 54.5,
+      "opsPerSec": 367
+    },
+    {
+      "name": "ingredient.merge(1000 items)",
+      "iterations": 20,
+      "ms": 24.39,
+      "opsPerSec": 820
+    },
+    {
+      "name": "search.score(1000 foods x 7 queries)",
+      "iterations": 5,
+      "ms": 653.63,
+      "opsPerSec": 8
+    },
+    {
+      "name": "inventory.add(1000 batches)",
+      "iterations": 1,
+      "ms": 1470.21,
+      "opsPerSec": 1
+    }
+  ]
+}

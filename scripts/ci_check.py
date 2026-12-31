@@ -188,7 +188,7 @@ def check_desktop():
             pkg = json.load(open(pkg_path, encoding='utf-8'))
             man = open(os.path.join(ROOT, 'android/app/AndroidManifest.xml'), encoding='utf-8').read()
             mver = re.search(r'android:versionName="([0-9.]+)"', man)
-            expected = (mver.group(1) if mver else '3.179') + '.0'
+            expected = (mver.group(1) if mver else '3.181') + '.0'
             if pkg.get('version') != expected:
                 problems.append(f'desktop version != {expected}')
             bld = pkg.get('build') or {}
@@ -276,8 +276,9 @@ def check_governance():
 
 def check_ui_guards():
     index = open(os.path.join(ASSETS, 'index.html'), encoding='utf-8').read()
-    core_path = os.path.join(ASSETS, 'js', 'app-core.js')
-    if os.path.exists(core_path): index += '\n' + open(core_path, encoding='utf-8').read()
+    for js_name in ('app-core.js', 'core-ui.js', 'core-runtime.js', 'core-state.js', 'appearance-apply.js'):
+        core_path = os.path.join(ASSETS, 'js', js_name)
+        if os.path.exists(core_path): index += '\n' + open(core_path, encoding='utf-8').read()
     css_path = os.path.join(ASSETS, 'css', 'app.css')
     if os.path.exists(css_path):
         index += '\n' + open(css_path, encoding='utf-8').read()

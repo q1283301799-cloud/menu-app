@@ -235,7 +235,7 @@
         });
         if(state.cookHistory.length > 300) state.cookHistory = state.cookHistory.slice(-300);
         save('history');
-        renderSchedulerModal(); renderAnalytics(); toast('并行烹饪完成，已生成日记草稿');
+        renderSchedulerModal(); if(window.MenuAnalytics) window.MenuAnalytics.renderAnalytics(); toast('并行烹饪完成，已生成日记草稿');
       }
     }, 1000);
   }
@@ -251,88 +251,6 @@
   });
 
   /* ---------------- diet analytics ---------------- */
-  function rangeStart(kind){
-    const now = new Date();
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    if(kind === 'week') d.setDate(d.getDate() - 6);
-    else if(kind === 'month') d.setDate(1);
-    else if(kind === 'quarter') d.setMonth(d.getMonth() - 2, 1);
-    else if(kind === 'year') d.setMonth(0, 1);
-    else return null;
-    return localDateStr(d);
-  }
-  function renderAnalytics(){
-    const kind = ($('#analyticsRange') && $('#analyticsRange').value) || 'month';
-    const start = rangeStart(kind);
-    const cooks = (state.cookHistory || []).filter(c=>!start || String(c.date) >= start);
-    const summary = $('#analyticsSummary');
-    if(summary){
-      const rated = (state.dishes || []).filter(d=>(Number(d.rating) || 0) > 0);
-      const avgTaste = rated.length ? (rated.reduce((s,d)=>s+(Number(d.rating)||0),0) / rated.length).toFixed(1) : '--';
-      const expiring = (state.pantry || []).filter(p=>p.expiry && p.expiry >= today() && p.expiry <= localDateStr(Date.now()+3*86400000)).length;
-      const events = (state.dietEvents || []).filter(e=>!start || localDateStr(e.timestamp) >= start);
-      const purchaseCost = events.filter(e=>e.type==='purchase').reduce((s,e)=>s+(Number(e.cost)||0),0);
-      const wasteCost = events.filter(e=>e.type==='discard').reduce((s,e)=>s+(Number(e.cost)||0),0);
-      summary.innerHTML = `<div><b>${cooks.length}</b><small>做饭次数</small></div>
-        <div><b>${new Set(cooks.map(c=>c.dishId)).size}</b><small>菜品数</small></div>
-        <div><b>${avgTaste}</b><small>菜品均分</small></div>
-        <div><b>${expiring}</b><small>3 天内临期</small></div>
-        <div><b>¥${purchaseCost.toFixed(0)}</b><small>采购</small></div>
-        <div><b>¥${wasteCost.toFixed(0)}</b><small>丢弃</small></div>`;
-    }
-    const byDay = {};
-    cooks.forEach(c=>{ byDay[c.date] = (byDay[c.date] || 0) + 1; });
-    const days = Object.keys(byDay).sort();
-    const canvas = $('#analyticsChart');
-    if(canvas){
-      const dpr = window.devicePixelRatio || 1, width = Math.max(240, canvas.clientWidth || 320), height = 110;
-      canvas.width = Math.round(width*dpr); canvas.height = Math.round(height*dpr);
-      const ctx = canvas.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,width,height);
-      if(!days.length){ ctx.fillStyle='rgba(128,128,128,.4)'; ctx.font='12px sans-serif'; ctx.fillText('当前范围暂无做饭记录', 12, height/2); }
-      else{
-        const max = Math.max(...Object.values(byDay));
-        const pad = 10, w = (width-pad*2)/days.length;
-        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#c77a00';
-        days.forEach((day,i)=>{
-          const h = (byDay[day]/max) * (height-30);
-          ctx.fillRect(pad+i*w+2, height-pad-h, Math.max(2,w-4), h);
-        });
-        ctx.fillStyle='rgba(128,128,128,.7)'; ctx.font='10px sans-serif';
-        ctx.fillText(days[0], pad, height-1);
-        ctx.fillText(days[days.length-1], width-50, height-1);
-      }
-    }
-    const top = $('#analyticsTop');
-    if(top){
-      const counts = {};
-      cooks.forEach(c=>{ counts[c.dishName] = (counts[c.dishName] || 0) + 1; });
-      const ranked = Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,5);
-      const cats = {};
-      cooks.forEach(c=>{ const d = (state.dishes||[]).find(x=>x.id===c.dishId); const cat = d ? d.cat : '未分类'; cats[cat] = (cats[cat]||0)+1; });
-      top.textContent = '常做：' + (ranked.map(x=>x[0]+'×'+x[1]).join('、') || '--') + ' · 菜系：' + (Object.entries(cats).map(x=>x[0]+'×'+x[1]).join('、') || '--');
-    }
-  }
-  function exportAnalyticsCsv(){
-    const kind = ($('#analyticsRange') && $('#analyticsRange').value) || 'month';
-    const start = rangeStart(kind);
-    const rows = [['日期','菜品','份数']].concat((state.cookHistory||[]).filter(c=>!start || String(c.date)>=start).map(c=>[c.date,c.dishName,c.servings||'']));
-    const csv = '\ufeff' + rows.map(r=>r.map(v=>'"' + String(v == null ? '' : v).replace(/"/g,'""') + '"').join(',')).join('\r\n');
-    const name = '饮食统计_' + today() + '.csv';
-    try{
-      if(window.PlatformBridge && PlatformBridge.canSaveFileEx()){ PlatformBridge.saveFileEx(name, utf8ToBase64(csv), 'download'); toast('已提交保存 CSV'); }
-      else{
-        const blob = new Blob([csv], { type:'text/csv;charset=utf-8' });
-        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
-        document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 1200);
-      }
-    }catch(e){ toast('导出失败：' + (e.message||e)); }
-  }
-  $('#analyticsRefresh') && ($('#analyticsRefresh').onclick = renderAnalytics);
-  $('#analyticsRange') && ($('#analyticsRange').onchange = renderAnalytics);
-  $('#analyticsExport') && ($('#analyticsExport').onclick = exportAnalyticsCsv);
-  $('#dietEventBtn') && ($('#dietEventBtn').onclick = openDietEventForm);
-
-  /* ---------------- manual device sync ---------------- */
   function deviceId(){
     if(!appCfg.syncDeviceId){
       appCfg.syncDeviceId = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,8);
@@ -825,7 +743,7 @@
 
   /* ---------------- boot ---------------- */
   function renderAll(){
-    ensureState(); renderSchedPicker(); renderAnalytics(); renderMemoTodos(); renderMemoTags(); renderLeftovers(); if(window.MenuDiary && MenuDiary.renderDiaryPage) MenuDiary.renderDiaryPage(); if(window.MenuWall && MenuWall.renderAchievementWall) MenuWall.renderAchievementWall(); if(window.MenuDrinks && MenuDrinks.renderDrinkLibrary) MenuDrinks.renderDrinkLibrary(); try{ if(window.MenuDrinks){ if(MenuDrinks.renderDrinkIntakeSummary) MenuDrinks.renderDrinkIntakeSummary(); if(MenuDrinks.renderPlanDrinkSuggestion) MenuDrinks.renderPlanDrinkSuggestion(); } }catch(e){ log.warn('drinks summary render: ' + (e && e.message)); } renderDataSafety(); syncInfo(); if(typeof updateBackupHistoryUI === 'function') updateBackupHistoryUI(); if(typeof window.mm3114Refresh === 'function'){ try{ window.mm3114Refresh(); }catch(e){ reportMenuError('menu-modules', e); } }
+    ensureState(); renderSchedPicker(); if(window.MenuAnalytics) window.MenuAnalytics.renderAnalytics(); renderMemoTodos(); renderMemoTags(); renderLeftovers(); if(window.MenuDiary && MenuDiary.renderDiaryPage) MenuDiary.renderDiaryPage(); if(window.MenuWall && MenuWall.renderAchievementWall) MenuWall.renderAchievementWall(); if(window.MenuDrinks && MenuDrinks.renderDrinkLibrary) MenuDrinks.renderDrinkLibrary(); try{ if(window.MenuDrinks){ if(MenuDrinks.renderDrinkIntakeSummary) MenuDrinks.renderDrinkIntakeSummary(); if(MenuDrinks.renderPlanDrinkSuggestion) MenuDrinks.renderPlanDrinkSuggestion(); } }catch(e){ log.warn('drinks summary render: ' + (e && e.message)); } renderDataSafety(); syncInfo(); if(typeof updateBackupHistoryUI === 'function') updateBackupHistoryUI(); if(typeof window.mm3114Refresh === 'function'){ try{ window.mm3114Refresh(); }catch(e){ reportMenuError('menu-modules', e); } }
   }
 
   /* ---------------- restored UI modules ---------------- */
@@ -863,7 +781,7 @@
       <label>数量<input type="text" id="dietEventAmount" maxlength="30" placeholder="例如 2 斤"></label>
       <label>金额（元）<input type="number" id="dietEventCost" min="0" step="0.01" placeholder="可选"></label>
       <div class="actions"><button class="btn" onclick="closeModal()" type="button">取消</button><button class="btn primary" id="dietEventSave" type="button">保存</button></div>`);
-    $('#dietEventSave').onclick=()=>{ ensureState(); state.dietEvents.push({id:uidSafe(),type:$('#dietEventType').value,timestamp:Date.now(),ingredient:$('#dietEventIngredient').value.trim().slice(0,50),amount:$('#dietEventAmount').value.trim().slice(0,30),cost:Math.max(0,Number($('#dietEventCost').value)||0),memberId:null,sourceId:''}); if(state.dietEvents.length>2000) state.dietEvents=state.dietEvents.slice(-2000); save('diet'); closeModal(); renderAnalytics(); toast('已记录'); };
+    $('#dietEventSave').onclick=()=>{ ensureState(); state.dietEvents.push({id:uidSafe(),type:$('#dietEventType').value,timestamp:Date.now(),ingredient:$('#dietEventIngredient').value.trim().slice(0,50),amount:$('#dietEventAmount').value.trim().slice(0,30),cost:Math.max(0,Number($('#dietEventCost').value)||0),memberId:null,sourceId:''}); if(state.dietEvents.length>2000) state.dietEvents=state.dietEvents.slice(-2000); save('diet'); closeModal(); if(window.MenuAnalytics) window.MenuAnalytics.renderAnalytics(); toast('已记录'); };
   }
 
 
@@ -1079,7 +997,7 @@
   window.mmBuildSchedule = buildSchedule;
   window.mmSetScheduleDishes = ids=>{ schedSelected = new Set(Array.isArray(ids) ? ids.slice(0,8) : []); renderSchedPicker(); };
   window.mmOpenScheduler = openScheduler;
-  window.mmRenderAnalytics = renderAnalytics;
+  window.mmRenderAnalytics = function(){ if(window.MenuAnalytics) return window.MenuAnalytics.renderAnalytics(); };
   if(state.cookingSession && state.cookingSession.status === 'running'){ startSchedTicker(); syncCookingAlarm(); }
   try{ window.trackSyncChanges(); }catch(e){ reportMenuError('menu-modules', e); }
   document.querySelectorAll('[data-view="tools"]').forEach(el=>el.addEventListener('click', ()=>setTimeout(renderAll, 60)));
@@ -1088,5 +1006,6 @@
   try{ initViewSubnavs(); window.__toolPanelsBound=true; }catch(e){ try{ log.error('工具二级菜单初始化失败: '+(e.message||e)); }catch(_){ reportMenuError('menu-modules', _); } }
   try{ renderAll(); }catch(e){ try{ console.error('模块渲染失败', e); }catch(_){ reportMenuError('menu-modules', _); } try{ log.error('模块渲染失败: '+(e.message||e)); }catch(_){ reportMenuError('menu-modules', _); } }
 
+  window.openDietEventForm = openDietEventForm;
   try{ if(document.readyState !== 'loading') renderSyncConflicts(); }catch(_e){ reportMenuError('menu-modules', _e); }
 })();

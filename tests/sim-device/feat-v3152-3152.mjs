@@ -26,13 +26,13 @@ const ciYml = read('.github/workflows/ci.yml');
 const desktopMain = ['main','ipc','backup','media','migration','download','update','smoke'].map(f=>read('desktop/'+f+'.js')).join('\n');
 const publishSrc = read('scripts/publish_release.ps1');
 
-const order = ['diagnostics.js', 'storage-overview.js', 'i18n-core.js', 'state-migration.js', 'app-core.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js', 'backup-domain.js'].map(f => indexSrc.indexOf('/js/' + f));
+const order = ['diagnostics.js', 'storage-overview.js', 'i18n-core.js', 'state-migration.js', 'app-core.js', 'settings-theme.js', 'dish-list.js','dish-form.js','dish-crud.js', 'stats-random.js','stats-plan-week.js','stats-plan.js', 'book-library.js','book-text-extract.js','book-module.js', 'backup-domain.js','file-migration.js'].map(f => indexSrc.indexOf('/js/' + f));
 ok('static v3.157: app-core split into diagnostics/storage-overview/i18n-core/backup-domain with load order and budgets',
   order.every(x => x > 0) && order.every((x, i) => i === 0 || x > order[i - 1]) &&
   diagSrc.includes('function redactDiagDeep') && i18nSrc.includes('function applyLanguage') &&
   storSrc.includes('function summarizeStorageLibrary') && backupSrc.includes('async function applyFullBackup') && read('android/app/assets/js/state-migration.js').includes('function migrateAndValidate') &&
   coreSrc.split('\n').length <= 3000 && read('scripts/check_static_gates.py').includes('APP_CORE_BUDGET = 3000') &&
-  ['diagnostics.js', 'storage-overview.js', 'i18n-core.js', 'state-migration.js', 'backup-domain.js'].every(f => read('tsconfig.core.checkjs.json').includes(f)) &&
+  ['diagnostics.js', 'storage-overview.js', 'i18n-core.js', 'state-migration.js', 'backup-domain.js','file-migration.js'].every(f => read('tsconfig.core.checkjs.json').includes(f)) &&
   read('package.json').includes('tsconfig.core.checkjs.json'),
   JSON.stringify({ order, coreLines: coreSrc.split('\n').length }));
 

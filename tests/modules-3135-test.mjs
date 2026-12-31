@@ -15,7 +15,7 @@ const diarySrc = read('android/app/assets/js/diary-module.js');
 const wallSrc = read('android/app/assets/js/wall-module.js');
 const modulesSrc = read('android/app/assets/js/menu-modules.js');
 const indexSrc = read('android/app/assets/index.html');
-const coreSrc = ['core-utils.js','app-core.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js'].map(x => { const t = read('android/app/assets/js/' + x); return x === 'app-core.js' ? t.split('const APP_CHANGELOG')[0] : t; }).join('\n');
+const coreSrc = ['core-utils.js','core-runtime.js','core-ui.js','core-state.js','appearance-apply.js','cooking-mode.js','core-directory.js','dish-library-config.js','menu-export-import.js','core-update.js','log-panel.js','app-core.js', 'settings-theme.js', 'dish-list.js','dish-form.js','dish-crud.js', 'stats-random.js','stats-plan-week.js','stats-plan.js', 'book-library.js','book-text-extract.js','book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js','file-migration.js'].map(x => { const t = read('android/app/assets/js/' + x); return x === 'app-core.js' ? t.split('const APP_CHANGELOG')[0] : t; }).join('\n');
 const inlineSrc = indexSrc + '\n' + coreSrc;
 const ciSrc = read('scripts/ci_check.py');
 

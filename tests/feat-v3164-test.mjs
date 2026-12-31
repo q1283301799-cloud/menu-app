@@ -12,7 +12,7 @@ const ok = (name, cond, detail = '') => { console.log((cond ? 'PASS ' : 'FAIL ')
 
 const subnav = read('android/app/assets/js/settings-subnav.js');
 const toolsHub = read('android/app/assets/js/tools-hub.js');
-const core = read('android/app/assets/js/app-core.js');
+const core = ['app-core.js','appearance-apply.js','core-runtime.js','core-ui.js','core-state.js','core-directory.js','cooking-mode.js','dish-library-config.js','menu-export-import.js','core-update.js','log-panel.js'].map(f => read('android/app/assets/js/' + f)).join('\n');
 const css = read('android/app/assets/css/app.css');
 const index = read('android/app/assets/index.html');
 

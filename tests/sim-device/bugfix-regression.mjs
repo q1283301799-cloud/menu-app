@@ -50,10 +50,10 @@ if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#
 const repoRoot = path.resolve(__dirname, '../..');
 const extGame = fs.readFileSync(path.join(repoRoot, 'android/app/assets/js/potato-game.js'), 'utf8');
 const indexHtml = fs.readFileSync(path.join(repoRoot, 'android/app/assets/index.html'), 'utf8');
-const indexSrc = indexHtml + '\n' + ['core-utils.js', 'app-core.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js', 'diagnostics.js', 'storage-overview.js', 'i18n-core.js', 'state-migration.js', 'backup-domain.js', 'backup-webdav.js'].map(f => fs.readFileSync(path.join(repoRoot, 'android/app/assets/js', f), 'utf8')).join('\n') + '\n' + extGame;
+const indexSrc = indexHtml + '\n' + ['core-utils.js', 'core-state.js', 'core-update.js', 'app-core.js', 'settings-theme.js', 'dish-list.js','dish-form.js','dish-crud.js', 'stats-random.js','stats-plan-week.js','stats-plan.js', 'book-library.js','book-text-extract.js','book-module.js', 'diagnostics.js', 'storage-overview.js', 'i18n-core.js', 'state-migration.js', 'backup-domain.js','file-migration.js', 'backup-webdav.js'].map(f => fs.readFileSync(path.join(repoRoot, 'android/app/assets/js', f), 'utf8')).join('\n') + '\n' + extGame;
 ok('BUG-001 external game advances after perfect/burn', /p\.timer\s*-=\s*dt/.test(extGame) && /newPotato\(bonus\)/.test(extGame) && /p\.state === 'perfect' \|\| p\.state === 'burnt'/.test(extGame));
 ok('BUG-007 game uses pointer capture and cancel handling', /setPointerCapture/.test(indexSrc) && /lostpointercapture/.test(indexSrc) && /pointercancel/.test(indexSrc));
-const javaSrc = ['MainActivity.java','NativeMediaRestore.java','WebDavClient.java','BaiduNetdiskClient.java'].map(f=>fs.readFileSync(path.join(repoRoot,'android/app/src/com/dsh/menu',f),'utf8')).join('\n');
+const javaSrc = ['MainActivity.java','NativeUpdateManager.java','NativeMediaRestore.java','WebDavClient.java','BaiduNetdiskClient.java'].map(f=>fs.readFileSync(path.join(repoRoot,'android/app/src/com/dsh/menu',f),'utf8')).join('\n');
 ok('cross-device restore: public tree picker + categorized writer', /ACTION_OPEN_DOCUMENT_TREE/.test(javaSrc) && /saveRestoreFile/.test(javaSrc) && /writeToRestoreTree/.test(javaSrc) && /restoreMediaFile/.test(javaSrc));
 const localServerSrc = fs.readFileSync(path.join(repoRoot, 'android/app/src/com/dsh/menu/LocalServer.java'), 'utf8');
 const apiSrc = fs.readFileSync(path.join(repoRoot, 'android/app/assets/js/api-center.js'), 'utf8');

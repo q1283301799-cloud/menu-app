@@ -138,15 +138,15 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         styleButton(back);
         back.setText(getString(R.string.native_player_back));
         back.setOnClickListener(v -> onBackPressed());
-        topBar.addView(back, new LinearLayout.LayoutParams(dp(76), dp(40)));
+        topBar.addView(back, new LinearLayout.LayoutParams(PlayerUiUtil.dp(this, 76), PlayerUiUtil.dp(this, 40)));
 
         titleView = new TextView(this);
         titleView.setTextColor(Color.WHITE);
         titleView.setTextSize(14);
         titleView.setSingleLine(true);
         titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        titleView.setPadding(dp(8), 0, dp(12), 0);
-        topBar.addView(titleView, new LinearLayout.LayoutParams(0, dp(40), 1f));
+        titleView.setPadding(PlayerUiUtil.dp(this, 8), 0, PlayerUiUtil.dp(this, 12), 0);
+        topBar.addView(titleView, new LinearLayout.LayoutParams(0, PlayerUiUtil.dp(this, 40), 1f));
 
         root.addView(topBar, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP));
@@ -160,7 +160,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         seekRow.setGravity(Gravity.CENTER_VERTICAL);
 
         currentView = timeLabel();
-        seekRow.addView(currentView, new LinearLayout.LayoutParams(dp(46), dp(32)));
+        seekRow.addView(currentView, new LinearLayout.LayoutParams(PlayerUiUtil.dp(this, 46), PlayerUiUtil.dp(this, 32)));
 
         seekBar = new SeekBar(this);
         seekBar.setMax(1000);
@@ -169,10 +169,10 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
             seekBar.getProgressDrawable().setTint(Color.WHITE);
             if (seekBar.getThumb() != null) seekBar.getThumb().setTint(Color.WHITE);
         }
-        seekRow.addView(seekBar, new LinearLayout.LayoutParams(0, dp(32), 1f));
+        seekRow.addView(seekBar, new LinearLayout.LayoutParams(0, PlayerUiUtil.dp(this, 32), 1f));
 
         totalView = timeLabel();
-        seekRow.addView(totalView, new LinearLayout.LayoutParams(dp(46), dp(32)));
+        seekRow.addView(totalView, new LinearLayout.LayoutParams(PlayerUiUtil.dp(this, 46), PlayerUiUtil.dp(this, 32)));
 
         bottomBar.addView(seekRow, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -184,12 +184,12 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         playButton = new Button(this);
         styleButton(playButton);
         playButton.setText(getString(R.string.native_player_pause));
-        controlRow.addView(playButton, new LinearLayout.LayoutParams(dp(64), dp(40)));
+        controlRow.addView(playButton, new LinearLayout.LayoutParams(PlayerUiUtil.dp(this, 64), PlayerUiUtil.dp(this, 40)));
 
         speedButton = new Button(this);
         styleButton(speedButton);
         speedButton.setText(speedLabels[speedIndex] + "x");
-        controlRow.addView(speedButton, new LinearLayout.LayoutParams(dp(64), dp(40)));
+        controlRow.addView(speedButton, new LinearLayout.LayoutParams(PlayerUiUtil.dp(this, 64), PlayerUiUtil.dp(this, 40)));
 
         View spacer = new View(this);
         controlRow.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
@@ -197,7 +197,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         fullscreenButton = new Button(this);
         styleButton(fullscreenButton);
         fullscreenButton.setText(getString(R.string.native_player_fullscreen));
-        controlRow.addView(fullscreenButton, new LinearLayout.LayoutParams(dp(80), dp(40)));
+        controlRow.addView(fullscreenButton, new LinearLayout.LayoutParams(PlayerUiUtil.dp(this, 80), PlayerUiUtil.dp(this, 40)));
 
         bottomBar.addView(controlRow, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -226,7 +226,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         button.setMinimumWidth(0);
         button.setMinHeight(0);
         button.setMinimumHeight(0);
-        button.setPadding(dp(8), 0, dp(8), 0);
+        button.setPadding(PlayerUiUtil.dp(this, 8), 0, PlayerUiUtil.dp(this, 8), 0);
         button.setStateListAnimator(null);
     }
 
@@ -263,8 +263,8 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
             top = 0;
             bottom = 0;
         }
-        topBar.setPadding(left + dp(12), top + dp(8), right + dp(12), dp(8));
-        bottomBar.setPadding(left + dp(12), dp(8), right + dp(12), bottom + dp(10));
+        topBar.setPadding(left + PlayerUiUtil.dp(this, 12), top + PlayerUiUtil.dp(this, 8), right + PlayerUiUtil.dp(this, 12), PlayerUiUtil.dp(this, 8));
+        bottomBar.setPadding(left + PlayerUiUtil.dp(this, 12), PlayerUiUtil.dp(this, 8), right + PlayerUiUtil.dp(this, 12), bottom + PlayerUiUtil.dp(this, 10));
     }
 
     /* -------------------------------------------------------------- player */
@@ -298,7 +298,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                 prepared = true;
                 durationMs = Math.max(0, mp.getDuration());
                 seekBar.setMax(1000);
-                totalView.setText(formatTime(durationMs));
+                totalView.setText(PlayerUiUtil.formatTime(durationMs));
                 buffering.setVisibility(View.GONE);
                 Surface s = surfaceView.getHolder().getSurface();
                 if (surfaceReady && s != null && s.isValid()) {
@@ -377,7 +377,7 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                if (fromUser) currentView.setText(formatTime((int) (durationMs * progress / 1000f)));
+                if (fromUser) currentView.setText(PlayerUiUtil.formatTime((int) (durationMs * progress / 1000f)));
             }
 
             @Override
@@ -416,8 +416,8 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
                 int position = player.getCurrentPosition();
                 int total = durationMs > 0 ? durationMs : player.getDuration();
                 if (total > 0) seekBar.setProgress((int) (position * 1000L / total));
-                currentView.setText(formatTime(position));
-                totalView.setText(formatTime(total));
+                currentView.setText(PlayerUiUtil.formatTime(position));
+                totalView.setText(PlayerUiUtil.formatTime(total));
             }
         } catch (Exception ignored) {
         }
@@ -561,18 +561,5 @@ public class PlayerActivity extends Activity implements SurfaceHolder.Callback {
 
     /* ------------------------------------------------------------- helpers */
 
-    private String formatTime(int millis) {
-        int total = Math.max(0, millis / 1000);
-        int hours = total / 3600;
-        int minutes = (total % 3600) / 60;
-        int seconds = total % 60;
-        if (hours > 0) {
-            return String.format(Locale.US, "%d:%02d:%02d", hours, minutes, seconds);
-        }
-        return String.format(Locale.US, "%02d:%02d", minutes, seconds);
-    }
 
-    private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
-    }
 }

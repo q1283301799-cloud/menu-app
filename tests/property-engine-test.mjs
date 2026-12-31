@@ -1,0 +1,37 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(__dirname, '..');
+const src = fs.readFileSync(path.join(root, 'android/app/assets/js/sync-safety.js'), 'utf8');
+const sandbox = { window: {} }; vm.createContext(sandbox); vm.runInContext(src, sandbox);
+const S = sandbox.window.MenuSyncSafety;
+let pass = 0, fail = 0;
+const ok = (n, c) => { if (c) pass++; else { fail++; console.error('FAIL ' + n); } };
+let seed = 20261231;
+const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+const ri = (a, b) => Math.floor(a + rnd() * (b - a + 1));
+for (let i = 0; i < 500; i++) {
+  const raw = ri(-1e10, 1e10);
+  const skew = S.computeClockSkew(raw, ri(-1e10, 1e10), 600000);
+  ok('clockSkew bounded', Math.abs(skew) <= 600000);
+  ok('adjustSyncAt non-negative', S.adjustSyncAt(ri(-1000, 1e10), raw) >= 0);
+  const same = { id: 'x' + ri(1, 9), title: 'a', n: ri(0, 5) };
+  const m0 = S.threeWayMergeRecord(JSON.parse(JSON.stringify(same)), JSON.parse(JSON.stringify(same)), JSON.parse(JSON.stringify(same)));
+  ok('identical records no conflict', !m0.conflict && m0.conflictFields.length === 0 && m0.changedFields.length === 0);
+  const base = { id: 'k', v: 1, extra: 'keep' };
+  const local = { id: 'k', v: 2, extra: 'keep' };
+  const remote = { id: 'k', v: 2, extra: 'keep' };
+  const m1 = S.threeWayMergeRecord(local, remote, base);
+  ok('same key one-sided change', m1.merged.id === 'k' && !m1.conflict);
+  ok('changedFields includes v', m1.changedFields.includes('v'));
+  const m2 = S.threeWayMergeRecord({ id: 'x', v: 1 }, { id: 'x', v: 2 }, { id: 'x', v: 1 });
+  ok('one-sided change no conflict', !m2.conflict && m2.merged.v === 2);
+  const m3 = S.threeWayMergeRecord({ id: 'x', v: 2 }, { id: 'x', v: 3 }, { id: 'x', v: 1 });
+  ok('two-sided conflict detected', m3.conflict && m3.conflictFields.includes('v'));
+  ok('normalizeConflictList filters invalid', S.normalizeConflictList([null, { id: 'c', resolved: 1 }]).length === 1);
+  ok('pickConflictVersion defaults local', S.pickConflictVersion({ local: { id: 'l', v: 1 }, remote: { id: 'r', v: 2 } }, 'bogus').v === 1);
+}
+console.log(`property-engine: ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

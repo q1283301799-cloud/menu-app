@@ -1,4 +1,4 @@
-// v3.179 浏览器回归：阅读器打开/放大后底部不裁切（DOM 分页 + 超长书分块）、滚动翻页模式、字号位置保持、目录跳转。
+// v3.181 浏览器回归：阅读器打开/放大后底部不裁切（DOM 分页 + 超长书分块）、滚动翻页模式、字号位置保持、目录跳转。
 const port = Number(process.argv[2] || 9584);
 const base = process.argv[3] || 'http://127.0.0.1:18769';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -63,10 +63,10 @@ const BIG = await ev(`(async()=>{
   return JSON.stringify(checks);
 })()`);
 const B = BIG && BIG.__error ? { __error: BIG.__error } : JSON.parse(BIG || '{}');
-ok('v3.179 超长书分块按行分页：打开 18 号与放大到 28 号后采样页均不越过底部安全区，全文合并与原文完全一致',
+ok('v3.181 超长书分块按行分页：打开 18 号与放大到 28 号后采样页均不越过底部安全区，全文合并与原文完全一致',
   !B.__error && B.chunked === true && B.pages > 150 && B.fs === 18 && B.complete === true && B.complete28 === true && B.fs28 && B.fs28.fs === 28 && B.fs28.btn === '滚动翻页' &&
   B.over.every(x => x.over <= 1.5) && B.fs28.over.every(x => x.over <= 1.5), JSON.stringify(B));
-ok('v3.179 超长书目录仍可跳页：按 chunkStarts 定位到含第12章的分块页且该页覆盖章节偏移',
+ok('v3.181 超长书目录仍可跳页：按 chunkStarts 定位到含第12章的分块页且该页覆盖章节偏移',
   !B.__error && B.toc && B.toc.n >= 12 && B.toc.page > 0 && B.toc.start <= B.toc.offset && B.toc.page < B.pages, JSON.stringify(B.toc));
 
 /* 2) 普通书保存字号 22 打开（修复前因测量时页脚未占位导致末行被挡住）：所有页不裁切、文字不丢 */
@@ -100,7 +100,7 @@ const SMALL = await ev(`(async()=>{
   return JSON.stringify({ pages, clips, maxOver, complete, btn, foot });
 })()`);
 const S = SMALL && SMALL.__error ? { __error: SMALL.__error } : JSON.parse(SMALL || '{}');
-ok('v3.179 普通书保存 22 号字打开：页脚先参与测量，所有页底部不裁切、全文完整，工具栏显示「滚动翻页」',
+ok('v3.181 普通书保存 22 号字打开：页脚先参与测量，所有页底部不裁切、全文完整，工具栏显示「滚动翻页」',
   !S.__error && S.pages >= 3 && S.clips === 0 && S.maxOver <= 1.5 && S.complete === true && S.btn === '滚动翻页' && S.foot === 'flex', JSON.stringify(S));
 
 /* 3) 滚动翻页模式：入口文案/样式、原生下滑滚动、放大保留位置、切回分页恢复页脚不裁切 */
@@ -134,10 +134,10 @@ const SCROLL = await ev(`(async()=>{
     backTop:box.scrollTop, backOver: ir ? Math.round((ir.bottom-bottom)*10)/10 : 999, backPages:readerPageCount() });
 })()`);
 const SC = SCROLL && SCROLL.__error ? { __error: SCROLL.__error } : JSON.parse(SCROLL || '{}');
-ok('v3.179 滚动翻页：切换后页脚隐藏、内容原生纵向滚动（pan-y）、底部留白 30px，字号放大保留滚动位置，切换按钮/提示文案正确',
+ok('v3.181 滚动翻页：切换后页脚隐藏、内容原生纵向滚动（pan-y）、底部留白 30px，字号放大保留滚动位置，切换按钮/提示文案正确',
   !SC.__error && SC.mode === 'scroll' && SC.btn === '分页' && SC.foot === 'none' && SC.overflow === 'auto' && SC.touch === 'pan-y' && SC.padBottom === 30 &&
   SC.info === '滚动翻页' && SC.scrollable === true && Math.abs(SC.afterFont - SC.before) <= 2 && SC.afterTurn > SC.beforeTurn, JSON.stringify(SC));
-ok('v3.179 从滚动翻页切回分页：页脚恢复、按钮显示「滚动翻页」、回顶 scrollTop=0 且首屏文字完整不被底部遮挡',
+ok('v3.181 从滚动翻页切回分页：页脚恢复、按钮显示「滚动翻页」、回顶 scrollTop=0 且首屏文字完整不被底部遮挡',
   !SC.__error && SC.backMode === 'page' && SC.backBtn === '滚动翻页' && SC.backFoot === 'flex' && SC.backTop === 0 && SC.backOver <= 1.5 && SC.backPages >= 1, JSON.stringify(SC));
 
 const failed = results.filter(r => !r.pass);

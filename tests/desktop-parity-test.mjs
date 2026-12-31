@@ -36,7 +36,7 @@ const featureApis = {
 const missingApis = Object.entries(featureApis).filter(([fn, act]) => !new RegExp(fn + '\\s*:').test(preload) || !mainCases.has(act)).map(([fn]) => fn);
 ok('desktop parity: backup/diary/wall/migration/media/update/storage bridge APIs wired end-to-end', missingApis.length === 0, JSON.stringify(missingApis));
 
-const sharedAssets = ['diagnostics.js', 'storage-overview.js', 'i18n-core.js', 'backup-domain.js', 'drinks-module.js', 'wall-module.js', 'diary-module.js', 'menu-lan.js'];
+const sharedAssets = ['diagnostics.js', 'storage-overview.js', 'i18n-core.js', 'backup-domain.js','file-migration.js', 'drinks-module.js', 'wall-module.js', 'diary-module.js', 'menu-lan.js'];
 ok('desktop parity: shared H5 feature modules present and loaded by index.html',
   sharedAssets.every(f => fs.existsSync(path.join(root, 'android/app/assets/js', f)) && index.includes('/js/' + f)),
   sharedAssets.filter(f => !index.includes('/js/' + f)).join(','));
@@ -44,7 +44,7 @@ ok('desktop parity: electron-builder extraResources copies android/app/assets',
   JSON.stringify(pkg.build.extraResources).includes('android/app/assets') && pkg.build.extraResources[0].to === 'assets');
 
 const apiCenter = read('android/app/assets/js/api-center.js');
-const p2pGuard = /if\s*\(\s*!window\.AndroidBridge\s*\|\|\s*!AndroidBridge\.startP2PMagnet\s*\)/.test(['core-utils.js','app-core.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n'));
+const p2pGuard = /if\s*\(\s*!window\.AndroidBridge\s*\|\|\s*!AndroidBridge\.startP2PMagnet\s*\)/.test(['core-utils.js','app-core.js', 'settings-theme.js', 'dish-list.js','dish-form.js','dish-crud.js', 'stats-random.js','stats-plan-week.js','stats-plan.js', 'book-library.js','book-text-extract.js','book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js','file-migration.js'].map(x => read('android/app/assets/js/' + x)).join('\n'));
 ok('desktop parity: P2P is Android-only and degrades explicitly on desktop (no fake success)',
   !/startP2PMagnet/.test(preload) && /configured:\s*\(\)\s*=>\s*!!\(window\.AndroidBridge && AndroidBridge\.startP2PMagnet\)/.test(apiCenter) && p2pGuard);
 

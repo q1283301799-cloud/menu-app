@@ -4,7 +4,6 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.AlertDialog;
-import android.app.LocaleManager;
 import android.app.ProgressDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -47,7 +46,6 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
-import android.os.LocaleList;
 import android.os.Process;
 import android.os.StatFs;
 import android.provider.DocumentsContract;
@@ -155,7 +153,7 @@ public class MainActivity extends Activity {
     P2PService.LocalBinder p2pBinder;
     private boolean p2pBound = false;
     /** 用户因缺少「安装未知应用」权限被带去系统设置后，授权返回时自动继续安装已校验的 APK */
-    private boolean pendingUpdateInstall = false;
+    boolean pendingUpdateInstall = false;
     private NativeSensorManager sensorManagerHelper;
     NativeStorageLayout storage;
     File mediaDir;
@@ -2144,64 +2142,10 @@ public class MainActivity extends Activity {
         /* ---------- 首次安装 / 更新同意 ---------- */
 
         @JavascriptInterface
-        public String getLocaleState() {
-            try {
-                JSONObject o = new JSONObject();
-                o.put("saved", prefs.getString("selected_locale", ""));
-                o.put("chosen", prefs.getBoolean("locale_chosen", false));
-                o.put("followSystem", prefs.getBoolean("locale_follow_system", false));
-                org.json.JSONArray system = new org.json.JSONArray();
-                LocaleList list = LocaleList.getDefault();
-                for (int i = 0; i < list.size(); i++) {
-                    Locale locale = list.get(i);
-                    if (locale != null) system.put(locale.toLanguageTag());
-                }
-                o.put("system", system);
-                if (Build.VERSION.SDK_INT >= 33) {
-                    try {
-                        LocaleManager lm = (LocaleManager) getSystemService(Context.LOCALE_SERVICE);
-                        if (lm != null) {
-                            LocaleList app = lm.getApplicationLocales();
-                            org.json.JSONArray appList = new org.json.JSONArray();
-                            for (int i = 0; i < app.size(); i++) {
-                                Locale locale = app.get(i);
-                                if (locale != null) appList.put(locale.toLanguageTag());
-                            }
-                            o.put("appLocales", appList);
-                        }
-                    } catch (Throwable ignored) { /* ignore */ }
-                }
-                return o.toString();
-            } catch (Throwable e) {
-                return "{\"saved\":\"\",\"chosen\":false,\"system\":[]}";
-            }
-        }
+        public String getLocaleState() { return NativeLocaleHelper.getState(MainActivity.this, prefs); }
 
         @JavascriptInterface
-        public void setAppLocale(final String tag, final boolean followSystem) {
-            try {
-                prefs.edit()
-                        .putString("selected_locale", tag == null ? "" : tag)
-                        .putBoolean("locale_chosen", true)
-                        .putBoolean("locale_follow_system", followSystem)
-                        .commit();
-                if (Build.VERSION.SDK_INT >= 33 && tag != null && !tag.isEmpty()) {
-                    runOnUiThread(new Runnable() {
-                        public void run() {
-                            try {
-                                LocaleManager lm = (LocaleManager) getSystemService(Context.LOCALE_SERVICE);
-                                if (lm != null) {
-                                    LocaleList locales = followSystem
-                                            ? LocaleList.getEmptyLocaleList()
-                                            : new LocaleList(Locale.forLanguageTag(tag));
-                                    lm.setApplicationLocales(locales);
-                                }
-                            } catch (Throwable ignored) { /* ignore */ }
-                        }
-                    });
-                }
-            } catch (Throwable ignored) { /* ignore */ }
-        }
+        public void setAppLocale(final String tag, final boolean followSystem) { NativeLocaleHelper.setLocale(MainActivity.this, prefs, tag, followSystem); }
 
         private int getMediaVolumePercent() {
             return mediaVolumePercent();
@@ -2236,210 +2180,17 @@ public class MainActivity extends Activity {
             catch (Throwable e) { return ""; }
         }
 
-        private boolean updateHostAllowed(String host) {
-            if (host == null) return false;
-            String h = host.toLowerCase(java.util.Locale.US);
-            return h.equals("api.github.com") || h.equals("github.com") || h.equals("objects.githubusercontent.com")
-                    || h.equals("release-assets.githubusercontent.com")
-                    || h.equals("gh-proxy.com") || h.equals("ghproxy.net") || h.equals("gh-proxy.net")
-                    || h.equals("ghfast.top") || h.equals("github.moeyy.xyz");
-        }
-
-        /**
-         * 打开 HTTPS 连接并手动跟随重定向（最多 5 跳）。
-         * 每一跳都重新校验协议与主机白名单，防止 302 跳转到白名单外的地址；
-         * 浏览器/HttpURLConnection 自带的 setInstanceFollowRedirects(true) 不会复验跳转目标。
-         */
-        private java.net.HttpURLConnection openChecked(String url, boolean updater, int connectMs, int readMs, String ua, String accept, String denyMsg) throws Exception {
-            String current = String.valueOf(url == null ? "" : url).trim();
-            for (int hop = 0; hop < 6; hop++) {
-                java.net.URL u = new java.net.URL(current);
-                if (!"https".equalsIgnoreCase(u.getProtocol())) throw new Exception(denyMsg);
-                String host = u.getHost();
-                boolean allowed = updater ? updateHostAllowed(host) : externalHostAllowed(host);
-                if (!allowed) throw new Exception(denyMsg);
-                java.net.HttpURLConnection c = (java.net.HttpURLConnection) u.openConnection();
-                c.setInstanceFollowRedirects(false);
-                c.setConnectTimeout(connectMs);
-                c.setReadTimeout(readMs);
-                c.setRequestProperty("User-Agent", ua);
-                if (accept != null) c.setRequestProperty("Accept", accept);
-                int code = c.getResponseCode();
-                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
-                    String loc = c.getHeaderField("Location");
-                    c.disconnect();
-                    if (loc == null || loc.trim().isEmpty()) throw new Exception("重定向缺少目标地址");
-                    current = new java.net.URL(u, loc.trim()).toString();
-                    continue;
-                }
-                return c;
-            }
-            throw new Exception("重定向次数过多");
-        }
+        @JavascriptInterface
+        public void fetchUpdateJson(final String url) { updater().fetchUpdateJson(url); }
 
         @JavascriptInterface
-        public void fetchUpdateJson(final String url) {
-            new Thread(new Runnable() {
-                public void run() {
-                    try {
-                        java.net.HttpURLConnection c = openChecked(url, true, 8000, 8000, "MenuApp-Updater", "application/vnd.github+json", getString(R.string.native_update_url_not_allowed));
-                        int code = c.getResponseCode();
-                        java.io.InputStream is = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
-                        java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
-                        boolean tooLarge = false;
-                        if (is != null) { byte[] b = new byte[8192]; int n; while ((n = is.read(b)) > 0) { if (bos.size() + n > 2 * 1024 * 1024) { tooLarge = true; break; } bos.write(b, 0, n); } is.close(); }
-                        c.disconnect();
-                        if (tooLarge) throw new Exception("更新信息响应过大");
-                        String body = new String(bos.toByteArray(), "UTF-8");
-                        final String result = code >= 200 && code < 300 ? body : "";
-                        runOnUiThread(new Runnable() { public void run() { notifyJs("onNativeUpdateJson", url, code >= 200 && code < 300 ? "1" : "0", result); } });
-                    } catch (final Throwable e) {
-                        runOnUiThread(new Runnable() { public void run() { notifyJs("onNativeUpdateJson", url, "0", e.getMessage() == null ? getString(R.string.native_network_failed) : e.getMessage()); } });
-                    }
-                }
-            }).start();
-        }
-
-
-        private boolean externalHostAllowed(String host) {
-            if (host == null) return false;
-            String h = host.toLowerCase(java.util.Locale.US);
-            return h.equals("world.openfoodfacts.org") || h.equals("api.openfoodfacts.org")
-                    || h.equals("www.themealdb.com") || h.equals("themealdb.com")
-                    || h.equals("api.github.com");
-        }
+        public void fetchExternalJson(final String url) { updater().fetchExternalJson(url); }
 
         @JavascriptInterface
-        public void fetchExternalJson(final String url) {
-            new Thread(new Runnable() {
-                public void run() {
-                    try {
-                        java.net.HttpURLConnection c = openChecked(url, false, 9000, 12000, "MenuApp/3.114 (Android)", "application/json", getString(R.string.native_external_url_not_allowed));
-                        int code = c.getResponseCode();
-                        java.io.InputStream is = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
-                        java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
-                        if (is != null) { byte[] b = new byte[8192]; int n; while ((n = is.read(b)) > 0 && bos.size() < 2 * 1024 * 1024) bos.write(b, 0, n); is.close(); }
-                        c.disconnect();
-                        String body = new String(bos.toByteArray(), "UTF-8");
-                        final String result = code >= 200 && code < 300 ? body : "";
-                        runOnUiThread(new Runnable() { public void run() { notifyJs("onNativeExternalJson", url, code >= 200 && code < 300 ? "1" : "0", result); } });
-                    } catch (final Throwable e) {
-                        runOnUiThread(new Runnable() { public void run() { notifyJs("onNativeExternalJson", url, "0", e.getMessage() == null ? getString(R.string.native_network_failed) : e.getMessage()); } });
-                    }
-                }
-            }).start();
-        }
+        public void downloadUpdate(final String url, final String name, final String expectedSha) { updater().downloadUpdate(url, name, expectedSha); }
 
         @JavascriptInterface
-        public void downloadUpdate(final String url, final String name, final String expectedSha) {
-            new Thread(new Runnable() {
-                public void run() {
-                    File out = null;
-                    java.io.FileOutputStream fos = null;
-                    java.io.InputStream is = null;
-                    java.net.HttpURLConnection c = null;
-                    try {
-                        String expected = expectedSha == null ? "" : expectedSha.trim().toLowerCase(java.util.Locale.US);
-                        if (!expected.matches("[0-9a-f]{64}")) throw new Exception("缺少有效的安装包 SHA-256，已拒绝下载安装");
-                        DownloadService.start(MainActivity.this, "安装包");
-                        c = openChecked(url, true, 15000, 60000, "MenuApp-Updater", null, getString(R.string.native_download_url_not_allowed));
-                        int code = c.getResponseCode();
-                        if (code < 200 || code >= 300) throw new Exception("HTTP " + code);
-                        long total = c.getContentLengthLong();
-                        is = c.getInputStream();
-                        out = UpdateFileProvider.file(MainActivity.this);
-                        fos = new java.io.FileOutputStream(out);
-                        java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
-                        byte[] b = new byte[16384]; long done = 0; long last = 0; int n;
-                        while ((n = is.read(b)) > 0) {
-                            fos.write(b, 0, n); md.update(b, 0, n); done += n;
-                            long now = System.currentTimeMillis();
-                            if (now - last > 250) { last = now; final int pct = total > 0 ? (int)(done*100/total) : -1; final long d = done, t = total; runOnUiThread(new Runnable(){public void run(){notifyJs("onNativeUpdateProgress", String.valueOf(pct), String.valueOf(d), String.valueOf(t));}}); }
-                        }
-                        fos.flush();
-                        fos.close(); fos = null;
-                        is.close(); is = null;
-                        c.disconnect(); c = null;
-                        StringBuilder hex = new StringBuilder();
-                        for (byte x : md.digest()) hex.append(String.format("%02x", x & 0xff));
-                        String actual = hex.toString();
-                        if (!expected.equals(actual)) {
-                            throw new Exception("安装包 SHA-256 校验失败，已删除下载文件");
-                        }
-                        String sigErr = verifyUpdateApkSignature(out);
-                        if (sigErr != null) {
-                            throw new Exception(sigErr);
-                        }
-                        final File doneFile = out;
-                        runOnUiThread(new Runnable(){public void run(){notifyJs("onNativeUpdateProgress","100",String.valueOf(doneFile.length()),String.valueOf(doneFile.length()));}});
-                        installUpdateApk();
-                    } catch (final Throwable e) {
-                        // 下载中断/校验失败：关闭流并删除半截 APK，避免残留损坏文件与文件描述符泄漏
-                        try { if (fos != null) fos.close(); } catch (Throwable ignored) { /* ignore */ }
-                        try { if (is != null) is.close(); } catch (Throwable ignored) { /* ignore */ }
-                        try { if (c != null) c.disconnect(); } catch (Throwable ignored) { /* ignore */ }
-                        if (out != null) { try { out.delete(); } catch (Throwable ignored) { /* ignore */ } }
-                        DownloadService.stop(MainActivity.this);
-                        runOnUiThread(new Runnable(){public void run(){notifyJs("onNativeUpdateError", e.getMessage() == null ? getString(R.string.native_download_failed) : e.getMessage());}});
-                    }
-                }
-            }).start();
-        }
-
-        private String verifyUpdateApkSignature(File apk) {
-            try {
-                android.content.pm.PackageManager pm = getPackageManager();
-                android.content.pm.PackageInfo archive = pm.getPackageArchiveInfo(apk.getAbsolutePath(), android.content.pm.PackageManager.GET_SIGNATURES);
-                if (archive == null) return getString(R.string.native_install_parse_failed);
-                if (!getPackageName().equals(archive.packageName)) return getString(R.string.native_install_package_mismatch);
-                android.content.pm.PackageInfo own = pm.getPackageInfo(getPackageName(), android.content.pm.PackageManager.GET_SIGNATURES);
-                if (archive.signatures == null || archive.signatures.length == 0 || own.signatures == null || own.signatures.length == 0) return getString(R.string.native_install_signature_unreadable);
-                java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
-                String a = hexOf(md.digest(archive.signatures[0].toByteArray()));
-                String o = hexOf(md.digest(own.signatures[0].toByteArray()));
-                if (!a.equals(o)) return getString(R.string.native_install_signature_mismatch);
-                long newCode = android.os.Build.VERSION.SDK_INT >= 28 ? archive.getLongVersionCode() : archive.versionCode;
-                long oldCode = android.os.Build.VERSION.SDK_INT >= 28 ? own.getLongVersionCode() : own.versionCode;
-                if (newCode <= oldCode) return getString(R.string.native_install_version_not_newer);
-                return null;
-            } catch (Throwable e) {
-                return getString(R.string.native_install_verify_failed_fmt, e.getMessage() == null ? getString(R.string.native_unknown_error) : e.getMessage());
-            }
-        }
-
-        private String hexOf(byte[] bytes) {
-            StringBuilder sb = new StringBuilder();
-            for (byte x : bytes) sb.append(String.format("%02x", x & 0xff));
-            return sb.toString();
-        }
-
-        @JavascriptInterface
-        public void installUpdateApk() {
-            runOnUiThread(new Runnable() {
-                public void run() {
-                    try {
-                        File f = UpdateFileProvider.file(MainActivity.this);
-                        if (!f.isFile() || f.length() < 1024) { toast(getString(R.string.native_installer_missing)); return; }
-                        if (android.os.Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-                            toast(getString(R.string.native_install_unknown_retry));
-                            try {
-                                Intent i = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                        Uri.parse("package:" + getPackageName()));
-                                pendingUpdateInstall = true;
-                                startActivity(i);
-                            } catch (Throwable ignored) { pendingUpdateInstall = false; }
-                            return;
-                        }
-                        Uri uri = Uri.parse("content://" + UpdateFileProvider.AUTHORITY + "/" + UpdateFileProvider.FILE_NAME);
-                        Intent i = new Intent(Intent.ACTION_VIEW);
-                        i.setDataAndType(uri, "application/vnd.android.package-archive");
-                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                        startActivity(i);
-                        DownloadService.stop(MainActivity.this);
-                    } catch (Throwable e) { toast(getString(R.string.native_install_fail_fmt, String.valueOf(e.getMessage()))); }
-                }
-            });
-        }
+        public void installUpdateApk() { updater().installUpdateApk(); }
 
         @JavascriptInterface
         public String getAudioAlertState() {
@@ -3226,11 +2977,11 @@ public class MainActivity extends Activity {
 
 
     private String migrationErrorJson(boolean cancelled, String error) {
-        return migration().migrationErrorJson(cancelled, error);
+        return MigrationUtil.migrationErrorJson(cancelled, error);
     }
 
     private String isoNowUtc() {
-        return migration().isoNowUtc();
+        return MigrationUtil.isoNowUtc();
     }
 
     private void sendMigrationProgress(String phase, long done, long total, String current) {
@@ -3238,7 +2989,7 @@ public class MainActivity extends Activity {
     }
 
     private boolean isMigrationArchiveName(String name) {
-        return migration().isMigrationArchiveName(name);
+        return MigrationUtil.isMigrationArchiveName(name);
     }
 
     private Uri migrationFolderUri(String kind) {
@@ -3250,7 +3001,7 @@ public class MainActivity extends Activity {
     }
 
     private boolean isSafeMigrationRel(String rel) {
-        return migration().isSafeMigrationRel(rel);
+        return MigrationUtil.isSafeMigrationRel(rel);
     }
 
     private void addMigrationSkipped(JSONArray skippedArr, int[] skippedCount, String path, String reason) throws Exception {
@@ -3428,6 +3179,13 @@ public class MainActivity extends Activity {
                 }
             }
         } catch (Exception ignored) { /* ignore */ }
+    }
+
+    /* v3.180 拆出的更新/外网请求管理器委托 */
+    private NativeUpdateManager updateManager;
+    private NativeUpdateManager updater() {
+        if (updateManager == null) updateManager = new NativeUpdateManager(this);
+        return updateManager;
     }
 
     /* v3.146 拆出的原生迁移管理器委托 */

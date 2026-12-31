@@ -48,7 +48,7 @@ ok('未保存守卫：autosave/staged 模式、字段级校验、beforeunload/pa
 ok('内容深链前端：recipe/draft/trash 路由、严格 ID、拒绝 query/fragment/https，index 加载',
   deepLinks.includes('function openRecipe') && deepLinks.includes('function openDraft') && deepLinks.includes('function openTrash') && deepLinks.includes('function validId') &&
   deepLinks.includes("'..'") && deepLinks.includes("charAt(0) !== '.'") && deepLinks.includes("h === '#trash'") && deepLinks.includes('window.onAppDeepLink') && index.includes('/js/app-deep-links.js?v=' + APP_VERSION) &&
-  read('android/app/assets/js/dish-crud.js').includes('openDetail: openDetail') && tsconfig.includes('android/app/assets/js/app-deep-links.js') && audit.includes("'android/app/assets/js/app-deep-links.js': 130"));
+  ['dish-list.js','dish-form.js','dish-crud.js'].map(f => read('android/app/assets/js/' + f)).join('\n').includes('openDetail: openDetail') && tsconfig.includes('android/app/assets/js/app-deep-links.js') && audit.includes("'android/app/assets/js/app-deep-links.js': 130"));
 ok('Android 原生深链：严格解析内容路由、Manifest host、冷/热启动接线',
   read('android/app/src/com/dsh/menu/NativeDeepLinks.java').includes('contentHashFromUri') && read('android/app/src/com/dsh/menu/NativeDeepLinks.java').includes('getRawQuery() != null') &&
   read('android/app/src/com/dsh/menu/NativeDeepLinks.java').includes('contentHashFromIntent') &&
@@ -65,7 +65,7 @@ ok('desktop-deep-link 行为：内容路由解析、空路径 trash、拒绝 que
 const langs = ['en', 'ja', 'ko', 'es', 'fr', 'de', 'ru'];
 const vals = read('android/app/res/values/strings.xml');
 const nativeKeys = [...vals.matchAll(/<string name="(native_[^"]+)"/g)].map(m => m[1]);
-ok('原生 strings.xml：v3.166 新增 52 条 + v3.179 新增 46 条 native_* 资源、8 套语言全部覆盖且主要页面已改用 getString',
+ok('原生 strings.xml：v3.166 新增 52 条 + v3.181 新增 46 条 native_* 资源、8 套语言全部覆盖且主要页面已改用 getString',
   nativeKeys.length >= 98 && nativeKeys.includes('native_page_crash_message') && nativeKeys.includes('native_ring_picker_fail_fmt') && nativeKeys.includes('native_folder_opened_fmt') &&
   langs.every(l => { const s = read(`android/app/res/values-${l}/strings.xml`); return nativeKeys.every(k => s.includes(`name="${k}"`)); }) &&
   ['CrashReporter.java', 'MainActivity.java', 'NativeAlarmManager.java', 'NativePdfManager.java', 'P2PService.java', 'PlayerActivity.java', 'NativeSensorManager.java'].every(f => read('android/app/src/com/dsh/menu/' + f).includes('R.string.native_')));

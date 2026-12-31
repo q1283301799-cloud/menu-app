@@ -33,7 +33,7 @@ ok('NativeStorageLayout 提供位置 JSON 与文件夹浏览', layout.includes('
 const mainJava = read('android/app/src/com/dsh/menu/MainActivity.java');
 ok('MainActivity 使用统一目录并暴露文件夹浏览桥', mainJava.includes('NativeStorageLayout.create(this)') && mainJava.includes('listAppFolder') && mainJava.includes('openAppFolder') && mainJava.includes('storage.videosDir') && mainJava.includes('storage.downloadsDir'));
 ok('MainActivity 拆出传感器管理与体积预算', fs.existsSync(path.join(root, 'android/app/src/com/dsh/menu/NativeSensorManager.java')) && mainJava.split('\n').length <= 4000);
-const localServer = read('android/app/src/com/dsh/menu/LocalServer.java');
+const localServer = (read('android/app/src/com/dsh/menu/LocalServer.java') + read('android/app/src/com/dsh/menu/ThumbCache.java'));
 ok('LocalServer 兼容 videos/music 子目录与旧 imported-music URL', localServer.includes('resolveMediaFile') && localServer.includes('"videos/" + rel') && localServer.includes('"imported-music/"'));
 const storageJs = read('android/app/assets/js/storage-overview.js');
 const indexHtml = read('android/app/assets/index.html');
@@ -46,9 +46,9 @@ ok('桌面端暴露 listAppFolder/openAppFolder 与路径位置', ipc.includes("
 const core = read('android/app/assets/js/app-core.js');
 ok('app-core 拆分后 ≤3400 行且注册新模块', core.split('\n').length <= 3400 && indexHtml.includes('/js/memo-module.js?v=') && indexHtml.includes('/js/body-module.js?v=') && indexHtml.includes('/js/about-module.js?v='));
 ok('新模块纳入 checkJs', read('tsconfig.core.checkjs.json').includes('memo-module.js') && read('tsconfig.core.checkjs.json').includes('body-module.js') && read('tsconfig.core.checkjs.json').includes('about-module.js'));
-const dishCrud = read('android/app/assets/js/dish-crud.js');
+const dishCrud = ['dish-list.js','dish-form.js','dish-crud.js'].map(f => read('android/app/assets/js/' + f)).join('\n');
 ok('菜品列表加载更多为增量窗口追加', dishCrud.includes('__dishLoadMore') && dishCrud.includes('grid.insertAdjacentHTML(\'beforeend\'') && dishCrud.includes('dishCardHtml'));
-ok('缩略图缓存保留 LRU 淘汰上限', read('android/app/src/com/dsh/menu/LocalServer.java').includes('pruneThumbs') && read('android/app/src/com/dsh/menu/LocalServer.java').includes('THUMB_MAX_FILES'));
+ok('缩略图缓存保留 LRU 淘汰上限', (read('android/app/src/com/dsh/menu/LocalServer.java') + read('android/app/src/com/dsh/menu/ThumbCache.java')).includes('pruneThumbs') && (read('android/app/src/com/dsh/menu/LocalServer.java') + read('android/app/src/com/dsh/menu/ThumbCache.java')).includes('THUMB_MAX_FILES'));
 
 /* 4. 备份恢复引用校对 + 同步基线 */
 const backup = read('android/app/assets/js/backup-domain.js');

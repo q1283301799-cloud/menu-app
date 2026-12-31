@@ -17,7 +17,7 @@ const indexSrc = read('android/app/assets/index.html');
 const coreSrc = read('android/app/assets/js/app-core.js');
 const ciYml = read('.github/workflows/ci.yml');
 
-const order = ['core-utils.js', 'diagnostics.js', 'storage-overview.js', 'i18n-core.js', 'sanitize-utils.js', 'search-utils.js', 'state-migration.js', 'app-core.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js', 'backup-domain.js', 'pantry-extras.js', 'menu-pack.js', 'recipe-import.js'].map(f => indexSrc.indexOf('/js/' + f));
+const order = ['core-utils.js', 'diagnostics.js', 'storage-overview.js', 'i18n-core.js', 'sanitize-utils.js', 'search-utils.js', 'state-migration.js', 'app-core.js', 'settings-theme.js', 'dish-list.js','dish-form.js','dish-crud.js', 'stats-random.js','stats-plan-week.js','stats-plan.js', 'book-library.js','book-text-extract.js','book-module.js', 'backup-domain.js','file-migration.js', 'pantry-extras.js', 'menu-pack.js', 'recipe-import.js'].map(f => indexSrc.indexOf('/js/' + f));
 ok('static v3.157: core-utils/pantry-extras split, budgets lowered, new modules in checkJs and index order',
   order.every(x => x > 0) && order.every((x, i) => i === 0 || x > order[i - 1]) &&
   coreSrc.split('\n').length <= 3000 && read('scripts/check_static_gates.py').includes('APP_CORE_BUDGET = 3000') &&
@@ -30,7 +30,7 @@ ok('static v3.157: security/deps/a11y/reproducible-build/packaging gates wired',
   ciYml.includes('dependency_gate.py') && ciYml.includes('a11y_audit.py') && ciYml.includes('build_env_manifest.py') &&
   !/dependency-audit[\s\S]{0,200}continue-on-error/.test(ciYml) &&
   read('scripts/check_static_gates.py').includes('APP_CORE_BUDGET = 3000') &&
-  read('android/app/src/com/dsh/menu/LocalServer.java').includes('THUMB_MAX_FILES') && read('android/app/src/com/dsh/menu/LocalServer.java').includes('pruneThumbs') &&
+  (read('android/app/src/com/dsh/menu/LocalServer.java') + read('android/app/src/com/dsh/menu/ThumbCache.java')).includes('THUMB_MAX_FILES') && (read('android/app/src/com/dsh/menu/LocalServer.java') + read('android/app/src/com/dsh/menu/ThumbCache.java')).includes('pruneThumbs') &&
   read('android/app/src/com/dsh/menu/NativeDownloadManager.java').includes('DOWNLOAD_POOL') && read('android/app/src/com/dsh/menu/NativeDownloadManager.java').includes('SEGMENT_POOL') &&
   read('android/app/src/com/dsh/menu/MainActivity.java').includes('generateQrDataUrl') &&
   read('android/app/assets/js/cloud-adapters.js').includes('clearTokenMemory') && read('android/app/assets/js/backup-webdav.js').includes('clearWebdavSessionSecret') &&

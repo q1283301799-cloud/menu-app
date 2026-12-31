@@ -1,0 +1,38 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(__dirname, '..');
+const src = fs.readFileSync(path.join(root, 'android/app/assets/js/kitchen-units.js'), 'utf8');
+const sandbox = { window: {} }; vm.createContext(sandbox); vm.runInContext(src, sandbox);
+const U = sandbox.window.KitchenUnits;
+let pass = 0, fail = 0;
+const ok = (n, c) => { if (c) pass++; else { fail++; console.error('FAIL ' + n); } };
+let seed = 7741;
+const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+const mass = Object.keys(U.MASS), vol = Object.keys(U.VOL);
+for (let i = 0; i < 500; i++) {
+  const qty = Math.round((1 + rnd() * 1000) * 1000) / 1000;
+  const from = mass[Math.floor(rnd() * mass.length)];
+  const to = mass[Math.floor(rnd() * mass.length)];
+  const fwd = U.convert(qty, from, to);
+  const back = U.convert(fwd, to, from);
+  const tolM = 0.0005 * (U.MASS[to] / U.MASS[from]) + 0.0005 + 1e-6;
+  ok('mass roundtrip', Math.abs(back - qty) <= tolM);
+  const vf = vol[Math.floor(rnd() * vol.length)], vt = vol[Math.floor(rnd() * vol.length)];
+  const vb = U.convert(U.convert(qty, vf, vt), vt, vf);
+  const tolV = 0.0005 * (U.VOL[vt] / U.VOL[vf]) + 0.0005 + 1e-6;
+  ok('volume roundtrip', Math.abs(vb - qty) <= tolV);
+  const cu = U.COUNT_UNITS[Math.floor(rnd() * U.COUNT_UNITS.length)];
+  ok('count identity', U.convert(qty, cu, cu) === qty);
+  const cross = mass[Math.floor(rnd() * mass.length)];
+  ok('incompatible units rejected', U.convert(qty, cu, cross) === null);
+  ok('invalid numeric rejected', U.convert(NaN, 'g', 'kg') === null && U.convert(Infinity, 'g', 'kg') === null);
+  ok('unknown unit rejected', U.convert(qty, 'g', '__none__') === null);
+  ok('parse positive amount', U.parseAmount(qty + ' g').qty === qty);
+  ok('parse non-positive as loose', U.parseAmount('0 g').loose === true && U.parseAmount('-1 g').loose === true);
+  ok('parse vague as loose', U.parseAmount('适量').loose === true);
+}
+console.log(`property-kitchen-units: ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

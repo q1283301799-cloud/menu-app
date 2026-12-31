@@ -17,7 +17,7 @@ const size = rel => exists(rel) ? fs.statSync(path.join(root, rel)).size : 0;
 
 /* ---------------- 静态结构检查 ---------------- */
 const indexSrc = read('android/app/assets/index.html');
-const coreSrc = ['core-utils.js','storage-layer.js','app-core.js','tools-hub.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
+const coreSrc = ['core-utils.js','storage-layer.js','app-core.js','tools-hub.js', 'settings-theme.js', 'dish-list.js','dish-form.js','dish-crud.js', 'stats-random.js','stats-plan-week.js','stats-plan.js', 'book-library.js','book-text-extract.js','book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js','file-migration.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
 const drinksSrc = read('android/app/assets/js/drinks-module.js');
 const growthSrc = read('android/app/assets/js/v3148-module.js');
 const ciYml = exists('.github/workflows/ci.yml') ? read('.github/workflows/ci.yml') : '';
@@ -31,7 +31,7 @@ const autoSrc = hasAuto ? read(autoPath) : '';
 const splitSrc = (exists('android/app/assets/js/i18n-auto-keys.js') ? read('android/app/assets/js/i18n-auto-keys.js') : '') + '\n' + ['en','ja','ko','es','fr','de','ru'].map(l => exists('android/app/assets/js/i18n-auto-' + l + '.js') ? read('android/app/assets/js/i18n-auto-' + l + '.js') : '').join('\n');
 ok('static: ESLint flat config + TypeScript checkJs config (含桌面) + npm qa scripts + CI gate',
   exists('eslint.config.mjs') && exists('tsconfig.checkjs.json') && exists('types/menu-globals.d.ts') &&
-  pkg.scripts && pkg.scripts.lint === 'eslint .' && pkg.scripts.typecheck.includes('tsconfig.checkjs.json') && pkg.scripts.typecheck.includes('tsconfig.core.checkjs.json') && pkg.scripts.typecheck.includes('tsconfig.desktop.checkjs.json') && pkg.scripts.qa && exists('tsconfig.core.checkjs.json') && ['app-core.js','settings-theme.js','dish-crud.js','stats-plan.js', 'book-module.js'].every(x=>read('tsconfig.core.checkjs.json').includes(x)) &&
+  pkg.scripts && pkg.scripts.lint === 'eslint .' && pkg.scripts.typecheck.includes('tsconfig.checkjs.json') && pkg.scripts.typecheck.includes('tsconfig.core.checkjs.json') && pkg.scripts.typecheck.includes('tsconfig.desktop.checkjs.json') && pkg.scripts.qa && exists('tsconfig.core.checkjs.json') && ['app-core.js','settings-theme.js','dish-list.js','dish-form.js','dish-crud.js','stats-random.js','stats-plan-week.js','stats-plan.js', 'book-library.js','book-text-extract.js','book-module.js'].every(x=>read('tsconfig.core.checkjs.json').includes(x)) &&
   !!pkg.devDependencies && pkg.devDependencies.eslint && pkg.devDependencies.typescript && exists('package-lock.json') &&
   ciYml.includes('npm ci') && ciYml.includes('npm run qa') && read('tsconfig.checkjs.json').includes('checkJs'),
   'lint/checkJs gate markers missing');

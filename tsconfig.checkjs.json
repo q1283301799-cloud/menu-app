@@ -20,11 +20,13 @@
     "android/app/assets/js/native-task.js",
     "android/app/assets/js/media-service.js",
     "android/app/assets/js/backup-tools.js",
+    "android/app/assets/js/drinks-barcode.js",
     "android/app/assets/js/drinks-module.js",
     "android/app/assets/js/v3148-module.js",
     "android/app/assets/js/diary-module.js",
     "android/app/assets/js/wall-module.js",
     "android/app/assets/js/ocr-import.js",
+    "android/app/assets/js/potato-corpse-model.js",
     "android/app/assets/js/potato-game.js"
   ]
 }

@@ -1,4 +1,4 @@
-// v3.179 浏览器回归：份量换算一致性、成本输入/草稿恢复、书库文件夹扫描与 PDF 导入回调。
+// v3.181 浏览器回归：份量换算一致性、成本输入/草稿恢复、书库文件夹扫描与 PDF 导入回调。
 const port = Number(process.argv[2] || 9581);
 const base = process.argv[3] || 'http://127.0.0.1:18766';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -30,7 +30,7 @@ if (await ev(`document.querySelector('#termsGate') && !document.querySelector('#
 
 const BOOT = await ev(`(()=>JSON.stringify({ inv:typeof MenuInventory, ed:typeof MenuIngredientEditor, dr:typeof MenuDraftExtras, scan:typeof window.onNativeBookFolderScanned, pdfErr:typeof window.onNativePdfImportError, btn:!!document.querySelector('#bookScanFolder') }))()`);
 const B = BOOT && BOOT.__error ? { __error: BOOT.__error } : JSON.parse(BOOT || '{}');
-ok('v3.179 新模块脚本加载完成：食材编辑器/草稿/扫描回调/PDF 错误回调与扫描按钮均可用',
+ok('v3.181 新模块脚本加载完成：食材编辑器/草稿/扫描回调/PDF 错误回调与扫描按钮均可用',
   !B.__error && B.inv === 'object' && B.ed === 'object' && B.dr === 'object' && B.scan === 'function' && B.pdfErr === 'function' && B.btn === true, JSON.stringify(B));
 
 /* 1) 份量换算：成本、营养、详情面板 */
@@ -49,7 +49,7 @@ const S1 = await ev(`(()=>{
   return JSON.stringify({ c4:{ total:c4.total, per:c4.perServing }, c5:{ total:c5.total, per:c5.perServing }, c10:{ total:c10.total, per:c10.perServing }, n4:n4.kcal, n10:n10.kcal, n4p:n4.protein, n10p:n10.protein, text:ex ? ex.innerText : '' });
 })()`);
 const R1 = S1 && S1.__error ? { __error: S1.__error } : JSON.parse(S1 || '{}');
-ok('v3.179 基准 4 人份且未设默认份量的菜品：详情按 4 人份显示，成本 ¥20 / 每份 ¥5，营养每份 18 千卡',
+ok('v3.181 基准 4 人份且未设默认份量的菜品：详情按 4 人份显示，成本 ¥20 / 每份 ¥5，营养每份 18 千卡',
   !R1.__error && R1.c4.total === 20 && R1.c4.per === 5 && R1.c5.total === 25 && R1.c5.per === 5 && R1.c10.total === 50 && R1.c10.per === 5 &&
   Math.abs(R1.n4 - 18) < 0.01 && Math.abs(R1.n10 - 18) < 0.01 && Math.abs(R1.n4p - 0.9) < 0.01 && Math.abs(R1.n10p - 0.9) < 0.01 &&
   R1.text.includes('¥20') && R1.text.includes('4 人份') && R1.text.includes('每份 ¥5') && R1.text.includes('18'), JSON.stringify(R1));
@@ -63,7 +63,7 @@ const S2 = await ev(`(()=>{
   return JSON.stringify({ defaultServings:d.defaultServings, servings:d.servings, c5:{ total:c5.total, per:c5.perServing }, c10:{ total:c10.total, per:c10.perServing }, n5:n5.kcal, n10:n10.kcal, text:ex ? ex.innerText : '' });
 })()`);
 const R2 = S2 && S2.__error ? { __error: S2.__error } : JSON.parse(S2 || '{}');
-ok('v3.179 详情切到 5 人份后总成本按 5/4 缩放为 ¥25、每份仍 ¥5，营养每份仍 18 千卡且基准份量不被改写',
+ok('v3.181 详情切到 5 人份后总成本按 5/4 缩放为 ¥25、每份仍 ¥5，营养每份仍 18 千卡且基准份量不被改写',
   !R2.__error && R2.defaultServings === 5 && R2.servings === 4 && R2.c5.total === 25 && R2.c5.per === 5 && R2.c10.total === 50 && R2.c10.per === 5 &&
   Math.abs(R2.n5 - 18) < 0.01 && Math.abs(R2.n10 - 18) < 0.01 && R2.text.includes('5 人份') && R2.text.includes('¥25') && R2.text.includes('每份 ¥5'), JSON.stringify(R2));
 
@@ -75,7 +75,7 @@ const BC = await ev(`(()=>{
   return JSON.stringify({ items:c.items.length, missing:c.missingPrice.map(x=>x.name) });
 })()`);
 const RB = BC && BC.__error ? { __error: BC.__error } : JSON.parse(BC || '{}');
-ok('v3.179 dishCost 忽略布尔/科学计数法成本字段，按缺少单价处理而不是算作 0 元',
+ok('v3.181 dishCost 忽略布尔/科学计数法成本字段，按缺少单价处理而不是算作 0 元',
   !RB.__error && RB.items === 0 && ['盐','糖','油'].every(n => RB.missing.includes(n)), JSON.stringify(RB));
 
 /* 3) 库存扣减按目标/基准份数换算 */
@@ -91,7 +91,7 @@ const AC = await ev(`(()=>{
   return JSON.stringify({ deducted:inv.deducted, left, served:state.cookHistory[0].served });
 })()`);
 const RC = AC && AC.__error ? { __error: AC.__error } : JSON.parse(AC || '{}');
-ok('v3.179 2 人份菜谱按 3 人份做饭时库存扣减 300g（按 1.5 倍），剩余 700g',
+ok('v3.181 2 人份菜谱按 3 人份做饭时库存扣减 300g（按 1.5 倍），剩余 700g',
   !RC.__error && RC.deducted && RC.deducted.length === 1 && RC.deducted[0].qty === 300 && RC.deducted[0].unit === 'g' && RC.left === 700 && RC.served === 3, JSON.stringify(RC));
 
 /* 4) 周菜单缺料：份数缩放 + 单位归一合并 */
@@ -108,7 +108,7 @@ const WS = await ev(`(()=>{
   return JSON.stringify({ s1, s2 });
 })()`);
 const RW = WS && WS.__error ? { __error: WS.__error } : JSON.parse(WS || '{}');
-ok('v3.179 周菜单缺料按 3/2 份数缩放，并把 200g 与 1斤 合并为 800g；库存 500g 时缺 300g',
+ok('v3.181 周菜单缺料按 3/2 份数缩放，并把 200g 与 1斤 合并为 800g；库存 500g 时缺 300g',
   !RW.__error && Array.isArray(RW.s1) && RW.s1.length === 1 && RW.s1[0].qty === 300 && RW.s1[0].unit === 'g' &&
   Array.isArray(RW.s2) && RW.s2.length === 1 && RW.s2[0].qty === 300 && RW.s2[0].unit === 'g', JSON.stringify(RW));
 
@@ -147,11 +147,11 @@ const ED = await ev(`(()=>{
     saved: saved ? { servings:saved.servings, ingredients:saved.ingredients, total4:c4.total, per4:c4.perServing, total8:c8.total } : null });
 })()`);
 const RE = ED && ED.__error ? { __error: ED.__error } : JSON.parse(ED || '{}');
-ok('v3.179 成本输入为 decimal 文本键盘；输入 12. 实时记为 12，非法 12.345 失焦恢复并提示，不再清空成本',
+ok('v3.181 成本输入为 decimal 文本键盘；输入 12. 实时记为 12，非法 12.345 失焦恢复并提示，不再清空成本',
   !RE.__error && RE.meta.type === 'text' && RE.meta.inputmode === 'decimal' && RE.meta.autocomplete === 'off' &&
   RE.after55.cost === 5.5 && RE.dotInput.cost === 12 && RE.dotInput.bad === false && RE.dotChange.cost === 12 && RE.dotChange.val === '12' && RE.dotChange.bad === false &&
   RE.badInput.cost === 12 && RE.badInput.bad === true && RE.badChange.cost === 12 && RE.badChange.val === '12' && RE.badChange.toast.includes('0～999999.99'), JSON.stringify(RE));
-ok('v3.179 非法中间态自动保存仍写入规范成本 12；编辑台成本合计按表单基准份量计算，保存后 4 人份 ¥5.5、8 人份 ¥11',
+ok('v3.181 非法中间态自动保存仍写入规范成本 12；编辑台成本合计按表单基准份量计算，保存后 4 人份 ¥5.5、8 人份 ¥11',
   !RE.__error && RE.draftCost === 12 && RE.summaryAt4.includes('5.50') && RE.saved && RE.saved.servings === 4 &&
   JSON.stringify(RE.saved.ingredients) === JSON.stringify([{ name:'番茄', amount:'2个', cost:5.5 }]) && RE.saved.total4 === 5.5 && RE.saved.per4 === 1.38 && RE.saved.total8 === 11, JSON.stringify(RE));
 
@@ -181,11 +181,11 @@ const RC2 = await ev(`(()=>{
   return JSON.stringify({ beforeCount, pushCount, afterCount, capInfo, heading, nameVal, foundCount:found.length, foundName:found[0] && found[0].name, foundVideo:found[0] && found[0].video && found[0].video.url, foundCost:found[0] && found[0].ingredients[0] && found[0].ingredients[0].cost, vd:vd.ingredients });
 })()`);
 const RR = RC2 && RC2.__error ? { __error: RC2.__error } : JSON.parse(RC2 || '{}');
-ok('v3.179 自动保存草稿带 editId、视频引用与规范成本；崩溃恢复以编辑模式打开，保存后原菜品被更新且总数不增加',
+ok('v3.181 自动保存草稿带 editId、视频引用与规范成本；崩溃恢复以编辑模式打开，保存后原菜品被更新且总数不增加',
   !RR.__error && RR.capInfo.editId === 'v3171-edit' && RR.capInfo.video === 'http://127.0.0.1:9/media/videos/demo.mp4' && RR.capInfo.orig === RR.capInfo.video &&
   JSON.stringify(RR.capInfo.ing) === JSON.stringify([{ name:'番茄', amount:'2个', cost:5.5 }]) && RR.heading.includes('编辑') && RR.nameVal === '恢复后的菜名' &&
   RR.afterCount === RR.pushCount && RR.foundCount === 1 && RR.foundName === '恢复后的菜名' && RR.foundVideo === RR.capInfo.video && RR.foundCost === 5.5, JSON.stringify(RR));
-ok('v3.179 validateDish 清洗食材成本时忽略布尔与非法字符串，仅保留合法数字',
+ok('v3.181 validateDish 清洗食材成本时忽略布尔与非法字符串，仅保留合法数字',
   !RR.__error && JSON.stringify(RR.vd) === JSON.stringify([{ name:'盐', amount:'1g' },{ name:'糖', amount:'1g' },{ name:'油', amount:'1g', cost:2.5 },{ name:'醋', amount:'1g' }]), JSON.stringify(RR.vd));
 
 /* 7) 书库文件夹扫描：通过原生回调协议逐本导入，跳过重复与不支持文件 */
@@ -213,7 +213,7 @@ const BS = await ev(`(async()=>{
   return JSON.stringify({ during, cleared, disabledAfter:btn.disabled, status:document.querySelector('#bookStatus').textContent, books });
 })()`);
 const RB2 = BS && BS.__error ? { __error: BS.__error } : JSON.parse(BS || '{}');
-ok('v3.179 扫描文件夹按钮调用原生选择器，逐本解析 TXT/MD 加入书库，重复/错误文件计入失败，原生暂存被清理',
+ok('v3.181 扫描文件夹按钮调用原生选择器，逐本解析 TXT/MD 加入书库，重复/错误文件计入失败，原生暂存被清理',
   !RB2.__error && RB2.during.disabled === true && RB2.cleared === 1 && RB2.disabledAfter === false &&
   RB2.books.length === 3 && RB2.books.some(b => b.name === '新书一.txt' && b.size === 16) && RB2.books.some(b => b.name === '新书二.md') &&
   RB2.status.includes('新增 2 本') && RB2.status.includes('重复 1 本') && RB2.status.includes('失败 1 本') && RB2.status.includes('PDF'), JSON.stringify(RB2));
@@ -228,7 +228,7 @@ const BC2 = await ev(`(async()=>{
   return JSON.stringify({ before, after, status, status2 });
 })()`);
 const RB3 = BC2 && BC2.__error ? { __error: BC2.__error } : JSON.parse(BC2 || '{}');
-ok('v3.179 空目录只提示发现 PDF/不支持格式且不增书；全部重复时不重复入库',
+ok('v3.181 空目录只提示发现 PDF/不支持格式且不增书；全部重复时不重复入库',
   !RB3.__error && RB3.before === RB3.after && RB3.status.includes('未找到可导入的书籍') && RB3.status.includes('2 个 PDF') && RB3.status2.includes('新增 0 本') && RB3.status2.includes('重复 1 本'), JSON.stringify(RB3));
 
 /* 8) PDF 导入：桥接支持时按钮进入渲染状态，取消/错误回调释放 UI 并提示 */
@@ -246,7 +246,7 @@ const PD = await ev(`(async()=>{
   return JSON.stringify({ calls, shown, afterCancel, afterErr });
 })()`);
 const RP = PD && PD.__error ? { __error: PD.__error } : JSON.parse(PD || '{}');
-ok('v3.179 添加 PDF 按钮在原生桥可用时调用 pickPdfBook，取消/错误回调会关闭进度提示；错误回调显示原因',
+ok('v3.181 添加 PDF 按钮在原生桥可用时调用 pickPdfBook，取消/错误回调会关闭进度提示；错误回调显示原因',
   !RP.__error && RP.calls === 2 && RP.shown.includes('请选择 PDF 文件') && RP.afterCancel === true && RP.afterErr.hidden === true && RP.afterErr.toast.includes('PDF 导入失败：文件已加密'), JSON.stringify(RP));
 
 const failed = results.filter(r => !r.pass);

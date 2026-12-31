@@ -17,7 +17,7 @@ const size = rel => exists(rel) ? fs.statSync(path.join(root, rel)).size : 0;
 
 const indexSrc = read('android/app/assets/index.html');
 const loaderSrc = read('android/app/assets/js/i18n-auto.js');
-const coreSrc = ['core-utils.js','storage-layer.js','app-core.js','tools-hub.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
+const coreSrc = ['core-utils.js','storage-layer.js','app-core.js','tools-hub.js', 'settings-theme.js', 'dish-list.js','dish-form.js','dish-crud.js', 'stats-random.js','stats-plan-week.js','stats-plan.js', 'book-library.js','book-text-extract.js','book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js','file-migration.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
 const modulesSrc = read('android/app/assets/js/menu-modules.js');
 const publishSrc = read('scripts/publish_release.ps1');
 const ciYml = read('.github/workflows/ci.yml');
@@ -33,7 +33,7 @@ ok('static v3.157: split i18n loader + 7 per-language files + glossary/cache + c
   JSON.stringify({ loader: size('android/app/assets/js/i18n-auto.js') }));
 ok('static v3.157: core checkJs config + zero warning lint gate covers 5 core files',
   exists('tsconfig.core.checkjs.json') && exists('types/menu-globals-core.d.ts') &&
-  ['app-core.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js', 'kitchen-v4.js', 'menu-modules.js', 'cloud-adapters.js', 'api-center.js'].every(f => read('tsconfig.core.checkjs.json').includes(f)) &&
+  ['app-core.js', 'settings-theme.js', 'dish-list.js','dish-form.js','dish-crud.js', 'stats-random.js','stats-plan-week.js','stats-plan.js', 'book-library.js','book-text-extract.js','book-module.js', 'kitchen-v4.js', 'menu-modules.js', 'cloud-adapters.js', 'api-center.js'].every(f => read('tsconfig.core.checkjs.json').includes(f)) &&
   read('package.json').includes('tsconfig.core.checkjs.json'),
   'core checkjs config missing');
 ok('static v3.157: FileTreeUtils split + MainActivity budget lowered + CI javac fallback/desktop smoke',

@@ -386,16 +386,25 @@ window.launchPotatoGame = function(){
   // 脚本未加载/被旧缓存影响时，动态补载一次
   const old = document.getElementById('potatoGameScript');
   if(old) old.remove();
-  const sc = document.createElement('script');
-  sc.id = 'potatoGameScript';
-  sc.src = '/js/potato-game.js?retry=' + Date.now();
-  sc.onload = ()=>{
-    if(typeof window.openPotatoGame === 'function'){
-      try{ window.openPotatoGame(); }catch(e){ showPotatoBootError('游戏初始化失败'); }
-    }else showPotatoBootError('游戏脚本不完整', 'openPotatoGame 未定义');
+  const oldModel = document.getElementById('potatoCorpseModelScript');
+  if(oldModel) oldModel.remove();
+  const model = document.createElement('script');
+  model.id = 'potatoCorpseModelScript';
+  model.src = '/js/potato-corpse-model.js?retry=' + Date.now();
+  model.onload = ()=>{
+    const sc = document.createElement('script');
+    sc.id = 'potatoGameScript';
+    sc.src = '/js/potato-game.js?retry=' + Date.now();
+    sc.onload = ()=>{
+      if(typeof window.openPotatoGame === 'function'){
+        try{ window.openPotatoGame(); }catch(e){ showPotatoBootError('游戏初始化失败'); }
+      }else showPotatoBootError('游戏脚本不完整', 'openPotatoGame 未定义');
+    };
+    sc.onerror = (ev)=>showPotatoBootError('游戏脚本加载失败', 'URL: ' + sc.src);
+    document.body.appendChild(sc);
   };
-  sc.onerror = (ev)=>showPotatoBootError('游戏脚本加载失败', 'URL: ' + sc.src);
-  document.body.appendChild(sc);
+  model.onerror = (ev)=>showPotatoBootError('游戏脚本加载失败', 'URL: ' + model.src);
+  document.body.appendChild(model);
 };
 window.closePotatoGame = window.closePotatoGame || function(){ const o=$('#potatoGame'); if(o) o.hidden=true; };
 $('#potatoRetry') && ($('#potatoRetry').onclick = ()=>{ const r=$('#potatoRetry'); if(r) r.hidden=true; window.launchPotatoGame(); });

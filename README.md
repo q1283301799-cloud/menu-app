@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.179**（Android versionCode 196；Windows 桌面版 3.179.0）
+> 当前源码版本：**3.181**（Android versionCode 198；Windows 桌面版 3.181.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.179：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.181：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.179 升级：报错逻辑全面升级：新增 error-report.js（错误分类/稳定指纹/cause 链/面包屑/去重分组/Markdown 错误报告），reportMenuError 输出指纹/分类/级别/原因链/面包屑；全局 error 覆盖资源加载失败、CSP 违规与 Promise 拒绝，日志导出升级 schema v3（errorSummary/errorGroups/breadcrumbs/environment/crashLog），新增「导出」Markdown 错误报告并脱敏，错误历史面板展示分组统计与详情；Android CrashReporter 升级 reportSchema=3（ISO 时间/进程与系统内存/显示/cause 链/根因/WebView 包版本/崩溃历史归档），WebView 渲染崩溃写入归档；桌面 errors.js 增加分类/指纹/cause 链/脱敏/最近错误快照；新增 feat-v3170 静态与无头浏览器回归并接入 CI/Release；版本 3.179（versionCode 196）。
+> v3.181 升级：修复用量解析负数缺陷：parseAmount 不再把 -1 g 解析为正数 1 g；新增同步安全、备份加密、食材解析、单位换算、库存 FIFO 共 5 个属性测试套件（15650 条断言）与统一入口 run-property-tests.mjs；版本 3.181（versionCode 198）。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.179；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.181；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

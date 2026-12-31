@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// v3.179 回归：多语言共享 key 表、字体布局特性二次裁剪、APK 原生库符号节剥离、CI/Release 接线与版本文档。
+// v3.181 回归：多语言共享 key 表、字体布局特性二次裁剪、APK 原生库符号节剥离、CI/Release 接线与版本文档。
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,14 +19,14 @@ const loader = read('android/app/assets/js/i18n-auto.js');
 const keysSrc = read('android/app/assets/js/i18n-auto-keys.js');
 const langSrc = langs.map(l => read(`android/app/assets/js/i18n-auto-${l}.js`)).join('\n');
 const dicts = readAutoI18nDicts(root);
-ok('v3.179 多语言共享中文 key 表：生成器/审计/加载器接线齐全且首屏仅按需加载',
+ok('v3.181 多语言共享中文 key 表：生成器/审计/加载器接线齐全且首屏仅按需加载',
   build.includes("KEYS_FILE = os.path.join(JS_DIR, 'i18n-auto-keys.js')") && build.includes('__menuAutoI18nKeys=') &&
   build.includes('__menuAutoI18nValues') && build.includes('union_keys') &&
   audit.includes("KEYS = os.path.join(JS_DIR, 'i18n-auto-keys.js')") && audit.includes('__menuAutoI18nKeys') && audit.includes('__menuAutoI18nValues') &&
   loader.includes('__menuAutoI18nValues') && loader.includes('function ensureKeys') && loader.includes('i18n-auto-keys.js') &&
   loader.includes('keysUrl()') && keysSrc.includes('__menuAutoI18nKeys=') && !langSrc.includes('__menuMergeI18n'),
   'shared i18n keys wiring');
-ok('v3.179 7 语言译文按共享索引还原，内容完整且总原始体积明显下降',
+ok('v3.181 7 语言译文按共享索引还原，内容完整且总原始体积明显下降',
   langs.every(l => exists(`android/app/assets/js/i18n-auto-${l}.js`) && read(`android/app/assets/js/i18n-auto-${l}.js`).includes('__menuAutoI18nValues')) &&
   dicts && langs.every(l => dicts[l] && Object.keys(dicts[l]).length >= 3000) &&
   dicts.en['批量删除'] === 'Batch delete' && dicts.ja['网络失败'] === 'ネットワークエラー' &&
@@ -37,13 +37,13 @@ ok('v3.179 7 语言译文按共享索引还原，内容完整且总原始体积�
 const subset = read('scripts/subset_fonts.py');
 const fontNoto = size('android/app/assets/fonts/noto-sans-sc.woff2');
 const fontLxgw = size('android/app/assets/fonts/lxgw-wen-kai.woff2');
-ok('v3.179 字体子集去掉 locl/liga 布局闭包：cmap 覆盖不变，两字体合计再降约 156KB',
+ok('v3.181 字体子集去掉 locl/liga 布局闭包：cmap 覆盖不变，两字体合计再降约 156KB',
   subset.includes("'--layout-features=kern,ccmp,mark,mkmk'") && subset.includes('去掉 locl/liga') &&
   fontNoto < 260000 && fontLxgw < 350000 && (fontNoto + fontLxgw) < 600000,
   JSON.stringify({ fontNoto, fontLxgw, total: fontNoto + fontLxgw }));
 
 const pack = read('scripts/pack_apk.py');
-ok('v3.179 APK 原生库去符号节：strip_elf_symbols 安全校验 ALLOC/程序头范围并只在 .so 入口调用',
+ok('v3.181 APK 原生库去符号节：strip_elf_symbols 安全校验 ALLOC/程序头范围并只在 .so 入口调用',
   pack.includes('def strip_elf_symbols(data):') && pack.includes("n in ('.symtab', '.strtab', '.comment')") &&
   pack.includes('data = strip_elf_symbols(data)') && pack.includes("phfmt, ph_off_i, ph_filesz_i = '<IIQQQQQQ', 2, 5") &&
   pack.includes('sh[1] != 8') && pack.includes('return data'), 'pack strip wiring');
@@ -51,7 +51,7 @@ ok('v3.179 APK 原生库去符号节：strip_elf_symbols 安全校验 ALLOC/程�
 const ci = read('.github/workflows/ci.yml');
 const release = read('.github/workflows/release.yml');
 const runner = read('tests/run-headless-tests.mjs');
-ok('v3.179 静态与无头回归接线到 CI/Release/测试运行器，且版本文档为当前版本',
+ok('v3.181 静态与无头回归接线到 CI/Release/测试运行器，且版本文档为当前版本',
   ci.includes('node tests/feat-v3177-test.mjs') && release.includes('node tests/feat-v3177-test.mjs') &&
   exists('tests/sim-device/feat-v3177-3177.mjs') && runner.includes('feat-v3177-3177.mjs') &&
   DESKTOP_VERSION === APP_VERSION + '.0' &&

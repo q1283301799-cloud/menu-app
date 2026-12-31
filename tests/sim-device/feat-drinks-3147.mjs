@@ -17,7 +17,7 @@ const exists = rel => fs.existsSync(path.join(root, rel));
 
 /* ---------------- 静态结构检查 ---------------- */
 const indexSrc = read('android/app/assets/index.html');
-const coreSrc = ['core-utils.js','app-core.js', 'settings-theme.js', 'dish-crud.js', 'stats-plan.js', 'book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
+const coreSrc = ['core-utils.js','core-runtime.js','core-ui.js','core-state.js','appearance-apply.js','cooking-mode.js','core-directory.js','dish-library-config.js','menu-export-import.js','core-update.js','log-panel.js','app-core.js', 'settings-theme.js', 'dish-list.js','dish-form.js','dish-crud.js', 'stats-random.js','stats-plan-week.js','stats-plan.js', 'book-library.js','book-text-extract.js','book-module.js','diagnostics.js','storage-overview.js','i18n-core.js','state-migration.js','backup-domain.js','file-migration.js'].map(x => read('android/app/assets/js/' + x)).join('\n');
 const modulesSrc = read('android/app/assets/js/menu-modules.js');
 const apiSrc = read('android/app/assets/js/api-center.js');
 const drinksSrc = read('android/app/assets/js/drinks-module.js');
