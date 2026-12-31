@@ -13,9 +13,9 @@ const manifest = read('android/app/AndroidManifest.xml');
 const pkg = JSON.parse(read('desktop/package.json'));
 const mainJs = read('desktop/main.js');
 const about = read('android/app/assets/js/about-module.js');
-ok('v3.181 版本号/versionCode 全链路同步（3.181 / 196）',
-  manifest.includes('android:versionName="3.181"') && manifest.includes('android:versionCode="196"') &&
-  pkg.version === '3.181.0' && /const APP_VERSION\s*=\s*'3\.181'/.test(mainJs) && /const VERSION_CODE\s*=\s*'196'/.test(mainJs) &&
+ok('v3.181 版本号/versionCode 全链路同步（3.181 / 198）',
+  manifest.includes('android:versionName="3.181"') && manifest.includes('android:versionCode="198"') &&
+  pkg.version === '3.181.0' && /const APP_VERSION\s*=\s*'3\.181'/.test(mainJs) && /const VERSION_CODE\s*=\s*'198'/.test(mainJs) &&
   about.includes("{ version:'3.181'") && read('README.md').includes('当前源码版本：**3.181**') &&
   read('android/app/src/com/dsh/menu/NativeStorageBrowser.java').includes('APP_VERSION = "3.181";') &&
   read('scripts/bump_version.py').includes('NativeStorageBrowser.java'));
