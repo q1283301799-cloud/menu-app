@@ -8993,6 +8993,105 @@
       "fr": "Échec du chargement de la ressource : ",
       "de": "Ressource konnte nicht geladen werden: ",
       "ru": "Ошибка загрузки ресурса: "
+    },
+    "启动模式": {
+      "en": "Launch mode",
+      "ja": "起動モード",
+      "ko": "시작 모드",
+      "es": "Modo de inicio",
+      "fr": "Mode de démarrage",
+      "de": "Startmodus",
+      "ru": "Режим запуска"
+    },
+    "启动画面": {
+      "en": "Launch screen",
+      "ja": "起動画面",
+      "ko": "시작 화면",
+      "es": "Pantalla de inicio",
+      "fr": "Écran de démarrage",
+      "de": "Startbildschirm",
+      "ru": "Экран запуска"
+    },
+    "液态玻璃": {
+      "en": "Liquid Glass",
+      "ja": "リキッドグラス",
+      "ko": "리퀴드 글래스",
+      "es": "Vidrio líquido",
+      "fr": "Verre liquide",
+      "de": "Flüssigglas",
+      "ru": "Жидкое стекло"
+    },
+    "预览启动画面": {
+      "en": "Preview launch screen",
+      "ja": "起動画面をプレビュー",
+      "ko": "시작 화면 미리보기",
+      "es": "Vista previa de pantalla de inicio",
+      "fr": "Aperçu de l'écran de démarrage",
+      "de": "Startbildschirm ansehen",
+      "ru": "Предпросмотр экрана запуска"
+    },
+    "启动预览暂不可用": {
+      "en": "Launch preview unavailable for now",
+      "ja": "起動プレビューは現在利用できません",
+      "ko": "지금은 시작 미리보기를 사용할 수 없음",
+      "es": "Vista previa de inicio no disponible por ahora",
+      "fr": "Aperçu du démarrage indisponible pour le moment",
+      "de": "Startvorschau derzeit nicht verfügbar",
+      "ru": "Предпросмотр запуска пока недоступен"
+    },
+    "正在预览启动画面": {
+      "en": "Previewing the launch screen",
+      "ja": "起動画面をプレビュー中",
+      "ko": "시작 화면 미리보기 중",
+      "es": "Mostrando vista previa del inicio",
+      "fr": "Aperçu de l'écran de démarrage en cours",
+      "de": "Startbildschirm wird angezeigt",
+      "ru": "Предпросмотр экрана запуска"
+    },
+    "经典（直接进入）": {
+      "en": "Classic (go straight in)",
+      "ja": "クラシック（すぐに入る）",
+      "ko": "클래식(바로 진입)",
+      "es": "Clásico (entrar directo)",
+      "fr": "Classique (accès direct)",
+      "de": "Klassisch (direkt starten)",
+      "ru": "Классический (сразу вход)"
+    },
+    "启动画面收起失败:": {
+      "en": "Failed to hide launch screen:",
+      "ja": "起動画面を閉じられませんでした:",
+      "ko": "시작 화면 닫기 실패:",
+      "es": "Error al ocultar la pantalla de inicio:",
+      "fr": "Échec de fermeture de l'écran de démarrage :",
+      "de": "Startbildschirm konnte nicht ausgeblendet werden:",
+      "ru": "Не удалось скрыть экран запуска:"
+    },
+    "已切换为经典启动模式": {
+      "en": "Switched to Classic launch mode",
+      "ja": "クラシック起動モードに切り替えました",
+      "ko": "클래식 시작 모드로 전환됨",
+      "es": "Cambiado al modo de inicio Clásico",
+      "fr": "Mode de démarrage Classique activé",
+      "de": "Auf klassischen Startmodus umgeschaltet",
+      "ru": "Включён классический режим запуска"
+    },
+    "已开启液态玻璃启动模式": {
+      "en": "Liquid Glass launch mode enabled",
+      "ja": "リキッドグラス起動モードをオンにしました",
+      "ko": "리퀴드 글래스 시작 모드 켜짐",
+      "es": "Modo de inicio Vidrio líquido activado",
+      "fr": "Mode de démarrage Verre liquide activé",
+      "de": "Flüssigglas-Startmodus aktiviert",
+      "ru": "Включён режим запуска «Жидкое стекло»"
+    },
+    "选择应用启动时展示的画面；液态玻璃包含流动光斑与玻璃卡片，性能模式为「流畅优先」或系统开启减少动态效果时会自动简化。": {
+      "en": "Choose what appears when the app starts. Liquid Glass adds flowing light blobs and glass cards; it is simplified automatically in Smooth-first performance mode or when the system reduces motion.",
+      "ja": "アプリ起動時に表示する画面を選択します。リキッドグラスは流れる光とガラスカードを表示し、パフォーマンスモードが「スムーズ優先」またはシステムで動きを減らす設定がオンの場合は自動的に簡略化されます。",
+      "ko": "앱 시작 시 표시할 화면을 선택합니다. 리퀴드 글래스는 흐르는 빛과 유리 카드를 표시하며, 성능 모드가 '부드러움 우선'이거나 시스템에서 동작 줄이기가 켜져 있으면 자동으로 간소화됩니다.",
+      "es": "Elige qué se muestra al iniciar la app. Vidrio líquido incluye luces fluidas y tarjetas de cristal; se simplifica automáticamente en el modo de rendimiento «Priorizar fluidez» o si el sistema reduce el movimiento.",
+      "fr": "Choisissez l'écran affiché au démarrage. Verre liquide ajoute des halos lumineux et des cartes en verre ; il est simplifié automatiquement en mode performance « Priorité fluidité » ou si le système réduit les animations.",
+      "de": "Wähle, was beim App-Start angezeigt wird. Flüssigglas ergänzt fließende Lichtflecken und Glaskarten; im Leistungsmodus „Flüssigkeit zuerst“ oder bei systemweiter Bewegungsreduzierung wird es automatisch vereinfacht.",
+      "ru": "Выберите, что показывать при запуске приложения. «Жидкое стекло» добавляет плавающие блики и стеклянные карточки; в режиме производительности «Сначала плавность» или при системном уменьшении движения оно автоматически упрощается."
     }
   },
   "reviewed_at": "2026-12-28",

@@ -10,7 +10,7 @@ let fail = 0;
 const ok = (name, cond, detail='') => { console.log((cond ? 'PASS ' : 'FAIL ') + name + (cond ? '' : ' :: ' + detail)); if (!cond) fail++; };
 
 const LANGS = ['en','ja','ko','es','fr','de','ru'];
-// v3.183：7 语言共享 i18n-auto-keys.js 中文 key 数组，语言文件只含译文数组
+// v3.184：7 语言共享 i18n-auto-keys.js 中文 key 数组，语言文件只含译文数组
 const keysText = js('i18n-auto-keys.js');
 const keysMatch = keysText.match(/__menuAutoI18nKeys\s*=\s*(\[[\s\S]*\])\s*;/);
 const autoKeys = keysMatch ? JSON.parse(keysMatch[1]) : [];

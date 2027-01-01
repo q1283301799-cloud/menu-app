@@ -87,6 +87,7 @@ jobs:
       - name: v3.162/v3.165 feature regression (storage layout / merge / perf gate / settings deep links)
         run: |
           node tests/feat-v3162-test.mjs
+          node tests/liquid-glass-launch-test.mjs
           node tests/feat-v3165-test.mjs
           node tests/feat-v3166-test.mjs
           node tests/feat-v3167-test.mjs

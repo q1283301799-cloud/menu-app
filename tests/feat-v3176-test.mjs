@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// v3.183 回归：食材分类器（最长词优先/歧义词修正/后缀兜底）+ APK Brotli 文本资源/字体裁剪 + Windows 去除未用 dxcompiler。
+// v3.184 回归：食材分类器（最长词优先/歧义词修正/后缀兜底）+ APK Brotli 文本资源/字体裁剪 + Windows 去除未用 dxcompiler。
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -30,9 +30,9 @@ for (const [want, names] of Object.entries(expect)) {
     if (got !== want) bad.push(`${name}:${got}!=${want}`);
   }
 }
-ok('v3.183 食材分类器歧义修正：花椒/胡椒/番茄酱/辣椒酱归调料，黄油/奶油归蛋奶，牛油归调料，鸡蛋归蛋奶，小米椒归蔬菜，鸡油菌/羊肚菌归蔬菜',
+ok('v3.184 食材分类器歧义修正：花椒/胡椒/番茄酱/辣椒酱归调料，黄油/奶油归蛋奶，牛油归调料，鸡蛋归蛋奶，小米椒归蔬菜，鸡油菌/羊肚菌归蔬菜',
   typeof C.classify === 'function' && bad.length === 0, bad.join(', '));
-ok('v3.183 分类器边界：括号备注/空白归一、未识别走后缀兜底、解释与分组名可用',
+ok('v3.184 分类器边界：括号备注/空白归一、未识别走后缀兜底、解释与分组名可用',
   C.normalize && C.normalize(' 花椒（可选） ') === '花椒' && C.classify('奇奇菜') === 'vegetable' && C.classify('特殊粉') === 'seasoning' &&
   C.classify('神秘肉片') === 'meat' && C.classify('神秘蛋') === 'staple' && C.classify('未知食材') === 'other' &&
   C.groupName('seasoning') === '调料 / 干货' && C.groups && C.groups().length === 5 && C.explain('黄油').group === '主食 / 蛋奶',
@@ -43,7 +43,7 @@ const index = read('android/app/assets/index.html');
 const tsconfig = read('tsconfig.core.checkjs.json');
 const types = read('types/menu-globals-core.d.ts');
 const audit = read('scripts/code_audit.py');
-ok('v3.183 购物/库存分类接入 MenuIngredientClassifier：stats-plan 不再按旧组顺序 includes，分类器在 stats-plan 之前加载并纳入 checkJs/预算',
+ok('v3.184 购物/库存分类接入 MenuIngredientClassifier：stats-plan 不再按旧组顺序 includes，分类器在 stats-plan 之前加载并纳入 checkJs/预算',
   stats.includes('MenuIngredientClassifier.classify') && stats.includes('MenuIngredientClassifier.groupName') && !stats.includes("const SHOP_GROUPS = [") &&
   index.indexOf('/js/ingredient-classifier.js') > index.indexOf('/js/ingredient-parser.js') &&
   index.indexOf('/js/ingredient-classifier.js') < index.indexOf('/js/stats-plan.js') &&
@@ -53,7 +53,7 @@ ok('v3.183 购物/库存分类接入 MenuIngredientClassifier：stats-plan 不�
 const pack = read('scripts/pack_apk.py');
 const localServer = read('android/app/src/com/dsh/menu/LocalServer.java');
 const release = read('.github/workflows/release.yml');
-ok('v3.183 APK 文本资源 Brotli 预压缩：pack_apk 写入 __brotli__ 标记并保留原流回退，LocalServer 仅在标记存在时返回 Content-Encoding: br',
+ok('v3.184 APK 文本资源 Brotli 预压缩：pack_apk 写入 __brotli__ 标记并保留原流回退，LocalServer 仅在标记存在时返回 Content-Encoding: br',
   pack.includes('BROTLI_MARKER') && pack.includes('BROTLI_EXTS') && pack.includes('def compress_text_assets') &&
   pack.includes('brotli.compress(data, mode=brotli.MODE_TEXT, quality=11, lgwin=22)') && pack.includes('import brotli') &&
   pack.includes('if br is None or len(br) >= e[\'csize\']:') && pack.includes('entries, brotli_count = compress_text_assets(entries)') &&
@@ -64,7 +64,7 @@ ok('v3.183 APK 文本资源 Brotli 预压缩：pack_apk 写入 __brotli__ 标记
 const subset = read('scripts/subset_fonts.py');
 const fontNoto = fs.statSync(path.join(root, 'android/app/assets/fonts/noto-sans-sc.woff2')).size;
 const fontLxgw = fs.statSync(path.join(root, 'android/app/assets/fonts/lxgw-wen-kai.woff2')).size;
-ok('v3.183 字体子集裁剪：跳过内部词表字符、仅保留横排常用 OpenType 特性并移除竖排/BASE 表，两个 woff2 均进一步缩小',
+ok('v3.184 字体子集裁剪：跳过内部词表字符、仅保留横排常用 OpenType 特性并移除竖排/BASE 表，两个 woff2 均进一步缩小',
   subset.includes('SKIP_FILES') && subset.includes("'--layout-features=kern,ccmp,mark,mkmk'") &&
   subset.includes("'--drop-tables+=BASE,VORG,vhea,vmtx'") && subset.includes('ingredient-classifier.js') &&
   fontNoto < 400000 && fontLxgw < 350000 && (fontNoto + fontLxgw) < 740000,
@@ -72,16 +72,16 @@ ok('v3.183 字体子集裁剪：跳过内部词表字符、仅保留横排常用
 
 const desktopPkg = JSON.parse(read('desktop/package.json'));
 const afterPack = read('desktop/after-pack.js');
-ok('v3.183 Windows EXE 移除未用 dxcompiler.dll 与 default_app.asar：afterPack 接线、仅 win32 删除、不影响 WebGL/语言包/业务资源',
+ok('v3.184 Windows EXE 移除未用 dxcompiler.dll 与 default_app.asar：afterPack 接线、仅 win32 删除、不影响 WebGL/语言包/业务资源',
   desktopPkg.build.afterPack === './after-pack.js' && desktopPkg.build.compression === 'maximum' &&
   Array.isArray(desktopPkg.build.electronLanguages) && desktopPkg.build.electronLanguages.length === 9 &&
   afterPack.includes('dxcompiler.dll') && afterPack.includes('default_app.asar') && afterPack.includes("electronPlatformName !== 'win32'") &&
   afterPack.includes('fs.rmSync'), 'desktop afterPack');
 
 const manifest = read('android/app/AndroidManifest.xml');
-ok('v3.183 版本/文档/CI 接线：3.183/200 全链路、CHANGELOG/README/真机文档/隐私说明含当前版本、新测试接入 CI 与 Release',
-  APP_VERSION === '3.183' && APP_VERSION_CODE === '200' && DESKTOP_VERSION === '3.183.0' &&
-  manifest.includes('android:versionName="3.183"') && manifest.includes('android:versionCode="200"') &&
+ok('v3.184 版本/文档/CI 接线：3.184/201 全链路、CHANGELOG/README/真机文档/隐私说明含当前版本、新测试接入 CI 与 Release',
+  APP_VERSION === '3.184' && APP_VERSION_CODE === '201' && DESKTOP_VERSION === '3.184.0' &&
+  manifest.includes('android:versionName="3.184"') && manifest.includes('android:versionCode="201"') &&
   read('CHANGELOG.md').includes('## v' + APP_VERSION) && read('README.md').includes(APP_VERSION) &&
   read('docs/REAL-DEVICE-CHECKLIST.md').includes('v' + APP_VERSION) && read('docs/REAL-DEVICE-MATRIX.md').includes('v' + APP_VERSION) &&
   read('docs/PRIVACY.md').includes('v' + APP_VERSION) &&

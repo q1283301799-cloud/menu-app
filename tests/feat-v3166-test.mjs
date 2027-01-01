@@ -65,7 +65,7 @@ ok('desktop-deep-link 行为：内容路由解析、空路径 trash、拒绝 que
 const langs = ['en', 'ja', 'ko', 'es', 'fr', 'de', 'ru'];
 const vals = read('android/app/res/values/strings.xml');
 const nativeKeys = [...vals.matchAll(/<string name="(native_[^"]+)"/g)].map(m => m[1]);
-ok('原生 strings.xml：v3.166 新增 52 条 + v3.183 新增 46 条 native_* 资源、8 套语言全部覆盖且主要页面已改用 getString',
+ok('原生 strings.xml：v3.166 新增 52 条 + v3.184 新增 46 条 native_* 资源、8 套语言全部覆盖且主要页面已改用 getString',
   nativeKeys.length >= 98 && nativeKeys.includes('native_page_crash_message') && nativeKeys.includes('native_ring_picker_fail_fmt') && nativeKeys.includes('native_folder_opened_fmt') &&
   langs.every(l => { const s = read(`android/app/res/values-${l}/strings.xml`); return nativeKeys.every(k => s.includes(`name="${k}"`)); }) &&
   ['CrashReporter.java', 'MainActivity.java', 'NativeAlarmManager.java', 'NativePdfManager.java', 'P2PService.java', 'PlayerActivity.java', 'NativeSensorManager.java'].every(f => read('android/app/src/com/dsh/menu/' + f).includes('R.string.native_')));

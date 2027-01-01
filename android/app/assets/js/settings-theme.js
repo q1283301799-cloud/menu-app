@@ -7,6 +7,28 @@ function isLowEndDevice(){
     return cores <= 4 || mem <= 4 || saveData;
   }catch(e){ return false; }
 }
+function applyLaunchMode(){
+  const mode = appCfg.launchMode === 'liquidGlass' ? 'liquidGlass' : 'classic';
+  const sel = $('#launchMode');
+  if(sel) sel.value = mode;
+  if(window.MenuLiquidGlassBoot) MenuLiquidGlassBoot.applyMode();
+  return mode;
+}
+$('#launchMode').onchange = ()=>{
+  appCfg.launchMode = $('#launchMode').value === 'liquidGlass' ? 'liquidGlass' : 'classic';
+  saveCfg();
+  applyLaunchMode();
+  toast(appCfg.launchMode === 'liquidGlass' ? '已开启液态玻璃启动模式' : '已切换为经典启动模式');
+};
+$('#launchModePreview').onclick = ()=>{
+  if(window.MenuLiquidGlassBoot && MenuLiquidGlassBoot.preview()){
+    toast('正在预览启动画面');
+  }else{
+    toast('启动预览暂不可用');
+  }
+};
+applyLaunchMode();
+
 function applyPerfMode(){
   const mode = appCfg.perfMode || 'auto';
   const low = mode === 'low' || (mode === 'auto' && isLowEndDevice());

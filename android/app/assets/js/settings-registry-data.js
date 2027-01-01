@@ -11,6 +11,7 @@
     { tab:'appearance', id:'backgroundEffects', title:'背景效果', legacyIds:['settings-anchor-appearance-1'], keywords:['opacity','blur','effects','glass','beijingxiaoguo','waiguan'], summary:'backgroundEffects' },
     { tab:'appearance', id:'navigation', title:'导航布局', legacyIds:['settings-anchor-appearance-2'], keywords:['navigation','layout','rail','tabs','daohang','waiguan'], summary:'navigation' },
     { tab:'appearance', id:'theme', title:'明暗模式', legacyIds:['settings-anchor-appearance-3'], keywords:['theme','dark','light','mode','mingan','zhuti','waiguan'], summary:'theme' },
+    { tab:'appearance', id:'launchMode', title:'启动模式', legacyIds:[], keywords:['launch','startup','splash','boot','liquid','glass','qidongmoshi','waiguan'], summary:'launchMode' },
     { tab:'appearance', id:'performance', title:'性能模式', legacyIds:['settings-anchor-appearance-4'], keywords:['performance','speed','smooth','xingneng','waiguan'], summary:'performance' },
     { tab:'appearance', id:'imageWall', title:'图片墙', legacyIds:['settings-anchor-appearance-5'], keywords:['wall','gallery','images','tupianqiang','waiguan'] },
     { tab:'appearance', id:'fonts', title:'字体', legacyIds:['settings-anchor-appearance-6'], keywords:['font','typeface','ziti','waiguan'], summary:'fonts' },

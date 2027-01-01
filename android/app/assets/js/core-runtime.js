@@ -7,6 +7,7 @@ const DEFAULT_CFG = {
   theme: 'light',
   anim: true,
   perfMode: 'auto',
+  launchMode: 'classic',
   fontFamily: 'system',
   customFonts: [],
   debugLog: false,

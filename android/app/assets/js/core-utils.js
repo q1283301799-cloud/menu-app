@@ -95,7 +95,7 @@ function loadMenuLazyModule(key){
     const loadNext = ()=>{
       if(idx >= lazyPaths.length){ log.info('懒加载模块完成: ' + key); resolve(key === 'ocr' ? window.MenuOcr : true); return; }
       const sc = document.createElement('script');
-      sc.src = lazyPaths[idx++] + '?lazy=1&v=' + encodeURIComponent(window.APP_VERSION || '3.183'); sc.async = true; sc.dataset.lazyModule = key;
+      sc.src = lazyPaths[idx++] + '?lazy=1&v=' + encodeURIComponent(window.APP_VERSION || '3.184'); sc.async = true; sc.dataset.lazyModule = key;
       sc.onload = loadNext; sc.onerror = ()=>{ try{ delete window.__menuLazyModules[key]; }catch(_e){ reportMenuError('core-utils', _e); } reject(new Error('懒加载模块失败: ' + key)); };
       document.body.appendChild(sc);
     };

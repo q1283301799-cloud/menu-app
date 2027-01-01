@@ -2,7 +2,7 @@
    成本留空表示沿用库存单价自动计算；填写 0～999999.99 表示按整项覆盖，随菜品保存。 */
 (function(){
   'use strict';
-  const VERSION = '3.183';
+  const VERSION = '3.184';
   const MAX_COST = 999999.99;
 
   function T(zh){

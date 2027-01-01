@@ -300,7 +300,7 @@ function switchSettingsTab(tab, opts){
     try{ if(typeof window.renderApiCenter === 'function') window.renderApiCenter(); }catch(e){ log.warn('刷新 API 管理中心失败: ' + (e.message||e)); }
   }
   if(active === 'appearance'){
-    try{ loadPrefsUI(); applyBg(); applyPerfMode(); renderImageWall(); renderFontSelect(); applyFont(); startFontWatch(); }catch(e){ log.warn('刷新外观设置失败: ' + (e.message||e)); }
+    try{ loadPrefsUI(); applyBg(); applyPerfMode(); applyLaunchMode(); renderImageWall(); renderFontSelect(); applyFont(); startFontWatch(); }catch(e){ log.warn('刷新外观设置失败: ' + (e.message||e)); }
   }
   if(active === 'data'){
     try{

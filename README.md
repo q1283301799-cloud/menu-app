@@ -8,13 +8,13 @@
 - 纯原生 Android 外壳，无 AndroidX / Media3 / Gradle 依赖
 - 支持 Android 7.0+（API 24），目标 Android 15（API 35）
 
-> 当前源码版本：**3.183**（Android versionCode 200；Windows 桌面版 3.183.0）
+> 当前源码版本：**3.184**（Android versionCode 201；Windows 桌面版 3.184.0）
 >
-> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.183：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
+> Release 安装包：[GitHub Releases](https://github.com/q1283301799-cloud/menu-app/releases)（v3.184：arm64 / armv7 / universal APK + Windows 便携 EXE + 源码包 + SHA-256 清单 + Release 说明）
 >
-> v3.183 升级：搜索热路径二次优化：expandTerms 默认别名扩展结果增加 2000 条有界缓存并返回副本，基准 search.score 从约 92ms 再降至约 58ms；稳定性：backup-domain 配置读取/备份历史/恢复后媒体缺失扫描 4 处静默失败改为结构化错误日志，保持原有降级流程；属性测试新增搜索缓存隔离与库存 ensure 外部数组迁移断言（6 套件共 23,523 条通过）；复核体积优化链；版本 3.183（versionCode 200）。
+> v3.184 升级：液态玻璃启动模式：设置→外观→启动模式可选「经典 / 液态玻璃」并即时预览；启动时展示玻璃卡片与流动光斑，初始化/水合完成后淡出，内置 8 秒兜底；深色主题与流畅优先/减少动态效果自动降级；全局 UI 美化：统一卡片、按钮、输入框、标签、弹窗、设置页与提示条层次；重做菜谱书库入口与菜品封面占位；修复移动端筛选栏被挤压到 18px 的问题（390px 宽实测 116px/项），桌面端筛选合并为单行四列；新增液态玻璃启动回归 20 项断言；Chromium 实测 360/390/430/768/1280 浅色与深色无横向溢出；版本 3.184（versionCode 201）。
 >
-> 最新安装包与 SHA-256 见 GitHub Release v3.183；历史版本哈希见历史 Release 与 `release/README.md`。
+> 最新安装包与 SHA-256 见 GitHub Release v3.184；历史版本哈希见历史 Release 与 `release/README.md`。
 ## 截图
 
 Windows 桌面版（宽屏排版）：

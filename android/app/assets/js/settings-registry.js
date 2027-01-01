@@ -50,6 +50,7 @@
       try { return document.documentElement.getAttribute('data-theme') === 'dark' ? '深色' : '浅色'; } catch(_) { return ''; }
     },
     performance: function(){ return selectedText('perfMode'); },
+    launchMode: function(){ return selectedText('launchMode'); },
     fonts: function(){ return selectedText('fontFamily'); },
     autoBackup: function(){
       const c = document.getElementById('autoBackupToggle');

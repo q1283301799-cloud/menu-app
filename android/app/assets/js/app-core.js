@@ -1,5 +1,5 @@
 const TERMS_VERSION = '2';
-const APP_VERSION_FALLBACK = '3.183';
+const APP_VERSION_FALLBACK = '3.184';
 
 function getAppVersionKey(){
   let version = '';
@@ -393,8 +393,13 @@ function bootOpenSettingsHash(){
     if(window.MenuSettingsSubnav && typeof MenuSettingsSubnav.openFromHash === 'function') MenuSettingsSubnav.openFromHash();
   }catch(e){ log.warn('open deep link failed: ' + (e.message||e)); }
 }
+function finishLiquidGlassBoot(){
+  try{
+    if(window.MenuLiquidGlassBoot && MenuLiquidGlassBoot.isActive()) MenuLiquidGlassBoot.finish();
+  }catch(e){ log.warn('启动画面收起失败: ' + (e.message || e)); }
+}
 async function __menuBootInit(){
-  if(!idbLayerBootPending){ initApp(); bootOpenSettingsHash(); return; }
+  if(!idbLayerBootPending){ initApp(); bootOpenSettingsHash(); finishLiquidGlassBoot(); return; }
   idbLayerBootPending = false;
   let ok = false;
   try{ ok = await hydrateLayeredStateFromIdb(); }catch(e){ log.error('IndexedDB 分层水合异常: ' + (e.message || e)); }
@@ -412,6 +417,7 @@ async function __menuBootInit(){
   if(idbLayerHydrationFailed){
     try{ toast('IndexedDB 分层数据异常，当前显示可用回退数据'); }catch(e){ /* ignore */ }
   }
+  finishLiquidGlassBoot();
 }
 /* v3.152：启动延后到所有拆分脚本加载完成，确保 backup-domain.js 等模块已定义 */
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', __menuBootInit, { once:true });

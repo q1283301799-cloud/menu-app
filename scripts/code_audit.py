@@ -46,6 +46,7 @@ LINE_BUDGETS = {
     'android/app/assets/js/core-ui.js': 250,
     'android/app/assets/js/core-state.js': 360,
     'android/app/assets/js/appearance-apply.js': 260,
+    'android/app/assets/js/liquid-glass-boot.js': 180,
     'android/app/assets/js/cooking-mode.js': 420,
     'android/app/assets/js/core-directory.js': 320,
     'android/app/assets/js/dish-library-config.js': 220,

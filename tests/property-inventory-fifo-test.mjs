@@ -54,7 +54,7 @@ for (let i = 0; i < 300; i++) {
     ok('cookHistoryId deduplicates', dup.deduplicated === true && dup.ok === true);
   }
 }
-// v3.183 回归：外部替换/追加原始库存后 ensure 必须迁移新条目
+// v3.184 回归：外部替换/追加原始库存后 ensure 必须迁移新条目
 fresh();
 Inv.add({ name: '土豆', qty: 2, unit: '个' });
 sandbox.state.pantry = [{ name: '番茄', amount: '3个' }];
